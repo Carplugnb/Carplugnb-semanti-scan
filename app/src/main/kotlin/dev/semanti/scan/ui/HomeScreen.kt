@@ -142,7 +142,7 @@ private fun LastScan(report: dev.semanti.scan.core.obd.ScanReport?) {
         }
         val faults = report?.systems?.filter { it.state == SystemResult.State.FAULT }?.flatMap { s -> s.dtcs.map { s to it } }.orEmpty().take(4)
         faults.forEach { (s, d) ->
-            ListItem(headlineContent = { Text(d.code, fontWeight = FontWeight.SemiBold) }, supportingContent = { Text(s.name) },
+            ListItem(headlineContent = { Text(d.code, fontWeight = FontWeight.SemiBold) }, supportingContent = { Text("${d.description} · ${s.name}") },
                 trailingContent = { Text(d.kind.label, color = MaterialTheme.colorScheme.error) },
                 modifier = Modifier.clickable { Ui.scanOpen.value = false })
         }

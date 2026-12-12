@@ -20,8 +20,11 @@ data class Dtc(
         return names.filterIndexed { i, _ -> (s shr i) and 1 == 1 }
     }
 
+    val description: String get() = DtcText.describe(code)
+
     fun toMap(): Map<String, Any?> = buildMap {
         put("code", full)
+        put("description", description)
         put("kind", kind.label)
         if (ecu.isNotEmpty()) put("ecu", ecu)
         if (status != null) { put("status", "%02X".format(status)); put("flags", statusFlags()) }

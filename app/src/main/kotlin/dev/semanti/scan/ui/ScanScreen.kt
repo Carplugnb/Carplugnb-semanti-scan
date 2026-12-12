@@ -187,6 +187,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
         dtcs.forEach { d ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(d.full, style = MaterialTheme.typography.displaySmall)
+                Text(d.description, style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SuggestionChip(onClick = {}, label = { Text(d.kind.label) })
                     d.statusFlags().forEach { f -> SuggestionChip(onClick = {}, label = { Text(f) }) }
@@ -195,7 +196,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         val brand = AppGraph.conn.value.brand.label
-                        ClaudeLauncher.open(activity, "$brand 차에서 ${d.full} (${d.kind.label}${d.statusFlags().takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") ?: ""}) 코드가 떴어. " +
+                        ClaudeLauncher.open(activity, "$brand 차에서 ${d.full} [${d.description}] (${d.kind.label}${d.statusFlags().takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") ?: ""}) 코드가 떴어. " +
                             "연결된 Semanti Scan 도구로 프리즈 프레임과 관련 데이터를 더 읽고 원인 후보와 점검 순서를 알려 줘.")
                     }) { Text("Claude에게 묻기") }
                     FilledTonalButton(onClick = {

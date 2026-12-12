@@ -123,6 +123,13 @@ object SelfTest {
         val live = reg.call("obd_read_pids", mapOf("preset" to "공회전 점검", "samples" to 3, "interval_ms" to 0))
         check("라이브 통계", !live.isError && live.text.contains("\"avg\""), live.text.take(200))
 
+        println("== 고장코드 설명")
+        check("P0300 설명", dev.semanti.scan.core.obd.DtcText.describe("P0300").contains("실화"))
+        check("P0304 → 4번 실린더", dev.semanti.scan.core.obd.DtcText.describe("P0304").startsWith("4번 실린더"))
+        check("P0263 → 1번 인젝터 기여도", dev.semanti.scan.core.obd.DtcText.describe("P0263").startsWith("1번 실린더 인젝터 기여도"))
+        check("C1611 → 제조사 전용", dev.semanti.scan.core.obd.DtcText.describe("C1611").contains("제조사"))
+        check("UDS 형식 P0171-00", dev.semanti.scan.core.obd.DtcText.describe("P0171-00").contains("희박"))
+
         println("== VIN · OBDb 신호")
         val vi = Vin.decode(sim.vin)
         check("VIN → 기아 2021", vi.brand == Brand.KIA && vi.modelYear == 2021, vi)
