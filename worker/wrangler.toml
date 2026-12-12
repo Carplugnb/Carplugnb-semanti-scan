@@ -14,3 +14,12 @@ new_sqlite_classes = ["Bridge"]
 # 시크릿(코드에 쓰지 말고 `npx wrangler secret put` 으로 넣어요)
 #   PHONE_TOKEN : 앱이 다리에 붙을 때 쓰는 비밀값
 #   MCP_SECRET  : Claude 커넥터 주소 /mcp/<MCP_SECRET> 에 들어가는 비밀값
+
+# 커뮤니티 수리 사례(CC BY-SA 4.0) — Durable Object 안의 SQLite 에 저장(따로 DB 만들 필요 없음)
+[[durable_objects.bindings]]
+name = "COMMUNITY"
+class_name = "Community"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Community"]

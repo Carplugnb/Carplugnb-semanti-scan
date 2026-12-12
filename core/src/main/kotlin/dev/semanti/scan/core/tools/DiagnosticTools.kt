@@ -24,6 +24,16 @@ interface VehicleHost {
     fun status(): Map<String, Any?>
     /** NVH 녹음·분석. 마이크가 없거나 지원 안 하면 null */
     fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? = null
+    /** 스캔 기록 저장소 */
+    val history: dev.semanti.scan.core.history.ScanHistory? get() = null
+    /** 정비지침서(사용자가 넣은 자료) 검색 */
+    val manual: dev.semanti.scan.core.manual.ManualIndex? get() = null
+    /** 불러온 강제구동 정의 */
+    fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
+    /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
+    fun communitySearch(code: String, wmi: String?): Any? = null
+    /** 배기량(L) — 센서 진단 기준에 써요 */
+    val displacementL: Double? get() = null
 }
 
 /**
@@ -56,7 +66,88 @@ object DiagnosticTools {
             "Health check of the whole car (~20-60 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then on 11-bit CAN cars probes known Hyundai/Kia diagnostic addresses and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). Start here when the user asks what is wrong with the car.",
             Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"))) { a ->
             val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
-            FullScan(e).run(vin, a.bool("quick") ?: false).toMap()
+            val rep = FullScan(e).run(vin, a.bool("quick") ?: false).toMap()
+            val id = runCatching { host.history?.save(rep) }.getOrNull()
+            rep + mapOf("savedAs" to id)
+        })
+
+        reg.add(ToolSpec("sensor_diagnose", "센서 데이터 진단",
+            "Sample the key engine sensors for N seconds (fuel trims, O2 sensors, coolant, MAP/MAF, idle stability, charging voltage, timing) and judge each against general gasoline-car norms: OK / warning / fault with evidence. Run it warm at idle for best results; tell the user to keep the car parked.",
+            Schema.obj("seconds" to Schema.int("Sampling time 5-30 s (default 10)", 5, 30))) { a ->
+            val e = elm(); val o = ObdService(e)
+            val sup = o.supportedPids(1).values.flatten().toSet()
+            val defs = dev.semanti.scan.core.obd.SensorDiagnosis.KEYS.mapNotNull { Pids.find(it) }.filter { sup.isEmpty() || it.pid in sup }
+            val secs = (a.int("seconds") ?: 10).coerceIn(5, 30)
+            val series = HashMap<String, MutableList<Double>>()
+            val t0 = System.currentTimeMillis()
+            while (System.currentTimeMillis() - t0 < secs * 1000L) {
+                o.readPids(defs).filter { it.ecu == "7E8" || it.ecu.endsWith("10") || defs.size < 3 }.forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+            }
+            val real = (System.currentTimeMillis() - t0) / 1000.0
+            mapOf("seconds" to real, "samples" to series.mapValues { it.value.size },
+                "findings" to dev.semanti.scan.core.obd.SensorDiagnosis.analyze(series, real, host.displacementL).map { it.toMap() })
+        })
+
+        reg.add(ToolSpec("scan_history", "스캔 기록",
+            "List saved full-scan reports on the device (newest first) with their ids, time, VIN and fault count.",
+            Schema.obj("limit" to Schema.int("Max items", 1, 50))) { a ->
+            val h = host.history ?: throw ElmException("스캔 기록을 쓸 수 없어요")
+            h.list().take(a.int("limit") ?: 10).map { mapOf("id" to it.id, "at" to it.at, "vin" to it.vin, "faults" to it.faults) }
+        })
+
+        reg.add(ToolSpec("scan_compare", "스캔 비교 (수리 전후)",
+            "Compare two saved scans by (ECU, code): cleared / new / remaining. Defaults to the two newest scans (older = before).",
+            Schema.obj("before_id" to Schema.str("Older scan id"), "after_id" to Schema.str("Newer scan id"))) { a ->
+            val h = host.history ?: throw ElmException("스캔 기록을 쓸 수 없어요")
+            val list = h.list()
+            val after = a.str("after_id") ?: list.getOrNull(0)?.id ?: throw ElmException("비교할 스캔이 2개 이상 필요해요")
+            val before = a.str("before_id") ?: list.getOrNull(1)?.id ?: throw ElmException("비교할 스캔이 2개 이상 필요해요")
+            dev.semanti.scan.core.history.ScanHistory.compare(h.load(before) ?: error("없는 기록: $before"), h.load(after) ?: error("없는 기록: $after"))
+        })
+
+        reg.add(ToolSpec("search_fixes", "커뮤니티 수리 사례",
+            "Search the open community repair database (CC BY-SA 4.0) for cases with this trouble code, optionally the same manufacturer/model prefix (WMI or first 8-11 VIN chars). Results include what was checked, parts replaced, the confirmed root cause and whether the fix was verified by a later rescan. Treat as hints, not proof.",
+            Schema.obj("code" to Schema.str("DTC, e.g. P0300"), "vin_prefix" to Schema.str("Optional VIN prefix (3-11 chars)"), required = listOf("code"))) { a ->
+            host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(설정 › AI 다리 주소)")
+        })
+
+        reg.add(ToolSpec("actuator_list", "강제구동 목록",
+            "List available actuator tests: standard OBD mode 08 tests and the user's loaded UDS 0x2F I/O-control definitions (with safety check result). Nothing runs.",
+            Schema.obj()) { _ ->
+            mapOf("mode08" to dev.semanti.scan.core.actuator.ActuatorSafety.MODE08.map { mapOf("tid" to "%02X".format(it.tid), "name" to it.name, "note" to it.note) },
+                "io" to host.actuators().map { t -> t.toMap() + mapOf("safety" to dev.semanti.scan.core.actuator.ActuatorSafety.check(t).reason) })
+        })
+
+        reg.add(ToolSpec("actuator_run", "강제구동 실행",
+            "Run one actuator test from actuator_list (by id, or mode08 tid). Needs on-device press-and-hold approval within 60 s, vehicle stopped, correct engine state; output is auto-released after at most the defined seconds. Explain to the user what will move/turn on before asking.",
+            Schema.obj("id" to Schema.str("Test id from actuator_list"), "mode08_tid" to Schema.str("Hex TID for a mode 08 test, e.g. 01"),
+                "seconds" to Schema.int("Run time (≤ test maximum)", 1, 30), "reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
+            val runner = dev.semanti.scan.core.actuator.ActuatorRunner(elm())
+            val tid = a.str("mode08_tid")?.toIntOrNull(16)
+            if (tid != null) {
+                val t = dev.semanti.scan.core.actuator.ActuatorSafety.MODE08.firstOrNull { it.tid == tid } ?: throw SecurityException("없는 Mode 08 시험")
+                if (!gate.request("강제구동: ${t.name}", a.str("reason") ?: "AI 요청", listOf("정차 확인 후 실행"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+                return@ToolSpec runner.runMode08(tid).toMap()
+            }
+            val t = host.actuators().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 시험 id: ${a.str("id")}")
+            val v = dev.semanti.scan.core.actuator.ActuatorSafety.check(t); if (!v.ok) throw SecurityException(v.reason)
+            val secs = (a.int("seconds") ?: t.maxSeconds).coerceIn(1, t.maxSeconds)
+            if (!gate.request("강제구동: ${t.name}", a.str("reason") ?: "AI 요청", listOf("${t.ecu} · ${secs}초", if (t.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+            runner.run(t, secs).toMap()
+        })
+
+        reg.add(ToolSpec("can_monitor", "CAN 모니터",
+            "Listen to raw CAN traffic for 1-10 s (ELM ATMA, read-only) and summarise frame ids, rates and whether data changes. Useful for finding unknown signals. Cheap clones may overflow (bufferFull).",
+            Schema.obj("seconds" to Schema.int("1-10", 1, 10), "id" to Schema.str("Optional single CAN id filter"))) { a ->
+            elm().monitor((a.int("seconds") ?: 3).toDouble(), a.str("id"))
+        })
+
+        reg.add(ToolSpec("search_manual", "정비지침서 검색",
+            "Search the service documents the user imported on this device (their own PDFs/notes) and return matching pages with snippets. Cite document and page when you use them.",
+            Schema.obj("query" to Schema.str("Words to look for, e.g. 'P0300 점화코일 점검' or a component name"), "k" to Schema.int("Max hits", 1, 20), required = listOf("query"))) { a ->
+            val m = host.manual ?: throw ElmException("지침서를 넣지 않았어요(도구 › 정비지침서)")
+            if (m.size == 0) throw ElmException("지침서를 넣지 않았어요(도구 › 정비지침서)")
+            m.search(a.str("query")!!, a.int("k") ?: 6).map { it.toMap() }
         })
 
         reg.add(ToolSpec("obd_read_dtcs", "고장코드 읽기 (표준)",

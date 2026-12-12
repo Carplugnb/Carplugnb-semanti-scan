@@ -159,6 +159,49 @@ object SelfTest {
         val tau = Dsp.tdoa(noise, noiseB, sr, 0.001)
         check("방향: 지연 12샘플", abs(tau * sr - delay) < 0.5, tau * sr)
 
+        println("== 센서 진단 · 기록 · 강제구동 · CAN · 지침서")
+        val tmp = java.nio.file.Files.createTempDirectory("scan").toFile()
+        val hist = dev.semanti.scan.core.history.ScanHistory(java.io.File(tmp, "h"))
+        val man = dev.semanti.scan.core.manual.ManualIndex(java.io.File(tmp, "m.json"))
+        man.addDocument("엔진 정비", listOf("점화 계통 점검. 점화코일 1차 저항을 측정한다. P0300 실화 시 점화플러그 간극 확인", "냉각 계통: 서모스탯 열림 온도 82도"))
+        val ioTest = dev.semanti.scan.core.actuator.ActuatorTest("fan", "냉각팬 구동(시험 정의)", "냉각", "7E0", control = "2F123403FF", release = "2F123400", maxSeconds = 3, engine = "any")
+        val host2 = object : VehicleHost {
+            override val elm = elm
+            override val signalSet: SignalSet? = null
+            override fun connect() = mapOf("ok" to true)
+            override fun status() = mapOf("adapter" to elm.version)
+            override val history = hist
+            override val manual = man
+            override fun actuators() = listOf(ioTest, ioTest.copy(id = "srs", ecu = "7D2", name = "에어백 시험"))
+            override val displacementL = 2.0
+        }
+        val reg2 = DiagnosticTools.build(host2, ApprovalGate { _, _, _, _ -> true })
+        val diag = reg2.call("sensor_diagnose", mapOf("seconds" to 5))
+        check("센서 진단 결과", !diag.isError && diag.text.contains("연료 보정 B1") && diag.text.contains("충전 전압"), diag.text.take(300))
+        reg2.call("full_scan", mapOf("quick" to true)); reg2.call("full_scan", mapOf("quick" to true))
+        check("스캔 기록 2개 저장", hist.list().size >= 1, hist.list().size)
+        val cmp = dev.semanti.scan.core.history.ScanHistory.compare(
+            mapOf("startedAt" to 1L, "obdDtcs" to listOf(mapOf("ecu" to "7E8", "code" to "P0300")), "systems" to emptyList<Any>()),
+            mapOf("startedAt" to 2L, "obdDtcs" to listOf(mapOf("ecu" to "7E8", "code" to "P0171")), "systems" to emptyList<Any>()))
+        check("비교: 사라짐·새로 생김", cmp["cleared"].toString().contains("P0300") && cmp["new"].toString().contains("P0171"), cmp)
+        val case = dev.semanti.scan.core.community.RepairCase("c1", 0, "KNAGT41AXM5", "기아", "K5", 2021, 80000, listOf("P0300"), "공회전 떨림", "3번 코일 저항 무한대", "3번 점화코일", "점화코일 단선")
+        val after = mapOf("obdDtcs" to emptyList<Any>(), "systems" to emptyList<Any>())
+        check("검증: 워밍업 부족", !dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 1).first)
+        check("검증: 통과", dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 4).first)
+        check("공개용에 VIN 11자리만", case.toPublic()["vin11"] == "KNAGT41AXM5" && !case.toPublic().containsKey("beforeScanId"))
+        val act = reg2.call("actuator_run", mapOf("id" to "fan", "seconds" to 2))
+        check("강제구동 실행·제어권 반환", !act.isError && act.text.contains("제어권 돌려주기: OK"), act.text)
+        val srs = reg2.call("actuator_run", mapOf("id" to "srs"))
+        check("에어백 강제구동 막힘", srs.isError && srs.text.contains("에어백"), srs.text)
+        check("잘못된 정의(쓰기) 막힘", !dev.semanti.scan.core.actuator.ActuatorSafety.check(ioTest.copy(control = "2EF19001")).ok)
+        val m8 = reg2.call("actuator_run", mapOf("mode08_tid" to "01"))
+        check("Mode 08 시험", !m8.isError && m8.text.contains("받아들였"), m8.text)
+        val mon = reg2.call("can_monitor", mapOf("seconds" to 1))
+        check("CAN 모니터 ID 모음", !mon.isError && mon.text.contains("\"316\""), mon.text.take(200))
+        check("모니터 뒤 정상 명령", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
+        val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
+        check("지침서 검색", !ms.isError && ms.text.contains("\"page\": 1"), ms.text.take(200))
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

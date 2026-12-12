@@ -164,6 +164,38 @@ class ElmConnection(
         return r to ResponseParser.parse(r.lines, protocol)
     }
 
+    /**
+     * CAN 버스 엿보기(ATMA, 읽기 전용). seconds 동안 들어온 프레임을 ID별로 모아요.
+     * 싼 클론은 버퍼가 금방 차서(BUFFER FULL) 일부만 보일 수 있어요.
+     */
+    fun monitor(seconds: Double, filterId: String? = null): Map<String, Any?> = lock.withLock {
+        if (filterId != null) command("ATCRA $filterId") else command("ATCRA")
+        currentRxFilter = filterId
+        trafficLog.add(">> ATMA (${seconds}s)")
+        transport.write("ATMA\r".toByteArray(Charsets.US_ASCII))
+        val sb = StringBuilder(); val buf = ByteArray(1024)
+        val end = System.currentTimeMillis() + (seconds * 1000).toLong()
+        while (System.currentTimeMillis() < end) {
+            val n = transport.read(buf, 100)
+            if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
+            for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
+        }
+        transport.write("\r".toByteArray(Charsets.US_ASCII))   // 아무 글자나 보내면 멈춰요
+        val tail = StringBuilder(); val stopEnd = System.currentTimeMillis() + 3000
+        while (System.currentTimeMillis() < stopEnd) {
+            val n = transport.read(buf, 100)
+            if (n > 0) for (k in 0 until n) tail.append((buf[k].toInt() and 0xFF).toChar())
+            if (tail.contains(">")) break
+        }
+        val lines = (sb.toString() + tail.toString()).split('\r', '\n').map { it.trim().replace(" ", "") }
+            .filter { l -> l.length > 3 && l.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' } }
+        val byId = linkedMapOf<String, MutableList<String>>()
+        val hl = if (protocol.is29bit) 8 else 3
+        for (l in lines) if (l.length > hl) byId.getOrPut(l.substring(0, hl)) { mutableListOf() }.add(l.substring(hl))
+        mapOf("seconds" to seconds, "frames" to lines.size, "bufferFull" to (sb.contains("BUFFER FULL") || tail.contains("BUFFER FULL")),
+            "ids" to byId.entries.sortedBy { it.key }.map { (id, d) -> mapOf("id" to id, "count" to d.size, "hz" to Math.round(d.size / seconds * 10) / 10.0, "last" to d.last(), "changing" to (d.distinct().size > 1)) })
+    }
+
     fun close() { runCatching { transport.close() } }
 }
 

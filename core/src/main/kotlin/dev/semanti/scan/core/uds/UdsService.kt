@@ -55,6 +55,9 @@ class UdsService(private val elm: ElmConnection) {
         return send(tx.uppercase(), rx?.uppercase() ?: defaultRx(tx.uppercase()), payload)
     }
 
+    /** 강제구동 전용: ActuatorSafety 를 통과한 요청만 core 안에서 보내요 */
+    internal fun sendRaw(tx: String, rx: String, payload: ByteArray): UdsResponse { requireCan(); return send(tx.uppercase(), rx.uppercase(), payload) }
+
     /** 안전 검사 없이 보내는 내부용(고장코드 지우기 전용 도구에서만 씀) */
     internal fun send(tx: String, rx: String, payload: ByteArray): UdsResponse = elm.exclusive {
         setHeader(tx)

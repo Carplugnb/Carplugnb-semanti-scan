@@ -10,8 +10,12 @@
  * - 차에 쓰는 명령은 앱 안에서 막고, 지우기 같은 위험 작업은 태블릿 화면에서 사람이 허용해야 해요.
  */
 
+import { Community, searchFixes } from "./community";
+export { Community };
+
 export interface Env {
   BRIDGE: DurableObjectNamespace;
+  COMMUNITY: DurableObjectNamespace;
   PHONE_TOKEN: string;
   MCP_SECRET: string;
 }
@@ -32,6 +36,10 @@ export default {
     const stub = () => env.BRIDGE.get(env.BRIDGE.idFromName("default"));
 
     if (url.pathname === "/" ) return new Response("Semanti Scan bridge OK\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
+
+    if (url.pathname.startsWith("/api/cases")) {
+      return env.COMMUNITY.get(env.COMMUNITY.idFromName("community")).fetch(req);
+    }
 
     if (url.pathname === "/phone") {
       const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? url.searchParams.get("token");
@@ -120,7 +128,13 @@ export class Bridge {
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       annotations: { readOnlyHint: true },
     };
-    return [bridgeTool, ...saved];
+    const fixesTool = {
+      name: "search_fixes", title: "커뮤니티 수리 사례",
+      description: "Search the open community repair database (CC BY-SA 4.0) for real repair cases with this trouble code: what was checked, which parts were replaced, the confirmed root cause, and whether a later rescan verified the fix. Optional vin_prefix (3-11 chars) narrows to the same make/model. Works even when the tablet is offline. Treat results as hints and say they are community reports.",
+      inputSchema: { type: "object", properties: { code: { type: "string", description: "DTC, e.g. P0300" }, vin_prefix: { type: "string" } }, required: ["code"], additionalProperties: false },
+      annotations: { readOnlyHint: true },
+    };
+    return [bridgeTool, fixesTool, ...saved.filter((t: Json) => t.name !== "search_fixes")];
   }
 
   private async handle(msg: Json): Promise<Json | null> {
@@ -149,6 +163,11 @@ export class Bridge {
         if (name === "bridge_status") {
           const s = await this.ctx.storage.get(["device", "lastSeen", "status"]);
           return ok({ content: [{ type: "text", text: JSON.stringify({ connected: !!this.phone(), device: s.get("device") ?? null, lastSeen: s.get("lastSeen") ? new Date(s.get("lastSeen") as number).toISOString() : null, status: s.get("status") ?? null }, null, 2) }] });
+        }
+        if (name === "search_fixes") {
+          const code = String(params?.arguments?.code ?? "").toUpperCase();
+          const r = await searchFixes(this.env.COMMUNITY, code, params?.arguments?.vin_prefix);
+          return ok({ content: [{ type: "text", text: JSON.stringify(r, null, 2) }], isError: !!(r as Json).error });
         }
         const known = (await this.tools()).some((t) => t.name === name);
         if (!known) return err(-32602, `unknown tool: ${name}`);

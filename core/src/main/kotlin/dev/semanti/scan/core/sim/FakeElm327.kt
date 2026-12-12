@@ -16,6 +16,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     private var echo = true; private var spaces = true; private var headers = false
     private var header = "7DF"; private var rxFilter: String? = null
     private var cleared = false
+    @Volatile private var monitoring = false
+    private var monTick = 0
     private val rnd = Random(7)
     val vin = "KNAGT41AXM5123456"
 
@@ -26,6 +28,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         0x21, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x43, 0x44, 0x45, 0x46, 0x49, 0x4C, 0x5C, 0x60, 0x80, 0xA0, 0xA6)
 
     @Synchronized override fun write(data: ByteArray) {
+        if (monitoring) { monitoring = false; out.write("\rSTOPPED\r\r>".toByteArray(Charsets.US_ASCII)); return }
         inBuf.append(String(data, Charsets.US_ASCII))
         while (true) {
             val i = inBuf.indexOf("\r"); if (i < 0) break
@@ -36,6 +39,13 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     }
 
     @Synchronized override fun read(buffer: ByteArray, timeoutMs: Long): Int {
+        if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
+            monTick++
+            val rpm = 3248 + rnd.nextInt(-40, 40)
+            val lines = listOf("316" + "%02X%02X%02X00000000".format(0x05, rpm shr 8, rpm and 0xFF), "4B0" + "%04X%04X%04X%04X".format(0, 0, 0, 0))
+                .let { if (monTick % 5 == 0) it + ("545" + "0000000000000000") else it }
+            out.write(lines.joinToString("\r", postfix = "\r") { l -> if (spaces) (l.substring(0, 3) + " " + l.substring(3).chunked(2).joinToString(" ")) else l }.toByteArray(Charsets.US_ASCII))
+        }
         val bytes = out.toByteArray()
         if (bytes.isEmpty()) return 0
         val n = minOf(buffer.size, bytes.size)
@@ -56,6 +66,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
 
     private fun respond(raw: String) {
         val c = raw.uppercase().replace(" ", "")
+        if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); monitoring = true; return }
         if (c.startsWith("AT")) { emit(listOf(at(c.substring(2), raw)), raw); return }
         if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
         if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
@@ -143,6 +154,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                         val cnt = if (cleared) 0 else if (cyl == 0) per.values.sum() else per[cyl] ?: 0
                         listOf(0x46, m, 0x0B, 0x24, 0, cnt, 0, 0, 0xFF, 0xFF, m, 0x0C, 0x24, 0, cnt / 2, 0, 0, 0xFF, 0xFF) }
                     else -> null } }
+            0x08 -> if (r.getOrNull(1) == 0x01) listOf(0x48, 0x01) else null
             0x09 -> if (r.getOrNull(1) == 0x02) listOf(0x49, 0x02, 0x01) + vin.map { it.code } else null
             else -> null
         }
@@ -169,6 +181,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                     else -> listOf(0x7F, 0x22, 0x31)
                 } }
             0x14 -> { if (tx == "7E0") cleared = true; listOf(0x54) }
+            0x2F -> if (r.size >= 4) listOf(0x6F) + r.drop(1) else listOf(0x7F, 0x2F, 0x13)
             else -> listOf(0x7F, sid, 0x11)
         }
     }
