@@ -80,9 +80,9 @@ object AppGraph {
         override val signalSet: SignalSet? get() = AppGraph.signalSet.value
         override fun connect(): Map<String, Any?> { AppGraph.connect(false); return status() }
         override fun status(): Map<String, Any?> = conn.value.let { c ->
-            mapOf("adapter" to c.adapterLabel, "connected" to c.connected, "grade" to c.grade?.toString(), "cloneSuspected" to c.clone,
+            mapOf<String, Any?>("adapter" to c.adapterLabel, "connected" to c.connected, "grade" to c.grade?.toString(), "cloneSuspected" to c.clone,
                 "protocol" to c.protocol, "batteryV" to c.voltage, "vin" to c.vin, "brand" to c.brand.label, "modelYear" to c.modelYear,
-                "obdbSignalSet" to signalSet.value?.let { "${it.name} (${it.signalCount}개 신호)" }, "error" to c.error)
+                "obdbSignalSet" to AppGraph.signalSet.value?.let { "${it.name} (${it.signalCount}개 신호)" }, "error" to c.error)
         }
         override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 녹음할 수 있어요(분할 화면 OK)")

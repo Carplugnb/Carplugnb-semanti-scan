@@ -34,6 +34,7 @@ ELM327(블루투스·BLE·와이파이·USB 유선)로 차를 진단하고, **Cl
 2. 저장소 **Settings › Secrets and variables › Actions** 에 넣기
    - `CLOUDFLARE_API_TOKEN` (Workers 편집 권한), `CLOUDFLARE_ACCOUNT_ID`
    - `PHONE_TOKEN`, `MCP_SECRET` — 각각 긴 무작위 문자열(예: 1Password·비밀번호 생성기로 40자)
+   - **Variables** 탭에 `DEPLOY_BRIDGE` = `true` (이게 있어야 다리 배포 작업이 돌아요)
 3. `main` 에 올리면
    - **Android APK** 작업이 `core` 자체 검사 후 APK를 만들어요 → Actions 실행 결과의 *Artifacts* 에서 `semanti-scan-debug-apk` 받기 → 태블릿에서 설치
    - **Bridge** 작업이 다리를 배포해요 → 주소: `https://semanti-scan-bridge.<계정>.workers.dev`

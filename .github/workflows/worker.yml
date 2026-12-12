@@ -8,6 +8,8 @@ on:
 
 jobs:
   deploy:
+    # 저장소 Settings › Variables 에 DEPLOY_BRIDGE=true 를 넣고 시크릿을 채운 뒤에만 배포해요(포크·초기 상태에서 빨간 실패 방지)
+    if: ${{ vars.DEPLOY_BRIDGE == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
