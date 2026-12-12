@@ -23,3 +23,8 @@ class_name = "Community"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Community"]
+
+# 커뮤니티는 기본으로 닫혀 있어요(갑자기 사용량이 몰리는 걸 막으려고).
+# 열 때는 아래 값을 "true" 로 바꿔 다시 배포하세요.
+[vars]
+COMMUNITY_ENABLED = "false"

@@ -16,6 +16,8 @@ export { Community };
 export interface Env {
   BRIDGE: DurableObjectNamespace;
   COMMUNITY: DurableObjectNamespace;
+  /** "true" 일 때만 커뮤니티 수리 DB 를 열어요. 기본은 닫힘(사용량 보호). */
+  COMMUNITY_ENABLED?: string;
   PHONE_TOKEN: string;
   MCP_SECRET: string;
 }
@@ -38,6 +40,7 @@ export default {
     if (url.pathname === "/" ) return new Response("Semanti Scan bridge OK\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
 
     if (url.pathname.startsWith("/api/cases")) {
+      if (env.COMMUNITY_ENABLED !== "true") return new Response(JSON.stringify({ error: "community disabled" }), { status: 503, headers: { "content-type": "application/json" } });
       return env.COMMUNITY.get(env.COMMUNITY.idFromName("community")).fetch(req);
     }
 
@@ -134,7 +137,8 @@ export class Bridge {
       inputSchema: { type: "object", properties: { code: { type: "string", description: "DTC, e.g. P0300" }, vin_prefix: { type: "string" } }, required: ["code"], additionalProperties: false },
       annotations: { readOnlyHint: true },
     };
-    return [bridgeTool, fixesTool, ...saved.filter((t: Json) => t.name !== "search_fixes")];
+    const others = saved.filter((t: Json) => t.name !== "search_fixes");
+    return this.env.COMMUNITY_ENABLED === "true" ? [bridgeTool, fixesTool, ...others] : [bridgeTool, ...others];
   }
 
   private async handle(msg: Json): Promise<Json | null> {
@@ -164,7 +168,7 @@ export class Bridge {
           const s = await this.ctx.storage.get(["device", "lastSeen", "status"]);
           return ok({ content: [{ type: "text", text: JSON.stringify({ connected: !!this.phone(), device: s.get("device") ?? null, lastSeen: s.get("lastSeen") ? new Date(s.get("lastSeen") as number).toISOString() : null, status: s.get("status") ?? null }, null, 2) }] });
         }
-        if (name === "search_fixes") {
+        if (name === "search_fixes" && this.env.COMMUNITY_ENABLED === "true") {
           const code = String(params?.arguments?.code ?? "").toUpperCase();
           const r = await searchFixes(this.env.COMMUNITY, code, params?.arguments?.vin_prefix);
           return ok({ content: [{ type: "text", text: JSON.stringify(r, null, 2) }], isError: !!(r as Json).error });

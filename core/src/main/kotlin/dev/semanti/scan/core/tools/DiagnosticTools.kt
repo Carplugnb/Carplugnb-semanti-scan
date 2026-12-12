@@ -32,6 +32,8 @@ interface VehicleHost {
     fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
     /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
     fun communitySearch(code: String, wmi: String?): Any? = null
+    /** 커뮤니티 수리 DB 를 쓸지(기본 꺼짐) — 꺼져 있으면 AI 에게 search_fixes 도구를 보여주지 않아요 */
+    val communityEnabled: Boolean get() = false
     /** 배기량(L) — 센서 진단 기준에 써요 */
     val displacementL: Double? get() = null
 }
@@ -105,7 +107,7 @@ object DiagnosticTools {
             dev.semanti.scan.core.history.ScanHistory.compare(h.load(before) ?: error("없는 기록: $before"), h.load(after) ?: error("없는 기록: $after"))
         })
 
-        reg.add(ToolSpec("search_fixes", "커뮤니티 수리 사례",
+        if (host.communityEnabled) reg.add(ToolSpec("search_fixes", "커뮤니티 수리 사례",
             "Search the open community repair database (CC BY-SA 4.0) for cases with this trouble code, optionally the same manufacturer/model prefix (WMI or first 8-11 VIN chars). Results include what was checked, parts replaced, the confirmed root cause and whether the fix was verified by a later rescan. Treat as hints, not proof.",
             Schema.obj("code" to Schema.str("DTC, e.g. P0300"), "vin_prefix" to Schema.str("Optional VIN prefix (3-11 chars)"), required = listOf("code"))) { a ->
             host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(설정 › AI 다리 주소)")

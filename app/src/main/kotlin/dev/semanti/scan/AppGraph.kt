@@ -29,6 +29,8 @@ import dev.semanti.scan.transport.UsbSerialTransport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
+import dev.semanti.scan.core.json.arr
+import dev.semanti.scan.core.json.obj
 
 /** 지금 연결 상태 (화면 위 상태 칩·AI 도구 둘 다 이걸 봐요) */
 data class ConnState(
@@ -63,10 +65,16 @@ object AppGraph {
 
     @Volatile var elm: ElmConnection? = null; private set
     lateinit var audio: AudioCapture; private set
+    lateinit var history: dev.semanti.scan.core.history.ScanHistory; private set
+    lateinit var manual: dev.semanti.scan.core.manual.ManualIndex; private set
+    val actuators = MutableStateFlow<List<dev.semanti.scan.core.actuator.ActuatorTest>>(emptyList())
+    val cases = MutableStateFlow<List<dev.semanti.scan.core.community.RepairCase>>(emptyList())
 
     fun init(a: Application) {
         app = a; settings = Settings(a); audio = AudioCapture(a)
-        loadCachedSignalSet()
+        history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
+        manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
+        loadCachedSignalSet(); loadActuators(); loadCases()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -84,6 +92,12 @@ object AppGraph {
                 "protocol" to c.protocol, "batteryV" to c.voltage, "vin" to c.vin, "brand" to c.brand.label, "modelYear" to c.modelYear,
                 "obdbSignalSet" to AppGraph.signalSet.value?.let { "${it.name} (${it.signalCount}개 신호)" }, "error" to c.error)
         }
+        override val history get() = AppGraph.history
+        override val manual get() = AppGraph.manual
+        override fun actuators() = AppGraph.actuators.value
+        override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
+        override val communityEnabled get() = COMMUNITY_OPEN
+        override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
         override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 녹음할 수 있어요(분할 화면 OK)")
             return audio.captureAndAnalyze(seconds, withRpm)
@@ -172,4 +186,42 @@ object AppGraph {
     }
 
     fun context(): Context = app
+
+    // ── 강제구동 정의(사용자가 불러온 JSON) ─────────────────────────
+    private fun actFile() = File(app.filesDir, "actuators.json")
+    private fun loadActuators() { actuators.value = runCatching { dev.semanti.scan.core.actuator.ActuatorTest.listFrom(dev.semanti.scan.core.json.Json.parse(actFile().readText())) }.getOrElse { emptyList() } }
+    fun saveActuators(list: List<dev.semanti.scan.core.actuator.ActuatorTest>) {
+        actFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("tests" to list.map { it.toMap() }), pretty = true)); actuators.value = list
+    }
+
+    // ── 수리 기록 ───────────────────────────────────────────────
+    private fun caseFile() = File(app.filesDir, "cases.json")
+    private fun loadCases() { cases.value = runCatching { dev.semanti.scan.core.json.Json.parse(caseFile().readText()).arr().map { dev.semanti.scan.core.community.RepairCase.fromMap(it.obj()) } }.getOrElse { emptyList() } }
+    fun saveCase(c: dev.semanti.scan.core.community.RepairCase) {
+        val list = (cases.value.filter { it.id != c.id } + c).sortedByDescending { it.createdAt }
+        caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list
+    }
+    fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
+
+    // ── 커뮤니티(다리 서버의 /api/cases) ───────────────────────────
+    /** 커뮤니티는 아직 닫아 둬요(사용량 보호). 열 때 true + 다리의 COMMUNITY_ENABLED="true". */
+    const val COMMUNITY_OPEN = false
+    fun communityBase(): String? = settings.bridgeUrl.trim().trimEnd('/').takeIf { it.startsWith("http") }
+    fun communitySearch(code: String, vin: String?): Any? {
+        if (!COMMUNITY_OPEN) return null
+        val base = communityBase() ?: return null
+        val q = "code=" + java.net.URLEncoder.encode(code, "UTF-8") + (vin?.takeIf { it.isNotBlank() }?.let { "&vin=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: "")
+        val list = dev.semanti.scan.core.json.Json.parse(Http.get("$base/api/cases?$q"))
+        val stats = runCatching { dev.semanti.scan.core.json.Json.parse(Http.get("$base/api/cases/stats?code=" + java.net.URLEncoder.encode(code, "UTF-8"))) }.getOrNull()
+        return mapOf("result" to list, "stats" to stats)
+    }
+    fun communityUpload(c: dev.semanti.scan.core.community.RepairCase): String {
+        if (!COMMUNITY_OPEN) throw IllegalStateException("커뮤니티는 아직 열리지 않았어요")
+        val base = communityBase() ?: throw IllegalStateException("설정 › AI 다리 주소를 넣어 주세요(커뮤니티 서버도 같은 주소예요)")
+        val body = c.toPublic() + mapOf("consent" to true)
+        val (code, text) = Http.postJson("$base/api/cases", dev.semanti.scan.core.json.Json.stringify(body))
+        if (code !in 200..299) throw IllegalStateException("업로드 실패 $code: ${text.take(200)}")
+        saveCase(c.copy(uploaded = true))
+        return "올렸어요"
+    }
 }

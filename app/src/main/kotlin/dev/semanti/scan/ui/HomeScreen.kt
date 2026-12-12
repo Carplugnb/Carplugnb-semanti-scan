@@ -84,7 +84,7 @@ fun HomeScreen(activity: MainActivity) {
                         Triple("고장코드", Icons.Outlined.WarningAmber) { Ui.quick.value = true; Ui.scanOpen.value = true },
                         Triple("실시간 데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.tab.value = Tab.LIVE },
                         Triple("레디니스", Icons.Outlined.CheckCircle) { Ui.quick.value = true; Ui.scanOpen.value = true },
-                        Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.NVH },
+                        Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "nvh" },
                         Triple("ECU 찾기", Icons.Outlined.Memory) { Ui.quick.value = false; Ui.scanOpen.value = true },
                         Triple("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
                     )

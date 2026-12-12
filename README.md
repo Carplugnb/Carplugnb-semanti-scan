@@ -14,7 +14,11 @@
 ## What it does
 
 - **Full scan**: generic OBD-II codes (stored / pending / permanent) and readiness, then probes manufacturer ECU addresses on 11-bit CAN and reads each module's codes over UDS `0x19` (KWP `0x18` fallback).
-- **Live data** with presets, sparklines and CSV recording; **freeze frame**; **Mode 06** on-board test results (per-cylinder misfire counts).
+- **Live data, scan-tool style**: pick any supported PIDs, view as numbers, per-signal graphs or one overlaid chart; pause and scrub with a cursor, drop markers, record to CSV. **Freeze frame**; **Mode 06** results (per-cylinder misfire counts).
+- **Sensor diagnosis**: a 10-second sample checked against general rules (fuel trims, O2 switching, catalyst, idle stability, MAF per litre, charging voltage, warm-up…).
+- **Scan history** with before/after repair comparison, and a local **repair log** (symptoms, checks, parts, root cause, verified by rescan + warm-up count).
+- **Actuator tests**: OBD Mode 08 plus user-supplied UDS `0x2F` definitions, run only by press-and-hold, time-limited, always released back to the ECU; airbag (SRS) blocked. No vehicle-specific definitions ship with the app.
+- **Tools**: driving dashboard / HUD mirror with alerts, read-only CAN monitor, on-device search over your own manual PDFs, and a BLE explorer for diagnostic accessories.
 - **Adapter handshake** on first connect: clone detection, supported-command check, latency tuning, protocol and VIN — saved per adapter.
 - **Manufacturer signals** from the community [OBDb](https://github.com/OBDb) database (tyre pressures, doors, EV battery SoC and cell voltages, …), decoded at runtime.
 - **NVH (noise) analysis** with the device microphones: spectrum peaks matched to engine/wheel orders using live RPM and speed, plus left/right direction when the device has two or more mics.
@@ -24,11 +28,16 @@
 - **Brand-seeded Material 3 theme**: the VIN (or a manual pick) sets the seed colour of the whole UI.
 - **Demo vehicle**: a simulated ELM327 + car, so every feature works without hardware.
 
+## Community repair data (not open yet)
+
+The code for a shared repair-case database (CC BY-SA 4.0, opt-in, VIN first 11 characters only) is in `worker/src/community.ts`, but it is **switched off**: the bridge answers `503` until `COMMUNITY_ENABLED = "true"` is set in `worker/wrangler.toml`, and the app hides it while `AppGraph.COMMUNITY_OPEN` is `false`.
+
 ## Safety model
 
 Diagnostics can change a car's state, so the app is deliberately conservative:
 
 - The AI may only send **read-only** UDS/KWP services (`10 01/03`, `17`, `18`, `19`, `1A`, `21`, `22`, `3E`). Writes, routines, security access, I/O control, resets and flashing are rejected in code (`core/uds/UdsSafety.kt`).
+- Actuator tests (UDS `0x2F`) are separate from the AI's read-only list: short-term adjustment `03` only, matching release `00` always sent afterwards, max 30 s, SRS blocked, press-and-hold to start.
 - Clearing codes is a separate tool that needs **a 1.2-second press-and-hold on the tablet** within 60 s, and refuses when vehicle speed is above zero.
 
 ## Repository layout

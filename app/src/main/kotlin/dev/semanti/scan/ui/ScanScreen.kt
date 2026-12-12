@@ -91,7 +91,7 @@ fun ScanScreen(activity: MainActivity) {
             }
         }
         progress = null
-        r.onSuccess { AppGraph.lastReport.value = it; selected = it.systems.firstOrNull { s -> s.state == SystemResult.State.FAULT }?.tx; Ui.scanOpen.value = false }
+        r.onSuccess { AppGraph.lastReport.value = it; runCatching { AppGraph.history.save(it.toMap()) }; selected = it.systems.firstOrNull { s -> s.state == SystemResult.State.FAULT }?.tx; Ui.scanOpen.value = false }
             .onFailure { error = it.message }
     }
     LaunchedEffect(open) { if (open == true) run(quick) }

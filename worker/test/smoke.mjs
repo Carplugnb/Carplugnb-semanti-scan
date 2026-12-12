@@ -31,12 +31,16 @@ const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabiliti
 assert(init.result.protocolVersion === "2025-06-18" && init.result.capabilities.tools, "initialize");
 assert((await rpc("notifications/initialized", undefined, null)) === null, "알림은 202");
 const list = await rpc("tools/list", {});
-assert(list.result.tools.map((t) => t.name).join() === "bridge_status,search_fixes,full_scan", "도구 목록 = 다리 + 커뮤니티 + 폰 도구");
+const OPEN = process.env.COMMUNITY_ENABLED === "true";
+assert(list.result.tools.map((t) => t.name).join() === (OPEN ? "bridge_status,search_fixes,full_scan" : "bridge_status,full_scan"), "도구 목록 = 다리 + (커뮤니티) + 폰 도구");
 const st = await rpc("tools/call", { name: "bridge_status", arguments: {} });
 assert(JSON.parse(st.result.content[0].text).connected === true, "bridge_status 연결됨");
 const call = await rpc("tools/call", { name: "full_scan", arguments: { quick: true } });
 const body = JSON.parse(call.result.content[0].text);
 assert(body.echo === "full_scan" && body.args.quick === true && body.dtcs[0] === "P0300", "도구 호출이 폰까지 갔다 옴");
+if (!OPEN) {
+  assert((await fetch(`${BASE}/api/cases?code=P0300`)).status === 503, "커뮤니티 닫힘 → 503");
+} else {
 // 커뮤니티: 동의 없이 올리기 거부 → 동의하고 올리기 → 찾기 → MCP 로 찾기
 const bad = await fetch(`${BASE}/api/cases`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vin11: "KNAGT41AXM5", codes: ["P0300"], rootCause: "코일" }) });
 assert(bad.status === 400, "동의 없는 업로드 거부");
@@ -50,6 +54,7 @@ const mcpFix = await rpc("tools/call", { name: "search_fixes", arguments: { code
 assert(JSON.parse(mcpFix.result.content[0].text).rootCauses.length >= 1, "MCP search_fixes (폰 없이도 다리에서)");
 const exp = await (await fetch(`${BASE}/api/cases/export`)).json();
 assert(exp.license === "CC-BY-SA-4.0" && exp.count >= 1, "전체 내보내기(CC BY-SA)");
+}
 ws.close();
 console.log("다리 검사 통과");
 process.exit(0);

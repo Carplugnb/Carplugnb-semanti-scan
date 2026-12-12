@@ -15,6 +15,9 @@ object Http {
             .post(body.toRequestBody("application/json".toMediaType())).build()
         c.newCall(req).execute().use { it.code to (it.body?.string() ?: "") }
     }
+    fun postJson(url: String, body: String): Pair<Int, String> = client.newCall(Request.Builder().url(url)
+        .post(body.toRequestBody("application/json".toMediaType())).build()).execute().use { it.code to (it.body?.string() ?: "") }
+
     fun get(url: String): String = client.newCall(Request.Builder().url(url).build()).execute().use {
         if (!it.isSuccessful) throw IllegalStateException("HTTP ${it.code}")
         it.body?.string() ?: ""

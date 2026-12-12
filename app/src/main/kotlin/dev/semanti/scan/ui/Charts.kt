@@ -1,0 +1,76 @@
+package dev.semanti.scan.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+
+/** 그래프에 그릴 한 항목: (시간 ms, 값) 목록 */
+class ChartSeries(val key: String, val name: String, val unit: String, val color: Color, val points: List<Pair<Long, Double>>)
+
+/** 여러 항목을 구분하기 쉬운 색(밝기도 서로 다르게) */
+val SeriesColors = listOf(Color(0xFFD81B60), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFF4511E), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFFFDD835), Color(0xFF6D4C41))
+
+fun valueAt(points: List<Pair<Long, Double>>, t: Long): Double? = points.lastOrNull { it.first <= t }?.second ?: points.firstOrNull()?.second
+
+/**
+ * GDS 식 그래프: 같은 시간축에 여러 항목.
+ * normalized=true 면 항목마다 자기 최소~최대로 맞춰 겹쳐 그려요(단위가 달라도 모양 비교).
+ * 손가락으로 누르거나 끌면 커서가 생기고, 그 시점 값을 onCursor 로 알려요.
+ */
+@Composable
+fun MultiChart(
+    series: List<ChartSeries>, endT: Long, windowMs: Long, modifier: Modifier = Modifier,
+    normalized: Boolean = true, markers: List<Long> = emptyList(), cursorT: Long? = null, onCursor: (Long?) -> Unit = {},
+) {
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val cursorColor = MaterialTheme.colorScheme.onSurface
+    val markerColor = MaterialTheme.colorScheme.tertiary
+    val startT = endT - windowMs
+    val st by rememberUpdatedState(startT)
+    val win by rememberUpdatedState(windowMs)
+    val cb by rememberUpdatedState(onCursor)
+    Canvas(modifier
+        .pointerInput(Unit) { detectTapGestures { o -> cb(st + (o.x / size.width * win).toLong()) } }
+        .pointerInput(Unit) { detectDragGestures { change, _ -> cb(st + (change.position.x / size.width * win).toLong().coerceIn(0, win)) } }
+    ) {
+        // 격자
+        for (i in 1..3) drawLine(grid, Offset(0f, size.height * i / 4), Offset(size.width, size.height * i / 4), 1f)
+        for (i in 1..5) drawLine(grid, Offset(size.width * i / 6, 0f), Offset(size.width * i / 6, size.height), 1f)
+        val visible = series.map { s -> s to s.points.filter { it.first >= startT - 2000 && it.first <= endT } }
+        val all = visible.flatMap { it.second.map { p -> p.second } }
+        val gMin = all.minOrNull() ?: 0.0; val gMax = all.maxOrNull() ?: 1.0
+        visible.forEach { (s, pts) ->
+            if (pts.size < 2) return@forEach
+            val mn = if (normalized) pts.minOf { it.second } else gMin
+            val mx = if (normalized) pts.maxOf { it.second } else gMax
+            val span = (mx - mn).takeIf { it > 1e-9 } ?: 1.0
+            val path = Path()
+            pts.forEachIndexed { i, (t, v) ->
+                val x = ((t - startT).toFloat() / windowMs) * size.width
+                val y = size.height * (0.05f + 0.9f * (1 - ((v - mn) / span).toFloat()))
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, s.color, style = Stroke(width = 2.dp.toPx()))
+        }
+        markers.filter { it in startT..endT }.forEach { m ->
+            val x = ((m - startT).toFloat() / windowMs) * size.width
+            drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
+        }
+        cursorT?.takeIf { it in startT..endT }?.let { c ->
+            val x = ((c - startT).toFloat() / windowMs) * size.width
+            drawLine(cursorColor, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+        }
+    }
+}

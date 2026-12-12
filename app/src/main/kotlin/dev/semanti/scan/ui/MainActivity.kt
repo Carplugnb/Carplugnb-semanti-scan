@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("진단", Icons.Outlined.Search), LIVE("데이터", Icons.AutoMirrored.Outlined.ShowChart),
-    NVH("소리", Icons.Outlined.GraphicEq), AI("AI", Icons.Outlined.SmartToy), SETTINGS("설정", Icons.Outlined.Settings)
+    TOOLS("도구", Icons.Outlined.Build), AI("AI", Icons.Outlined.SmartToy), SETTINGS("설정", Icons.Outlined.Settings)
 }
 
 /** 화면 상태(탭·하위 화면·다크 모드). 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
@@ -43,6 +43,7 @@ object Ui {
     val scanOpen = MutableStateFlow<Boolean?>(null)   // null: 홈, false: 결과 보기, true: 새로 스캔(빠르게 여부는 quick)
     val quick = MutableStateFlow(false)
     val dark = MutableStateFlow("system")
+    val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
 }
 
 class MainActivity : ComponentActivity() {
@@ -81,7 +82,7 @@ fun Root(activity: MainActivity) {
     val scan by Ui.scanOpen.collectAsStateWithLifecycle()
     NavigationSuiteScaffold(navigationSuiteItems = {
         Tab.entries.forEach { t ->
-            item(selected = t == tab, onClick = { Ui.tab.value = t; if (t == Tab.HOME) Ui.scanOpen.value = null },
+            item(selected = t == tab, onClick = { Ui.tab.value = t; if (t == Tab.HOME) Ui.scanOpen.value = null; if (t == Tab.TOOLS) Ui.tool.value = null },
                 icon = { Icon(t.icon, contentDescription = null) }, label = { Text(t.label) })
         }
     }) {
@@ -90,7 +91,7 @@ fun Root(activity: MainActivity) {
                 when (tab) {
                     Tab.HOME -> if (scan == null) HomeScreen(activity) else ScanScreen(activity)
                     Tab.LIVE -> LiveScreen(activity)
-                    Tab.NVH -> NvhScreen(activity)
+                    Tab.TOOLS -> ToolsScreen(activity)
                     Tab.AI -> AiScreen(activity)
                     Tab.SETTINGS -> SettingsScreen(activity)
                 }
