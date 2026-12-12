@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,3 +27,13 @@ jobs:
         with:
           name: semanti-scan-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: 최신 APK를 공개 릴리스로 올리기 (태블릿에서 바로 받기)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk semanti-scan.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest semanti-scan.apk --prerelease --target "$GITHUB_SHA" \
+            --title "최신 테스트 빌드" \
+            --notes "main ${GITHUB_SHA::7} 빌드 · 테스트용 디버그 APK. 설치할 때 '출처를 알 수 없는 앱' 허용이 필요해요. Latest test build (debug APK)."

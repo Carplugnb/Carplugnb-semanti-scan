@@ -2,7 +2,7 @@
 
 **An open-source Android (tablet-first) car diagnostic app for cheap ELM327 adapters — with an MCP bridge so an AI assistant can run the scan for you.**
 
-[한국어 README](README.ko.md) · License: [Apache-2.0](LICENSE)
+[한국어 README](README.ko.md) · License: [Apache-2.0](LICENSE) · **Download:** [latest test APK](../../releases/tag/latest)
 
 ```
 [Tablet app] ── ELM327 (BT / BLE / Wi-Fi / USB) ── car

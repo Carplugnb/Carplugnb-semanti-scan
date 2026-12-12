@@ -14,6 +14,15 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    // 공개 디버그 키(비밀 아님): CI 빌드마다 서명이 같아야 태블릿에서 지우지 않고 업데이트돼요
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildTypes {
         release { isMinifyEnabled = false }
     }

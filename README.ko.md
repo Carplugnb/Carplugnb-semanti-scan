@@ -36,7 +36,7 @@ ELM327(블루투스·BLE·와이파이·USB 유선)로 차를 진단하고, **Cl
    - `PHONE_TOKEN`, `MCP_SECRET` — 각각 긴 무작위 문자열(예: 1Password·비밀번호 생성기로 40자)
    - **Variables** 탭에 `DEPLOY_BRIDGE` = `true` (이게 있어야 다리 배포 작업이 돌아요)
 3. `main` 에 올리면
-   - **Android APK** 작업이 `core` 자체 검사 후 APK를 만들어요 → Actions 실행 결과의 *Artifacts* 에서 `semanti-scan-debug-apk` 받기 → 태블릿에서 설치
+   - **Android APK** 작업이 `core` 자체 검사 후 APK를 만들어 **Releases › 최신 테스트 빌드**에 `semanti-scan.apk`로 올려요 → 태블릿 브라우저로 받아 설치(로그인 필요 없음)
    - **Bridge** 작업이 다리를 배포해요 → 주소: `https://semanti-scan-bridge.<계정>.workers.dev`
 4. 앱 **설정 › AI 다리**에 다리 주소·`PHONE_TOKEN`·`MCP_SECRET` 입력 → **AI 탭**에서 다리 켜기
 5. Claude(웹·앱) **Customize › Connectors › Add custom connector** 에 `https://semanti-scan-bridge.<계정>.workers.dev/mcp/<MCP_SECRET>` 추가(인증 없음 — 주소 자체가 비밀이에요)
