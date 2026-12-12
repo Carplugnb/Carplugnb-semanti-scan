@@ -1,0 +1,169 @@
+package dev.semanti.scan.core
+
+import dev.semanti.scan.core.agent.AgentLoop
+import dev.semanti.scan.core.agent.ChatBackend
+import dev.semanti.scan.core.agent.ToolCall
+import dev.semanti.scan.core.agent.Turn
+import dev.semanti.scan.core.elm.AdapterCalibrator
+import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.elm.ObdProtocol
+import dev.semanti.scan.core.elm.hexToBytes
+import dev.semanti.scan.core.json.Json
+import dev.semanti.scan.core.json.arr
+import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.nvh.Dsp
+import dev.semanti.scan.core.nvh.NvhAnalyzer
+import dev.semanti.scan.core.obd.Dtc
+import dev.semanti.scan.core.obd.FullScan
+import dev.semanti.scan.core.obd.ObdService
+import dev.semanti.scan.core.obd.Pids
+import dev.semanti.scan.core.sim.FakeElm327
+import dev.semanti.scan.core.tools.ApprovalGate
+import dev.semanti.scan.core.tools.DiagnosticTools
+import dev.semanti.scan.core.tools.ToolSpec
+import dev.semanti.scan.core.tools.VehicleHost
+import dev.semanti.scan.core.uds.UdsSafety
+import dev.semanti.scan.core.uds.UdsService
+import dev.semanti.scan.core.vehicle.Brand
+import dev.semanti.scan.core.vehicle.SignalSet
+import dev.semanti.scan.core.vehicle.Vin
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** 외부 테스트 라이브러리 없이 도는 자체 검사. `gradle :core:selfTest` 또는 kotlinc 로 실행. */
+object SelfTest {
+    private var pass = 0; private var fail = 0
+    private fun check(name: String, ok: Boolean, info: Any? = null) {
+        if (ok) { pass++; println("  ok   $name") } else { fail++; println("  FAIL $name  ${info ?: ""}") }
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        println("== JSON")
+        val j = Json.parse("""{"a":[1,2.5,"x\n",true,null],"b":{"c":"한글"}}""")
+        check("json roundtrip", Json.parse(Json.stringify(j)) == j)
+
+        println("== 어댑터 맞춤 (가상 클론 ELM327)")
+        val sim = FakeElm327()
+        val elm = ElmConnection(sim)
+        val steps = mutableListOf<String>()
+        val rep = AdapterCalibrator(elm).run("데모") { steps += "${it.index}:${it.state}" }
+        check("버전 읽음", rep.profile.version.contains("1.5"), rep.profile.version)
+        check("클론 추정", rep.profile.cloneSuspected)
+        check("등급 B", rep.profile.grade == 'B', rep.profile.grade)
+        check("CAN 11/500", rep.protocol == ObdProtocol.CAN_11_500, rep.protocol)
+        check("VIN", rep.vin == sim.vin, rep.vin)
+        check("마스크 미지원 감지", !rep.profile.supportsMask)
+
+        println("== 표준 OBD")
+        val obd = ObdService(elm)
+        val stored = obd.readDtcs(Dtc.Kind.STORED).map { it.code }
+        check("확정 코드 P0300,P0171", stored == listOf("P0300", "P0171"), stored)
+        check("임시 코드 P0420", obd.readDtcs(Dtc.Kind.PENDING).map { it.code } == listOf("P0420"))
+        val rd = obd.readiness().first()
+        check("경고등·코드 수", rd.mil && rd.dtcCount == 2, rd)
+        val pids = obd.readPids(listOf(Pids.find("rpm")!!, Pids.find("coolant")!!, Pids.find("ltft1")!!, Pids.find("ecu_voltage")!!))
+        val rpm = pids.first { it.def.key == "rpm" }.value
+        check("RPM 약 812", rpm in 780.0..840.0, rpm)
+        check("냉각수 88", pids.first { it.def.key == "coolant" }.value == 88.0)
+        check("장기 보정 +9.4", abs(pids.first { it.def.key == "ltft1" }.value - 9.375) < 0.01)
+        val sup = obd.supportedPids(1)
+        check("지원 PID 체인(0xA6까지)", sup["7E8"]?.contains(0xA6) == true, sup["7E8"]?.size)
+        check("변속기도 응답", sup.containsKey("7E9"))
+        val ff = obd.freezeFrame().first { it.ecu == "7E8" }
+        check("프리즈 프레임 DTC", ff.dtc == "P0300", ff.dtc)
+        check("프리즈 프레임 값", ff.values.size >= 5, ff.values.size)
+        val m6 = obd.mode06(listOf(0xA2, 0xA4))
+        check("Mode06 3번 실린더 60", m6.first { it.mid == 0xA4 && it.tid == 0x0B }.value == 60, m6.map { it.toMap() })
+
+        println("== 확장 진단 (UDS)")
+        val uds = UdsService(elm)
+        val (proto, abs) = uds.readDtcs("7D1")
+        check("ABS C1611 (UDS)", proto == "UDS" && abs.map { it.code } == listOf("C1611"), abs)
+        val hits = uds.scan(dev.semanti.scan.core.uds.EcuHints.HKMC.map { it.tx })
+        check("ECU 7개 찾음", hits.size == 7, hits.map { it.tx })
+        val did = uds.request("7E0", "22F190")
+        check("DID F190 VIN", did.toMap()["ascii"].toString().endsWith(sim.vin), did.toMap())
+        val nrc = uds.request("7E0", "22ABCD")
+        check("NRC 31 해석", nrc.nrc == 0x31)
+        check("안전: 2E 막음", !UdsSafety.check("2EF19000".hexToBytes()).allowed)
+        check("안전: 27 막음", !UdsSafety.check("2701".hexToBytes()).allowed)
+        check("안전: 31 막음", !UdsSafety.check("3101FF00".hexToBytes()).allowed)
+        check("안전: 1002(프로그래밍 세션) 막음", !UdsSafety.check("1002".hexToBytes()).allowed)
+        check("안전: 22 허용", UdsSafety.check("22F190".hexToBytes()).allowed)
+        var threw = false
+        try { uds.request("7E0", "2EF1901234") } catch (e: SecurityException) { threw = true }
+        check("쓰기 요청 예외", threw)
+
+        println("== 전체 스캔")
+        val report = FullScan(elm).run(sim.vin)
+        check("고장 시스템 2 (엔진·ABS)", report.faultCount == 2, report.systems.map { it.name + ":" + it.state })
+        check("계기판 기록만 → 정상", report.systems.first { it.tx == "7C6" }.state.name == "OK")
+        check("응답 없음 10", report.silentCount == 10, report.silentCount)
+
+        println("== 도구 (MCP·A모드 공통)")
+        var approve = false
+        val host = object : VehicleHost {
+            override val elm = elm
+            override val signalSet: SignalSet? = null
+            override fun connect() = mapOf("ok" to true)
+            override fun status() = mapOf("adapter" to elm.version)
+        }
+        val reg = DiagnosticTools.build(host, ApprovalGate { _, _, _, _ -> approve })
+        check("도구 수", reg.all().size >= 18, reg.all().size)
+        check("MCP 형식", reg.all().all { it.toMcp()["inputSchema"].obj()["type"] == "object" })
+        val blocked = reg.call("uds_request", mapOf("ecu" to "7E0", "payload" to "2EF19001"))
+        check("AI 쓰기 요청 막힘", blocked.isError && blocked.text.contains("막"), blocked.text)
+        val denied = reg.call("obd_clear_dtcs", mapOf("reason" to "테스트"))
+        check("승인 없으면 삭제 안 됨", denied.isError, denied.text)
+        check("삭제 거부 뒤 코드 그대로", obd.readDtcs(Dtc.Kind.STORED).size == 2)
+        approve = true
+        val ok = reg.call("obd_clear_dtcs", mapOf("reason" to "테스트"))
+        check("승인하면 삭제", !ok.isError && obd.readDtcs(Dtc.Kind.STORED).isEmpty(), ok.text)
+        val live = reg.call("obd_read_pids", mapOf("preset" to "공회전 점검", "samples" to 3, "interval_ms" to 0))
+        check("라이브 통계", !live.isError && live.text.contains("\"avg\""), live.text.take(200))
+
+        println("== VIN · OBDb 신호")
+        val vi = Vin.decode(sim.vin)
+        check("VIN → 기아 2021", vi.brand == Brand.KIA && vi.modelYear == 2021, vi)
+        val ss = SignalSet.parse("test", """{"commands":[{"hdr":"7B3","rax":"7BB","cmd":{"22":"0100"},"freq":1,"signals":[
+            {"id":"T_IN","path":"Climate","fmt":{"bix":8,"len":8,"max":100,"min":-40,"add":-40,"div":2,"unit":"celsius"},"name":"Interior temp"},
+            {"id":"T_OUT","path":"Climate","fmt":{"bix":16,"len":8,"max":215,"min":-40,"add":-40,"unit":"celsius"},"name":"Outside temp"}]}]}""")
+        val readings = ss.read(uds, ss.find("temp"))
+        check("OBDb 신호 2개 읽음", readings.size == 2 && readings.all { it.value != null }, readings.map { it.toMap() })
+        check("실내 온도 1.0°C (0x52/2-40)", abs((readings.first { it.signal.id == "T_IN" }.value ?: 0.0) - 1.0) < 1e-9, readings.map { it.value })
+        check("외기 30°C (0x46-40)", readings.first { it.signal.id == "T_OUT" }.value == 30.0)
+
+        println("== NVH")
+        val sr = 48_000; val n = sr * 3
+        val f1 = 812 / 60.0
+        val a = FloatArray(n) { i -> val t = i.toDouble() / sr
+            (0.3 * sin(2 * PI * f1 * 2 * t) + 0.12 * sin(2 * PI * f1 * 4 * t) + 0.05 * sin(2 * PI * 2400 * t)).toFloat() }
+        val delay = 12
+        val b = FloatArray(n) { i -> if (i >= delay) a[i - delay] * 0.9f else 0f }
+        val res = NvhAnalyzer.analyze(listOf(a, b), sr, rpm = 812.0, cylinders = 4, nfft = 65536)
+        val peaks = res["peaks"].arr().map { it.obj() }
+        val p2 = peaks.firstOrNull { abs((it["hz"] as Double) - f1 * 2) < 0.5 }
+        check("엔진 2차(점화) 피크 매칭", p2?.get("match")?.toString()?.contains("점화") == true, peaks)
+        check("2.4kHz 벨트대 피크", peaks.any { abs((it["hz"] as Double) - 2400) < 2 })
+        val rng = java.util.Random(3)
+        val noise = FloatArray(16384) { (rng.nextGaussian() * 0.2).toFloat() + a[it] }
+        val noiseB = FloatArray(16384) { i -> if (i >= delay) noise[i - delay] * 0.8f else 0f }
+        val tau = Dsp.tdoa(noise, noiseB, sr, 0.001)
+        check("방향: 지연 12샘플", abs(tau * sr - delay) < 0.5, tau * sr)
+
+        println("== A모드 에이전트 (가짜 백엔드)")
+        val fake = object : ChatBackend {
+            override val label = "fake"
+            var step = 0
+            override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant =
+                if (step++ == 0) Turn.Assistant("", listOf(ToolCall("c1", "obd_read_dtcs", mapOf("kinds" to listOf("stored")))))
+                else Turn.Assistant("확인했어요: " + (history.last() as Turn.ToolResults).results.first().second.length, emptyList())
+        }
+        val answer = AgentLoop(fake, reg).ask("고장 있어?")
+        check("에이전트가 도구 부르고 답함", answer.startsWith("확인했어요"), answer)
+
+        println("\n결과: 통과 $pass, 실패 $fail")
+        if (fail > 0) kotlin.system.exitProcess(1)
+    }
+}

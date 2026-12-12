@@ -1,0 +1,39 @@
+package dev.semanti.scan
+
+import android.content.Context
+import dev.semanti.scan.core.elm.AdapterProfile
+import dev.semanti.scan.core.json.Json
+import dev.semanti.scan.core.json.obj
+
+enum class AdapterType(val label: String) { BT_CLASSIC("블루투스"), BLE("블루투스 LE"), WIFI("와이파이"), USB("USB 유선"), DEMO("데모 차량") }
+
+/** 간단한 설정 저장소(SharedPreferences). 개인용 앱이라 API 키도 기기 안에만 둬요. */
+class Settings(ctx: Context) {
+    private val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private fun s(k: String, d: String = "") = p.getString(k, d) ?: d
+    private fun put(k: String, v: String) = p.edit().putString(k, v).apply()
+
+    var adapterType: AdapterType
+        get() = runCatching { AdapterType.valueOf(s("adapterType", AdapterType.DEMO.name)) }.getOrDefault(AdapterType.DEMO)
+        set(v) = put("adapterType", v.name)
+    var btAddress by str("btAddress"); var btName by str("btName")
+    var bleAddress by str("bleAddress"); var bleName by str("bleName")
+    var wifiHost by str("wifiHost", "192.168.0.10"); var wifiPort by str("wifiPort", "35000")
+    var usbBaud by str("usbBaud", "auto")
+    var bridgeUrl by str("bridgeUrl"); var phoneToken by str("phoneToken"); var mcpSecret by str("mcpSecret")
+    var brandOverride by str("brandOverride")          // Brand.name 또는 빈 값(VIN 자동)
+    var obdbRepo by str("obdbRepo")                    // 예: Kia-K5
+    var aiBackend by str("aiBackend", "anthropic")     // anthropic | openai
+    var apiKey by str("apiKey"); var aiBaseUrl by str("aiBaseUrl", "http://192.168.0.2:11434"); var aiModel by str("aiModel", "claude-sonnet-5-5")
+    var cylinders by str("cylinders", "4"); var tireCircM by str("tireCircM", "2.0")
+    var darkMode by str("darkMode", "system")         // system | light | dark
+
+    fun profileFor(adapterId: String): AdapterProfile? =
+        s("profile:$adapterId").takeIf { it.isNotEmpty() }?.let { runCatching { AdapterProfile.fromMap(Json.parse(it).obj()) }.getOrNull() }
+    fun saveProfile(adapterId: String, prof: AdapterProfile) = put("profile:$adapterId", Json.stringify(prof.toMap()))
+
+    private fun str(key: String, def: String = "") = object : kotlin.properties.ReadWriteProperty<Any?, String> {
+        override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = s(key, def)
+        override fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: String) = put(key, value)
+    }
+}

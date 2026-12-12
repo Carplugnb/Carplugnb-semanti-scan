@@ -1,0 +1,106 @@
+package dev.semanti.scan.core.elm
+
+import dev.semanti.scan.core.obd.ObdService
+import dev.semanti.scan.core.vehicle.Vin
+
+/** 어댑터 맞춤의 한 단계 */
+data class CalibrationStep(val index: Int, val title: String, val detail: String, val state: State, val chips: List<Pair<String, Boolean>> = emptyList()) {
+    enum class State { RUNNING, OK, WARN, FAIL }
+}
+
+data class CalibrationReport(
+    val steps: List<CalibrationStep>,
+    val profile: AdapterProfile,
+    val protocol: ObdProtocol,
+    val vin: String?,
+    val summary: String,
+)
+
+/**
+ * 처음 연결할 때 한 번 하는 "어댑터 맞춤".
+ * 정품/클론 추정 → 명령 지원 검사 → 응답 속도 → 차량 통신 방식 → VIN 순서로 확인하고 프로필을 만들어요.
+ * 어떤 명령도 차에 무언가를 쓰지 않아요(AT 설정과 읽기 요청만).
+ */
+class AdapterCalibrator(private val conn: ElmConnection) {
+
+    fun run(linkLabel: String, onStep: (CalibrationStep) -> Unit = {}): CalibrationReport {
+        val steps = mutableListOf<CalibrationStep>()
+        fun emit(s: CalibrationStep) { steps.removeAll { it.index == s.index }; steps += s; onStep(s) }
+
+        emit(CalibrationStep(1, "블루투스 연결", linkLabel, CalibrationStep.State.OK))
+
+        // 2. ELM 응답
+        emit(CalibrationStep(2, "ELM 응답", "리셋 중…", CalibrationStep.State.RUNNING))
+        val z = conn.command("ATZ", 4000)
+        val version = z.lines.firstOrNull { it.uppercase().contains("ELM") }?.trim()
+            ?: throw ElmException("ELM327 응답이 없어요 (${z.lines.joinToString(" ")})")
+        listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) }
+        emit(CalibrationStep(2, "ELM 응답", version, CalibrationStep.State.OK))
+
+        // 3. 칩·정품 추정
+        val sti = conn.command("STI").lines.firstOrNull().orEmpty()
+        val isStn = sti.uppercase().startsWith("STN")
+        val ver = Regex("""v?(\d+\.\d+[a-z]?)""", RegexOption.IGNORE_CASE).find(version)?.groupValues?.get(1).orEmpty()
+        // ELM327 v1.5 는 정식으로 나온 적이 없는 판이라 클론에서만 보여요.
+        var clone = !isStn && (ver == "1.5" || ver.isEmpty())
+
+        // 4. 명령 지원 검사 (전부 설정 명령이고 바로 되돌려요)
+        fun supported(cmd: String): Boolean = conn.command(cmd).lines.none { it.trim() == "?" }
+        val headers = supported("ATSH 7DF")
+        val cra = supported("ATCRA 7E8").also { conn.command("ATCRA") }
+        val fc = supported("ATFCSH 7E0") && supported("ATFCSD 300000") && supported("ATFCSM1")
+        if (fc) conn.command("ATFCSM0")
+        val mask = supported("ATCF 7E8") && supported("ATCM 7F8")
+        if (mask) conn.command("ATCRA")
+        val st = supported("ATST 32")
+        val al = supported("ATAL")
+        if (!isStn && ver.startsWith("2.") && !fc) clone = true  // v2.x 인데 흐름 제어가 없으면 클론
+        val chips = listOf("ATSH" to headers, "ATCRA" to cra, "ATFCSH" to fc, "ATCF/CM" to mask, "ATST" to st, "ATAL" to al)
+        emit(CalibrationStep(3, "정품 여부 추정",
+            when { isStn -> "STN 칩 ($sti) — 정품 계열이에요"; clone -> "클론으로 보여요 — 없는 명령은 다른 방법으로 대신해요"; else -> "정품으로 보여요" },
+            if (clone) CalibrationStep.State.WARN else CalibrationStep.State.OK))
+        emit(CalibrationStep(4, "명령 지원 검사", chips.count { it.second }.toString() + "/" + chips.size + " 지원",
+            if (headers && cra) CalibrationStep.State.OK else CalibrationStep.State.WARN, chips))
+
+        // 5. 응답 속도
+        val samples = (1..5).map { conn.command("ATRV").elapsedMs }
+        val avg = samples.sorted().let { it[it.size / 2] }.toInt()
+        val obdTimeout = (avg * 2 + 60).coerceIn(80, 400)
+        emit(CalibrationStep(5, "응답 속도", "평균 ${avg}ms → 대기 시간 ${obdTimeout}ms로 맞춤", CalibrationStep.State.OK))
+
+        var profile = AdapterProfile(
+            version = version, chip = if (isStn) sti else "ELM327", cloneSuspected = clone,
+            supportsHeaders = headers, supportsRxFilter = cra, supportsFlowControl = fc, supportsMask = mask,
+            avgLatencyMs = avg, commandTimeoutMs = (avg * 20L).coerceIn(2_000, 8_000), obdTimeoutMs = obdTimeout,
+            grade = when { isStn || (!clone && headers && cra && fc) -> 'A'; headers && cra -> 'B'; else -> 'C' },
+        )
+        conn.profile = profile
+
+        // 6. 차량 통신 방식
+        emit(CalibrationStep(6, "차량 통신 방식", "찾는 중… (시동 또는 IG ON 필요)", CalibrationStep.State.RUNNING))
+        conn.command("ATAT1"); conn.command("ATSP0")
+        val probe = conn.command("0100", 12_000)
+        val proto = conn.refreshProtocol()
+        val protoOk = probe.ok && proto != ObdProtocol.UNKNOWN
+        emit(CalibrationStep(6, "차량 통신 방식", if (protoOk) proto.label else "차와 통신하지 못했어요 (${probe.error ?: "응답 없음"})",
+            if (protoOk) CalibrationStep.State.OK else CalibrationStep.State.FAIL))
+        if (protoOk && !proto.isCan && profile.grade == 'A') profile = profile.copy(grade = 'B')
+        conn.profile = profile
+
+        // 7. VIN
+        var vin: String? = null
+        if (protoOk) {
+            vin = runCatching { ObdService(conn).readVin() }.getOrNull()
+            val brand = vin?.let { Vin.decode(it) }
+            emit(CalibrationStep(7, "VIN 읽기", if (vin != null) "$vin → ${brand?.brand?.label ?: "브랜드 모름"}" else "VIN을 주지 않는 차예요 — 직접 골라 주세요",
+                if (vin != null) CalibrationStep.State.OK else CalibrationStep.State.WARN))
+        } else emit(CalibrationStep(7, "VIN 읽기", "통신 방식을 못 찾아서 건너뛰었어요", CalibrationStep.State.WARN))
+
+        val summary = when (profile.grade) {
+            'A' -> "확장 진단까지 문제없이 쓸 수 있어요"
+            'B' -> "확장 진단까지 쓸 수 있어요 · 긴 응답은 조금 느릴 수 있어요"
+            else -> "기본 OBD 진단만 돼요 · 제조사 확장 진단은 어려워요"
+        }
+        return CalibrationReport(steps.sortedBy { it.index }, profile, proto, vin, summary)
+    }
+}

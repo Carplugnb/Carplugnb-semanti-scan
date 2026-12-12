@@ -1,0 +1,190 @@
+package dev.semanti.scan.core.sim
+
+import dev.semanti.scan.core.elm.ElmTransport
+import java.io.ByteArrayOutputStream
+import kotlin.random.Random
+
+/**
+ * 데모 모드·테스트용 가상 ELM327 + 가상 기아 차량(CAN 11bit 500k).
+ * 고장: P0300(실화, 3번 실린더 실화 많음), P0171(희박), 임시 P0420, ABS C1611.
+ * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
+ */
+class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0) : ElmTransport {
+    override val name = "데모 차량 (가상 ELM327)"
+    private val out = ByteArrayOutputStream()
+    private val inBuf = StringBuilder()
+    private var echo = true; private var spaces = true; private var headers = false
+    private var header = "7DF"; private var rxFilter: String? = null
+    private var cleared = false
+    private val rnd = Random(7)
+    val vin = "KNAGT41AXM5123456"
+
+    private val ecus = mapOf(
+        "7E0" to "7E8", "7E1" to "7E9", "7D1" to "7D9", "7D2" to "7DA", "7D4" to "7DC", "7C6" to "7CE", "7B3" to "7BB",
+    )
+    private val ecmPids = setOf(0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x13, 0x15, 0x1C, 0x1F, 0x20,
+        0x21, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x43, 0x44, 0x45, 0x46, 0x49, 0x4C, 0x5C, 0x60, 0x80, 0xA0, 0xA6)
+
+    @Synchronized override fun write(data: ByteArray) {
+        inBuf.append(String(data, Charsets.US_ASCII))
+        while (true) {
+            val i = inBuf.indexOf("\r"); if (i < 0) break
+            val cmd = inBuf.substring(0, i).trim(); inBuf.delete(0, i + 1)
+            if (latencyMs > 0) Thread.sleep(latencyMs)
+            respond(cmd)
+        }
+    }
+
+    @Synchronized override fun read(buffer: ByteArray, timeoutMs: Long): Int {
+        val bytes = out.toByteArray()
+        if (bytes.isEmpty()) return 0
+        val n = minOf(buffer.size, bytes.size)
+        System.arraycopy(bytes, 0, buffer, 0, n)
+        out.reset(); out.write(bytes, n, bytes.size - n)
+        return n
+    }
+
+    override fun close() {}
+
+    private fun emit(lines: List<String>, cmd: String) {
+        val sb = StringBuilder()
+        if (echo) sb.append(cmd).append('\r')
+        lines.forEach { sb.append(it).append('\r') }
+        sb.append("\r>")
+        out.write(sb.toString().toByteArray(Charsets.US_ASCII))
+    }
+
+    private fun respond(raw: String) {
+        val c = raw.uppercase().replace(" ", "")
+        if (c.startsWith("AT")) { emit(listOf(at(c.substring(2), raw)), raw); return }
+        if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
+        if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
+        val req = c.chunked(2).map { it.toInt(16) }
+        val replies = mutableListOf<Pair<String, List<Int>>>() // (출처, 데이터)
+        if (header == "7DF") {
+            obd(req, "7E8", true)?.let { replies += "7E8" to it }
+            obd(req, "7E9", false)?.let { replies += "7E9" to it }
+        } else {
+            val rx = ecus[header]
+            if (rx != null) uds(header, req)?.let { replies += rx to it }
+        }
+        val lines = replies.filter { rxFilter == null || it.first == rxFilter }.flatMap { (src, d) -> frames(src, d) }
+        emit(lines.ifEmpty { listOf("NO DATA") }, raw)
+    }
+
+    private fun at(a: String, raw: String): String {
+        when {
+            a == "Z" -> { echo = true; spaces = true; headers = false; header = "7DF"; rxFilter = null; return "\r\rELM327 v1.5" }
+            a == "I" -> return "ELM327 v1.5"
+            a == "E0" -> echo = false; a == "E1" -> echo = true
+            a == "S0" -> spaces = false; a == "S1" -> spaces = true
+            a == "H0" -> headers = false; a == "H1" -> headers = true
+            a == "DPN" -> return "A6"
+            a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
+            a == "RV" -> return "%.1fV".format(12.4 + rnd.nextDouble() * 0.3)
+            a.startsWith("SH") -> header = a.substring(2).trim()
+            a == "CRA" -> rxFilter = null
+            a.startsWith("CRA") -> rxFilter = a.substring(3)
+            a.startsWith("CF") || a.startsWith("CM") -> if (clone) return "?"
+            a.startsWith("FCSH") || a.startsWith("FCSD") || a.startsWith("FCSM") -> {}
+            else -> {}
+        }
+        return "OK"
+    }
+
+    private fun bitmap(set: Set<Int>, base: Int): List<Int> {
+        val b = IntArray(4)
+        for (i in 1..32) if (base + i in set) b[(i - 1) / 8] = b[(i - 1) / 8] or (1 shl (7 - (i - 1) % 8))
+        return b.toList()
+    }
+
+    private fun pidValue(pid: Int): List<Int>? {
+        val j = { r: Int -> rnd.nextInt(-r, r + 1) }
+        return when (pid) {
+            0x01 -> if (cleared) listOf(0x00, 0x07, 0x65, 0x65) else listOf(0x82, 0x07, 0x65, 0x00)
+            0x03 -> listOf(0x02, 0x00)
+            0x04 -> listOf(59 + j(3)); 0x05 -> listOf(128); 0x06 -> listOf(134 + j(4)); 0x07 -> listOf(140)
+            0x0B -> listOf(32 + j(2)); 0x0C -> (3248 + j(80)).let { listOf(it shr 8, it and 0xFF) }; 0x0D -> listOf(0)
+            0x0E -> listOf(148 + j(2)); 0x0F -> listOf(70); 0x10 -> listOf(1, 94 + j(5)); 0x11 -> listOf(38)
+            0x13 -> listOf(0x03); 0x15 -> listOf(90 + j(40), 0x80); 0x1C -> listOf(0x06)
+            0x1F -> listOf(0x01, 0x2C); 0x21 -> listOf(0, 42); 0x2E -> listOf(20); 0x2F -> listOf(150)
+            0x30 -> listOf(12); 0x31 -> listOf(0x01, 0xF4); 0x33 -> listOf(101)
+            0x42 -> (14100 + j(60)).let { listOf(it shr 8, it and 0xFF) }; 0x43 -> listOf(0, 60); 0x44 -> listOf(0x80, 0x00)
+            0x45 -> listOf(10); 0x46 -> listOf(58); 0x49 -> listOf(38); 0x4C -> listOf(15); 0x5C -> listOf(132)
+            0xA6 -> (482_315 * 10).let { listOf((it shr 24) and 0xFF, (it shr 16) and 0xFF, (it shr 8) and 0xFF, it and 0xFF) }
+            else -> null
+        }
+    }
+
+    private fun obd(r: List<Int>, src: String, ecm: Boolean): List<Int>? {
+        val mode = r[0]
+        if (!ecm) { // 변속기는 PID 지원 표만 대답
+            return if (mode == 1 && r.getOrNull(1) == 0x00) listOf(0x41, 0x00, 0x80, 0x00, 0x00, 0x00) else null
+        }
+        return when (mode) {
+            0x01 -> { val p = r.getOrNull(1) ?: return null
+                if (p % 0x20 == 0) listOf(0x41, p) + bitmap(ecmPids, p) else pidValue(p)?.let { listOf(0x41, p) + it } }
+            0x02 -> { val p = r.getOrNull(1) ?: return null
+                when { p == 0x00 -> listOf(0x42, 0, 0) + bitmap(setOf(0x02, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0F), 0)
+                       p == 0x02 -> if (cleared) listOf(0x42, 2, 0, 0, 0) else listOf(0x42, 2, 0, 0x03, 0x00)
+                       else -> pidValue(p)?.let { listOf(0x42, p, 0) + it } } }
+            0x03 -> if (cleared) listOf(0x43, 0) else listOf(0x43, 0x02, 0x03, 0x00, 0x01, 0x71)
+            0x07 -> if (cleared) listOf(0x47, 0) else listOf(0x47, 0x01, 0x04, 0x20)
+            0x0A -> listOf(0x4A, 0x00)
+            0x04 -> { cleared = true; listOf(0x44) }
+            0x06 -> { val m = r.getOrNull(1) ?: return null
+                val sup = setOf(0x01, 0x21, 0x20, 0x40, 0x60, 0x80, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5)
+                if (m % 0x20 == 0) listOf(0x46, m) + bitmap(sup, m)
+                else when (m) {
+                    0x01 -> listOf(0x46, 0x01, 0x01, 0x0A, 0x02, 0x9A, 0x01, 0x90, 0x03, 0x84)
+                    0x21 -> listOf(0x46, 0x21, 0x80, 0x01, 0x00, 0x7C, 0x00, 0x00, 0x00, 0xBE)
+                    in 0xA1..0xA5 -> { val cyl = m - 0xA1   // A1 = 전체, A2.. = 1번 실린더부터
+                        val per = mapOf(1 to 2, 2 to 3, 3 to 60, 4 to 1)
+                        val cnt = if (cleared) 0 else if (cyl == 0) per.values.sum() else per[cyl] ?: 0
+                        listOf(0x46, m, 0x0B, 0x24, 0, cnt, 0, 0, 0xFF, 0xFF, m, 0x0C, 0x24, 0, cnt / 2, 0, 0, 0xFF, 0xFF) }
+                    else -> null } }
+            0x09 -> if (r.getOrNull(1) == 0x02) listOf(0x49, 0x02, 0x01) + vin.map { it.code } else null
+            else -> null
+        }
+    }
+
+    private fun uds(tx: String, r: List<Int>): List<Int>? {
+        val sid = r[0]
+        return when (sid) {
+            0x3E -> listOf(0x7E, 0x00)
+            0x10 -> listOf(0x50, r.getOrElse(1) { 1 }, 0x00, 0x32, 0x01, 0xF4)
+            0x19 -> when (tx) {
+                "7E0" -> if (cleared) listOf(0x59, 0x02, 0xFF) else listOf(0x59, 0x02, 0xFF, 0x03, 0x00, 0x00, 0x2F, 0x01, 0x71, 0x00, 0x24)
+                "7D1" -> listOf(0x59, 0x02, 0xFF, 0x56, 0x11, 0x00, 0x09)
+                "7C6" -> listOf(0x59, 0x02, 0xFF, 0xD1, 0x00, 0x87, 0x20) // U1100 기록만 남음(정상 취급)
+                else -> listOf(0x59, 0x02, 0xFF)
+            }
+            0x18 -> listOf(0x7F, 0x18, 0x11)
+            0x22 -> { val did = (r.getOrElse(1) { 0 } shl 8) or r.getOrElse(2) { 0 }
+                when (did) {
+                    0xF190 -> listOf(0x62, 0xF1, 0x90) + vin.map { it.code }
+                    0xF187 -> listOf(0x62, 0xF1, 0x87) + "39110-2M100".map { it.code }
+                    0xF189 -> listOf(0x62, 0xF1, 0x89) + "DL3-21K".map { it.code }
+                    0x0100 -> if (tx == "7B3") listOf(0x62, 0x01, 0x00, 0x00, 0x52, 0x46, 0x00) else listOf(0x7F, 0x22, 0x31)
+                    else -> listOf(0x7F, 0x22, 0x31)
+                } }
+            0x14 -> { if (tx == "7E0") cleared = true; listOf(0x54) }
+            else -> listOf(0x7F, sid, 0x11)
+        }
+    }
+
+    /** ISO-TP 프레임으로 쪼개고 ELM 표시 형식(헤더·띄어쓰기)으로 */
+    private fun frames(src: String, d: List<Int>): List<String> {
+        val fr = mutableListOf<List<Int>>()
+        if (d.size <= 7) fr += listOf(d.size) + d
+        else {
+            fr += listOf(0x10 or (d.size shr 8), d.size and 0xFF) + d.take(6)
+            var i = 6; var sn = 1
+            while (i < d.size) { fr += listOf(0x20 or (sn and 0x0F)) + d.subList(i, minOf(d.size, i + 7)); i += 7; sn++ }
+        }
+        return fr.map { f ->
+            val body = f.joinToString(if (spaces) " " else "") { "%02X".format(it) }
+            if (headers) (if (spaces) "$src $body" else src + body) else body
+        }
+    }
+}

@@ -1,0 +1,65 @@
+# Semanti Scan
+
+**An open-source Android (tablet-first) car diagnostic app for cheap ELM327 adapters — with an MCP bridge so an AI assistant can run the scan for you.**
+
+[한국어 README](README.ko.md) · License: [Apache-2.0](LICENSE)
+
+```
+[Tablet app] ── ELM327 (BT / BLE / Wi-Fi / USB) ── car
+     │  WebSocket (outbound from the tablet)
+     ▼
+[Cloudflare Worker bridge] ◀── MCP (Streamable HTTP) ── [Claude app · custom connector]
+```
+
+## What it does
+
+- **Full scan**: generic OBD-II codes (stored / pending / permanent) and readiness, then probes manufacturer ECU addresses on 11-bit CAN and reads each module's codes over UDS `0x19` (KWP `0x18` fallback).
+- **Live data** with presets, sparklines and CSV recording; **freeze frame**; **Mode 06** on-board test results (per-cylinder misfire counts).
+- **Adapter handshake** on first connect: clone detection, supported-command check, latency tuning, protocol and VIN — saved per adapter.
+- **Manufacturer signals** from the community [OBDb](https://github.com/OBDb) database (tyre pressures, doors, EV battery SoC and cell voltages, …), decoded at runtime.
+- **NVH (noise) analysis** with the device microphones: spectrum peaks matched to engine/wheel orders using live RPM and speed, plus left/right direction when the device has two or more mics.
+- **AI tools, one definition, two modes**
+  - *Bridge mode*: the Claude app calls the tablet's tools over MCP through a small Cloudflare Worker.
+  - *In-app mode*: the app calls the Claude API or any OpenAI-compatible server (e.g. Ollama at home) with the same tools.
+- **Brand-seeded Material 3 theme**: the VIN (or a manual pick) sets the seed colour of the whole UI.
+- **Demo vehicle**: a simulated ELM327 + car, so every feature works without hardware.
+
+## Safety model
+
+Diagnostics can change a car's state, so the app is deliberately conservative:
+
+- The AI may only send **read-only** UDS/KWP services (`10 01/03`, `17`, `18`, `19`, `1A`, `21`, `22`, `3E`). Writes, routines, security access, I/O control, resets and flashing are rejected in code (`core/uds/UdsSafety.kt`).
+- Clearing codes is a separate tool that needs **a 1.2-second press-and-hold on the tablet** within 60 s, and refuses when vehicle speed is above zero.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `core/` | Pure-Kotlin engine: ELM327 I/O, response parsing + ISO-TP, OBD services, UDS/KWP reads, safety whitelist, calibration, full scan, OBDb decoder, NVH DSP, tool registry, agent loop, simulator. No Android or third-party dependencies. |
+| `app/` | Android app (Jetpack Compose, Material 3, adaptive navigation rail / bar). Bluetooth SPP, BLE UART, USB serial and Wi-Fi transports, bridge foreground service, approval notifications. |
+| `worker/` | Cloudflare Worker + Durable Object implementing the MCP server and the tablet relay. |
+
+## Build and test
+
+```bash
+gradle :core:selfTest          # 46 checks against the simulated ELM327 + car
+gradle :app:assembleDebug      # APK (CI does this on every push — see Actions)
+
+cd worker && npm install
+printf 'PHONE_TOKEN=dev-phone-token\nMCP_SECRET=dev-mcp-secret\n' > .dev.vars
+npx wrangler dev --port 8799 & node test/smoke.mjs
+```
+
+Deploying your own bridge, adding the Claude connector and the per-adapter notes are in the [Korean README](README.ko.md) (English version welcome as a PR).
+
+## Supported adapters
+
+ELM327-compatible adapters over Bluetooth Classic, BLE (FFF0 / FFE0 / 18F0 / Nordic UART services), Wi-Fi (TCP, bound to the Wi-Fi network even without internet) and USB (FTDI, CH340, CP210x, PL2303 with baud auto-detect). Cheap "v1.5" clones work for generic OBD; manufacturer diagnostics need header and receive-filter support, which the handshake checks.
+
+## Disclaimer
+
+This is a hobby/portfolio project, provided **as is** without warranty (see LICENSE). Do not operate the app while driving. Clearing codes resets readiness monitors and may hide a real fault. Manufacturer ECU addresses in `EcuHints` are community-sourced candidates, not official data. Vehicle brand names are used only for compatibility and theming; see [NOTICE](NOTICE).
+
+## Contributing
+
+Bug reports, vehicle compatibility reports and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

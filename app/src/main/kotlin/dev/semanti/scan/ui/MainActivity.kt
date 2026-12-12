@@ -1,0 +1,100 @@
+package dev.semanti.scan.ui
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.semanti.scan.AppGraph
+import kotlinx.coroutines.flow.MutableStateFlow
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("진단", Icons.Outlined.Search), LIVE("데이터", Icons.AutoMirrored.Outlined.ShowChart),
+    NVH("소리", Icons.Outlined.GraphicEq), AI("AI", Icons.Outlined.SmartToy), SETTINGS("설정", Icons.Outlined.Settings)
+}
+
+/** 화면 상태(탭·하위 화면·다크 모드). 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
+object Ui {
+    val tab = MutableStateFlow(Tab.HOME)
+    val scanOpen = MutableStateFlow<Boolean?>(null)   // null: 홈, false: 결과 보기, true: 새로 스캔(빠르게 여부는 quick)
+    val quick = MutableStateFlow(false)
+    val dark = MutableStateFlow("system")
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        Ui.dark.value = AppGraph.settings.darkMode
+        handle(intent)
+        setContent {
+            val conn by AppGraph.conn.collectAsStateWithLifecycle()
+            val dark by Ui.dark.collectAsStateWithLifecycle()
+            ScanTheme(conn.brand, dark) { Root(this) }
+        }
+        askPermissions()
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+
+    private fun handle(i: Intent?) { if (i?.getStringExtra("tab") == "ai") Ui.tab.value = Tab.AI }
+
+    private fun askPermissions() {
+        val need = buildList {
+            if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_CONNECT); add(Manifest.permission.BLUETOOTH_SCAN) }
+            else add(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        ActivityCompat.requestPermissions(this, need.toTypedArray(), 1)
+    }
+
+    fun askMic() = ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 2)
+}
+
+@Composable
+fun Root(activity: MainActivity) {
+    val tab by Ui.tab.collectAsStateWithLifecycle()
+    val scan by Ui.scanOpen.collectAsStateWithLifecycle()
+    NavigationSuiteScaffold(navigationSuiteItems = {
+        Tab.entries.forEach { t ->
+            item(selected = t == tab, onClick = { Ui.tab.value = t; if (t == Tab.HOME) Ui.scanOpen.value = null },
+                icon = { Icon(t.icon, contentDescription = null) }, label = { Text(t.label) })
+        }
+    }) {
+        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                when (tab) {
+                    Tab.HOME -> if (scan == null) HomeScreen(activity) else ScanScreen(activity)
+                    Tab.LIVE -> LiveScreen(activity)
+                    Tab.NVH -> NvhScreen(activity)
+                    Tab.AI -> AiScreen(activity)
+                    Tab.SETTINGS -> SettingsScreen(activity)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 화면은 전부 Compose(Material 3)가 그려요. 시작 화면 깜빡임만 막는 기본 테마 -->
+    <style name="Theme.SemantiScan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

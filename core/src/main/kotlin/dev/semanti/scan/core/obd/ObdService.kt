@@ -1,0 +1,182 @@
+package dev.semanti.scan.core.obd
+
+import dev.semanti.scan.core.elm.EcuMessage
+import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.elm.ElmException
+import dev.semanti.scan.core.elm.toHex
+
+/** PID 값 하나 */
+data class PidValue(val ecu: String, val def: PidDef, val value: Double) {
+    fun toMap() = mapOf("ecu" to ecu, "key" to def.key, "name" to def.name, "value" to round(value), "unit" to def.unit)
+    companion object { fun round(v: Double) = Math.round(v * 100) / 100.0 }
+}
+
+data class Readiness(val ecu: String, val mil: Boolean, val dtcCount: Int, val diesel: Boolean, val monitors: List<Monitor>) {
+    data class Monitor(val name: String, val available: Boolean, val complete: Boolean)
+    fun toMap() = mapOf("ecu" to ecu, "mil" to mil, "dtcCount" to dtcCount, "engine" to if (diesel) "디젤" else "가솔린",
+        "monitors" to monitors.filter { it.available }.map { mapOf("name" to it.name, "complete" to it.complete) })
+}
+
+data class Mode06Result(val ecu: String, val mid: Int, val tid: Int, val unitId: Int, val value: Int, val min: Int, val max: Int) {
+    val pass: Boolean get() = value in min..max
+    fun toMap() = mapOf("ecu" to ecu, "monitor" to Mode06Names.mid(mid), "test" to Mode06Names.tid(mid, tid),
+        "mid" to "%02X".format(mid), "tid" to "%02X".format(tid), "uasid" to "%02X".format(unitId),
+        "value" to value, "min" to min, "max" to max, "pass" to pass)
+}
+
+/**
+ * 표준 OBD-II (SAE J1979) 서비스. 모든 차에서 통하는 기본 진단이에요.
+ * 요청은 기능 주소(7DF)로 보내서 응답하는 모든 ECU의 답을 받아요.
+ */
+class ObdService(private val elm: ElmConnection) {
+
+    private fun req(hex: String, timeout: Long = elm.profile.commandTimeoutMs): List<EcuMessage> = elm.exclusive {
+        useFunctionalAddressing()
+        val (r, msgs) = request(hex, timeout)
+        val err = r.error
+        if (err != null && !err.uppercase().contains("NO DATA")) throw ElmException("$hex: $err")
+        msgs
+    }
+
+    /** 응답 앞의 서비스 바이트(+0x40)와 PID를 확인하고 나머지만 돌려줘요 */
+    private fun body(m: EcuMessage, service: Int, pid: Int?): IntArray? {
+        val d = m.data.map { it.toInt() and 0xFF }
+        if (d.isEmpty() || d[0] != service + 0x40) return null
+        if (pid == null) return d.drop(1).toIntArray()
+        if (d.size < 2 || d[1] != pid) return null
+        return d.drop(2).toIntArray()
+    }
+
+    fun supportedPids(service: Int = 1): Map<String, Set<Int>> {
+        val result = LinkedHashMap<String, MutableSet<Int>>()
+        var base = 0
+        while (base <= 0xE0) {
+            val reqHex = if (service == 2) "%02X%02X00".format(service, base) else "%02X%02X".format(service, base)
+            val msgs = runCatching { req(reqHex) }.getOrElse { emptyList() }
+            var more = false
+            for (m in msgs) {
+                val b = body(m, service, base) ?: continue
+                val bits = if (service == 2) b.drop(1) else b.toList()   // mode 02 는 프레임 번호가 하나 더
+                if (bits.size < 4) continue
+                val set = result.getOrPut(m.source) { mutableSetOf() }
+                for (i in 0 until 32) if ((bits[i / 8] shr (7 - i % 8)) and 1 == 1) set += base + i + 1
+                if (base + 0x20 in set) more = true
+            }
+            if (!more) break
+            base += 0x20
+        }
+        return result
+    }
+
+    fun readPids(defs: List<PidDef>): List<PidValue> {
+        val out = mutableListOf<PidValue>()
+        for (def in defs) {
+            val msgs = runCatching { req("01%02X".format(def.pid)) }.getOrElse { emptyList() }
+            for (m in msgs) {
+                val b = body(m, 1, def.pid) ?: continue
+                if (b.size < def.bytes) continue
+                out += PidValue(m.source, def, def.decode(b))
+            }
+        }
+        return out
+    }
+
+    fun readDtcs(kind: Dtc.Kind): List<Dtc> {
+        val service = when (kind) { Dtc.Kind.STORED -> 0x03; Dtc.Kind.PENDING -> 0x07; Dtc.Kind.PERMANENT -> 0x0A; else -> 0x03 }
+        val msgs = req("%02X".format(service))
+        val can = elm.protocol.isCan
+        val out = mutableListOf<Dtc>()
+        for (m in msgs) {
+            val b = body(m, service, null) ?: continue
+            // CAN: 첫 바이트가 개수. CAN 아님: 프레임마다 3개씩, 개수 바이트 없음
+            val bytes = if (can && b.isNotEmpty()) b.drop(1) else b.toList()
+            var i = 0
+            while (i + 1 < bytes.size) {
+                val hi = bytes[i]; val lo = bytes[i + 1]; i += 2
+                if (hi == 0 && lo == 0) continue
+                out += Dtc(Dtc.decode(hi, lo), kind = kind, ecu = m.source)
+            }
+        }
+        return out.distinctBy { it.ecu + it.code + it.kind }
+    }
+
+    fun readiness(): List<Readiness> = req("0101").mapNotNull { m ->
+        val b = body(m, 1, 0x01) ?: return@mapNotNull null
+        if (b.size < 4) return@mapNotNull null
+        val (a, bb, c, d) = listOf(b[0], b[1], b[2], b[3])
+        val diesel = (bb shr 3) and 1 == 1
+        val mons = mutableListOf(
+            Readiness.Monitor("실화", bb and 0x01 != 0, bb and 0x10 == 0),
+            Readiness.Monitor("연료 시스템", bb and 0x02 != 0, bb and 0x20 == 0),
+            Readiness.Monitor("종합 부품", bb and 0x04 != 0, bb and 0x40 == 0),
+        )
+        val names = if (diesel) listOf("NMHC 촉매", "NOx/SCR", "", "과급 압력", "", "배기 센서", "PM 필터", "EGR/VVT")
+                    else listOf("촉매", "가열 촉매", "증발가스", "2차 공기", "에어컨 냉매", "O2 센서", "O2 히터", "EGR/VVT")
+        names.forEachIndexed { i, n -> if (n.isNotEmpty()) mons += Readiness.Monitor(n, (c shr i) and 1 == 1, (d shr i) and 1 == 0) }
+        Readiness(m.source, a and 0x80 != 0, a and 0x7F, diesel, mons)
+    }
+
+    fun readVin(): String? {
+        val msgs = req("0902", 8000)
+        val can = elm.protocol.isCan
+        for (m in msgs) {
+            val d = m.data.map { it.toInt() and 0xFF }
+            if (d.size < 3 || d[0] != 0x49 || d[1] != 0x02) continue
+            val chars = if (can) d.drop(3) else d.drop(2)  // CAN: 49 02 01 + 17바이트
+            val s = chars.filter { it in 0x30..0x5A }.map { it.toChar() }.joinToString("")
+            if (s.length >= 17) return s.takeLast(17)
+        }
+        // CAN 아닌 차: 줄마다 49 02 순번 + 4글자
+        if (!can) {
+            val parts = msgs.mapNotNull { m -> m.data.map { it.toInt() and 0xFF }.takeIf { it.size >= 3 && it[0] == 0x49 && it[1] == 0x02 } }
+                .sortedBy { it[2] }.flatMap { it.drop(3) }.filter { it in 0x30..0x5A }.map { it.toChar() }.joinToString("")
+            if (parts.length >= 17) return parts.takeLast(17)
+        }
+        return null
+    }
+
+    data class FreezeFrame(val ecu: String, val dtc: String?, val values: List<PidValue>)
+
+    fun freezeFrame(): List<FreezeFrame> {
+        val sup = supportedPids(2)
+        return sup.map { (ecu, pids) ->
+            val dtcMsg = runCatching { req("020200") }.getOrElse { emptyList() }.firstOrNull { it.source == ecu }
+            val dtc = dtcMsg?.data?.map { it.toInt() and 0xFF }?.let { d -> if (d.size >= 5 && (d[3] != 0 || d[4] != 0)) Dtc.decode(d[3], d[4]) else null }
+            val values = mutableListOf<PidValue>()
+            for (pid in pids.sorted()) {
+                val def = Pids.get(pid) ?: continue
+                val m = runCatching { req("02%02X00".format(pid)) }.getOrElse { emptyList() }.firstOrNull { it.source == ecu } ?: continue
+                val d = m.data.map { it.toInt() and 0xFF }
+                if (d.size < 3 + def.bytes || d[0] != 0x42 || d[1] != pid) continue
+                values += PidValue(ecu, def, def.decode(d.drop(3).toIntArray()))
+            }
+            FreezeFrame(ecu, dtc, values)
+        }
+    }
+
+    /** Mode 06: 온보드 모니터 테스트 결과(CAN 차만). mids 를 비우면 지원하는 것 전부. */
+    fun mode06(mids: List<Int> = emptyList()): List<Mode06Result> {
+        if (!elm.protocol.isCan) throw ElmException("Mode 06 결과 풀이는 CAN 차만 지원해요")
+        val targets = mids.ifEmpty { supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted() }
+        val out = mutableListOf<Mode06Result>()
+        for (mid in targets) {
+            val msgs = runCatching { req("06%02X".format(mid)) }.getOrElse { emptyList() }
+            for (m in msgs) {
+                val d = m.data.map { it.toInt() and 0xFF }
+                if (d.isEmpty() || d[0] != 0x46) continue
+                var i = 1
+                while (i + 9 <= d.size) {
+                    val r = d.subList(i, i + 9)
+                    out += Mode06Result(m.source, r[0], r[1], r[2], r[3] * 256 + r[4], r[5] * 256 + r[6], r[7] * 256 + r[8])
+                    i += 9
+                }
+            }
+        }
+        return out
+    }
+
+    /** Mode 04: 고장코드·프리즈 프레임·레디니스 전부 지움. 승인 게이트를 거친 뒤에만 불러요. */
+    fun clearDtcs(): Map<String, Boolean> = req("04", 8000).associate { it.source to (it.data.firstOrNull()?.toInt() == 0x44) }
+
+    fun rawToString(msgs: List<EcuMessage>) = msgs.joinToString("; ") { "${it.source}: ${it.data.toHex(" ")}" }
+}

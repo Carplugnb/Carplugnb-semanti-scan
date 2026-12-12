@@ -1,0 +1,19 @@
+Semanti Scan
+Copyright 2026 Semanti Labs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party software used by the Android app (fetched by Gradle, not bundled in this repository):
+  - AndroidX / Jetpack Compose / Material 3 — Apache License 2.0
+  - OkHttp — Apache License 2.0
+  - MaterialKolor (com.materialkolor) — MIT License
+  - usb-serial-for-android (mik3y) — MIT License
+
+Data:
+  - Vehicle signal definitions are downloaded at runtime from OBDb (https://github.com/OBDb),
+    licensed CC BY-SA 4.0. They are not included in this repository.
+
+Trademarks:
+  - Vehicle manufacturer names are used only to identify compatibility and to pick an app
+    accent colour. This project is not affiliated with or endorsed by any vehicle manufacturer,
+    by Anthropic, or by the makers of ELM327 / STN chips.

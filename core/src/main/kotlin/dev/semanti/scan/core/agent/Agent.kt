@@ -1,0 +1,118 @@
+package dev.semanti.scan.core.agent
+
+import dev.semanti.scan.core.json.Json
+import dev.semanti.scan.core.json.arr
+import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.str
+import dev.semanti.scan.core.tools.ToolRegistry
+import dev.semanti.scan.core.tools.ToolSpec
+
+/**
+ * A모드: 앱 안에서 AI가 직접 도구를 부르는 대화.
+ * B모드(MCP)와 같은 ToolRegistry를 써서, 도구를 한 번만 만들면 두 방식 모두에서 돌아가요.
+ * 백엔드는 Claude API 또는 OpenAI 호환 서버(집에서 돌리는 Ollama·llama.cpp·vLLM 등).
+ */
+
+/** HTTP 는 앱(OkHttp)이 채워 줘요. core 는 네트워크 라이브러리에 기대지 않아요. */
+fun interface HttpPost { fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Long): Pair<Int, String> }
+
+data class ToolCall(val id: String, val name: String, val args: Map<String, Any?>)
+sealed class Turn {
+    data class User(val text: String) : Turn()
+    data class Assistant(val text: String, val calls: List<ToolCall>) : Turn()
+    data class ToolResults(val results: List<Triple<ToolCall, String, Boolean>>) : Turn()
+}
+
+interface ChatBackend {
+    val label: String
+    fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant
+}
+
+class AnthropicBackend(private val http: HttpPost, private val apiKey: String, private val model: String = "claude-sonnet-5-5",
+                       private val baseUrl: String = "https://api.anthropic.com") : ChatBackend {
+    override val label = "Claude API ($model)"
+    override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
+        val msgs = history.map { t ->
+            when (t) {
+                is Turn.User -> mapOf("role" to "user", "content" to t.text)
+                is Turn.Assistant -> mapOf("role" to "assistant", "content" to buildList {
+                    if (t.text.isNotBlank()) add(mapOf("type" to "text", "text" to t.text))
+                    t.calls.forEach { add(mapOf("type" to "tool_use", "id" to it.id, "name" to it.name, "input" to it.args)) }
+                })
+                is Turn.ToolResults -> mapOf("role" to "user", "content" to t.results.map { (c, out, err) ->
+                    mapOf("type" to "tool_result", "tool_use_id" to c.id, "content" to out, "is_error" to err) })
+            }
+        }
+        val body = mapOf("model" to model, "max_tokens" to 4096, "system" to system, "messages" to msgs,
+            "tools" to tools.map { mapOf("name" to it.name, "description" to it.description, "input_schema" to it.inputSchema) })
+        val (code, text) = http.post("$baseUrl/v1/messages",
+            mapOf("x-api-key" to apiKey, "anthropic-version" to "2023-06-01", "content-type" to "application/json"), Json.stringify(body), 120_000)
+        if (code !in 200..299) throw IllegalStateException("Claude API $code: ${text.take(400)}")
+        val content = Json.parse(text).obj()["content"].arr()
+        val sb = StringBuilder(); val calls = mutableListOf<ToolCall>()
+        content.forEach { b0 -> val b = b0.obj()
+            when (b.str("type")) { "text" -> sb.append(b.str("text")); "tool_use" -> calls += ToolCall(b.str("id")!!, b.str("name")!!, b["input"].obj()) }
+        }
+        return Turn.Assistant(sb.toString(), calls)
+    }
+}
+
+class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: String, private val model: String, private val apiKey: String? = null) : ChatBackend {
+    override val label = "OpenAI 호환 ($model @ $baseUrl)"
+    override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
+        val msgs = mutableListOf<Map<String, Any?>>(mapOf("role" to "system", "content" to system))
+        history.forEach { t ->
+            when (t) {
+                is Turn.User -> msgs += mapOf("role" to "user", "content" to t.text)
+                is Turn.Assistant -> msgs += buildMap {
+                    put("role", "assistant"); put("content", t.text)
+                    if (t.calls.isNotEmpty()) put("tool_calls", t.calls.map { mapOf("id" to it.id, "type" to "function",
+                        "function" to mapOf("name" to it.name, "arguments" to Json.stringify(it.args))) })
+                }
+                is Turn.ToolResults -> t.results.forEach { (c, out, _) -> msgs += mapOf("role" to "tool", "tool_call_id" to c.id, "content" to out) }
+            }
+        }
+        val body = mapOf("model" to model, "messages" to msgs,
+            "tools" to tools.map { mapOf("type" to "function", "function" to mapOf("name" to it.name, "description" to it.description, "parameters" to it.inputSchema)) })
+        val headers = buildMap { put("content-type", "application/json"); apiKey?.takeIf { it.isNotBlank() }?.let { put("authorization", "Bearer $it") } }
+        val (code, text) = http.post(baseUrl.trimEnd('/') + "/v1/chat/completions", headers, Json.stringify(body), 300_000)
+        if (code !in 200..299) throw IllegalStateException("AI 서버 $code: ${text.take(400)}")
+        val msg = Json.parse(text).obj()["choices"].arr().firstOrNull().obj()["message"].obj()
+        val calls = msg["tool_calls"].arr().mapIndexed { i, tc0 -> val tc = tc0.obj(); val f = tc["function"].obj()
+            val args = f["arguments"].let { a -> if (a is String) runCatching { Json.parse(a).obj() }.getOrElse { emptyMap() } else a.obj() }
+            ToolCall(tc.str("id") ?: "call_$i", f.str("name") ?: "", args) }
+        return Turn.Assistant(msg.str("content") ?: "", calls)
+    }
+}
+
+/** 대화 한 차례: AI가 도구를 다 부를 때까지 돌리고 최종 답을 돌려줘요 */
+class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistry, private val maxSteps: Int = 12) {
+    val history = mutableListOf<Turn>()
+
+    fun ask(userText: String, onEvent: (String) -> Unit = {}): String {
+        history += Turn.User(userText)
+        repeat(maxSteps) {
+            val a = backend.complete(SYSTEM, history, tools.all())
+            history += a
+            if (a.text.isNotBlank()) onEvent(a.text)
+            if (a.calls.isEmpty()) return a.text
+            val results = a.calls.map { c ->
+                onEvent("도구: ${tools.get(c.name)?.title ?: c.name}")
+                val r = tools.call(c.name, c.args)
+                Triple(c, r.text, r.isError)
+            }
+            history += Turn.ToolResults(results)
+        }
+        return "도구를 너무 여러 번 불러서 멈췄어요. 질문을 나눠서 다시 물어봐 주세요."
+    }
+
+    companion object {
+        val SYSTEM = """
+            You are a master automotive diagnostic technician working through a live ELM327 connection to the user's car.
+            Answer in Korean, concise and practical. Use the tools to gather evidence before concluding; prefer full_scan first when the
+            question is broad. Cite actual values you read. Explain likely causes ranked by probability and the next physical check a
+            mechanic would do. Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device
+            approval; explain that readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.
+        """.trimIndent()
+    }
+}
