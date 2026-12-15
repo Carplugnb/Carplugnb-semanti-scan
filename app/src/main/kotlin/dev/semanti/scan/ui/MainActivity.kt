@@ -29,7 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dev.semanti.scan.AppGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -63,7 +67,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
-    private fun handle(i: Intent?) { if (i?.getStringExtra("tab") == "ai") Ui.tab.value = Tab.AI }
+    private fun handle(i: Intent?) {
+        if (i?.getStringExtra("tab") == "ai") Ui.tab.value = Tab.AI
+        // 화면 캡처용(디버그 빌드만): 데모 차량에 붙어서 원하는 화면을 열어요. CI 에뮬레이터가 써요.
+        val shot = i?.getStringExtra("shot") ?: return
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
+            val e = AppGraph.elm
+            if (e != null && AppGraph.lastReport.value == null) runCatching {
+                val r = dev.semanti.scan.core.obd.FullScan(e).run(AppGraph.conn.value.vin)
+                AppGraph.lastReport.value = r; AppGraph.history.save(r.toMap())
+            }
+            withContext(Dispatchers.Main) {
+                Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
+                val s = shot.removePrefix("dark:")
+                Ui.tool.value = null; Ui.scanOpen.value = null
+                when {
+                    s == "home" -> Ui.tab.value = Tab.HOME
+                    s == "scan" -> { Ui.tab.value = Tab.HOME; Ui.scanOpen.value = false }
+                    s == "live" -> Ui.tab.value = Tab.LIVE
+                    s == "tools" -> Ui.tab.value = Tab.TOOLS
+                    s.startsWith("tool:") -> { Ui.tab.value = Tab.TOOLS; Ui.tool.value = s.removePrefix("tool:") }
+                    s == "ai" -> Ui.tab.value = Tab.AI
+                    s == "settings" -> Ui.tab.value = Tab.SETTINGS
+                }
+            }
+        }
+    }
 
     private fun askPermissions() {
         val need = buildList {
