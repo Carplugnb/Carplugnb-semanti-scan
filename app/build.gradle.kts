@@ -49,5 +49,6 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")                 // Claude 앱이 없을 때 claude.ai 사이드 시트
     implementation("com.squareup.okhttp3:okhttp:4.12.0")             // 다리 WebSocket, A모드 AI 호출
     implementation("com.github.mik3y:usb-serial-for-android:3.8.1")  // 유선 USB ELM327 (FTDI·CH340·CP210x·PL2303)
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")         // 정비지침서 PDF 글자 꺼내기(기기 안에서만)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")   // 기기 안 AI 모델(LiteRT-LM, 도구 호출)         // 정비지침서 PDF 글자 꺼내기(기기 안에서만)
 }

@@ -33,7 +33,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -167,15 +169,19 @@ fun SettingsScreen(activity: MainActivity) {
         }
 
         // ── 앱 안 AI
-        Section("앱 안 AI (나중에 · 집 서버나 API 키)") {
+        Section("앱 안 AI") {
             var be by remember { mutableStateOf(s.aiBackend) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = be == "local", onClick = { be = "local"; s.aiBackend = be }, label = { Text("기기 안 모델(오프라인)") })
                 FilterChip(selected = be == "anthropic", onClick = { be = "anthropic"; s.aiBackend = be }, label = { Text("Claude API") })
                 FilterChip(selected = be == "openai", onClick = { be = "openai"; s.aiBackend = be }, label = { Text("OpenAI 호환 (Ollama 등)") })
             }
-            Field("모델", s.aiModel) { s.aiModel = it }
-            Field("API 키", s.apiKey, secret = true) { s.apiKey = it }
-            if (be == "openai") Field("서버 주소", s.aiBaseUrl) { s.aiBaseUrl = it }
+            if (be == "local") LocalModelPanel()
+            else {
+                Field("모델", s.aiModel) { s.aiModel = it }
+                Field("API 키", s.apiKey, secret = true) { s.apiKey = it }
+                if (be == "openai") Field("서버 주소", s.aiBaseUrl) { s.aiBaseUrl = it }
+            }
         }
 
         // ── 소리 분석 · 화면
@@ -210,4 +216,55 @@ private fun Field(label: String, initial: String, secret: Boolean = false, save:
     var v by remember { mutableStateOf(initial) }
     OutlinedTextField(v, { v = it; save(it) }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
+}
+
+
+/** 기기 안 모델: 램으로 추천, 내려받기·고르기·지우기 */
+@Composable
+private fun LocalModelPanel() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
+    val ram = remember { dev.semanti.scan.ai.LocalModels.ramGb(ctx) }
+    val rec = remember { dev.semanti.scan.ai.LocalModels.recommended(ctx) }
+    var selected by remember { mutableStateOf(AppGraph.settings.localModel) }
+    var tick by remember { mutableStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("이 기기 램 %.1fGB · 남은 저장공간 %.1fGB".format(ram, dev.semanti.scan.ai.LocalModels.freeGb(ctx)), style = MaterialTheme.typography.bodyMedium)
+        Text(rec?.let { "추천: ${it.name}" } ?: "램이 작아서 기기 안 모델은 권하지 않아요. Claude(다리·API)를 쓰세요.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("인터넷 없이 고장코드 설명·센서 진단 풀이·간단한 점검 안내를 해요. 여러 신호를 엮는 깊은 분석은 Claude가 더 정확해요. 모델은 Wi-Fi에서 받으세요(1.6~3.7GB).",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        dev.semanti.scan.ai.LocalModels.CATALOG.forEach { m ->
+            key(m.id, tick, dl) {
+                val ready = dev.semanti.scan.ai.LocalModels.isReady(ctx, m)
+                val mine = dl?.takeIf { it.id == m.id }
+                androidx.compose.material3.ListItem(
+                    headlineContent = { Text(m.name + (if (m == rec) " · 추천" else "") + (if (selected == m.id && ready) " · 사용 중" else "")) },
+                    supportingContent = {
+                        Column {
+                            Text("${"%.1f".format(m.sizeMb / 1024.0)}GB · 램 ${m.minRamGb}GB 이상 · ${m.note}")
+                            when {
+                                mine?.error != null -> Text("실패: ${mine.error} (다시 누르면 이어받아요)", color = MaterialTheme.colorScheme.error)
+                                mine != null && !mine.finished && mine.total > 0 -> {
+                                    androidx.compose.material3.LinearProgressIndicator(progress = { mine.done.toFloat() / mine.total }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                                    Text("%.2f / %.2f GB".format(mine.done / 1e9, mine.total / 1e9), style = MaterialTheme.typography.bodySmall)
+                                }
+                                mine != null && !mine.finished -> Text("연결 중…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    },
+                    trailingContent = {
+                        Row {
+                            when {
+                                ready && selected != m.id -> TextButton(onClick = { AppGraph.settings.localModel = m.id; selected = m.id; dev.semanti.scan.ai.LocalAgent.unload() }) { Text("쓰기") }
+                                ready -> TextButton(onClick = { dev.semanti.scan.ai.LocalModels.delete(ctx, m); selected = AppGraph.settings.localModel; tick++ }) { Text("지우기") }
+                                mine != null && !mine.finished && mine.error == null -> TextButton(onClick = { dev.semanti.scan.ai.LocalModels.cancel() }) { Text("멈춤") }
+                                else -> TextButton(enabled = dl == null || dl?.finished == true || dl?.error != null, onClick = { dev.semanti.scan.ai.LocalModels.start(ctx, m) }) { Text("받기") }
+                            }
+                        }
+                    })
+            }
+        }
+        Text("모델: Google Gemma 4, Alibaba Qwen2.5 (Apache-2.0) · LiteRT-LM 형식으로 Hugging Face 에서 받아요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

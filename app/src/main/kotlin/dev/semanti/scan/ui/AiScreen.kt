@@ -153,10 +153,14 @@ private fun ActivityList() {
 @Composable
 private fun InAppChat() {
     val s = AppGraph.settings
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val local = s.aiBackend == "local"
     val loop = remember {
-        val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
-                      else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
-        AgentLoop(backend, AppGraph.tools)
+        if (local) null else {
+            val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
+                          else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
+            AgentLoop(backend, AppGraph.tools)
+        }
     }
     val lines = remember { mutableStateListOf<Pair<Boolean, String>>() }
     var input by remember { mutableStateOf("") }
@@ -165,7 +169,12 @@ private fun InAppChat() {
     val listState = rememberLazyListState()
     LaunchedEffect(lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1) }
     Column(Modifier.fillMaxSize()) {
-        if (s.aiBackend != "openai" && s.apiKey.isEmpty()) Text("설정 › 앱 안 AI 에서 API 키를 넣거나, 집 서버(OpenAI 호환) 주소를 넣어 주세요.", color = MaterialTheme.colorScheme.error)
+        if (local) {
+            val m = dev.semanti.scan.ai.LocalModels.byId(s.localModel)
+            Text(if (m != null && dev.semanti.scan.ai.LocalModels.isReady(ctx, m)) "기기 안 모델 · ${m.name} · 오프라인으로 동작해요(처음 질문은 모델을 불러오느라 10초쯤 걸려요)"
+                 else "기기 안 모델을 아직 받지 않았어요. 설정 › 앱 안 AI 에서 받아 주세요.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (s.aiBackend != "openai" && s.apiKey.isEmpty()) Text("설정 › 앱 안 AI 에서 API 키를 넣거나, 집 서버(OpenAI 호환) 주소를 넣어 주세요.", color = MaterialTheme.colorScheme.error)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(lines) { (mine, t) ->
                 Card(colors = CardDefaults.cardColors(containerColor = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
@@ -178,7 +187,7 @@ private fun InAppChat() {
             IconButton(enabled = !busy && input.isNotBlank(), onClick = {
                 val q = input.trim(); input = ""; lines += true to q; busy = true
                 scope.launch {
-                    val ans = withContext(Dispatchers.IO) { runCatching { loop.ask(q) { ev -> if (ev.startsWith("도구: ")) lines += false to ev } }.getOrElse { "오류: ${it.message}" } }
+                    val ans = withContext(Dispatchers.IO) { runCatching { if (loop == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else loop.ask(q) { ev -> if (ev.startsWith("도구: ")) lines += false to ev } }.getOrElse { "오류: ${it.message}" } }
                     lines += false to ans; busy = false
                 }
             }) { Icon(Icons.AutoMirrored.Outlined.Send, "보내기") }

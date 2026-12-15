@@ -39,6 +39,10 @@
         android:theme="@style/Theme.SemantiScan"
         android:resizeableActivity="true">
 
+        <!-- 기기 안 AI 모델을 GPU 로 돌릴 때(없으면 CPU 로) -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"

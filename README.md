@@ -29,6 +29,7 @@
 - **AI tools, one definition, two modes**
   - *Bridge mode*: the Claude app calls the tablet's tools over MCP through a small Cloudflare Worker.
   - *In-app mode*: the app calls the Claude API or any OpenAI-compatible server (e.g. Ollama at home) with the same tools.
+  - *On-device mode*: an offline model chosen by the device's RAM (Qwen2.5 1.5B, Gemma 4 E2B or E4B, all Apache-2.0) runs through Google's LiteRT-LM with tool calling, downloaded on demand from Hugging Face.
 - **Brand-seeded Material 3 theme**: the VIN (or a manual pick) sets the seed colour of the whole UI.
 - **Demo vehicle**: a simulated ELM327 + car, so every feature works without hardware.
 

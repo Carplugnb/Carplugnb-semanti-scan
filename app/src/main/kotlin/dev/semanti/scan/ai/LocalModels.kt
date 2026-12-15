@@ -1,0 +1,105 @@
+package dev.semanti.scan.ai
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.StatFs
+import dev.semanti.scan.AppGraph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.RandomAccessFile
+import java.util.concurrent.TimeUnit
+
+/**
+ * 기기 안(온디바이스) AI 모델: 기기 램에 맞는 모델을 고르고 내려받아요.
+ * 모델은 APK 에 넣지 않고(2~4GB) 필요할 때 Hugging Face(LiteRT Community)에서 받아요. 모두 Apache-2.0.
+ */
+object LocalModels {
+    data class Model(val id: String, val name: String, val file: String, val url: String, val sizeMb: Int, val minRamGb: Int, val note: String)
+
+    val CATALOG = listOf(
+        Model("qwen25-1_5b", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
+            "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
+            1600, 4, "가장 가벼움 · 고장코드 설명·간단한 질문"),
+        Model("gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it.litertlm",
+            "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+            2583, 6, "도구 호출·한국어가 무난 · 대부분 기기 추천"),
+        Model("gemma4-e4b", "Gemma 4 E4B", "gemma-4-E4B-it.litertlm",
+            "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+            3654, 12, "더 깊은 분석 · 램 12GB 이상"),
+    )
+
+    fun ramGb(ctx: Context): Double {
+        val mi = ActivityManager.MemoryInfo(); (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
+        return mi.totalMem / 1024.0 / 1024 / 1024
+    }
+
+    /** 램으로 고른 추천 모델(없으면 null = 기기 안 모델은 무리) */
+    fun recommended(ctx: Context): Model? {
+        val ram = ramGb(ctx) + 0.5   // 표기 용량보다 조금 적게 잡히는 걸 감안
+        return CATALOG.filter { ram >= it.minRamGb }.maxByOrNull { it.minRamGb }
+    }
+
+    fun dir(ctx: Context) = File(ctx.filesDir, "models").apply { mkdirs() }
+    fun path(ctx: Context, m: Model) = File(dir(ctx), m.file)
+    fun isReady(ctx: Context, m: Model) = path(ctx, m).let { it.exists() && it.length() > m.sizeMb * 1024L * 1024 * 9 / 10 }
+    fun freeGb(ctx: Context) = StatFs(ctx.filesDir.path).availableBytes / 1024.0 / 1024 / 1024
+    fun byId(id: String) = CATALOG.firstOrNull { it.id == id }
+
+    data class Download(val id: String, val done: Long, val total: Long, val error: String? = null, val finished: Boolean = false)
+    val download = MutableStateFlow<Download?>(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    private val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).followRedirects(true).build()
+
+    /** 이어받기 지원(.part). 화면을 벗어나도 계속 받아요. */
+    fun start(ctx: Context, m: Model) {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            val part = File(dir(ctx), m.file + ".part")
+            try {
+                if (freeGb(ctx) < m.sizeMb / 1024.0 + 0.5) error("저장 공간이 부족해요 (${"%.1f".format(freeGb(ctx))}GB 남음)")
+                val have = if (part.exists()) part.length() else 0L
+                val req = Request.Builder().url(m.url).apply { if (have > 0) header("Range", "bytes=$have-") }.build()
+                http.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) error("내려받기 실패 ${r.code}")
+                    val resumed = r.code == 206
+                    val body = r.body ?: error("빈 응답")
+                    val total = (if (resumed) have else 0L) + body.contentLength().coerceAtLeast(0)
+                    RandomAccessFile(part, "rw").use { out ->
+                        if (!resumed) out.setLength(0) else out.seek(have)
+                        var done = if (resumed) have else 0L
+                        val buf = ByteArray(1 shl 16); val input = body.byteStream()
+                        var last = 0L
+                        while (isActive) {
+                            val n = input.read(buf); if (n < 0) break
+                            out.write(buf, 0, n); done += n
+                            if (done - last > 4_000_000) { last = done; download.value = Download(m.id, done, total) }
+                        }
+                        if (!isActive) return@launch
+                    }
+                }
+                part.renameTo(path(ctx, m))
+                download.value = Download(m.id, 1, 1, finished = true)
+                AppGraph.settings.localModel = m.id
+            } catch (e: Exception) {
+                download.value = Download(m.id, part.length(), 0, error = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun cancel() { job?.cancel(); download.value = null }
+
+    fun delete(ctx: Context, m: Model) {
+        LocalAgent.unload()
+        path(ctx, m).delete(); File(dir(ctx), m.file + ".part").delete()
+        if (AppGraph.settings.localModel == m.id) AppGraph.settings.localModel = ""
+    }
+}
