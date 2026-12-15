@@ -196,6 +196,7 @@ private fun ActivityList() {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun InAppChat() {
     val s = AppGraph.settings
@@ -226,7 +227,7 @@ private fun InAppChat() {
     val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
     val ready = tick >= 0 && when (s.aiBackend) {
         "local" -> dev.semanti.scan.ai.LocalModels.byId(s.localModel)?.let { dev.semanti.scan.ai.LocalModels.isReady(ctx, it) } == true
-        "openai" -> s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank()
+        "openai" -> s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")
         else -> s.apiKey.isNotBlank()
     } || dl?.finished == true
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
