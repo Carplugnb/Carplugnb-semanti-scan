@@ -49,13 +49,19 @@ object Ui {
     val deep = MutableStateFlow(false)               // 정밀 스캔(모든 주소 훑기)
     val dark = MutableStateFlow("system")
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
+    val shopTerms = MutableStateFlow(false)           // 현장용어 부가설명 붙이기
+    val aiDraft = MutableStateFlow<String?>(null)     // 다른 화면에서 앱 안 AI 에게 바로 보낼 질문
 }
+
+/** 정비사 화면 글: 켜져 있으면 표준어 옆에 현장용어를 괄호로 붙여요(고객 리포트에는 안 붙여요) */
+fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop) dev.semanti.scan.core.obd.Jargon.annotate(text) else text
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Ui.dark.value = AppGraph.settings.darkMode
+        Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
         handle(intent)
         setContent {
             val conn by AppGraph.conn.collectAsStateWithLifecycle()

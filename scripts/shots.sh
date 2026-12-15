@@ -18,7 +18,7 @@ adb shell wm user-rotation lock 1 || adb shell settings put system user_rotation
 shot t00-first home 30
 for s in "t01-home home" "t02-scan scan" "t03-live live 9" "t04-tools tools" "t05-snapshot tool:snapshot" "t06-mode06 tool:mode06" \
          "t07-battery tool:battery" "t08-truck tool:truck" "t09-special tool:special" "t10-ecuinfo tool:ecuinfo" "t11-nvh tool:nvh" \
-         "t12-history tool:history" "t13-dashboard tool:dashboard 7" "t14-ai ai" "t15-settings settings" "t16-emission tool:emission" "t17-trip tool:trip" "t18-perf tool:perf" "t19-custompid tool:custompid" "t23-repair tool:repair"; do
+         "t12-history tool:history" "t13-dashboard tool:dashboard 7" "t14-ai ai" "t15-settings settings" "t16-emission tool:emission" "t17-trip tool:trip" "t18-perf tool:perf" "t19-custompid tool:custompid" "t23-repair tool:repair" "t24-jargon tool:jargon" "t25-recall tool:recall" "t26-manualweb tool:manualweb 12"; do
   set -- $s; shot "$1" "$2" "${3:-4}"
 done
 shot t20-dark-home dark:home 5

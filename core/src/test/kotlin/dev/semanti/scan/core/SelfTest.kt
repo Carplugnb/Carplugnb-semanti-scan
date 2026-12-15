@@ -327,6 +327,33 @@ object SelfTest {
         val case2 = dev.semanti.scan.core.community.RepairCase.fromMap(Json.parse(Json.stringify(case1.toMap())).obj())
         check("정비 기록에 AI 진단 리뷰 저장·공개", case2.diagnoses.singleOrNull()?.verdict == "hit" && (case1.toPublic()["aiDiagnoses"] as List<*>).size == 1 && saved[0].matches("KMHXX81CBMU", listOf("P0301")) && !saved[0].matches("KNAXX", listOf("P0301")))
 
+        println("== 현장용어")
+        val jf = dev.semanti.scan.core.obd.Jargon.annotate("앞 산소센서 히터 · 뒤 산소센서 · 냉각수 온도센서 · 공회전 실화 · 변속기")
+        check("현장용어 부가설명(처음 한 번만)", jf == "앞 산소센서(현장: 오투센서) 히터 · 뒤 산소센서 · 냉각수 온도센서(현장: 수온센서) · 공회전(현장: 아이들) 실화(현장: 미스파이어) · 변속기(현장: 미션)", jf)
+        check("현장용어 사전에 요청한 말", listOf("찐빠", "스베루", "기리까이", "야마").all { w -> dev.semanti.scan.core.obd.Jargon.TERMS.any { it.field == w } })
+        val stH = object : VehicleHost by host { override val shopTerms: Boolean get() = true }
+        val st = DiagnosticTools.build(stH, ApprovalGate { _, _, _, _ -> true }).call("shop_terms", emptyMap())
+        check("AI 에게 현장용어 말투 알려 주기", !st.isError && st.text.contains("\"useShopTerms\": true") && st.text.contains("현장: 미션 스베루"))
+
+        println("== 공개 데이터")
+        val ox = dev.semanti.scan.core.data.ObdEx.get("P0301")
+        check("OBDex 내장 자료(코드 9천여 개)", dev.semanti.scan.core.data.ObdEx.size > 9000 && ox != null && ox.causes.isNotEmpty() && ox.title.contains("Misfire"), ox?.title)
+        val fakeNet = dev.semanti.scan.core.data.Nhtsa.Get { url -> when {
+            url.contains("DecodeVinValues") -> "{\"Results\":[{\"Make\":\"KIA\",\"Model\":\"K5\",\"ModelYear\":\"2021\"}]}"
+            url.contains("recallsByVehicle") -> "{\"results\":[{\"NHTSACampaignNumber\":\"21V000\",\"Component\":\"ENGINE\",\"Summary\":\"Piston rings\"}]}"
+            url.contains("complaintsByVehicle") -> "{\"results\":[{\"components\":\"ENGINE\",\"summary\":\"CEL with P0301 misfire\"},{\"components\":\"AIR BAGS\",\"summary\":\"light on\"}]}"
+            else -> error(url) } }
+        val rH = object : VehicleHost by host { override val httpGet get() = fakeNet; override val vin: String? get() = "5XXG64J20MG000001" }
+        val rl = DiagnosticTools.build(rH, ApprovalGate { _, _, _, _ -> true }).call("recall_lookup", mapOf("keywords" to listOf("P0301")))
+        check("NHTSA 리콜·신고 조회(VIN 해석, 코드로 거르기)", !rl.isError && rl.text.contains("21V000") && rl.text.contains("\"matched\": 1") && rl.text.contains("car.go.kr"), rl.text.take(400))
+        val di = reg2.call("dtc_info", mapOf("codes" to listOf("P0171", "P1326")))
+        check("dtc_info: OBDex 원인 + 한국어 설명, 없는 코드 안내", !di.isError && di.text.contains("commonCauses") && di.text.contains("OBDex 에 없는 코드"), di.text.take(300))
+
+        val mpEmpty = reg2.call("manual_page", emptyMap())
+        val mpH = object : VehicleHost by host { override fun manualPage() = mapOf("shared" to true, "title" to "점화코일 점검", "text" to "1차 저항 0.5~0.7 Ω") }
+        val mp = DiagnosticTools.build(mpH, ApprovalGate { _, _, _, _ -> true }).call("manual_page", emptyMap())
+        check("보여 준 정비지침서 화면만 AI 가 읽음", mpEmpty.text.contains("\"shared\": false") && mp.text.contains("1차 저항"))
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

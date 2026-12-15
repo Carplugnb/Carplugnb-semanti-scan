@@ -17,3 +17,7 @@ Trademarks:
   - Vehicle manufacturer names are used only to identify compatibility and to pick an app
     accent colour. This project is not affiliated with or endorsed by any vehicle manufacturer,
     by Anthropic, or by the makers of ELM327 / STN chips.
+
+Third-party data:
+- OBDex (https://github.com/foerbsnavi/OBDex) — DTC causes/symptoms, CC0-1.0 (core/src/main/resources/obdex.json.gz, converted).
+- NHTSA public APIs (api.nhtsa.gov, vpic.nhtsa.dot.gov) — queried at runtime, not bundled.

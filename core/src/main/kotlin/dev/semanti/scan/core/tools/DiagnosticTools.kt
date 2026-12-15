@@ -32,6 +32,12 @@ interface VehicleHost {
     fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
     /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
     fun communitySearch(code: String, wmi: String?): Any? = null
+    /** 사용자가 정비지침서 브라우저에서 'AI에게 보여 주기'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
+    fun manualPage(): Map<String, Any?>? = null
+    /** 인터넷 GET(공개 API용). 없으면 null */
+    val httpGet: dev.semanti.scan.core.data.Nhtsa.Get? get() = null
+    /** 말투: true 면 정비소 현장용어 */
+    val shopTerms: Boolean get() = false
     /** AI 진단 기록 저장(정비 기록에서 채점해요). 저장소가 없으면 false */
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
     /** VIN(알면) */
@@ -240,6 +246,42 @@ object DiagnosticTools {
             @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().mapNotNull { Pids.find(it) }
             val defs = asked.ifEmpty { dev.semanti.scan.core.analysis.Snapshot.readable(o).take(30) }
             dev.semanti.scan.core.analysis.Snapshot.capture(e, defs, (a.int("seconds") ?: 20).toDouble(), a.int("points") ?: 40) - "_raw" })
+
+        reg.add(ToolSpec("manual_page", "보여 준 정비지침서 화면",
+            "The single service-manual page the user explicitly chose to show you from the app's manual browser (text only, their own login). " +
+            "Use it to answer about that procedure/spec, quote only the few lines that matter, and do not reproduce the page at length. Empty if they have not shared one.",
+            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 › 도구 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
+
+        reg.add(ToolSpec("dtc_info", "고장코드 흔한 원인",
+            "Offline reference for generic OBD-II codes from the CC0 OBDex database: common causes ranked by likelihood, symptoms, repair difficulty and related codes (English). " +
+            "Use it to ground your diagnosis, then verify with live data. Manufacturer-specific codes (P1xxx etc.) are mostly missing.",
+            Schema.obj("codes" to Schema.strList("DTCs, e.g. P0301"), required = listOf("codes"))) { a ->
+            @Suppress("UNCHECKED_CAST") val codes = (a["codes"] as? List<Any?>).orEmpty().map { it.toString() }.take(15)
+            codes.map { c -> dev.semanti.scan.core.data.ObdEx.get(c)?.toMap()?.plus("korean" to dev.semanti.scan.core.obd.DtcText.describe(c))
+                ?: mapOf("code" to c, "korean" to dev.semanti.scan.core.obd.DtcText.describe(c), "note" to "OBDex 에 없는 코드(제조사 전용일 수 있어요)") } })
+
+        reg.add(ToolSpec("recall_lookup", "리콜·결함 신고 조회",
+            "US NHTSA public data for a vehicle: safety recalls and owner complaints (filtered by DTC/keywords), plus VIN decoding. Korean-market cars must be looked up by their US model name " +
+            "(e.g. K5→K5 or Optima, Sonata, Tucson, Sorento). For Korean recalls the tool points to the official Korean recall center. Needs internet.",
+            Schema.obj("vin" to Schema.str("VIN (optional, decodes make/model/year for US-spec VINs)"), "make" to Schema.str("e.g. HYUNDAI, KIA, GENESIS"),
+                "model" to Schema.str("US model name"), "year" to Schema.int("Model year", 1990, 2035), "keywords" to Schema.strList("DTCs or component words to filter complaints"))) { a ->
+            val http = host.httpGet ?: throw IllegalStateException("인터넷 조회를 쓸 수 없어요")
+            val decoded = (a.str("vin") ?: host.vin)?.takeIf { it.length == 17 }?.let { runCatching { dev.semanti.scan.core.data.Nhtsa.decodeVin(http, it) }.getOrNull() }.orEmpty()
+            val make = a.str("make") ?: decoded["Make"] ?: throw IllegalArgumentException("make 를 알려 주세요(미국 VIN 이 아니면 자동으로 못 찾아요)")
+            val model = a.str("model") ?: decoded["Model"] ?: throw IllegalArgumentException("model(미국 판매명)을 알려 주세요")
+            val year = a.int("year") ?: decoded["ModelYear"]?.toIntOrNull() ?: throw IllegalArgumentException("year 를 알려 주세요")
+            @Suppress("UNCHECKED_CAST") val kw = (a["keywords"] as? List<Any?>).orEmpty().map { it.toString() }
+            mapOf("vehicle" to mapOf("make" to make, "model" to model, "year" to year) + decoded,
+                "recalls" to runCatching { dev.semanti.scan.core.data.Nhtsa.recalls(http, make, model, year) }.getOrElse { listOf(mapOf("error" to it.message)) },
+                "complaints" to runCatching { dev.semanti.scan.core.data.Nhtsa.complaints(http, make, model, year, kw) }.getOrElse { mapOf("error" to it.message) },
+                "korea" to dev.semanti.scan.core.data.KoreaRecall.NOTE, "source" to "NHTSA (미국 도로교통안전국) 공개 API") })
+
+        reg.add(ToolSpec("shop_terms", "현장용어 사전",
+            "Korean repair-shop jargon (찐빠, 스베루, 기리까이, 야마, 쇼바, 미션, 데후, 미미…) with standard meanings, and whether the user wants you to talk that way. " +
+            "Call it once at the start of a session; if `useShopTerms` is true, keep answering in standard Korean but add the shop term in parentheses the first time, as `style` says.",
+            Schema.obj()) { _ ->
+            mapOf("useShopTerms" to host.shopTerms, "style" to if (host.shopTerms) dev.semanti.scan.core.obd.Jargon.AI_STYLE else "표준어로만 말해 주세요.",
+                "terms" to dev.semanti.scan.core.obd.Jargon.TERMS.map { mapOf("field" to it.field, "standard" to it.standard, "meaning" to it.meaning) }) })
 
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +

@@ -209,7 +209,7 @@ fun DtcLookupScreen(activity: MainActivity) {
         OutlinedTextField(q, { q = it.uppercase().take(8) }, label = { Text("고장코드 (예: P0420)") }, singleLine = true, modifier = Modifier.widthIn(max = 320.dp))
         if (valid) {
             Text(code, style = MaterialTheme.typography.displaySmall)
-            Text(DtcText.describe(code), style = MaterialTheme.typography.titleLarge)
+            Text(term(DtcText.describe(code)), style = MaterialTheme.typography.titleLarge)
             Text(when (code[0]) { 'P' -> "파워트레인(엔진·변속기)"; 'C' -> "섀시(제동·조향·서스펜션)"; 'B' -> "바디(에어백·편의장치)"; else -> "통신 네트워크" } +
                 " · " + if (code[1] == '0' || (code[0] == 'P' && code[1] == '2') || (code[0] == 'U' && code[1] == '3')) "표준 코드" else "제조사 고유 코드",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

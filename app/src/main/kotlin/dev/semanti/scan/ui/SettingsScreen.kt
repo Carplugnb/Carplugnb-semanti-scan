@@ -185,12 +185,20 @@ fun SettingsScreen(activity: MainActivity) {
         }
 
         // ── 소리 분석 · 화면
-        Section("소리 분석 · 화면") {
+        Section("소리 분석 · 화면 · 용어") {
             Field("실린더 수", s.cylinders) { s.cylinders = it }
             Field("타이어 둘레 (m)", s.tireCircM) { s.tireCircM = it }
             Field("배기량 (L, 센서 진단용)", s.displacementL) { s.displacementL = it }
             Field("차종 이름 (정비 기록용)", s.vehicleModel) { s.vehicleModel = it }
             Field("소리·데이터 시간차 보정 (ms, 보통 0 — 자동으로 맞춰요)", s.nvhOffsetMs) { s.nvhOffsetMs = it }
+            var ts by remember { mutableStateOf(s.termStyle) }
+            Text("용어", style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("standard" to "표준어", "shop" to "현장용어 덧붙이기 (찐빠·스베루·야마…)").forEach { (k, l) ->
+                    FilterChip(selected = ts == k, onClick = { ts = k; s.termStyle = k; Ui.shopTerms.value = k == "shop"; dev.semanti.scan.ai.LocalAgent.reset() }, label = { Text(l) })
+                }
+            }
+            Text("켜면 고장코드 설명과 AI 답변에서 표준어 옆에 현장용어를 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             var dm by remember { mutableStateOf(s.darkMode) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to "시스템", "light" to "밝게", "dark" to "어둡게").forEach { (k, l) ->

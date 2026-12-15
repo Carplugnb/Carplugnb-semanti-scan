@@ -255,3 +255,89 @@ fun CustomPidScreen() {
         Hint("AI 도 이 목록을 읽을 수 있어요(custom_pid_read). 차종별 PID 는 OBDb·인터넷 자료를 참고하세요 — 앱에는 넣어 두지 않았어요.")
     }
 }
+
+
+// ─────────────────────────── 현장용어 사전 ───────────────────────────
+@Composable
+fun JargonScreen() {
+    val shop by Ui.shopTerms.collectAsStateWithLifecycle()
+    var q by remember { mutableStateOf("") }
+    Page {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("현장용어 덧붙이기", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked = shop, onCheckedChange = { on -> Ui.shopTerms.value = on; AppGraph.settings.termStyle = if (on) "shop" else "standard"; dev.semanti.scan.ai.LocalAgent.reset() })
+        }
+        Hint("켜면 고장코드 설명과 AI 답변의 표준어 옆에 현장용어를 괄호로 붙여요. 예: 산소센서(현장: 오투센서), 변속기 미끄러짐(현장: 미션 스베루). 고객용 리포트에는 안 붙여요.")
+        OutlinedTextField(q, { q = it }, label = { Text("찾기 (현장어나 표준어)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        dev.semanti.scan.core.obd.Jargon.TERMS.filter { q.isBlank() || it.field.contains(q) || it.standard.contains(q) || it.meaning.contains(q) }.forEach { t ->
+            ListItem(headlineContent = { Text("${t.field}  →  ${t.standard}", fontWeight = FontWeight.Medium) }, supportingContent = { Text(t.meaning) })
+        }
+    }
+}
+
+
+// ─────────────────────────── 리콜 · 결함 신고 ───────────────────────────
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RecallScreen(activity: MainActivity) {
+    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var make by remember { mutableStateOf(when (conn.brand.name) { "KIA" -> "KIA"; "GENESIS" -> "GENESIS"; else -> "HYUNDAI" }) }
+    var model by remember { mutableStateOf("") }
+    var year by remember { mutableStateOf(conn.modelYear?.toString() ?: "") }
+    var kw by remember { mutableStateOf(AppGraph.lastReport.value?.obdDtcs?.joinToString(" ") { it.code } ?: "") }
+    var busy by remember { mutableStateOf(false) }
+    var res by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    val http = remember { dev.semanti.scan.core.data.Nhtsa.Get { dev.semanti.scan.Http.get(it) } }
+    Page {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("국내 리콜 · 무상수리", style = MaterialTheme.typography.titleMedium)
+                Text("자동차리콜센터(국토교통부)에서 차대번호로 조회해요. 차대번호를 복사해 두고 사이트를 열어요.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = {
+                    conn.vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
+                    activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(dev.semanti.scan.core.data.KoreaRecall.URL)))
+                }) { Text(if (conn.vin != null) "차대번호 복사하고 열기" else "자동차리콜센터 열기") }
+            }
+        }
+        Text("미국 리콜 · 소비자 결함 신고 (NHTSA)", style = MaterialTheme.typography.titleMedium)
+        Hint("같은 차가 미국에도 팔렸다면 미국 리콜과 소비자 신고에서 흔한 고장을 볼 수 있어요. 미국 판매 이름으로 적어 주세요(예: 쏘나타 → Sonata, K5 → K5 또는 Optima, 투싼 → Tucson).")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> FilterChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, singleLine = true, modifier = Modifier.widthIn(min = 180.dp))
+            OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = 100.dp))
+            OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품, 띄어쓰기)") }, singleLine = true, modifier = Modifier.widthIn(min = 240.dp))
+        }
+        Button(enabled = !busy && model.isNotBlank() && year.length == 4, onClick = {
+            busy = true; err = null
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val y = year.toInt()
+                        mapOf("recalls" to dev.semanti.scan.core.data.Nhtsa.recalls(http, make, model, y),
+                            "complaints" to dev.semanti.scan.core.data.Nhtsa.complaints(http, make, model, y, kw.split(' ', ',').filter { it.isNotBlank() }))
+                    }
+                }.onSuccess { res = it }.onFailure { err = "조회 실패: ${it.message}" }
+                busy = false
+            }
+        }) { Text(if (busy) "찾는 중…" else "조회") }
+        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        res?.let { r ->
+            @Suppress("UNCHECKED_CAST") val recalls = r["recalls"] as List<Map<String, Any?>>
+            @Suppress("UNCHECKED_CAST") val cp = r["complaints"] as Map<String, Any?>
+            Text("리콜 ${recalls.size}건", style = MaterialTheme.typography.titleSmall)
+            recalls.forEach { x -> ListItem(headlineContent = { Text("${x["component"]} · ${x["campaign"]}") }, supportingContent = { Text("${x["summary"] ?: ""}\n조치: ${x["remedy"] ?: "-"}", maxLines = 6) }) }
+            Text("소비자 신고 ${cp["total"]}건 중 거른 것 ${cp["matched"]}건", style = MaterialTheme.typography.titleSmall)
+            @Suppress("UNCHECKED_CAST") (cp["topComponents"] as List<Map<String, Any?>>).takeIf { it.isNotEmpty() }?.let { tc ->
+                Text("신고가 많은 부위: " + tc.joinToString(" · ") { "${it["component"]} ${it["count"]}" }, style = MaterialTheme.typography.bodyMedium)
+            }
+            @Suppress("UNCHECKED_CAST") (cp["complaints"] as List<Map<String, Any?>>).forEach { c ->
+                ListItem(headlineContent = { Text("${c["components"]}") }, supportingContent = { Text("${c["summary"] ?: ""}", maxLines = 5) })
+            }
+            Hint("출처: NHTSA(미국 도로교통안전국) 공개 데이터. 소비자 신고는 확인되지 않은 경험담(영어)이에요. AI 에게 \"리콜이랑 신고 같이 봐 줘\"라고 하면 요약해 줘요.")
+        }
+    }
+}

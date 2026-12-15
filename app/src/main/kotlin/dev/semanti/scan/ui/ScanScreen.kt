@@ -188,16 +188,26 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
         dtcs.forEach { d ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(d.full, style = MaterialTheme.typography.displaySmall)
-                Text(d.description, style = MaterialTheme.typography.titleLarge)
+                val shop by Ui.shopTerms.collectAsStateWithLifecycle()
+                Text(term(d.description, shop), style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SuggestionChip(onClick = {}, label = { Text(d.kind.label) })
                     d.statusFlags().forEach { f -> SuggestionChip(onClick = {}, label = { Text(f) }) }
                     if (d.ecu.isNotEmpty() && isObd) SuggestionChip(onClick = {}, label = { Text("ECU ${d.ecu}") })
                 }
+                dev.semanti.scan.core.data.ObdEx.get(d.code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
+                    var open by remember(d.code) { mutableStateOf(false) }
+                    androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "흔한 원인 접기" else "흔한 원인 ${info.causes.size}개 보기 (영문 참고자료)") }
+                    if (open) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        info.causes.forEach { (lk, c) -> Text("· $c" + if (lk.isNotEmpty()) "  — 가능성 $lk" else "", style = MaterialTheme.typography.bodyMedium) }
+                        if (info.symptoms.isNotEmpty()) Text("증상: " + info.symptoms.joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("일반적인 경향이에요. 이 차에서 맞는지는 실시간 데이터로 확인하세요. 출처: OBDex (CC0)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         val brand = AppGraph.conn.value.brand.label
-                        ClaudeLauncher.open(activity, "$brand 차에서 ${d.full} [${d.description}] (${d.kind.label}${d.statusFlags().takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") ?: ""}) 코드가 떴어. " +
+                        ClaudeLauncher.open(activity, "$brand 차에서 ${d.full} [${d.description}] (${d.kind.label}${d.statusFlags().takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") ?: ""}) 코드가 떴어. " + (if (Ui.shopTerms.value) "표준어로 답하되 현장용어를 괄호로 덧붙여 줘(shop_terms 참고). " else "") +
                             "연결된 Semanti Scan 도구로 프리즈 프레임과 관련 데이터를 더 읽고 원인 후보와 점검 순서를 알려 줘.")
                     }) { Text("Claude에게 묻기") }
                     FilledTonalButton(onClick = {

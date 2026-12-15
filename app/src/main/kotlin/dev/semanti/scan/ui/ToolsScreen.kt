@@ -64,6 +64,7 @@ private val GROUPS = listOf(
         ToolEntry("special", "특수 기능", "오일 리셋 · SAS 영점 · 스로틀 학습 · EPB · DPF 재생", Icons.Outlined.Tune),
     )),
     ToolGroup("차량 정보", listOf(
+        ToolEntry("recall", "리콜 · 결함 신고", "국내 리콜 조회 바로가기 · 미국 NHTSA 리콜과 소비자 신고", Icons.Outlined.Search),
         ToolEntry("ecuinfo", "ECU 정보", "부품 번호 · SW 버전 · 보정 ID", Icons.Outlined.Memory),
         ToolEntry("signals", "제조사 신호 (OBDb)", "EV 배터리 · 타이어 · 도어", Icons.Outlined.ElectricCar),
         ToolEntry("truck", "대형 상용차 (J1939)", "트럭 · 버스 · 건설기계", Icons.Outlined.LocalShipping),
@@ -73,8 +74,10 @@ private val GROUPS = listOf(
         ToolEntry("history", "스캔 기록 · 전후 비교", "저장된 스캔, 수리 전후 코드 비교", Icons.Outlined.CompareArrows),
         ToolEntry("report", "진단 리포트", "고객용 리포트(PDF로 저장)", Icons.Outlined.Description),
         ToolEntry("repair", "정비 기록", "증상 · 점검 · 부품 · 진짜 원인", Icons.Outlined.Groups),
+        ToolEntry("manualweb", "정비지침서 (현대·기아 GSW 등)", "직접 로그인해서 보고, 필요한 화면만 AI에게 보여 주기", Icons.AutoMirrored.Outlined.MenuBook),
         ToolEntry("manual", "정비지침서 검색", "내 PDF를 기기 안에서 검색", Icons.AutoMirrored.Outlined.MenuBook),
         ToolEntry("lookup", "고장코드 찾기", "연결 없이 코드 뜻 찾기", Icons.Outlined.Search),
+        ToolEntry("jargon", "현장용어 사전", "찐빠 · 스베루 · 기리까이 · 야마 … 표준어 뜻", Icons.AutoMirrored.Outlined.MenuBook),
     )),
     ToolGroup("기타", listOf(
         ToolEntry("dashboard", "주행 대시보드 · HUD", "큰 숫자, 좌우 반전, 경고", Icons.Outlined.Speed),
@@ -119,6 +122,9 @@ fun ToolsScreen(activity: MainActivity) {
                     "trip" -> TripScreen()
                     "perf" -> PerformanceScreen()
                     "custompid" -> CustomPidScreen()
+                    "jargon" -> JargonScreen()
+                    "recall" -> RecallScreen(activity)
+                    "manualweb" -> ManualBrowserScreen(activity)
                 }
             }
         }

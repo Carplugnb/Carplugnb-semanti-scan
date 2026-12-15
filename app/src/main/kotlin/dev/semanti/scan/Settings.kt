@@ -31,7 +31,9 @@ class Settings(ctx: Context) {
     var displacementL by str("displacementL", "")    // 센서 진단(MAF 판정)용 배기량
     var vehicleModel by str("vehicleModel", "")
     var nvhOffsetMs by str("nvhOffsetMs", "0")        // 소리 분석: 소리와 데이터 시간차 직접 보정(ms)      // 수리 기록에 쓰는 차종 이름(직접 입력)
-    var darkMode by str("darkMode", "system")         // system | light | dark
+    var darkMode by str("darkMode", "system")
+    var termStyle by str("termStyle", "standard")
+    var manualSites by str("manualSites", "")         // 정비지침서 사이트 목록(JSON) — 비어 있으면 기본값     // standard | shop (정비소 현장용어)         // system | light | dark
 
     fun profileFor(adapterId: String): AdapterProfile? =
         s("profile:$adapterId").takeIf { it.isNotEmpty() }?.let { runCatching { AdapterProfile.fromMap(Json.parse(it).obj()) }.getOrNull() }

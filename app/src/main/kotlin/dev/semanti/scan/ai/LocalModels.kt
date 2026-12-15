@@ -96,6 +96,13 @@ object LocalModels {
                         if (!isActive) return@launch
                     }
                 }
+                // 무결성 검사: Hugging Face 가 알려 주는 SHA-256(X-Linked-Etag)과 받은 파일을 비교해요
+                download.value = Download(m.id, 1, 1)
+                val expected = expectedSha256(m.url)
+                if (expected != null) {
+                    val got = sha256(part)
+                    if (!got.equals(expected, ignoreCase = true)) { part.delete(); error("받은 파일이 원본과 달라요(손상 또는 변조). 다시 받아 주세요") }
+                }
                 part.renameTo(path(ctx, m))
                 download.value = Download(m.id, 1, 1, finished = true)
                 AppGraph.settings.localModel = m.id
@@ -106,6 +113,19 @@ object LocalModels {
     }
 
     fun cancel() { job?.cancel(); download.value = null }
+
+    /** Hugging Face resolve 주소가 리다이렉트 전에 주는 LFS SHA-256. 못 받으면 null(검사 생략) */
+    private fun expectedSha256(url: String): String? = runCatching {
+        http.newBuilder().followRedirects(false).build().newCall(Request.Builder().url(url).head().build()).execute().use { r ->
+            (r.header("X-Linked-Etag") ?: r.header("x-linked-etag"))?.trim('"', 'W', '/', ' ')?.takeIf { it.length == 64 && it.all { c -> c.isLetterOrDigit() } }
+        }
+    }.getOrNull()
+
+    private fun sha256(f: File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        f.inputStream().buffered(1 shl 20).use { inp -> val buf = ByteArray(1 shl 20); while (true) { val n = inp.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
 
     fun delete(ctx: Context, m: Model) {
         LocalAgent.unload()

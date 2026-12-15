@@ -92,13 +92,13 @@ class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: Strin
 }
 
 /** 대화 한 차례: AI가 도구를 다 부를 때까지 돌리고 최종 답을 돌려줘요 */
-class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistry, private val maxSteps: Int = 12) {
+class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistry, private val maxSteps: Int = 12, private val extraSystem: String = "") {
     val history = mutableListOf<Turn>()
 
     fun ask(userText: String, onEvent: (String) -> Unit = {}): String {
         history += Turn.User(userText)
         repeat(maxSteps) {
-            val a = backend.complete(SYSTEM, history, tools.all())
+            val a = backend.complete(if (extraSystem.isBlank()) SYSTEM else SYSTEM + "\n" + extraSystem, history, tools.all())
             history += a
             if (a.text.isNotBlank()) onEvent(a.text)
             if (a.calls.isEmpty()) return a.text

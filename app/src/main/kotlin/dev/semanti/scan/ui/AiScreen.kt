@@ -207,7 +207,7 @@ private fun InAppChat() {
         if (local) null else {
             val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
                           else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
-            AgentLoop(backend, AppGraph.tools)
+            AgentLoop(backend, AppGraph.tools, extraSystem = if (s.termStyle == "shop") dev.semanti.scan.core.obd.Jargon.AI_STYLE else "")
         }
     }
     val lines = remember { mutableStateListOf<Pair<Boolean, String>>() }
@@ -230,6 +230,8 @@ private fun InAppChat() {
         "openai" -> s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")
         else -> s.apiKey.isNotBlank()
     } || dl?.finished == true
+    val draft by Ui.aiDraft.collectAsStateWithLifecycle()
+    LaunchedEffect(draft, ready) { val d = draft; if (d != null && ready && !busy) { Ui.aiDraft.value = null; send(d) } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!ready) { InAppSetup { tick++ }; return@Column }
         if (lines.isEmpty()) {
@@ -280,7 +282,7 @@ private fun InAppSetup(onSaved: () -> Unit) {
                             mine?.error != null -> { Text("멈췄어요: ${mine.error}", color = MaterialTheme.colorScheme.error); Button(onClick = { dev.semanti.scan.ai.LocalModels.start(ctx, m) }) { Text("이어서 받기") } }
                             mine != null && !mine.finished -> {
                                 androidx.compose.material3.LinearProgressIndicator(progress = { if (mine.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth())
-                                Text(if (mine.total > 0) "%d%% · %.1f / %.1f GB".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9) else "연결 중…")
+                                Text(when { mine.total == 1L && mine.done == 1L -> "다 받았어요. 파일이 원본과 같은지 확인하는 중…"; mine.total > 0 -> "%d%% · %.1f / %.1f GB".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9); else -> "연결 중…" })
                                 OutlinedButton(onClick = { dev.semanti.scan.ai.LocalModels.cancel() }) { Text("잠깐 멈추기") }
                             }
                             else -> Button(onClick = { s.localModel = m.id; dev.semanti.scan.ai.LocalModels.start(ctx, m) }) { Text("받기 시작") }

@@ -70,6 +70,8 @@ object AppGraph {
     val actuators = MutableStateFlow<List<dev.semanti.scan.core.actuator.ActuatorTest>>(emptyList())
     val specials = MutableStateFlow<List<dev.semanti.scan.core.special.SpecialFunction>>(emptyList())
     val cases = MutableStateFlow<List<dev.semanti.scan.core.community.RepairCase>>(emptyList())
+    /** 정비지침서 브라우저에서 사용자가 AI 에게 보여 준 화면 하나(메모리에만, 저장 안 함) */
+    val manualPage = MutableStateFlow<Map<String, Any?>?>(null)
     val customPids = MutableStateFlow<List<dev.semanti.scan.core.obd.CustomPid>>(emptyList())
     /** 아직 정비 기록에 붙지 않은 AI 진단(최근 200개) */
     val diagnoses = MutableStateFlow<List<dev.semanti.scan.core.community.AiDiagnosis>>(emptyList())
@@ -103,6 +105,9 @@ object AppGraph {
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
         override val vin: String? get() = conn.value.vin
         override fun customPids() = AppGraph.customPids.value
+        override val shopTerms: Boolean get() = settings.termStyle == "shop"
+        override val httpGet get() = dev.semanti.scan.core.data.Nhtsa.Get { Http.get(it) }
+        override fun manualPage(): Map<String, Any?>? = AppGraph.manualPage.value
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
