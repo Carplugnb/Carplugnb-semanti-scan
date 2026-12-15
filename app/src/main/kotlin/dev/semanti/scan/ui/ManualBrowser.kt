@@ -122,8 +122,19 @@ fun ManualBrowserScreen(activity: MainActivity) {
                 CookieManager.getInstance().setAcceptCookie(true)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webViewClient = object : WebViewClient() {
-                    // http(s) 만 이 안에서 열고, 그 밖(앱 링크·intent:)은 열지 않아요
-                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !request.url.scheme.orEmpty().startsWith("http")
+                    // https 만 열어요. 사이트가 http 로 돌려보내면 같은 주소를 https 로 바꿔 다시 열어요(비밀번호가 암호화 없이 가지 않게).
+                    // 앱 링크·intent: 같은 다른 주소는 열지 않아요.
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        val u = request.url
+                        return when (u.scheme) {
+                            "https" -> false
+                            "http" -> { view.loadUrl(u.buildUpon().scheme("https").build().toString()); true }
+                            else -> true
+                        }
+                    }
+                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                        if (request.isForMainFrame) msg = "이 페이지를 열지 못했어요(${error.description}). 사이트가 보안 연결(https)을 지원하지 않으면 앱에서는 열 수 없어요."
+                    }
                 }
                 webChromeClient = object : WebChromeClient() {
                     override fun onProgressChanged(view: WebView, p: Int) { progress = p }
