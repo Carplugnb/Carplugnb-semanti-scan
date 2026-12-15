@@ -20,12 +20,13 @@ import dev.semanti.scan.core.json.obj
  */
 object LocalAgent {
     /** 작은 모델에 주는 도구(설명이 짧고 결과가 작은 것 위주) */
-    private val TOOL_NAMES = listOf("full_scan", "obd_read_dtcs", "obd_readiness", "obd_freeze_frame", "obd_read_pids", "sensor_diagnose", "obd_mode06", "battery_test", "adapter_status")
+    private val TOOL_NAMES = listOf("full_scan", "obd_read_dtcs", "obd_readiness", "obd_freeze_frame", "obd_read_pids", "sensor_diagnose", "obd_mode06", "battery_test", "adapter_status", "record_diagnosis")
     private const val RESULT_MAX = 3500
 
     private const val SYSTEM = "너는 숙련된 자동차 정비사야. 태블릿에 연결된 진단기(ELM327) 도구로 실제 차량 데이터를 읽을 수 있어. " +
         "추측하기 전에 도구로 확인하고, 읽은 값을 근거로 한국어로 짧고 실용적으로 답해. 가능성 높은 원인부터 순서대로, 다음에 확인할 점검을 알려 줘. " +
-        "도구 결과에 없는 내용을 지어내지 마. 고장코드 지우기는 사용자의 확인과 태블릿 승인이 필요해."
+        "도구 결과에 없는 내용을 지어내지 마. 고장코드 지우기는 사용자의 확인과 태블릿 승인이 필요해. " +
+        "진단을 내렸으면 record_diagnosis 로 고장코드·요약·원인 후보(가능성 순)를 한 번 남겨."
 
     @Volatile private var engine: Engine? = null
     @Volatile private var loadedId: String? = null
@@ -38,7 +39,7 @@ object LocalAgent {
             Json.stringify(mapOf("name" to spec.name, "description" to spec.description.take(400), "parameters" to spec.inputSchema))
         override fun execute(paramsJsonString: String): String {
             val args = runCatching { Json.parse(paramsJsonString).obj() }.getOrElse { emptyMap() }
-            val r = AppGraph.tools.call(name, args, maxChars = RESULT_MAX)
+            val r = dev.semanti.scan.core.community.AiCaller.with(loadedId ?: "기기 안 모델", "local") { AppGraph.tools.call(name, args, maxChars = RESULT_MAX) }
             return Json.stringify(mapOf("ok" to !r.isError, "result" to r.text))
         }
     }
@@ -49,8 +50,9 @@ object LocalAgent {
         unload()
         val path = LocalModels.path(ctx, m).absolutePath
         // GPU 먼저, 안 되면 CPU 로
-        val e = runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = 8192, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
-            .getOrElse { Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = 8192, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "CPU" } }
+        fun cpu() = Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = m.maxTokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "CPU" }
+        val e = if (m.cpuOnly) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = m.maxTokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
+            .getOrElse { cpu() }
         engine = e; loadedId = m.id
     }
 
@@ -74,6 +76,19 @@ object LocalAgent {
                 samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3),
             )).also { conversation = it }
         }
-        return conv.sendMessage(Contents.of(question)).toString().trim()
+        var reply = conv.sendMessage(Contents.of(question)).toString().trim()
+        // 도구 호출을 글로 돌려주는 모델(Qwen 등): <tool_call> 을 앱이 읽어서 직접 실행하고 결과를 돌려줘요
+        if (m.textToolCalls) repeat(6) {
+            val calls = dev.semanti.scan.core.agent.TextToolCalls.parse(reply)
+            if (calls.isEmpty()) return dev.semanti.scan.core.agent.TextToolCalls.strip(reply)
+            val results = calls.joinToString("\n") { (name, args) ->
+                val r = if (name in TOOL_NAMES && AppGraph.tools.get(name) != null)
+                    dev.semanti.scan.core.community.AiCaller.with(m.id, "local") { AppGraph.tools.call(name, args, maxChars = RESULT_MAX) }.let { (if (it.isError) "오류: " else "") + it.text }
+                    else "그런 도구는 없어요: $name"
+                "<tool_response name=\"$name\">\n$r\n</tool_response>"
+            }
+            reply = conv.sendMessage(Contents.of(results)).toString().trim()
+        }
+        return dev.semanti.scan.core.agent.TextToolCalls.strip(reply)
     }
 }

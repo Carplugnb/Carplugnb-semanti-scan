@@ -70,12 +70,15 @@ object AppGraph {
     val actuators = MutableStateFlow<List<dev.semanti.scan.core.actuator.ActuatorTest>>(emptyList())
     val specials = MutableStateFlow<List<dev.semanti.scan.core.special.SpecialFunction>>(emptyList())
     val cases = MutableStateFlow<List<dev.semanti.scan.core.community.RepairCase>>(emptyList())
+    val customPids = MutableStateFlow<List<dev.semanti.scan.core.obd.CustomPid>>(emptyList())
+    /** 아직 정비 기록에 붙지 않은 AI 진단(최근 200개) */
+    val diagnoses = MutableStateFlow<List<dev.semanti.scan.core.community.AiDiagnosis>>(emptyList())
 
     fun init(a: Application) {
         app = a; settings = Settings(a); audio = AudioCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -98,6 +101,9 @@ object AppGraph {
         override fun actuators() = AppGraph.actuators.value
         override fun specials() = AppGraph.specials.value
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
+        override val vin: String? get() = conn.value.vin
+        override fun customPids() = AppGraph.customPids.value
+        override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
         override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
@@ -209,8 +215,31 @@ object AppGraph {
     fun saveCase(c: dev.semanti.scan.core.community.RepairCase) {
         val list = (cases.value.filter { it.id != c.id } + c).sortedByDescending { it.createdAt }
         caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list
+        val attached = c.diagnoses.map { it.id }.toSet()
+        if (diagnoses.value.any { it.id in attached }) { val rest = diagnoses.value.filter { it.id !in attached }; dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(rest.map { it.toMap() })); diagnoses.value = rest }
     }
     fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
+
+    // ── 사용자 PID ─────────────────────────────────────────────
+    private fun cpFile() = File(app.filesDir, "custom_pids.json")
+    private fun loadCustomPids() { customPids.value = runCatching { dev.semanti.scan.core.obd.CustomPid.listFrom(dev.semanti.scan.core.json.Json.parse(cpFile().readText())) }.getOrElse { emptyList() } }
+    fun saveCustomPids(list: List<dev.semanti.scan.core.obd.CustomPid>) {
+        cpFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("pids" to list.map { it.toMap() }), pretty = true)); customPids.value = list
+    }
+
+    // ── AI 진단 리뷰 ────────────────────────────────────────────
+    private fun dxFile() = File(app.filesDir, "diagnoses.json")
+    private fun loadDiagnoses() { diagnoses.value = runCatching { dev.semanti.scan.core.json.Json.parse(dxFile().readText()).arr().map { dev.semanti.scan.core.community.AiDiagnosis.fromMap(it.obj()) } }.getOrElse { emptyList() } }
+    @Synchronized fun saveDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis) {
+        val list = (listOf(d) + diagnoses.value.filter { it.id != d.id }).take(200)
+        dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
+    }
+    @Synchronized fun removeDiagnosis(id: String) {
+        val list = diagnoses.value.filter { it.id != id }
+        dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
+    }
+    /** 모델별 성적(내 기록 기준) */
+    fun scoreboard() = dev.semanti.scan.core.community.AiDiagnosis.scoreboard(cases.value.flatMap { it.diagnoses })
 
     // ── 커뮤니티(다리 서버의 /api/cases) ───────────────────────────
     /** 커뮤니티는 아직 닫아 둬요(사용량 보호). 열 때 true + 다리의 COMMUNITY_ENABLED="true". */

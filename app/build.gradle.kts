@@ -13,6 +13,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // 화면 캡처용 훅(CI 에뮬레이터 전용). 배포 APK 에서는 꺼져 있어요: gradle -Pshots=true 일 때만 켜져요
+        buildConfigField("boolean", "SHOTS", (project.findProperty("shots") ?: "false").toString())
     }
     // 공개 디버그 키(비밀 아님): CI 빌드마다 서명이 같아야 태블릿에서 지우지 않고 업데이트돼요
     signingConfigs {
@@ -31,7 +33,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 

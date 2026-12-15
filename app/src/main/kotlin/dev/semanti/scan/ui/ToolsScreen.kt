@@ -57,6 +57,7 @@ private val GROUPS = listOf(
         ToolEntry("mode06", "온보드 시험 결과", "Mode 06 · 촉매·O2·EGR·실화 시험값과 합격 범위", Icons.Outlined.Checklist),
         ToolEntry("nvh", "소리 분석", "주파수·엔진 차수·방향", Icons.Outlined.GraphicEq),
         ToolEntry("battery", "배터리 · 시동 · 충전", "크랭킹 최저 전압, 충전 전압", Icons.Outlined.BatteryChargingFull),
+        ToolEntry("emission", "정기검사 미리 보기", "경고등 · 고장코드 · 자기진단 완료 여부로 통과 가능성 확인", Icons.Outlined.Checklist),
     )),
     ToolGroup("시험 · 기능", listOf(
         ToolEntry("actuator", "강제구동", "냉각팬·펌프 같은 부품을 직접 움직여 확인", Icons.Outlined.PowerSettingsNew),
@@ -77,6 +78,9 @@ private val GROUPS = listOf(
     )),
     ToolGroup("기타", listOf(
         ToolEntry("dashboard", "주행 대시보드 · HUD", "큰 숫자, 좌우 반전, 경고", Icons.Outlined.Speed),
+        ToolEntry("trip", "연비 · 트립 컴퓨터", "순간·평균 연비, 주행 거리, CO2", Icons.Outlined.Speed),
+        ToolEntry("perf", "가속 · 제동 측정", "0→100km/h, 400m, 100→0 제동, 출력 추정", Icons.Outlined.Speed),
+        ToolEntry("custompid", "내가 만든 PID", "제조사 데이터를 계산식으로 직접 정의해 읽기", Icons.Outlined.Tune),
         ToolEntry("accessory", "보조기기", "BLE 기기 찾기 · 값 보기", Icons.Outlined.Bluetooth),
     )),
 )
@@ -111,6 +115,10 @@ fun ToolsScreen(activity: MainActivity) {
                     "can" -> CanMonitorScreen()
                     "manual" -> ManualScreen()
                     "accessory" -> AccessoryScreen()
+                    "emission" -> EmissionScreen()
+                    "trip" -> TripScreen()
+                    "perf" -> PerformanceScreen()
+                    "custompid" -> CustomPidScreen()
                 }
             }
         }

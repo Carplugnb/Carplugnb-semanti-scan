@@ -32,6 +32,12 @@ interface VehicleHost {
     fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
     /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
     fun communitySearch(code: String, wmi: String?): Any? = null
+    /** AI 진단 기록 저장(정비 기록에서 채점해요). 저장소가 없으면 false */
+    fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
+    /** VIN(알면) */
+    val vin: String? get() = null
+    /** 사용자 PID */
+    fun customPids(): List<dev.semanti.scan.core.obd.CustomPid> = emptyList()
     /** 불러온 특수 기능 정의 */
     fun specials(): List<dev.semanti.scan.core.special.SpecialFunction> = emptyList()
     /** 커뮤니티 수리 DB 를 쓸지(기본 꺼짐) — 꺼져 있으면 AI 에게 search_fixes 도구를 보여주지 않아요 */
@@ -234,6 +240,42 @@ object DiagnosticTools {
             @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().mapNotNull { Pids.find(it) }
             val defs = asked.ifEmpty { dev.semanti.scan.core.analysis.Snapshot.readable(o).take(30) }
             dev.semanti.scan.core.analysis.Snapshot.capture(e, defs, (a.int("seconds") ?: 20).toDouble(), a.int("points") ?: 40) - "_raw" })
+
+        reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
+            "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +
+            "Give the DTCs you diagnosed, a one-paragraph summary, and likely causes ranked most-likely first. " +
+            "Put your own exact model name in `model` (e.g. claude-opus-5-5); if you do not know it, say so. Stored on the tablet only.",
+            Schema.obj("codes" to Schema.strList("DTCs this diagnosis covers, e.g. P0301"), "summary" to Schema.str("Diagnosis summary in Korean"),
+                "likely_causes" to Schema.strList("Likely causes, most likely first (Korean)"), "model" to Schema.str("Your exact model name"),
+                required = listOf("summary", "likely_causes"))) { a ->
+            val caller = dev.semanti.scan.core.community.AiCaller.current
+            @Suppress("UNCHECKED_CAST") val codes = (a["codes"] as? List<Any?>).orEmpty().map { it.toString().trim().uppercase() }.filter { it.length >= 5 }.distinct().take(20)
+            @Suppress("UNCHECKED_CAST") val causes = (a["likely_causes"] as? List<Any?>).orEmpty().map { it.toString().trim() }.filter { it.isNotEmpty() }.take(8)
+            val d = dev.semanti.scan.core.community.AiDiagnosis("dx_${System.currentTimeMillis()}", System.currentTimeMillis(),
+                model = caller?.first ?: (a["model"] as? String)?.trim()?.takeIf { it.isNotEmpty() }?.take(60) ?: "알 수 없음",
+                via = caller?.second ?: "claude_app", selfReported = caller == null,
+                vin11 = host.vin?.take(11) ?: "", codes = codes, summary = (a["summary"] as? String).orEmpty().take(2000), causes = causes)
+            if (d.summary.isBlank() || causes.isEmpty()) throw IllegalArgumentException("summary 와 likely_causes 가 필요해요")
+            if (!host.recordDiagnosis(d)) throw IllegalStateException("이 기기에는 진단 기록 저장소가 없어요")
+            mapOf("saved" to true, "model" to d.model, "note" to "수리가 끝나면 사용자가 정비 기록에서 이 진단이 맞았는지 채점해요.") })
+
+        reg.add(ToolSpec("emission_precheck", "배출가스 검사 준비 확인",
+            "Pre-check for a periodic emissions/OBD inspection: MIL state, confirmed/permanent DTCs and incomplete readiness monitors, with a pass/warn/fail estimate. Rules differ by country, model year and fuel — present it as a pre-check.",
+            Schema.obj()) { _ ->
+            val o = obd()
+            val dtcs = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { o.readDtcs(k) }.getOrElse { emptyList() } }
+            dev.semanti.scan.core.obd.Emission.check(o.readiness(), dtcs).toMap() + mapOf("pendingCodes" to dtcs.filter { it.kind == Dtc.Kind.PENDING }.map { it.code }) })
+
+        reg.add(ToolSpec("obd_o2_test", "O2 센서 시험 (Mode 05)",
+            "Oxygen sensor monitor test results (mode 05) for older non-CAN vehicles: switch voltages and times per sensor. On CAN vehicles use obd_mode06 instead.",
+            Schema.obj()) { _ -> obd().o2Tests() })
+
+        reg.add(ToolSpec("custom_pid_read", "사용자 PID 읽기",
+            "Read the user's custom PIDs (manufacturer DIDs or extra standard PIDs defined in the app with a byte formula). Optional ids to limit; empty = all.",
+            Schema.obj("ids" to Schema.strList("Custom PID ids (empty = all)"))) { a ->
+            @Suppress("UNCHECKED_CAST") val ids = (a["ids"] as? List<String>).orEmpty()
+            host.customPids().filter { ids.isEmpty() || it.id in ids }.map { p ->
+                mapOf("id" to p.id, "name" to p.name, "unit" to p.unit) + runCatching { mapOf("value" to Math.round(p.read(elm()) * 1000) / 1000.0) }.getOrElse { mapOf("error" to it.message) } } })
 
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
             "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",

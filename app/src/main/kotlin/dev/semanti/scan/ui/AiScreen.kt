@@ -63,26 +63,72 @@ import java.util.Locale
 
 @Composable
 fun AiScreen(activity: MainActivity) {
-    var mode by remember { mutableStateOf(0) }
+    val s = AppGraph.settings
+    var mode by remember { mutableStateOf(s.aiMode) }
+    var chatKey by remember { mutableStateOf(0) }
+    fun choose(m: String) { mode = m; s.aiMode = m; chatKey++ }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 840.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("AI 연결", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                SingleChoiceSegmentedButtonRow {
-                    listOf("Claude 앱 (MCP)", "앱 안에서").forEachIndexed { i, l ->
-                        SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(l) }
-                    }
+                Column(Modifier.weight(1f)) {
+                    Text("AI 정비사", style = MaterialTheme.typography.headlineSmall)
+                    Text(when (mode) { "" -> "어떤 AI 를 쓸지 골라 주세요"; "claude_app" -> "Claude 앱과 연결해서 써요"; else -> aiLabel() },
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (mode != "") androidx.compose.material3.TextButton(onClick = { choose("") }) { Text("AI 바꾸기") }
             }
             ApprovalCard()
-            if (mode == 0) {
+            if (mode == "") AiPicker(onPick = { m, backend -> backend?.let { s.aiBackend = it }; choose(m) })
+            else if (mode == "claude_app") {
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f)) { ActivityList() }
                     Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { BridgeCard(activity) }
                 } else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) { BridgeCard(activity); ActivityList() }
-            } else InAppChat()
+            } else androidx.compose.runtime.key(chatKey) { InAppChat() }
         }
+    }
+}
+
+/** 지금 고른 앱 안 AI 를 쉬운 말로 */
+private fun aiLabel(): String {
+    val s = AppGraph.settings
+    return when (s.aiBackend) {
+        "local" -> "이 태블릿 안의 AI · " + (dev.semanti.scan.ai.LocalModels.byId(s.localModel)?.name ?: "모델을 받아야 해요")
+        "openai" -> "집 컴퓨터의 AI · ${s.aiModel}"
+        else -> "Claude API · ${s.aiModel}"
+    }
+}
+
+/** 처음 쓰는 사람용: 쉬운 말로 된 큰 선택지 */
+@Composable
+private fun AiPicker(onPick: (String, String?) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ram = remember { dev.semanti.scan.ai.LocalModels.ramGb(ctx) }
+    val rec = remember { dev.semanti.scan.ai.LocalModels.recommended(ctx) }
+    @Composable fun Choice(title: String, body: String, good: String, button: String, primary: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+        Card(colors = CardDefaults.cardColors(containerColor = if (primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(body, style = MaterialTheme.typography.bodyLarge)
+                Text(good, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (primary) Button(enabled = enabled, onClick = onClick) { Text(button) } else OutlinedButton(enabled = enabled, onClick = onClick) { Text(button) }
+            }
+        }
+    }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Choice("Claude 앱으로 물어보기", "평소 쓰는 Claude 앱에서 \"차 전체 스캔해 줘\"라고 말하면, Claude 가 이 태블릿의 스캐너를 직접 써서 답해요.",
+            "가장 똑똑해요 · 인터넷과 Claude 앱 필요 · 처음 한 번 연결 설정이 있어요", "이걸로 할게요", primary = true) { onPick("claude_app", null) }
+        Choice("이 태블릿 안에서 (인터넷 없이)",
+            if (rec != null) "이 기기(램 %.0fGB)에 맞는 AI 는 %s 예요. 처음 한 번 %.1fGB 를 받으면 그다음부터는 인터넷 없이 돼요.".format(ram, rec.name, rec.sizeMb / 1024.0)
+            else "이 기기는 램이 %.0fGB 라 태블릿 안 AI 를 돌리기 어려워요. 위의 Claude 앱을 써 주세요.".format(ram),
+            "지하 주차장·시골처럼 인터넷이 없을 때 좋아요 · 고장코드 설명과 간단한 진단 정도", "이걸로 할게요", primary = false, enabled = rec != null) {
+            if (AppGraph.settings.localModel.isEmpty() && rec != null) AppGraph.settings.localModel = rec.id
+            onPick("in_app", "local")
+        }
+        Choice("API 키가 있어요 (고급)", "Anthropic API 키를 넣으면 이 앱 안에서 바로 Claude 와 대화해요.", "키 사용료가 따로 나가요", "API 키로 쓰기", primary = false) { onPick("in_app", "anthropic") }
+        Choice("집 컴퓨터의 큰 AI (고급)", "집 컴퓨터에서 Qwen4 35B 같은 큰 공개 모델을 돌리고, 태블릿은 같은 와이파이로 붙어요.",
+            "컴퓨터 램 24GB 이상 권장 · 태블릿 안에는 너무 커서 못 넣어요(가장 작은 버전도 21GB)", "집 컴퓨터로 쓰기", primary = false) { onPick("in_app", "openai") }
     }
 }
 
@@ -155,7 +201,8 @@ private fun InAppChat() {
     val s = AppGraph.settings
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val local = s.aiBackend == "local"
-    val loop = remember {
+    var tick by remember { mutableStateOf(0) }
+    val loop = remember(tick) {
         if (local) null else {
             val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
                           else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
@@ -168,13 +215,33 @@ private fun InAppChat() {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     LaunchedEffect(lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1) }
-    Column(Modifier.fillMaxSize()) {
-        if (local) {
-            val m = dev.semanti.scan.ai.LocalModels.byId(s.localModel)
-            Text(if (m != null && dev.semanti.scan.ai.LocalModels.isReady(ctx, m)) "기기 안 모델 · ${m.name} · 오프라인으로 동작해요(처음 질문은 모델을 불러오느라 10초쯤 걸려요)"
-                 else "기기 안 모델을 아직 받지 않았어요. 설정 › 앱 안 AI 에서 받아 주세요.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (s.aiBackend != "openai" && s.apiKey.isEmpty()) Text("설정 › 앱 안 AI 에서 API 키를 넣거나, 집 서버(OpenAI 호환) 주소를 넣어 주세요.", color = MaterialTheme.colorScheme.error)
+    fun send(q: String) {
+        if (q.isBlank() || busy) return
+        lines += true to q; busy = true
+        scope.launch {
+            val ans = withContext(Dispatchers.IO) { runCatching { if (loop == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else loop.ask(q) { ev -> if (ev.startsWith("도구: ")) lines += false to ev.replace("도구: ", "확인 중: ") } }.getOrElse { "잘 안 됐어요: ${it.message}" } }
+            lines += false to ans; busy = false
+        }
+    }
+    val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
+    val ready = tick >= 0 && when (s.aiBackend) {
+        "local" -> dev.semanti.scan.ai.LocalModels.byId(s.localModel)?.let { dev.semanti.scan.ai.LocalModels.isReady(ctx, it) } == true
+        "openai" -> s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank()
+        else -> s.apiKey.isNotBlank()
+    } || dl?.finished == true
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!ready) { InAppSetup { tick++ }; return@Column }
+        if (lines.isEmpty()) {
+            Text("이렇게 물어보세요", style = MaterialTheme.typography.titleMedium)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("경고등이 왜 켜졌어?", "시동 걸 때 떨리는데 원인 찾아 줘", "정기검사 받아도 돼?", "배터리 괜찮아?", "센서 값 이상한 거 있어?").forEach { q ->
+                    androidx.compose.material3.SuggestionChip(onClick = { send(q) }, label = { Text(q) })
+                }
+            }
+            Text("차에 스캐너를 꽂고 시동을 켠(또는 키 ON) 상태에서 물어보세요. AI 가 필요한 걸 알아서 읽어요." +
+                if (s.aiBackend == "local") " 태블릿 안 AI 는 첫 질문 때 준비하느라 10~20초 걸려요." else "",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(lines) { (mine, t) ->
                 Card(colors = CardDefaults.cardColors(containerColor = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
@@ -183,14 +250,77 @@ private fun InAppChat() {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("예: 시동 걸 때 떨리는데 원인 찾아 줘") }, enabled = !busy)
-            IconButton(enabled = !busy && input.isNotBlank(), onClick = {
-                val q = input.trim(); input = ""; lines += true to q; busy = true
-                scope.launch {
-                    val ans = withContext(Dispatchers.IO) { runCatching { if (loop == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else loop.ask(q) { ev -> if (ev.startsWith("도구: ")) lines += false to ev } }.getOrElse { "오류: ${it.message}" } }
-                    lines += false to ans; busy = false
-                }
-            }) { Icon(Icons.AutoMirrored.Outlined.Send, "보내기") }
+            OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (busy) "AI 가 차를 살펴보는 중이에요…" else "궁금한 걸 그냥 말로 적으세요") }, enabled = !busy)
+            IconButton(enabled = !busy && input.isNotBlank(), onClick = { val q = input.trim(); input = ""; send(q) }) { Icon(Icons.AutoMirrored.Outlined.Send, "보내기") }
         }
     }
 }
+
+
+/** 앱 안 AI 준비: 고른 방식에 필요한 것만 한 화면에 */
+@Composable
+private fun InAppSetup(onSaved: () -> Unit) {
+    val s = AppGraph.settings
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (s.aiBackend) {
+            "local" -> {
+                val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
+                val m = dev.semanti.scan.ai.LocalModels.byId(s.localModel) ?: dev.semanti.scan.ai.LocalModels.recommended(ctx)
+                var more by remember { mutableStateOf(false) }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (m == null) { Text("이 기기는 램이 작아서 태블릿 안 AI 를 돌리기 어려워요. 위의 'AI 바꾸기'에서 Claude 앱을 골라 주세요."); return@Column }
+                        Text("한 번만 받으면 돼요", style = MaterialTheme.typography.titleLarge)
+                        Text("${m.name} · %.1fGB · ${m.note}".format(m.sizeMb / 1024.0), style = MaterialTheme.typography.bodyLarge)
+                        Text("와이파이에서 받으세요. 받는 동안 다른 화면으로 가도 계속 받아요.", style = MaterialTheme.typography.bodyMedium)
+                        val mine = dl?.takeIf { it.id == m.id }
+                        when {
+                            mine?.error != null -> { Text("멈췄어요: ${mine.error}", color = MaterialTheme.colorScheme.error); Button(onClick = { dev.semanti.scan.ai.LocalModels.start(ctx, m) }) { Text("이어서 받기") } }
+                            mine != null && !mine.finished -> {
+                                androidx.compose.material3.LinearProgressIndicator(progress = { if (mine.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth())
+                                Text(if (mine.total > 0) "%d%% · %.1f / %.1f GB".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9) else "연결 중…")
+                                OutlinedButton(onClick = { dev.semanti.scan.ai.LocalModels.cancel() }) { Text("잠깐 멈추기") }
+                            }
+                            else -> Button(onClick = { s.localModel = m.id; dev.semanti.scan.ai.LocalModels.start(ctx, m) }) { Text("받기 시작") }
+                        }
+                    }
+                }
+                androidx.compose.material3.TextButton(onClick = { more = !more }) { Text(if (more) "모델 목록 닫기" else "다른 모델 고르기 (잘 아는 분만)") }
+                if (more) LocalModelPanel()
+            }
+            "openai" -> {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("집 컴퓨터에 AI 서버 켜기", style = MaterialTheme.typography.titleLarge)
+                        Text("1. 컴퓨터에 llama.cpp 를 설치해요.\n2. 아래 명령을 컴퓨터에서 실행해요(Qwen4 35B, 약 32GB 받음).\n3. 컴퓨터의 와이파이 주소를 아래 '서버 주소'에 넣어요.", style = MaterialTheme.typography.bodyLarge)
+                        val cmd = QWEN4_CMD
+                        Text(cmd, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        OutlinedButton(onClick = { ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("cmd", cmd)) }) { Text("명령 복사") }
+                        var url by remember { mutableStateOf(s.aiBaseUrl.takeIf { it.contains(":8080") } ?: "http://192.168.0.2:8080") }
+                        var model by remember { mutableStateOf(s.aiModel.takeIf { !it.startsWith("claude") } ?: "qwen4-35b-a3b") }
+                        OutlinedTextField(url, { url = it }, label = { Text("서버 주소") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(model, { model = it }, label = { Text("모델 이름 (기록용)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Text("컴퓨터 램 24GB 이상이 좋아요. Ollama 나 LM Studio 처럼 OpenAI 호환 서버면 다른 것도 돼요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(enabled = url.startsWith("http"), onClick = { s.aiBaseUrl = url.trim(); s.aiModel = model.trim().ifEmpty { "qwen4-35b-a3b" }; onSaved() }) { Text("저장하고 시작") }
+                    }
+                }
+            }
+            else -> {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("API 키 넣기", style = MaterialTheme.typography.titleLarge)
+                        Text("console.anthropic.com 에서 만든 키(sk-ant- 로 시작)를 붙여 넣으세요. 키는 이 태블릿에만 저장돼요.", style = MaterialTheme.typography.bodyLarge)
+                        var key by remember { mutableStateOf("") }
+                        OutlinedTextField(key, { key = it.trim() }, label = { Text("API 키") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                        Button(enabled = key.length > 20, onClick = { s.apiKey = key; if (s.aiModel.isBlank() || !s.aiModel.startsWith("claude")) s.aiModel = "claude-sonnet-5-5"; onSaved() }) { Text("저장하고 시작") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 집 컴퓨터용 Qwen4-35B-A3B 실행 명령(llama.cpp, 도구 호출용 --jinja) */
+private const val QWEN4_CMD = "llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --jinja --reasoning off -c 16384 --host 0.0.0.0 --port 8080"

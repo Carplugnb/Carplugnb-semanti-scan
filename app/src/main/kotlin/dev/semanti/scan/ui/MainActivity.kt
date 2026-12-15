@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         if (i?.getStringExtra("tab") == "ai") Ui.tab.value = Tab.AI
         // 화면 캡처용(디버그 빌드만): 데모 차량에 붙어서 원하는 화면을 열어요. CI 에뮬레이터가 써요.
         val shot = i?.getStringExtra("shot") ?: return
-        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
         lifecycleScope.launch(Dispatchers.IO) {
             if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
             val e = AppGraph.elm

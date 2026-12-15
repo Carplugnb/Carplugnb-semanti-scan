@@ -22,18 +22,28 @@ import java.util.concurrent.TimeUnit
  * 모델은 APK 에 넣지 않고(2~4GB) 필요할 때 Hugging Face(LiteRT Community)에서 받아요. 모두 Apache-2.0.
  */
 object LocalModels {
-    data class Model(val id: String, val name: String, val file: String, val url: String, val sizeMb: Int, val minRamGb: Int, val note: String)
+    /**
+     * smart: 쉬운 말 똑똑함(1~3) · cpuOnly: GPU 에서 말이 반복되는 모델은 CPU 로 · maxTokens: 모델이 버티는 문맥 길이 · pick: 그 램 칸의 기본 추천
+     */
+    data class Model(val id: String, val name: String, val file: String, val url: String, val sizeMb: Int, val minRamGb: Int, val note: String,
+                     val smart: Int = 1, val cpuOnly: Boolean = false, val maxTokens: Int = 8192, val pick: Boolean = true, val textToolCalls: Boolean = false)
 
     val CATALOG = listOf(
         Model("qwen25-1_5b", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
             "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
-            1600, 4, "가장 가벼움 · 고장코드 설명·간단한 질문"),
+            1600, 4, "가장 가벼움 · 고장코드 설명·간단한 질문", smart = 1, maxTokens = 4096),
         Model("gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it.litertlm",
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
-            2583, 6, "도구 호출·한국어가 무난 · 대부분 기기 추천"),
+            2583, 6, "도구 호출·한국어가 무난 · 대부분 기기 추천", smart = 2),
         Model("gemma4-e4b", "Gemma 4 E4B", "gemma-4-E4B-it.litertlm",
             "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
-            3654, 12, "더 깊은 분석 · 램 12GB 이상"),
+            3654, 12, "더 깊은 분석 · 램 12GB 이상", smart = 3),
+        // Qwen3.5 4B (litert-community 변환, Apache-2.0). 우리 LiteRT-LM(0.16)에선 도구 호출을 글로 돌려줘서 앱이 직접 읽어요.
+        // int8 은 GPU 에서 긴 답이 반복되는 문제가 알려져 있어 CPU 로 돌려요. 문맥은 4096 토큰까지.
+        Model("qwen35-4b", "Qwen3.5 4B", "Qwen3.5-4B_int8.litertlm",
+            "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_int8.litertlm",
+            4214, 12, "Gemma 4 E4B 대신 골라 볼 수 있는 모델 · 램 12GB 이상 · CPU 로 돌아 조금 느려요",
+            smart = 3, cpuOnly = true, maxTokens = 4096, pick = false, textToolCalls = true),
     )
 
     fun ramGb(ctx: Context): Double {
@@ -44,7 +54,7 @@ object LocalModels {
     /** 램으로 고른 추천 모델(없으면 null = 기기 안 모델은 무리) */
     fun recommended(ctx: Context): Model? {
         val ram = ramGb(ctx) + 0.5   // 표기 용량보다 조금 적게 잡히는 걸 감안
-        return CATALOG.filter { ram >= it.minRamGb }.maxByOrNull { it.minRamGb }
+        return CATALOG.filter { ram >= it.minRamGb && it.pick }.maxByOrNull { it.minRamGb }
     }
 
     fun dir(ctx: Context) = File(ctx.filesDir, "models").apply { mkdirs() }

@@ -285,6 +285,48 @@ object SelfTest {
             check("회전수가 변해도 차수로 잡기(2차 = 점화)", op.isNotEmpty() && kotlin.math.abs((op[0]["order"] as Number).toDouble() - 2.0) < 0.1 && op[0]["match"] == "점화 차수", op.take(2))
         }
 
+        println("== 설명서 비교로 더한 기능")
+        check("계산식", dev.semanti.scan.core.obd.Formula("(A*256+B)/4").eval(listOf(0x0C, 0x80)) == 800.0 && dev.semanti.scan.core.obd.Formula("{A:7}").eval(listOf(0x80)) == 1.0 && dev.semanti.scan.core.obd.Formula("A-40").eval(listOf(125)) == 85.0)
+        val cp = dev.semanti.scan.core.obd.CustomPid("rpm2", "회전수(사용자)", "rpm", "", "010C", "(A*256+B)/4")
+        val cpv = runCatching { cp.read(elm) }
+        check("사용자 PID(표준 주소)", cpv.getOrNull()?.let { it in 600.0..1000.0 } == true, cpv)
+        val cp2 = dev.semanti.scan.core.obd.CustomPid("vin1", "VIN 첫 글자", "", "7E0", "22F190", "A")
+        check("사용자 PID(ECU 주소, DID)", runCatching { cp2.read(elm) }.getOrNull() == 'K'.code.toDouble())
+        check("사용자 PID 쓰기 요청 막힘", dev.semanti.scan.core.obd.CustomPid("x", "x", "", "7E0", "2EF19041", "A").check() != null)
+        val em = reg2.call("emission_precheck", emptyMap())
+        check("배출가스 검사 준비(경고등·코드 있으면 불합격)", !em.isError && em.text.contains("\"level\": \"fail\""), em.text.take(300))
+        val o2 = reg2.call("obd_o2_test", emptyMap())
+        check("Mode 05 는 CAN 차에서 Mode 06 안내", o2.isError && o2.text.contains("Mode 06"), o2.text)
+        val runS = (0..120).map { k -> val t = k * 100L; dev.semanti.scan.core.obd.Performance.S(t, if (t < 1000) 0.0 else minOf(120.0, (t - 1000) / 1000.0 * 12.5)) }
+        val a100 = dev.semanti.scan.core.obd.Performance.accel(runS, 0.0, 100.0)
+        check("0→100 가속 시간", a100 != null && kotlin.math.abs(a100 - 8.0) < 0.3, a100)
+        val brk = dev.semanti.scan.core.obd.Performance.braking((0..60).map { k -> dev.semanti.scan.core.obd.Performance.S(k * 100L, maxOf(0.0, 110 - k * 100 / 1000.0 * 25)) }, 100.0)
+        check("100→0 제동", brk != null && kotlin.math.abs(brk.first - 4.0) < 0.3 && kotlin.math.abs(brk.second - 55.6) < 4, brk)
+        val trip = dev.semanti.scan.core.obd.Trip()
+        (0..3600).forEach { k -> trip.add(k * 1000L, 60.0, 6.0, null) }
+        check("트립 연비(60km/h, 6L/h → 10L/100km)", kotlin.math.abs(trip.distanceKm - 60.0) < 0.1 && kotlin.math.abs(trip.averageL100!! - 10.0) < 0.05 && kotlin.math.abs(trip.instant!! - 10.0) < 0.01, trip.averageL100)
+
+        println("== AI 진단 리뷰 · 글 도구 호출")
+        val tc1 = dev.semanti.scan.core.agent.TextToolCalls.parse("먼저 볼게요 <tool_call>{\"name\": \"obd_read_pids\", \"arguments\": {\"pids\": [\"rpm\"]}}</tool_call>")
+        val tc2 = dev.semanti.scan.core.agent.TextToolCalls.parse("<tool_call>\n<function=full_scan>\n<parameter=quick>\ntrue\n</parameter>\n</function>\n</tool_call>")
+        check("글 도구 호출 읽기(JSON·XML 두 모양)", tc1.singleOrNull()?.let { it.first == "obd_read_pids" && (it.second["pids"] as List<*>) == listOf("rpm") } == true &&
+            tc2.singleOrNull()?.let { it.first == "full_scan" && it.second["quick"] == true } == true, tc1 to tc2)
+        check("답에서 도구 호출 지우기", dev.semanti.scan.core.agent.TextToolCalls.strip("<think>음</think>원인은 점화코일이에요 <tool_call>{}</tool_call>") == "원인은 점화코일이에요")
+        val saved = mutableListOf<dev.semanti.scan.core.community.AiDiagnosis>()
+        val dxHost = object : VehicleHost by host { override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { saved += d; return true }; override val vin: String? get() = "KMHXX81CBMU123456" }
+        val dxReg = DiagnosticTools.build(dxHost, ApprovalGate { _, _, _, _ -> true })
+        val dxArgs = mapOf("codes" to listOf("p0301", "P0300"), "summary" to "1번 실화", "likely_causes" to listOf("점화코일", "점화플러그"), "model" to "claude-opus-5-5")
+        val r1 = dxReg.call("record_diagnosis", dxArgs)
+        check("AI 진단 남기기(Claude 앱은 모델이 밝힌 이름)", !r1.isError && saved.last().let { it.model == "claude-opus-5-5" && it.selfReported && it.via == "claude_app" && it.codes == listOf("P0301", "P0300") && it.vin11 == "KMHXX81CBMU" }, r1.text)
+        dev.semanti.scan.core.community.AiCaller.with("gemma4-e2b", "local") { dxReg.call("record_diagnosis", dxArgs + ("model" to "거짓 이름")) }
+        check("앱 안 AI 는 앱이 모델 이름을 채움", saved.last().let { it.model == "gemma4-e2b" && !it.selfReported && it.via == "local" })
+        val graded = listOf(saved[0].copy(verdict = "hit", rightRank = 1), saved[1].copy(verdict = "miss"), saved[1].copy(id = "z", verdict = "partial"))
+        val board = dev.semanti.scan.core.community.AiDiagnosis.scoreboard(graded)
+        check("모델별 성적표", board.first()["model"] == "claude-opus-5-5" && board.first()["score"] == 100 && board.last()["score"] == 25, board)
+        val case1 = dev.semanti.scan.core.community.RepairCase("c1", 0, "KMHXX81CBMU", "현대", "아반떼", 2021, null, listOf("P0301"), "", "", "코일", "1번 점화코일", diagnoses = graded.take(1))
+        val case2 = dev.semanti.scan.core.community.RepairCase.fromMap(Json.parse(Json.stringify(case1.toMap())).obj())
+        check("정비 기록에 AI 진단 리뷰 저장·공개", case2.diagnoses.singleOrNull()?.verdict == "hit" && (case1.toPublic()["aiDiagnoses"] as List<*>).size == 1 && saved[0].matches("KMHXX81CBMU", listOf("P0301")) && !saved[0].matches("KNAXX", listOf("P0301")))
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

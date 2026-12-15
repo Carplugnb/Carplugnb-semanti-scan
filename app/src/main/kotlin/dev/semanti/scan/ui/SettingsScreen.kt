@@ -221,7 +221,7 @@ private fun Field(label: String, initial: String, secret: Boolean = false, save:
 
 /** 기기 안 모델: 램으로 추천, 내려받기·고르기·지우기 */
 @Composable
-private fun LocalModelPanel() {
+internal fun LocalModelPanel() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
     val ram = remember { dev.semanti.scan.ai.LocalModels.ramGb(ctx) }
@@ -265,6 +265,6 @@ private fun LocalModelPanel() {
                     })
             }
         }
-        Text("모델: Google Gemma 4, Alibaba Qwen2.5 (Apache-2.0) · LiteRT-LM 형식으로 Hugging Face 에서 받아요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("모델: Google Gemma 4, Alibaba Qwen2.5·Qwen3.5 (Apache-2.0) · LiteRT-LM 형식으로 Hugging Face 에서 받아요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

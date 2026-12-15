@@ -25,12 +25,16 @@ sealed class Turn {
 
 interface ChatBackend {
     val label: String
+    /** 진단 리뷰에 남길 모델 이름과 경로(api | openai) */
+    val modelId: String get() = label
+    val via: String get() = "api"
     fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant
 }
 
 class AnthropicBackend(private val http: HttpPost, private val apiKey: String, private val model: String = "claude-sonnet-5-5",
                        private val baseUrl: String = "https://api.anthropic.com") : ChatBackend {
     override val label = "Claude API ($model)"
+    override val modelId = model
     override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
         val msgs = history.map { t ->
             when (t) {
@@ -59,6 +63,8 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
 
 class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: String, private val model: String, private val apiKey: String? = null) : ChatBackend {
     override val label = "OpenAI 호환 ($model @ $baseUrl)"
+    override val modelId = model
+    override val via = "openai"
     override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
         val msgs = mutableListOf<Map<String, Any?>>(mapOf("role" to "system", "content" to system))
         history.forEach { t ->
@@ -98,7 +104,7 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             if (a.calls.isEmpty()) return a.text
             val results = a.calls.map { c ->
                 onEvent("도구: ${tools.get(c.name)?.title ?: c.name}")
-                val r = tools.call(c.name, c.args)
+                val r = dev.semanti.scan.core.community.AiCaller.with(backend.modelId, backend.via) { tools.call(c.name, c.args) }
                 Triple(c, r.text, r.isError)
             }
             history += Turn.ToolResults(results)
@@ -113,6 +119,7 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             question is broad. Cite actual values you read. Explain likely causes ranked by probability and the next physical check a
             mechanic would do. Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device
             approval; explain that readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.
+            After you give a diagnosis, call record_diagnosis once with the codes, a short summary and ranked likely causes.
         """.trimIndent()
     }
 }

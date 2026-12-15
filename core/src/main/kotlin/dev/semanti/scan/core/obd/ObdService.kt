@@ -215,6 +215,33 @@ class ObdService(private val elm: ElmConnection) {
         return out.values.toList()
     }
 
+    /**
+     * Mode 05: O2 센서 감시 시험 결과(CAN 이 아닌 옛 차만 — CAN 차는 Mode 06 에 들어 있어요).
+     * 센서 위치는 PID 13 으로 알아내고, 시험 01~0A 를 물어봐요.
+     */
+    fun o2Tests(): List<Map<String, Any?>> {
+        if (elm.protocol.isCan) throw ElmException("CAN 차는 O2 센서 시험이 Mode 06(온보드 시험 결과)에 들어 있어요")
+        val present = runCatching { req("0113") }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> body(m, 1, 0x13)?.firstOrNull() } ?: 0x03
+        val names = listOf("B1S1", "B1S2", "B1S3", "B1S4", "B2S1", "B2S2", "B2S3", "B2S4")
+        val tests = mapOf(0x01 to ("농후→희박 기준 전압" to 0.005), 0x02 to ("희박→농후 기준 전압" to 0.005), 0x03 to ("희박 판정 전압" to 0.005),
+            0x04 to ("농후 판정 전압" to 0.005), 0x05 to ("농후→희박 전환 시간(s)" to 0.004), 0x06 to ("희박→농후 전환 시간(s)" to 0.004),
+            0x07 to ("시험 중 최저 전압" to 0.005), 0x08 to ("시험 중 최고 전압" to 0.005), 0x09 to ("전환 사이 시간(s)" to 0.04))
+        val out = mutableListOf<Map<String, Any?>>()
+        for (bit in 0 until 8) {
+            if ((present shr bit) and 1 == 0) continue
+            val sensor = bit + 1
+            for ((tid, nm) in tests) {
+                val m = runCatching { req("05%02X%02X".format(tid, sensor)) }.getOrElse { emptyList() }.firstOrNull() ?: continue
+                val d = m.data.map { it.toInt() and 0xFF }
+                if (d.size < 4 || d[0] != 0x45) continue
+                val v = d[3] * nm.second
+                out += mapOf("sensor" to names[bit], "test" to nm.first, "value" to Math.round(v * 1000) / 1000.0,
+                    "min" to d.getOrNull(4)?.let { Math.round(it * nm.second * 1000) / 1000.0 }, "max" to d.getOrNull(5)?.let { Math.round(it * nm.second * 1000) / 1000.0 })
+            }
+        }
+        return out
+    }
+
     /** Mode 04: 고장코드·프리즈 프레임·레디니스 전부 지움. 승인 게이트를 거친 뒤에만 불러요. */
     fun clearDtcs(): Map<String, Boolean> = req("04", 8000).associate { it.source to (it.data.firstOrNull()?.toInt() == 0x44) }
 

@@ -304,6 +304,13 @@ private fun ValueTile(s: ChartSeries, t: Long, windowMs: Long, compact: Boolean 
     OutlinedCard {
         Column(Modifier.padding(if (compact) 10.dp else 16.dp)) {
             ValueHeader(s, t, windowMs)
+            // 기준값(일반 가솔린 온간 공회전): 벗어나면 빨갛게 — 정비지침서 값이 우선이에요
+            dev.semanti.scan.core.obd.RefRanges.DEFAULT[s.key]?.let { r ->
+                val v = s.points.lastOrNull { it.first <= t }?.second
+                val st = v?.let { dev.semanti.scan.core.obd.RefRanges.status(it, r) } ?: 0
+                Text((if (st == 0) "기준 " else if (st < 0) "기준보다 낮음 · " else "기준보다 높음 · ") + "${fmt(r.min)}~${fmt(r.max)} (${r.note})",
+                    style = MaterialTheme.typography.bodySmall, color = if (st == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            }
             if (!compact) Sparkline(s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }, Modifier.fillMaxWidth().height(36.dp), s.color)
         }
     }
