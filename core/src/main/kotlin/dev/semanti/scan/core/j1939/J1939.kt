@@ -136,7 +136,11 @@ object J1939 {
     }
 
     /** 한 번에: 고장코드(DM1 방송 + DM2 요청), VIN·부품 정보, 주요 값 */
+    /** 16V 넘으면 24V 차로 봐요 */
+    fun voltageWarning(v: Double?): String? = if (v != null && v > 16.0) "24V 계통(%.1fV)이에요. 12V 전용 어댑터는 고장 날 수 있으니 24V 지원 어댑터나 24V→12V OBD 변환 어댑터를 쓰세요.".format(v) else null
+
     fun scan(elm: ElmConnection, seconds: Double = 3.0): Map<String, Any?> {
+        val volt = runCatching { elm.batteryVoltage() }.getOrNull()
         enter(elm)
         try {
             val frames = listen(elm, seconds)
@@ -145,7 +149,7 @@ object J1939 {
             val vin = runCatching { request(elm, 0xFEEC) }.getOrElse { emptyList() }.firstOrNull()?.let { ascii(it.data).trimEnd('*').trim() }
             val comp = runCatching { request(elm, 0xFEEB) }.getOrElse { emptyList() }.map { f -> mapOf("source" to SpnText.source(f.sa), "id" to ascii(f.data).split('*').filter { it.isNotBlank() }) }
             val sources = frames.map { it.sa }.distinct().sorted().map { mapOf("address" to "%02X".format(it), "name" to SpnText.source(it)) }
-            return mapOf("protocol" to "SAE J1939", "vin" to vin, "components" to comp, "modules" to sources,
+            return mapOf("protocol" to "SAE J1939", "voltage" to volt, "voltageWarning" to voltageWarning(volt), "vin" to vin, "components" to comp, "modules" to sources,
                 "activeFaults" to dm1, "previousFaults" to dm2, "values" to decodeParams(frames),
                 "note" to if (frames.isEmpty()) "아무 프레임도 못 받았어요. 9핀 변환 케이블·시동(키 ON)·어댑터의 J1939 지원을 확인해 주세요." else null)
         } finally { exit(elm) }

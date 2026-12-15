@@ -1,0 +1,148 @@
+package dev.semanti.scan.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.json.Json
+import dev.semanti.scan.core.special.Special
+import dev.semanti.scan.core.special.SpecialFunction
+import dev.semanti.scan.core.special.SpecialRunner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+
+/** 특수 기능(리셋·학습·보정·재생) */
+@Composable
+fun SpecialScreen() {
+    val defs by AppGraph.specials.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    var open by remember { mutableStateOf<String?>(null) }
+    var running by remember { mutableStateOf<String?>(null) }
+    val log = remember { mutableStateListOf<String>() }
+    var ask by remember { mutableStateOf<Pair<String, CompletableFuture<Boolean>>?>(null) }
+    var paste by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf<String?>(null) }
+    fun add(list: List<SpecialFunction>) { AppGraph.saveSpecials((defs.filter { d -> list.none { it.id == d.id } } + list)); msg = "정의 ${list.size}개를 넣었어요" }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching { add(SpecialFunction.listFrom(Json.parse(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()))) }.onFailure { msg = "불러오기 실패: ${it.message}" }
+    }
+
+    fun run(f: SpecialFunction) {
+        running = f.id; log.clear()
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    SpecialRunner(AppGraph.elm ?: error("어댑터가 연결되지 않았어요")).run(f,
+                        confirm = { p -> val fut = CompletableFuture<Boolean>(); ask = p to fut; runCatching { fut.get(10, TimeUnit.MINUTES) }.getOrDefault(false).also { ask = null } },
+                        onLog = { s -> scope.launch(Dispatchers.Main) { log += s } })
+                }
+            }
+            r.onFailure { log += "막힘·실패: ${it.message}" }
+            running = null
+        }
+    }
+
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp).widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("정비 뒤에 하는 리셋·학습·보정이에요. 차종마다 주소와 순서가 달라서 앱에는 메뉴만 있고, 정의(JSON)를 불러와야 실행돼요. 직접 확인했거나 공개 라이선스로 받은 정의만 쓰세요.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("정차·시동 조건·배터리 전압을 먼저 확인하고, 길게 눌러야 시작해요. 핸들 돌리기처럼 사람이 할 일은 단계마다 확인을 받아요. 보안 접근이 필요한 기능(키 등록 등)과 소프트웨어 업데이트는 지원하지 않아요.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Special.CATALOG.forEach { c ->
+            val mine = defs.filter { it.category == c.id }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, style = MaterialTheme.typography.titleMedium)
+                            Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (c.id in Special.UNSUPPORTED) "미지원" else if (mine.isEmpty()) "정의 없음" else "${mine.size}개", style = MaterialTheme.typography.labelLarge,
+                            color = if (mine.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                    }
+                    mine.forEach { f ->
+                        val v = Special.check(f)
+                        HorizontalDivider()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.name, fontWeight = FontWeight.SemiBold)
+                                Text("${f.ecu} · ${f.steps.size}단계 · " + when (f.engine) { "on" -> "시동 켠 상태"; "off" -> "시동 끈 상태(IG ON)"; else -> "시동 무관" } +
+                                    (f.vehicles.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "") + (f.source.takeIf { it.isNotBlank() }?.let { " · 출처 $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { open = if (open == f.id) null else f.id }) { Text(if (open == f.id) "접기" else "단계 보기") }
+                        }
+                        if (open == f.id) f.steps.forEachIndexed { i, st ->
+                            Text("${i + 1}. " + (st.prompt?.let { "[사람 확인] $it → " } ?: "") + st.send + (st.note.takeIf { it.isNotBlank() }?.let { " — $it" } ?: "") + if (st.poll) " (결과 기다림)" else "",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (f.note.isNotBlank()) Text(f.note, style = MaterialTheme.typography.bodySmall)
+                        if (!v.ok) Text("실행 불가: ${v.reason}", color = MaterialTheme.colorScheme.error)
+                        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HoldButton(if (running == f.id) "실행 중…" else "길게 눌러 실행") { if (running == null) run(f) }
+                            TextButton(onClick = { AppGraph.saveSpecials(defs.filter { it.id != f.id }) }) { Text("지우기") }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (log.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Column(Modifier.padding(16.dp)) { Text("실행 기록", style = MaterialTheme.typography.titleMedium); log.forEach { Text("· $it", style = MaterialTheme.typography.bodyMedium) } }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("정의 넣기", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
+                OutlinedTextField(paste, { paste = it }, label = { Text("또는 JSON 붙여넣기") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                Button(enabled = paste.isNotBlank(), onClick = { runCatching { add(SpecialFunction.listFrom(Json.parse(paste))); paste = "" }.onFailure { msg = "형식 오류: ${it.message}" } }) { Text("추가") }
+                Text("""형식: {"functions":[{"id":"sas_k5","name":"SAS 영점","category":"sas","ecu":"7D1","engine":"on","steps":[{"send":"31 01 xx xx","prompt":"핸들을 정중앙에"},{"send":"31 03 xx xx","expect":"71 03 xx xx 00","poll":true},{"send":"11 01"}],"vehicles":"차종","source":"출처"}]}""",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("category: " + Special.CATALOG.joinToString { it.id }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                msg?.let { Text(it) }
+            }
+        }
+    }
+
+    ask?.let { (p, fut) ->
+        AlertDialog(onDismissRequest = {},
+            title = { Text("직접 해 주세요") },
+            text = { Text(p, style = MaterialTheme.typography.titleMedium) },
+            confirmButton = { TextButton(onClick = { fut.complete(true) }) { Text("했어요, 계속") } },
+            dismissButton = { TextButton(onClick = { fut.complete(false) }) { Text("중단") } })
+    }
+}

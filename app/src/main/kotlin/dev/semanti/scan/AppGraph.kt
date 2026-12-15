@@ -68,13 +68,14 @@ object AppGraph {
     lateinit var history: dev.semanti.scan.core.history.ScanHistory; private set
     lateinit var manual: dev.semanti.scan.core.manual.ManualIndex; private set
     val actuators = MutableStateFlow<List<dev.semanti.scan.core.actuator.ActuatorTest>>(emptyList())
+    val specials = MutableStateFlow<List<dev.semanti.scan.core.special.SpecialFunction>>(emptyList())
     val cases = MutableStateFlow<List<dev.semanti.scan.core.community.RepairCase>>(emptyList())
 
     fun init(a: Application) {
         app = a; settings = Settings(a); audio = AudioCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -95,6 +96,7 @@ object AppGraph {
         override val history get() = AppGraph.history
         override val manual get() = AppGraph.manual
         override fun actuators() = AppGraph.actuators.value
+        override fun specials() = AppGraph.specials.value
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
@@ -192,6 +194,13 @@ object AppGraph {
     private fun loadActuators() { actuators.value = runCatching { dev.semanti.scan.core.actuator.ActuatorTest.listFrom(dev.semanti.scan.core.json.Json.parse(actFile().readText())) }.getOrElse { emptyList() } }
     fun saveActuators(list: List<dev.semanti.scan.core.actuator.ActuatorTest>) {
         actFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("tests" to list.map { it.toMap() }), pretty = true)); actuators.value = list
+    }
+
+    // ── 특수 기능 정의(사용자가 불러온 JSON) ─────────────────────────
+    private fun spFile() = File(app.filesDir, "specials.json")
+    private fun loadSpecials() { specials.value = runCatching { dev.semanti.scan.core.special.SpecialFunction.listFrom(dev.semanti.scan.core.json.Json.parse(spFile().readText())) }.getOrElse { emptyList() } }
+    fun saveSpecials(list: List<dev.semanti.scan.core.special.SpecialFunction>) {
+        spFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("functions" to list.map { it.toMap() }), pretty = true)); specials.value = list
     }
 
     // ── 수리 기록 ───────────────────────────────────────────────

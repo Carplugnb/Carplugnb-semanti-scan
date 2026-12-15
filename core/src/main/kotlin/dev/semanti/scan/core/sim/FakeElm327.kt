@@ -18,6 +18,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     private var cleared = false
     // J1939(대형 상용차) 모드: ATSP A 로 들어가요. 가상 트럭 엔진(SA 00)이 값과 DM1 을 방송해요.
     private var lastBroadcast = 0L
+    private var routinePolls = 0
     private var j1939 = false; private var j1939Pgn: Int? = null; private var j1939Cleared = false
     @Volatile private var monitoring = false
     private var monTick = 0
@@ -235,6 +236,13 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                     else -> listOf(0x7F, 0x22, 0x31)
                 } }
             0x14 -> { if (tx == "7E0") cleared = true; listOf(0x54) }
+            0x2E -> if (r.size >= 4) listOf(0x6E, r[1], r[2]) else listOf(0x7F, 0x2E, 0x13)
+            0x31 -> when (r.getOrNull(1)) {   // 루틴: 시작하면 두 번째 결과 확인부터 "끝남(00)"
+                0x01 -> { routinePolls = 0; listOf(0x71, 0x01, r[2], r[3], 0x01) }
+                0x03 -> { routinePolls++; listOf(0x71, 0x03, r[2], r[3], if (routinePolls >= 2) 0x00 else 0x01) }
+                0x02 -> listOf(0x71, 0x02, r[2], r[3])
+                else -> listOf(0x7F, 0x31, 0x12) }
+            0x11 -> listOf(0x51, r.getOrElse(1) { 1 })
             0x2F -> if (r.size >= 4) listOf(0x6F) + r.drop(1) else listOf(0x7F, 0x2F, 0x13)
             else -> listOf(0x7F, sid, 0x11)
         }

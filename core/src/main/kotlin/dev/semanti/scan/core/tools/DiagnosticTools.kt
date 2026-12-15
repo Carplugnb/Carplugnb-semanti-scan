@@ -32,6 +32,8 @@ interface VehicleHost {
     fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
     /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
     fun communitySearch(code: String, wmi: String?): Any? = null
+    /** 불러온 특수 기능 정의 */
+    fun specials(): List<dev.semanti.scan.core.special.SpecialFunction> = emptyList()
     /** 커뮤니티 수리 DB 를 쓸지(기본 꺼짐) — 꺼져 있으면 AI 에게 search_fixes 도구를 보여주지 않아요 */
     val communityEnabled: Boolean get() = false
     /** 배기량(L) — 센서 진단 기준에 써요 */
@@ -186,7 +188,7 @@ object DiagnosticTools {
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
 
         reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
-            "Heavy-duty trucks/buses/construction machines (SAE J1939, usually a 9-pin Deutsch connector via adapter cable). Switches the adapter to J1939, listens to broadcasts, and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
+            "Heavy-duty trucks/buses/construction machines (SAE J1939, usually a 9-pin Deutsch connector via adapter cable). BEFORE calling, warn the user in Korean: most heavy vehicles are 24 V, and a 12 V-only ELM327 can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Switches the adapter to J1939, listens to broadcasts, and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
             Schema.obj("seconds" to Schema.int("Listen time 1-10 s (default 3)", 1, 10))) { a ->
             dev.semanti.scan.core.j1939.J1939.scan(elm(), (a.int("seconds") ?: 3).toDouble()) })
 
@@ -199,6 +201,26 @@ object DiagnosticTools {
             Schema.obj("reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
             if (!gate.request("상용차 고장코드 지우기 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             mapOf("result" to dev.semanti.scan.core.j1939.J1939.clear(elm())) })
+
+        reg.add(ToolSpec("special_list", "특수 기능 목록",
+            "List service functions (oil service reset, steering angle zero, throttle relearn, EPB service mode, DPF regeneration, injector coding, battery registration, TPMS, ABS bleed, transmission adaptations, …): the catalogue and which ones have a loaded vehicle-specific definition (with safety check). Nothing runs.",
+            Schema.obj()) { _ ->
+            val defs = host.specials()
+            mapOf("catalog" to dev.semanti.scan.core.special.Special.CATALOG.map { c -> mapOf("category" to c.id, "name" to c.name, "what" to c.desc, "when" to c.when_,
+                "definitions" to defs.filter { it.category == c.id }.map { f -> mapOf("id" to f.id, "name" to f.name, "ecu" to f.ecu, "engine" to f.engine, "vehicles" to f.vehicles,
+                    "steps" to f.steps.size, "humanSteps" to f.steps.mapNotNull { it.prompt }, "safety" to dev.semanti.scan.core.special.Special.check(f).reason) }) },
+                "note" to "No definitions ship with the app; the user loads verified ones. Functions needing security access (27) are not supported.")
+        })
+
+        reg.add(ToolSpec("special_run", "특수 기능 실행",
+            "Run one loaded special function by id. Needs on-device press-and-hold approval, vehicle stopped, correct engine state and battery voltage; any step that needs a human action (e.g. turn the wheel) asks for another on-device approval. Explain what will happen and what the user must do before calling.",
+            Schema.obj("id" to Schema.str("Definition id from special_list"), "reason" to Schema.str("Why (shown on the approval card)"), required = listOf("id")), risky = true) { a ->
+            val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 특수 기능 id: ${a.str("id")}")
+            val v = dev.semanti.scan.core.special.Special.check(f); if (!v.ok) throw SecurityException(v.reason)
+            if (!gate.request("특수 기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
+                throw SecurityException("사람이 허용하지 않았어요")
+            dev.semanti.scan.core.special.SpecialRunner(elm()).run(f, { p -> gate.request("${f.name}: 사람 확인", p, listOf(p), 120_000) }).toMap()
+        })
 
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
             "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",

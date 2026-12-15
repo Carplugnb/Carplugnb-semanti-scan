@@ -69,7 +69,13 @@ fun HomeScreen(activity: MainActivity) {
                 StatusChip(if (conn.connected) "어댑터 ${conn.grade ?: ""}등급" else (conn.busy ?: "어댑터 끊김"), if (conn.connected) true else if (conn.busy != null) null else false)
                 if (conn.protocol.isNotEmpty()) StatusChip(conn.protocol.removePrefix("ISO 15765-4 "), conn.connected)
                 StatusChip(if (bridge.connected) "AI 브리지" else "AI 꺼짐", if (bridge.connected) true else null)
-                conn.voltage?.let { StatusChip("%.1f V".format(it), it > 11.8) }
+                conn.voltage?.let { StatusChip("%.1f V".format(it), it > 11.8 && it < 16.0) }
+            }
+            dev.semanti.scan.core.j1939.J1939.voltageWarning(conn.voltage)?.let { w ->
+                Spacer(Modifier.heightIn(12.dp))
+                androidx.compose.material3.Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Text(w, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+                }
             }
             Spacer(Modifier.heightIn(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {

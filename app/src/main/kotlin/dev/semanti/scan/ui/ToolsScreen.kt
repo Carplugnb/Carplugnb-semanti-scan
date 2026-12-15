@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 private data class ToolEntry(val id: String, val title: String, val desc: String, val icon: ImageVector)
 
 private val TOOLS = listOf(
+    ToolEntry("special", "특수 기능", "오일 리셋·SAS 영점·스로틀 학습·EPB·DPF 재생·인젝터 코딩 등", Icons.Outlined.Tune),
     ToolEntry("truck", "대형 상용차 (J1939)", "트럭·버스·건설기계 SPN/FMI 고장코드·실시간 값", Icons.Outlined.LocalShipping),
     ToolEntry("ecuinfo", "ECU 정보", "부품 번호·SW 버전·보정 ID(Mode 09)", Icons.Outlined.Memory),
     ToolEntry("mode06", "온보드 시험 결과 (Mode 06)", "촉매·O2·EGR·실화 시험값과 합격 범위", Icons.Outlined.Checklist),
@@ -76,6 +78,7 @@ fun ToolsScreen(activity: MainActivity) {
             }
             Box(Modifier.weight(1f)) {
                 when (open) {
+                    "special" -> SpecialScreen()
                     "truck" -> TruckScreen()
                     "ecuinfo" -> EcuInfoScreen()
                     "mode06" -> Mode06Screen()

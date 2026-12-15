@@ -233,6 +233,26 @@ object SelfTest {
         val js2 = reg2.call("j1939_scan", mapOf("seconds" to 1))
         check("J1939 지우기(승인 후)", !jc.isError && !js2.text.contains("\"spn\": 3251"), jc.text)
 
+        println("== 특수 기능")
+        val sasDef = dev.semanti.scan.core.special.SpecialFunction("sas_test", "SAS 영점(시험)", "sas", "7D1", engine = "any", steps = listOf(
+            dev.semanti.scan.core.special.SpecialStep("22F190", note = "읽기 확인"),
+            dev.semanti.scan.core.special.SpecialStep("3101FF01", prompt = "핸들을 정중앙에 두세요"),
+            dev.semanti.scan.core.special.SpecialStep("3103FF01", expect = "7103FF0100", poll = true, timeoutS = 5),
+            dev.semanti.scan.core.special.SpecialStep("1101", note = "ECU 리셋")))
+        check("특수 기능 정의 통과", dev.semanti.scan.core.special.Special.check(sasDef).ok, dev.semanti.scan.core.special.Special.check(sasDef))
+        check("보안 접근 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2701")))).ok)
+        check("VIN 쓰기 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2EF19041")))).ok)
+        check("중간 ECU 리셋 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("1101"), dev.semanti.scan.core.special.SpecialStep("22F190")))).ok)
+        check("2F 되돌리기 없으면 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2F01000301")))).ok)
+        check("프로그래밍 세션 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("1002")))).ok)
+        val prompts = mutableListOf<String>()
+        val spRun = dev.semanti.scan.core.special.SpecialRunner(elm).run(sasDef, { p -> prompts += p; true })
+        check("특수 기능 실행(확인·결과 반복 확인)", spRun.ok && prompts == listOf("핸들을 정중앙에 두세요") && spRun.log.any { it.contains("완료") }, spRun.log)
+        val stop = dev.semanti.scan.core.special.SpecialRunner(elm).run(sasDef, { false })
+        check("사람이 중단하면 멈춤", !stop.ok && stop.log.any { it.contains("중단") }, stop.log)
+        check("특수 기능 뒤 일반 OBD", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
+        check("24V 경고", dev.semanti.scan.core.j1939.J1939.voltageWarning(27.4) != null && dev.semanti.scan.core.j1939.J1939.voltageWarning(12.6) == null)
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"
