@@ -120,12 +120,14 @@ fun Root(activity: MainActivity) {
     }) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                when (tab) {
-                    Tab.HOME -> if (scan == null) HomeScreen(activity) else ScanScreen(activity)
-                    Tab.LIVE -> LiveScreen(activity)
-                    Tab.TOOLS -> ToolsScreen(activity)
-                    Tab.AI -> AiScreen(activity)
-                    Tab.SETTINGS -> SettingsScreen(activity)
+                androidx.compose.animation.AnimatedContent(tab, transitionSpec = { Motion.tab() }, label = "tab") { t ->
+                    when (t) {
+                        Tab.HOME -> PushContent(scan != null, { if (it) 1 else 0 }) { open -> if (!open) HomeScreen(activity) else ScanScreen(activity) }
+                        Tab.LIVE -> LiveScreen(activity)
+                        Tab.TOOLS -> ToolsScreen(activity)
+                        Tab.AI -> AiScreen(activity)
+                        Tab.SETTINGS -> SettingsScreen(activity)
+                    }
                 }
             }
         }

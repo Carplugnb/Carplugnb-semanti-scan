@@ -95,20 +95,21 @@ fun ScanScreen(activity: MainActivity) {
             .onFailure { error = it.message }
     }
     LaunchedEffect(open) { if (open == true) run(quick) }
+    androidx.activity.compose.BackHandler { Ui.scanOpen.value = null }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 840.dp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { Ui.scanOpen.value = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "뒤로") }
-                Text("전체 스캔", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text("스캔 결과", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 if (report != null && wide) {
                     OutlinedButton(onClick = { run(false) }, enabled = progress == null) { Text("다시 스캔") }
                     Spacer(Modifier.width(8.dp))
                 }
                 report?.let { r ->
-                    Button(onClick = { ClaudeLauncher.open(activity, "차량 전체 스캔 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap())) }) {
-                        Icon(Icons.Outlined.Splitscreen, null); Spacer(Modifier.width(8.dp)); Text("Claude에게 보내기")
+                    FilledTonalButton(onClick = { ClaudeLauncher.open(activity, "차량 전체 스캔 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap())) }) {
+                        Text("Claude에게 묻기")
                     }
                 }
             }

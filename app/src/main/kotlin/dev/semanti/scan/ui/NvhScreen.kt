@@ -96,6 +96,17 @@ fun NvhScreen(activity: MainActivity) {
                             supportingContent = { Text((p["match"] as? String) ?: "차수와 안 맞음 (다른 부품일 수 있어요)") },
                             trailingContent = { Text("+${p["prominenceDb"]} dB") })
                     }
+                    r["orderPeaks"].arr().map { it.obj() }.takeIf { it.isNotEmpty() }?.let { ops ->
+                        SectionTitle("차수 (회전수에 맞춰 정렬)")
+                        ops.forEach { p -> KeyValueRow("${p["order"]}차" + ((p["match"] as? String)?.let { " · $it" } ?: ""), "+${p["prominenceDb"]} dB") }
+                    }
+                    r["timing"]?.obj()?.takeIf { it.isNotEmpty() }?.let { t ->
+                        SectionTitle("소리·데이터 시간 맞춤")
+                        KeyValueRow("어댑터 왕복 시간", "${t["adapterRttMs"] ?: "-"} ms (흔들림 ${t["adapterRttJitterMs"] ?: "-"} ms)")
+                        KeyValueRow("보정한 시간차", "${t["appliedLagMs"]} ms")
+                        KeyValueRow("녹음 중 회전수", "${t["rpmMin"]} ~ ${t["rpmMax"]} rpm · ${t["rpmSamples"]}회 읽음")
+                        Text(t["note"].toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     r["direction"]?.obj()?.takeIf { it.isNotEmpty() }?.let { d ->
                         SectionTitle("방향")
                         KeyValueRow("더 가까운 쪽", d["closerTo"].toString())

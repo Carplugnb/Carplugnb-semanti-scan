@@ -184,6 +184,7 @@ fun SettingsScreen(activity: MainActivity) {
             Field("타이어 둘레 (m)", s.tireCircM) { s.tireCircM = it }
             Field("배기량 (L, 센서 진단용)", s.displacementL) { s.displacementL = it }
             Field("차종 이름 (정비 기록용)", s.vehicleModel) { s.vehicleModel = it }
+            Field("소리·데이터 시간차 보정 (ms, 보통 0 — 자동으로 맞춰요)", s.nvhOffsetMs) { s.nvhOffsetMs = it }
             var dm by remember { mutableStateOf(s.darkMode) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to "시스템", "light" to "밝게", "dark" to "어둡게").forEach { (k, l) ->

@@ -269,6 +269,22 @@ object SelfTest {
         val cap = reg2.call("data_capture", mapOf("seconds" to 5, "pids" to listOf("rpm", "coolant")))
         check("센서 기록", !cap.isError && cap.text.contains("\"series\"") && !cap.text.contains("_raw"), cap.text.take(200))
 
+        println("== 소리·데이터 시간 맞추기")
+        run {
+            val sr = 16000; val dur = 4.0; val n = (sr * dur).toInt()
+            fun trueRpm(tMs: Double) = 800 + 1200 * (tMs / 4000.0).coerceIn(0.0, 1.0)
+            var ph = 0.0; val rnd = java.util.Random(3)
+            val audio = FloatArray(n) { i -> val t = i * 1000.0 / sr; ph += 2 * Math.PI * (trueRpm(t) / 60 * 2) / sr; (0.5 * Math.sin(ph) + 0.05 * rnd.nextGaussian()).toFloat() }
+            // 블루투스로 250ms 늦게 찍힌 회전수(값은 250ms 전 것)
+            val track = (0..40).map { k -> val t = k * 100.0; dev.semanti.scan.core.nvh.OrderTracking.Sample(t, trueRpm(t - 250)) }
+            val r = dev.semanti.scan.core.nvh.NvhAnalyzer.analyze(listOf(audio), sr, rpmTrack = track, rttMs = listOf(180.0, 220.0), nfft = 8192)
+            @Suppress("UNCHECKED_CAST") val tm = r["timing"] as Map<String, Any?>
+            val lag = (tm["estimatedLagMs"] as Number).toDouble()
+            check("블루투스 지연 찾기(250ms)", tm["lagConfident"] == true && kotlin.math.abs(lag - 250) <= 40, tm)
+            @Suppress("UNCHECKED_CAST") val op = r["orderPeaks"] as List<Map<String, Any?>>
+            check("회전수가 변해도 차수로 잡기(2차 = 점화)", op.isNotEmpty() && kotlin.math.abs((op[0]["order"] as Number).toDouble() - 2.0) < 0.1 && op[0]["match"] == "점화 차수", op.take(2))
+        }
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

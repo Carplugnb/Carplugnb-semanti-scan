@@ -140,12 +140,43 @@ object NvhAnalyzer {
         channels: List<FloatArray>, sampleRate: Int, mics: List<MicInfo> = emptyList(),
         rpm: Double? = null, speedKmh: Double? = null, cylinders: Int = 4, tireCircM: Double = 2.0,
         nfft: Int = 8192,
+        rpmTrack: List<OrderTracking.Sample> = emptyList(),   // 녹음 중에 읽은 회전수(녹음 시작 = 0ms)
+        rttMs: List<Double> = emptyList(),                    // 그때 어댑터 왕복 시간
+        manualOffsetMs: Double = 0.0,                         // 설정에서 직접 더하는 보정
     ): Map<String, Any?> {
         require(channels.isNotEmpty())
         val mono = FloatArray(channels[0].size) { i -> channels.map { it.getOrElse(i) { 0f } }.average().toFloat() }
+        // ── 시간 맞추기 ──
+        var timing: Map<String, Any?>? = null
+        var aligned = rpmTrack
+        if (rpmTrack.size >= 2) {
+            val shifted0 = rpmTrack.map { OrderTracking.Sample(it.tMs - manualOffsetMs, it.v) }
+            val trace = OrderTracking.audioRpmTrace(mono, sampleRate, cylinders, { t -> OrderTracking.interp(shifted0, t) })
+            val lag = OrderTracking.estimateLag(trace, shifted0)
+            val applied = if (lag?.confident == true) lag.lagMs else 0.0
+            aligned = shifted0.map { OrderTracking.Sample(it.tMs - applied, it.v) }
+            val vals = rpmTrack.map { it.v }
+            timing = mapOf(
+                "rpmSamples" to rpmTrack.size, "rpmMin" to round1(vals.min()), "rpmMax" to round1(vals.max()),
+                "adapterRttMs" to rttMs.takeIf { it.isNotEmpty() }?.let { round1(it.average()) },
+                "adapterRttJitterMs" to rttMs.takeIf { it.size > 1 }?.let { r -> round1(r.max() - r.min()) },
+                "estimatedLagMs" to lag?.let { round1(it.lagMs) }, "lagConfident" to (lag?.confident == true), "appliedLagMs" to round1(applied + manualOffsetMs),
+                "note" to when {
+                    lag?.confident == true -> "회전수 변화로 소리와 데이터의 시간차를 찾아 맞췄어요"
+                    vals.max() - vals.min() < 150 -> "회전수가 거의 일정해서 시간차를 재지 않았어요(일정하면 결과에 영향이 적어요). 정확히 재려면 녹음 중에 한 번 살짝 밟았다 떼세요"
+                    else -> "시간차를 확실히 못 찾았어요. 어댑터 왕복 시간의 절반만 보정했어요"
+                })
+        }
+        val rpmMean = aligned.takeIf { it.isNotEmpty() }?.map { it.v }?.average() ?: rpm
+        val orderSpec = aligned.takeIf { it.size >= 2 }?.let { a -> OrderTracking.orderSpectrum(mono, sampleRate, { t -> OrderTracking.interp(a, t) }) }
+        val orderPeaks = orderSpec?.let { OrderTracking.orderPeaks(it) }?.map { p ->
+            val near = listOf(1.0 to "엔진 1차(크랭크 회전)", cylinders / 2.0 to "점화 차수", cylinders.toDouble() to "점화 2배", 0.5 to "캠축(0.5차)", 1.5 to "1.5차")
+                .firstOrNull { abs(p.order - it.first) < 0.08 }?.second
+            mapOf("order" to p.order, "db" to p.db, "prominenceDb" to p.prominence, "match" to near)
+        }
         val spec = Dsp.spectrum(mono, nfft)
         val peaks = Dsp.peaks(spec, sampleRate, nfft)
-        val ords = orders(rpm, speedKmh, cylinders, tireCircM)
+        val ords = orders(rpmMean, speedKmh, cylinders, tireCircM)
         val peakList = peaks.map { p ->
             val m = ords.filter { abs(p.hz - it.expectedHz) / it.expectedHz < 0.04 }.minByOrNull { abs(p.hz - it.expectedHz) }
                 ?: ords.flatMap { o -> (2..4).map { h -> o to h } }.firstOrNull { (o, h) -> abs(p.hz - o.expectedHz * h) / (o.expectedHz * h) < 0.03 }?.let { (o, h) -> OrderMatch("${o.label} ×$h 배음", o.order * h, o.expectedHz * h) }
@@ -166,7 +197,7 @@ object NvhAnalyzer {
         return mapOf(
             "seconds" to round1(mono.size.toDouble() / sampleRate), "sampleRate" to sampleRate, "channels" to channels.size,
             "levelDbfs" to round1(Dsp.rmsDbfs(mono)), "levelNote" to "보정 안 된 상대값(dBFS)",
-            "rpm" to rpm, "speedKmh" to speedKmh, "expectedOrders" to ords.map { mapOf("label" to it.label, "hz" to round1(it.expectedHz)) },
+            "rpm" to rpmMean?.let { round1(it) }, "speedKmh" to speedKmh, "timing" to timing, "orderPeaks" to orderPeaks, "expectedOrders" to ords.map { mapOf("label" to it.label, "hz" to round1(it.expectedHz)) },
             "peaks" to peakList, "direction" to direction,
         )
     }

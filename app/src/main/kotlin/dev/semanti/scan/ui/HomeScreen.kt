@@ -9,41 +9,46 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Splitscreen
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.ClaudeLauncher
+import dev.semanti.scan.core.obd.ScanReport
 import dev.semanti.scan.core.obd.SystemResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,112 +57,150 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private val MODES = listOf(
+    Triple("엔진만", "표준 OBD 고장코드·레디니스만 · 몇 초", 0),
+    Triple("전체", "제조사 ECU 주소를 찾아 모든 시스템의 고장코드 · 30초 안팎", 1),
+    Triple("정밀", "모든 주소를 훑어 목록에 없는 ECU까지 · 1분 안팎", 2),
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(activity: MainActivity) {
-    val conn by AppGraph.conn.collectAsStateWithLifecycle()
-    val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    var mode by remember { mutableIntStateOf(1) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth > 840.dp
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("진단", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusChip(if (conn.connected) "어댑터 ${conn.grade ?: ""}등급" else (conn.busy ?: "어댑터 끊김"), if (conn.connected) true else if (conn.busy != null) null else false)
-                if (conn.protocol.isNotEmpty()) StatusChip(conn.protocol.removePrefix("ISO 15765-4 "), conn.connected)
-                StatusChip(if (bridge.connected) "AI 브리지" else "AI 꺼짐", if (bridge.connected) true else null)
-                conn.voltage?.let { StatusChip("%.1f V".format(it), it > 11.8 && it < 16.0) }
-            }
-            dev.semanti.scan.core.j1939.J1939.voltageWarning(conn.voltage)?.let { w ->
-                Spacer(Modifier.heightIn(12.dp))
-                androidx.compose.material3.Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Text(w, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
-                }
-            }
-            Spacer(Modifier.heightIn(16.dp))
+            Text("진단", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    VehicleCard(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } })
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExtendedFloatingActionButton(onClick = { Ui.quick.value = false; Ui.scanOpen.value = true },
-                            icon = { Icon(Icons.Outlined.Search, null) }, text = { Text("전체 스캔") })
-                        OutlinedButton(onClick = { Ui.quick.value = true; Ui.scanOpen.value = true }) { Text("엔진만 빠르게") }
-                        OutlinedButton(onClick = { Ui.quick.value = false; Ui.deep.value = true; Ui.scanOpen.value = true }) { Text("정밀 스캔") }
-                    }
-                    androidx.compose.material3.FilledTonalButton(onClick = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "snapshot" }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.AutoAwesome, null); Spacer(Modifier.width(8.dp)); Text("AI 종합 분석 — 센서 데이터 전부 모아 원인 찾기")
-                    }
-                    val tiles = listOf(
-                        Triple("고장코드", Icons.Outlined.WarningAmber) { Ui.quick.value = true; Ui.scanOpen.value = true },
-                        Triple("실시간 데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.tab.value = Tab.LIVE },
-                        Triple("레디니스", Icons.Outlined.CheckCircle) { Ui.quick.value = true; Ui.scanOpen.value = true },
-                        Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "nvh" },
-                        Triple("정밀 스캔(모든 주소)", Icons.Outlined.Memory) { Ui.quick.value = false; Ui.deep.value = true; Ui.scanOpen.value = true },
-                        Triple("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
-                    )
-                    val cols = if (wide) 3 else 2
-                    tiles.chunked(cols).forEach { row ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Vehicle(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } })
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            MODES.forEachIndexed { i, (label, _, _) ->
+                                SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, MODES.size), icon = {}) { Text(label, maxLines = 1) }
+                            }
+                        }
+                        Text(MODES[mode].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { (t, ic, go) -> Tile(t, ic, Modifier.weight(1f), go) }
-                            repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            Button(onClick = { Ui.quick.value = mode == 0; Ui.deep.value = mode == 2; Ui.scanOpen.value = true }, modifier = Modifier.weight(1f).height(52.dp)) {
+                                Text("스캔 시작", style = MaterialTheme.typography.titleMedium)
+                            }
+                            OutlinedButton(onClick = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "snapshot" }, modifier = Modifier.weight(1f).height(52.dp)) {
+                                Text("AI 종합 분석", style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                     if (!wide) LastScan(report)
+                    Shortcuts(activity)
                 }
-                if (wide) Column(Modifier.width(360.dp)) { LastScan(report) }
+                if (wide) Column(Modifier.width(420.dp)) { LastScan(report) }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VehicleCard(onConnect: () -> Unit) {
+private fun Vehicle(onConnect: () -> Unit) {
     val c by AppGraph.conn.collectAsStateWithLifecycle()
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(24.dp)) {
+    val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (c.connected) {
-                Text(c.vin ?: "VIN 없음", style = MaterialTheme.typography.labelLarge)
-                Text(listOfNotNull(c.brand.label, c.modelYear?.toString()).joinToString(" · "), style = MaterialTheme.typography.displaySmall)
-                Text(c.adapterLabel + if (c.clone) " · 클론 추정" else "", style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    Text(listOfNotNull(c.brand.label, c.modelYear?.toString()).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                    Text(c.vin ?: "VIN 없음", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Fact("어댑터", c.adapterLabel + (c.grade?.let { " · ${it}등급" } ?: "") + if (c.clone) " · 클론" else "")
+                    Fact("통신", c.protocol.removePrefix("ISO 15765-4 ").ifEmpty { "-" })
+                    Fact("배터리", c.voltage?.let { "%.1f V".format(it) } ?: "-", warn = c.voltage?.let { it < 11.8 || it > 16 } == true)
+                    Fact("Claude 연결", if (bridge.connected) "연결됨" else "꺼짐")
+                }
             } else {
-                Text(c.error ?: "어댑터를 연결해 주세요", style = MaterialTheme.typography.titleLarge)
-                Text("설정에서 어댑터 종류(블루투스·BLE·와이파이·USB·데모)를 고를 수 있어요", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.heightIn(12.dp))
-                Button(onClick = onConnect, enabled = c.busy == null) { Text(c.busy ?: "연결") }
+                Text(c.busy ?: c.error ?: "어댑터가 연결되지 않았어요", style = MaterialTheme.typography.titleLarge)
+                Text("설정에서 어댑터 종류(블루투스 · BLE · 와이파이 · USB · 데모)를 고를 수 있어요", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onConnect, enabled = c.busy == null) { Text(if (c.busy != null) "연결 중…" else "연결") }
+            }
+            dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { w ->
+                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+                    Text(w, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Tile(text: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier = modifier.heightIn(min = 72.dp).clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Text(text, style = MaterialTheme.typography.titleMedium)
+private fun Fact(label: String, value: String, warn: Boolean = false) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (warn) MaterialTheme.colorScheme.error else Color.Unspecified)
+    }
+}
+
+@Composable
+private fun LastScan(report: ScanReport?) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("지난 스캔", style = MaterialTheme.typography.titleMedium)
+                    Text(report?.let { SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(Date(it.startedAt)) } ?: "아직 없어요",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (report != null) TextButton(onClick = { Ui.scanOpen.value = false }) { Text("결과 보기") }
+            }
+            if (report == null) return@Column
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Count("고장", report.faultCount + if (report.obdDtcs.isNotEmpty() && report.systems.none { it.tx == "7E0" }) 1 else 0, MaterialTheme.colorScheme.error)
+                Count("정상", report.okCount, MaterialTheme.colorScheme.onSurface)
+                Count("응답 없음", report.silentCount, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val faults = report.systems.filter { it.state == SystemResult.State.FAULT }.flatMap { s -> s.dtcs.map { s to it } }
+            if (faults.isEmpty() && report.obdDtcs.isEmpty()) Text("고장코드 없음", Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            faults.take(6).forEach { (s, d) ->
+                HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                ListItem(
+                    modifier = Modifier.clickable { Ui.scanOpen.value = false },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    overlineContent = { Text(s.name) },
+                    headlineContent = { Text(d.full, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold) },
+                    supportingContent = { Text(d.description) },
+                )
+            }
+            if (faults.size > 6) Text("외 ${faults.size - 6}개", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun LastScan(report: dev.semanti.scan.core.obd.ScanReport?) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(report?.let { "지난 스캔 · " + SimpleDateFormat("M/d HH:mm", Locale.KOREA).format(Date(it.startedAt)) } ?: "아직 스캔 기록이 없어요",
-                style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (report != null) TextButton(onClick = { Ui.scanOpen.value = false }) { Text("전체 보기") }
-        }
-        val faults = report?.systems?.filter { it.state == SystemResult.State.FAULT }?.flatMap { s -> s.dtcs.map { s to it } }.orEmpty().take(4)
-        faults.forEach { (s, d) ->
-            ListItem(headlineContent = { Text(d.code, fontWeight = FontWeight.SemiBold) }, supportingContent = { Text("${d.description} · ${s.name}") },
-                trailingContent = { Text(d.kind.label, color = MaterialTheme.colorScheme.error) },
-                modifier = Modifier.clickable { Ui.scanOpen.value = false })
-        }
-        if (report != null && faults.isEmpty()) Text("고장 없음", modifier = Modifier.padding(16.dp))
-        Spacer(Modifier.heightIn(8.dp))
+private fun Count(label: String, n: Int, color: Color) {
+    Column {
+        Text(n.toString(), style = MaterialTheme.typography.headlineSmall, color = if (n == 0) MaterialTheme.colorScheme.onSurfaceVariant else color)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun Shortcuts(activity: MainActivity) {
+    val items = listOf<Triple<String, ImageVector, () -> Unit>>(
+        Triple("실시간 데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.tab.value = Tab.LIVE },
+        Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "nvh" },
+        Triple("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
+    )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+        Column {
+            items.forEachIndexed { i, (t, ic, go) ->
+                ListItem(modifier = Modifier.clickable(onClick = go), colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    leadingContent = { Icon(ic, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }, headlineContent = { Text(t) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline) })
+                if (i < items.lastIndex) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
 }

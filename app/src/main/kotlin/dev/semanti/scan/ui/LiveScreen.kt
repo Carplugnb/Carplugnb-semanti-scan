@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -33,6 +34,9 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -145,8 +149,9 @@ fun LiveScreen(activity: MainActivity) {
             val vals = withContext(Dispatchers.IO) { runCatching { ObdService(e).readPids(defs) }.getOrElse { err = it.message; emptyList() } }
             if (vals.isNotEmpty()) err = null
             val t = System.currentTimeMillis()
+            val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
             val main = vals.filter { v -> v.ecu == "7E8" || vals.none { it.ecu == "7E8" } }
-            main.forEach { v -> data[v.def.key] = ((data[v.def.key] ?: emptyList()) + (t to v.value)).takeLast(6000) }
+            main.forEach { v -> data[v.def.key] = ((data[v.def.key] ?: emptyList()) + (tm to v.value)).takeLast(6000) }
             now = t
             rate = 1000.0 / (t - t0).coerceAtLeast(1)
             delay(30)
@@ -158,19 +163,7 @@ fun LiveScreen(activity: MainActivity) {
     val series = defs.mapIndexed { i, d -> ChartSeries(d.key, d.name, d.unit, SeriesColors[i % SeriesColors.size], data[d.key].orEmpty()) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // 위 줄: 제목 + 조작
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.padding(end = 8.dp)) {
-                Text("실시간 데이터", style = MaterialTheme.typography.headlineSmall)
-                Text("%.1f회/초 · %d개 항목%s".format(rate, defs.size, if (paused) " · 멈춤" else ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SingleChoiceSegmentedButtonRow {
-                listOf("숫자", "그래프", "겹쳐 보기").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 3)) { Text(l) } }
-            }
-            IconButton(onClick = { paused = !paused; if (paused) frozenEnd = now else cursor = null }) { Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "다시 읽기" else "멈춤") }
-            IconButton(onClick = { markers += (cursor ?: now) }) { Icon(Icons.Outlined.Flag, "마커") }
-            if (!recording) OutlinedButton(onClick = { recording = true; recStart = now; markers.clear() }) { Icon(Icons.Outlined.FiberManualRecord, null); Spacer(Modifier.width(6.dp)); Text("녹화") }
-            else Button(onClick = {
+        fun stopRecording() {
                 recording = false
                 val dir = File(activity.cacheDir, "exports").apply { mkdirs() }
                 val times = defs.flatMap { d -> data[d.key].orEmpty().filter { it.first >= recStart }.map { it.first } }.distinct().sorted()
@@ -181,10 +174,8 @@ fun LiveScreen(activity: MainActivity) {
                 val f = File(dir, "live_${System.currentTimeMillis()}.csv").apply { writeText(csv) }
                 val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
                 activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "녹화 CSV 보내기"))
-            }) { Icon(Icons.Outlined.Stop, null); Spacer(Modifier.width(6.dp)); Text("멈추고 CSV") }
-            OutlinedButton(onClick = { picker = true }) { Text("항목 고르기") }
-            OutlinedButton(onClick = { loader.launch(arrayOf("text/*", "text/csv", "application/octet-stream")) }) { Text("기록 불러오기") }
-            FilledTonalButton(enabled = !diagRunning, onClick = {
+        }
+        fun runDiag() {
                 diagRunning = true; diag = null
                 scope.launch {
                     val res = withContext(Dispatchers.IO) {
@@ -198,7 +189,35 @@ fun LiveScreen(activity: MainActivity) {
                     }
                     diag = res; diagRunning = false
                 }
-            }) { Text(if (diagRunning) "진단 중… (10초)" else "센서 진단") }
+        }
+        var menu by remember { mutableStateOf(false) }
+        // 1줄: 제목 + 멈춤·마커·녹화 + 더보기
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("실시간 데이터", style = MaterialTheme.typography.headlineSmall)
+                Text("%.1f회/초 · %d개 항목%s%s".format(rate, defs.size, if (paused) " · 멈춤" else "", if (recording) " · 녹화 중" else ""),
+                    style = MaterialTheme.typography.bodySmall, color = if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { paused = !paused; if (paused) frozenEnd = now else cursor = null }) { Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "다시 읽기" else "멈춤") }
+            IconButton(onClick = { markers += (cursor ?: now) }) { Icon(Icons.Outlined.Flag, "마커") }
+            IconButton(onClick = { if (!recording) { recording = true; recStart = now; markers.clear() } else stopRecording() }) {
+                Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, if (recording) "녹화 멈추고 CSV" else "녹화",
+                    tint = if (recording) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+            }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "더보기") }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text("항목 고르기") }, onClick = { menu = false; picker = true })
+                    DropdownMenuItem(text = { Text("녹화 기록 불러오기") }, onClick = { menu = false; loader.launch(arrayOf("text/*", "text/csv", "application/octet-stream")) })
+                }
+            }
+        }
+        // 2줄: 보기 방식 + 센서 진단
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.weight(1f).widthIn(max = 420.dp)) {
+                listOf("숫자", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { Text(l, maxLines = 1) } }
+            }
+            FilledTonalButton(enabled = !diagRunning, onClick = { runDiag() }) { Text(if (diagRunning) "진단 중…" else "센서 진단", maxLines = 1) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == preset, onClick = { preset = p; selected = Pids.PRESETS.getValue(p) }, label = { Text(p) }) }

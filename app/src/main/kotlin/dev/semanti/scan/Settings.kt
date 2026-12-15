@@ -27,7 +27,8 @@ class Settings(ctx: Context) {
     var apiKey by str("apiKey"); var aiBaseUrl by str("aiBaseUrl", "http://192.168.0.2:11434"); var aiModel by str("aiModel", "claude-sonnet-5-5")
     var cylinders by str("cylinders", "4"); var tireCircM by str("tireCircM", "2.0")
     var displacementL by str("displacementL", "")    // 센서 진단(MAF 판정)용 배기량
-    var vehicleModel by str("vehicleModel", "")      // 수리 기록에 쓰는 차종 이름(직접 입력)
+    var vehicleModel by str("vehicleModel", "")
+    var nvhOffsetMs by str("nvhOffsetMs", "0")        // 소리 분석: 소리와 데이터 시간차 직접 보정(ms)      // 수리 기록에 쓰는 차종 이름(직접 입력)
     var darkMode by str("darkMode", "system")         // system | light | dark
 
     fun profileFor(adapterId: String): AdapterProfile? =

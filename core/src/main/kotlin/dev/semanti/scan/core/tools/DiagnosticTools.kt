@@ -346,7 +346,7 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("nvh_capture", "소리 분석 (NVH)",
-            "Record cabin/engine-bay sound with the device microphones and analyse it: dominant frequencies, loudness, and (if the car is connected) which engine or wheel order each peak matches, plus left/right direction when the device has 2+ mics. Ask the user to hold the device where the noise is.",
+            "Record cabin/engine-bay sound with the device microphones and analyse it: dominant frequencies, loudness, and (if the car is connected) which engine or wheel order each peak matches, plus left/right direction when the device has 2+ mics. RPM is read continuously during the recording and time-aligned to the audio (Bluetooth adapters lag; the residual delay is estimated from RPM changes), then frequencies are mapped to engine orders (orderPeaks) so a changing RPM does not smear them; a short throttle blip during recording improves the alignment. Ask the user to hold the device where the noise is.",
             Schema.obj("seconds" to Schema.int("Recording length 1-10 s", 1, 10), "with_rpm" to Schema.bool("Also read RPM/speed for order analysis (default true)"))) { a ->
             host.nvhCapture((a.int("seconds") ?: 4).toDouble(), a.bool("with_rpm") ?: true) ?: throw ElmException("이 기기에서는 녹음을 쓸 수 없어요 (마이크 권한을 확인해 주세요)")
         })

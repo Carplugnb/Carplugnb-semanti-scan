@@ -8,10 +8,13 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell settings put system accelerometer_rotation 0
 mkdir -p shots
-shot() { adb shell am start -n $PKG/.ui.MainActivity --es shot "$2" >/dev/null; sleep "${3:-4}"; adb exec-out screencap -p > "shots/$1.png"; }
+# 에뮬레이터 자체의 "응답 없음" 창 같은 시스템 창을 닫고 찍어요
+clean() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; }
+shot() { clean; adb shell am start -n $PKG/.ui.MainActivity --es shot "$2" >/dev/null; sleep "${3:-4}"; clean; sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
+sleep 45; clean
 
 # 태블릿(가로)
-adb shell settings put system user_rotation 1
+adb shell wm user-rotation lock 1 || adb shell settings put system user_rotation 1
 shot t00-first home 30
 for s in "t01-home home" "t02-scan scan" "t03-live live 9" "t04-tools tools" "t05-snapshot tool:snapshot" "t06-mode06 tool:mode06" \
          "t07-battery tool:battery" "t08-truck tool:truck" "t09-special tool:special" "t10-ecuinfo tool:ecuinfo" "t11-nvh tool:nvh" \
@@ -23,7 +26,7 @@ shot t21-dark-scan dark:scan 4
 shot t22-dark-live dark:live 8
 
 # 폰(세로)
-adb shell settings put system user_rotation 0
+adb shell wm user-rotation lock 0 || adb shell settings put system user_rotation 0
 adb shell wm size 1080x2400; adb shell wm density 440
 sleep 3
 for s in "p01-home home 5" "p02-scan scan" "p03-live live 8" "p04-tools tools" "p05-snapshot tool:snapshot" "p06-settings settings"; do
