@@ -38,7 +38,8 @@ class ToolRegistry(private val observer: ToolObserver? = null) {
         val t0 = System.currentTimeMillis()
         return try {
             val out = t.handler(args)
-            val text = (if (out is String) out else Json.stringify(out, pretty = true)).let {
+            // 보기 좋게 쓰되, 길면(센서 기록 등) 줄바꿈 없이 촘촘하게
+            val text = (if (out is String) out else Json.stringify(out, pretty = true).let { p -> if (p.length > maxChars) Json.stringify(out) else p }).let {
                 if (it.length > maxChars) it.take(maxChars) + "\n…(${it.length - maxChars}자 잘림)" else it
             }
             observer?.onActivity(ToolActivity(t0, name, t.title, args, System.currentTimeMillis() - t0, true, summarize(text)))

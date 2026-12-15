@@ -15,6 +15,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     private val inBuf = StringBuilder()
     private var echo = true; private var spaces = true; private var headers = false
     private var header = "7DF"; private var rxFilter: String? = null
+    private var maskF: Int? = null; private var maskM: Int? = null
     private var cleared = false
     // J1939(대형 상용차) 모드: ATSP A 로 들어가요. 가상 트럭 엔진(SA 00)이 값과 DM1 을 방송해요.
     private var lastBroadcast = 0L
@@ -26,7 +27,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     val vin = "KNAGT41AXM5123456"
 
     private val ecus = mapOf(
-        "7E0" to "7E8", "7E1" to "7E9", "7D1" to "7D9", "7D2" to "7DA", "7D4" to "7DC", "7C6" to "7CE", "7B3" to "7BB",
+        "7E0" to "7E8", "7E1" to "7E9", "713" to "77D", "7D1" to "7D9", "7D2" to "7DA", "7D4" to "7DC", "7C6" to "7CE", "7B3" to "7BB",
     )
     private val ecmPids = setOf(0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x13, 0x15, 0x1C, 0x1F, 0x20,
         0x21, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x43, 0x44, 0x45, 0x46, 0x49, 0x4C, 0x5C, 0x60, 0x80, 0xA0, 0xA6)
@@ -123,7 +124,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             val rx = ecus[header]
             if (rx != null) uds(header, req)?.let { replies += rx to it }
         }
-        val lines = replies.filter { rxFilter == null || it.first == rxFilter }.flatMap { (src, d) -> frames(src, d) }
+        val lines = replies.filter { (src, _) ->
+            if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else rxFilter == null || src == rxFilter }.flatMap { (src, d) -> frames(src, d) }
         emit(lines.ifEmpty { listOf("NO DATA") }, raw)
     }
 
@@ -140,9 +142,10 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
             a == "RV" -> return "%.1fV".format(12.4 + rnd.nextDouble() * 0.3)
             a.startsWith("SH") -> header = a.substring(2).trim()
-            a == "CRA" -> rxFilter = null
+            a == "CRA" -> { rxFilter = null; maskF = null; maskM = null }
             a.startsWith("CRA") -> rxFilter = a.substring(3)
-            a.startsWith("CF") || a.startsWith("CM") -> if (clone) return "?"
+            a.startsWith("CF") -> { if (clone) return "?"; maskF = a.substring(2).trim().toIntOrNull(16) }
+            a.startsWith("CM") -> { if (clone) return "?"; maskM = a.substring(2).trim().toIntOrNull(16) }
             a.startsWith("FCSH") || a.startsWith("FCSD") || a.startsWith("FCSM") -> {}
             else -> {}
         }
@@ -180,6 +183,10 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         }
         return when (mode) {
             0x01 -> { val p = r.getOrNull(1) ?: return null
+                if (r.size > 2) { // 여러 PID 한 번에(CAN, 최대 6개)
+                    val parts = r.drop(1).take(6).mapNotNull { q -> pidValue(q)?.let { listOf(q) + it } }
+                    return if (parts.isEmpty()) null else listOf(0x41) + parts.flatten()
+                }
                 if (p % 0x20 == 0) listOf(0x41, p) + bitmap(ecmPids, p) else pidValue(p)?.let { listOf(0x41, p) + it } }
             0x02 -> { val p = r.getOrNull(1) ?: return null
                 when { p == 0x00 -> listOf(0x42, 0, 0) + bitmap(setOf(0x02, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0F), 0)

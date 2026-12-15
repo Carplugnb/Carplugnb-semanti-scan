@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Memory
@@ -81,17 +82,21 @@ fun HomeScreen(activity: MainActivity) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     VehicleCard(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } })
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ExtendedFloatingActionButton(onClick = { Ui.quick.value = false; Ui.scanOpen.value = true },
                             icon = { Icon(Icons.Outlined.Search, null) }, text = { Text("전체 스캔") })
                         OutlinedButton(onClick = { Ui.quick.value = true; Ui.scanOpen.value = true }) { Text("엔진만 빠르게") }
+                        OutlinedButton(onClick = { Ui.quick.value = false; Ui.deep.value = true; Ui.scanOpen.value = true }) { Text("정밀 스캔") }
+                    }
+                    androidx.compose.material3.FilledTonalButton(onClick = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "snapshot" }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.AutoAwesome, null); Spacer(Modifier.width(8.dp)); Text("AI 종합 분석 — 센서 데이터 전부 모아 원인 찾기")
                     }
                     val tiles = listOf(
                         Triple("고장코드", Icons.Outlined.WarningAmber) { Ui.quick.value = true; Ui.scanOpen.value = true },
                         Triple("실시간 데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.tab.value = Tab.LIVE },
                         Triple("레디니스", Icons.Outlined.CheckCircle) { Ui.quick.value = true; Ui.scanOpen.value = true },
                         Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "nvh" },
-                        Triple("ECU 찾기", Icons.Outlined.Memory) { Ui.quick.value = false; Ui.scanOpen.value = true },
+                        Triple("정밀 스캔(모든 주소)", Icons.Outlined.Memory) { Ui.quick.value = false; Ui.deep.value = true; Ui.scanOpen.value = true },
                         Triple("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
                     )
                     val cols = if (wide) 3 else 2

@@ -68,7 +68,31 @@ class ObdService(private val elm: ElmConnection) {
         return result
     }
 
+    /** CAN 차에서 여러 PID 를 한 번에(최대 6개) 물어봐서 빠르게. 안 되는 ECU면 하나씩으로 돌아가요. */
     fun readPids(defs: List<PidDef>): List<PidValue> {
+        if (elm.protocol.isCan && defs.size > 1 && elm.multiPidOk != false) {
+            val out = mutableListOf<PidValue>()
+            var anyOk = false
+            for (group in defs.chunked(6)) {
+                val msgs = runCatching { req("01" + group.joinToString("") { "%02X".format(it.pid) }) }.getOrElse { emptyList() }
+                for (m in msgs) {
+                    val d = m.data.map { it.toInt() and 0xFF }
+                    if (d.isEmpty() || d[0] != 0x41) continue
+                    var i = 1
+                    while (i < d.size) {
+                        val def = group.firstOrNull { it.pid == d[i] } ?: break
+                        if (i + 1 + def.bytes > d.size) break
+                        out += PidValue(m.source, def, def.decode(d.subList(i + 1, i + 1 + def.bytes).toIntArray())); i += 1 + def.bytes; anyOk = true
+                    }
+                }
+            }
+            if (anyOk) { elm.multiPidOk = true; return out }
+            if (elm.multiPidOk == null) elm.multiPidOk = false
+        }
+        return readPidsOne(defs)
+    }
+
+    private fun readPidsOne(defs: List<PidDef>): List<PidValue> {
         val out = mutableListOf<PidValue>()
         for (def in defs) {
             val msgs = runCatching { req("01%02X".format(def.pid)) }.getOrElse { emptyList() }

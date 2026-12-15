@@ -37,6 +37,7 @@ class UdsService(private val elm: ElmConnection) {
     }
 
     fun defaultRx(tx: String): String {
+        elm.rxMap[tx.uppercase()]?.let { return it }
         val v = tx.toInt(16)
         return if (elm.protocol.is29bit) {
             // 18DA[tgt][src] → 18DA[src][tgt]
@@ -126,24 +127,83 @@ class UdsService(private val elm: ElmConnection) {
 
     data class ScanHit(val tx: String, val rx: String, val response: String)
 
-    /** ECU 찾기: 주소마다 연결 유지(3E 00)를 보내 대답하는 곳을 모아요. 아무것도 바꾸지 않아요. */
-    fun scan(ids: List<Int>, onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
+    /** ECU 찾기: 후보 주소마다 연결 유지(3E 00)를 보내 대답하는 곳을 모아요. 아무것도 바꾸지 않아요. */
+    fun scan(ids: List<Int>, rxOf: (Int) -> Int = { it + 8 }, onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
         requireCan()
-        if (elm.protocol.is29bit) throw ElmException("ECU 찾기는 지금 11bit CAN만 돼요")
+        if (elm.protocol.is29bit) return scan29(onProgress)
         val hits = mutableListOf<ScanHit>()
         elm.exclusive {
             setTimeout(100)
             ids.forEachIndexed { idx, id ->
                 onProgress(idx + 1, ids.size)
-                val tx = "%03X".format(id); val rx = "%03X".format(id + 8)
+                val tx = "%03X".format(id); val rx = "%03X".format(rxOf(id))
                 runCatching {
                     setHeader(tx); setRxFilter(rx)
                     val (_, msgs) = request("3E00", 1500)
-                    msgs.firstOrNull { it.source == rx }?.let { hits += ScanHit(tx, rx, it.hex) }
+                    msgs.firstOrNull { it.source == rx && isTesterReply(it.data) }?.let { hits += ScanHit(tx, rx, it.hex); rxMap[tx] = rx }
                 }
             }
             useFunctionalAddressing()
         }
         return hits
+    }
+
+    private fun isTesterReply(d: ByteArray): Boolean {
+        val b = d.map { it.toInt() and 0xFF }
+        return (b.getOrNull(0) == 0x7E) || (b.getOrNull(0) == 0x7F && b.getOrNull(1) == 0x3E)
+    }
+
+    /**
+     * 정밀 스캔: 0x700~0x7F7 를 전부 훑어요. 어댑터가 마스크(ATCF/ATCM)를 지원하면 응답 주소가 +8 이 아닌
+     * 제조사(르노 +0x20, VW +0x6A 등)도 응답 주소를 알아내요. 안 되면 +8 만 확인해요.
+     */
+    fun sweep(skip: Set<String> = emptySet(), onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
+        requireCan()
+        if (elm.protocol.is29bit) return scan29(onProgress)
+        if (!elm.profile.supportsMask) return scan(EcuHints.fullRange().filter { "%03X".format(it) !in skip }, onProgress = onProgress)
+        val ids = EcuHints.fullRange().filter { "%03X".format(it) !in skip }
+        val hits = mutableListOf<ScanHit>()
+        elm.exclusive {
+            setTimeout(80)
+            ids.forEachIndexed { idx, id ->
+                onProgress(idx + 1, ids.size)
+                val tx = "%03X".format(id)
+                runCatching {
+                    setHeader(tx); setRxMask("700", "700")
+                    val (_, msgs) = request("3E00", 1200)
+                    msgs.firstOrNull { it.source.length == 3 && it.source != tx && isTesterReply(it.data) }?.let { hits += ScanHit(tx, it.source, it.hex); rxMap[tx] = it.source }
+                }
+            }
+            setRxFilter(null); useFunctionalAddressing()
+        }
+        return hits
+    }
+
+    /** 29bit CAN: 기능 주소(18DB33F1)로 연결 유지를 보내 대답하는 ECU를 모아요. 마스크가 없으면 흔한 주소만 하나씩. */
+    fun scan29(onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
+        val hits = linkedMapOf<String, ScanHit>()
+        elm.exclusive {
+            setTimeout(150)
+            if (profile.supportsMask) runCatching {
+                onProgress(1, 2)
+                setHeader("18DB33F1"); setRxMask("18DAF100", "1FFFFF00")
+                val (_, msgs) = request("3E00", 2000)
+                msgs.filter { isTesterReply(it.data) }.forEach { m ->
+                    val ta = m.source.takeLast(2).uppercase(); val tx = "18DA${ta}F1"; val rx = "18DAF1$ta"
+                    hits[tx] = ScanHit(tx, rx, m.hex); rxMap[tx] = rx
+                }
+            }
+            if (hits.isEmpty()) EcuHints.ADDR29.keys.forEachIndexed { i, ta ->
+                onProgress(i + 1, EcuHints.ADDR29.size)
+                val t = "%02X".format(ta); val tx = "18DA${t}F1"; val rx = "18DAF1$t"
+                runCatching {
+                    setHeader(tx); setRxFilter(rx)
+                    val (_, msgs) = request("3E00", 1500)
+                    msgs.firstOrNull { isTesterReply(it.data) }?.let { hits[tx] = ScanHit(tx, rx, it.hex); rxMap[tx] = rx }
+                }
+            }
+            setRxFilter(null); useFunctionalAddressing()
+        }
+        return hits.values.toList()
     }
 }

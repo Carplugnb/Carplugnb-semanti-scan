@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Checklist
@@ -48,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 private data class ToolEntry(val id: String, val title: String, val desc: String, val icon: ImageVector)
 
 private val TOOLS = listOf(
+    ToolEntry("snapshot", "AI 종합 분석", "센서 데이터 전부 모아 Claude가 원인 분석", Icons.Outlined.AutoAwesome),
     ToolEntry("special", "특수 기능", "오일 리셋·SAS 영점·스로틀 학습·EPB·DPF 재생·인젝터 코딩 등", Icons.Outlined.Tune),
     ToolEntry("truck", "대형 상용차 (J1939)", "트럭·버스·건설기계 SPN/FMI 고장코드·실시간 값", Icons.Outlined.LocalShipping),
     ToolEntry("ecuinfo", "ECU 정보", "부품 번호·SW 버전·보정 ID(Mode 09)", Icons.Outlined.Memory),
@@ -78,6 +80,7 @@ fun ToolsScreen(activity: MainActivity) {
             }
             Box(Modifier.weight(1f)) {
                 when (open) {
+                    "snapshot" -> SnapshotScreen(activity)
                     "special" -> SpecialScreen()
                     "truck" -> TruckScreen()
                     "ecuinfo" -> EcuInfoScreen()

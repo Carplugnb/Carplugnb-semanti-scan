@@ -87,7 +87,7 @@ fun ScanScreen(activity: MainActivity) {
             runCatching {
                 if (AppGraph.elm == null) AppGraph.connect(false)
                 val e = AppGraph.elm ?: throw IllegalStateException(AppGraph.conn.value.error ?: "어댑터가 연결되지 않았어요")
-                FullScan(e).run(AppGraph.conn.value.vin, q) { t, f -> progress = t to f }
+                FullScan(e).run(AppGraph.conn.value.vin, q, Ui.deep.value) { t, f -> progress = t to f }.also { Ui.deep.value = false }
             }
         }
         progress = null

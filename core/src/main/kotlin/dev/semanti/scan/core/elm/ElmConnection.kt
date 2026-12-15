@@ -133,6 +133,19 @@ class ElmConnection(
         currentHeader = header
     }
 
+    /** ECU 찾기에서 알아낸 요청→응답 주소(현대·기아 +8 이 아닌 제조사용) */
+    val rxMap: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+    /** 여러 PID 한 번에 묻기가 되는 차인지(처음엔 모름) */
+    @Volatile var multiPidOk: Boolean? = null
+
+    /** CAN 수신 필터·마스크(ATCF/ATCM): 여러 응답 주소를 한꺼번에 받을 때 */
+    fun setRxMask(filter: String, mask: String) {
+        val key = "mask:$filter/$mask"
+        if (currentRxFilter == key) return
+        command("ATCF $filter"); command("ATCM $mask")
+        currentRxFilter = key
+    }
+
     /** CAN 수신 필터. null 이면 기본(ATCRA)으로 되돌림 */
     fun setRxFilter(id: String?) {
         if (currentRxFilter == id) return

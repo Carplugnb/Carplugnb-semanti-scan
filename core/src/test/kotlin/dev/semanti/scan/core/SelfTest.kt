@@ -253,6 +253,22 @@ object SelfTest {
         check("특수 기능 뒤 일반 OBD", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
         check("24V 경고", dev.semanti.scan.core.j1939.J1939.voltageWarning(27.4) != null && dev.semanti.scan.core.j1939.J1939.voltageWarning(12.6) == null)
 
+        println("== 여러 브랜드·정밀 스캔·AI 종합 분석")
+        check("여러 PID 한 번에 읽기", obd.readPids(listOf("rpm", "coolant", "stft1", "ltft1").mapNotNull { Pids.find(it) }).size == 4 && elm.multiPidOk == true, elm.multiPidOk)
+        check("브랜드별 주소 목록", dev.semanti.scan.core.uds.EcuHints.forBrand(dev.semanti.scan.core.vehicle.Brand.VOLKSWAGEN).any { it.tx == 0x713 && it.rxId == 0x77D } &&
+            dev.semanti.scan.core.uds.EcuHints.forBrand(dev.semanti.scan.core.vehicle.Brand.CHEVROLET).any { it.rxId == 0x643 })
+        val sim2 = FakeElm327(clone = false); val elm2 = ElmConnection(sim2)
+        dev.semanti.scan.core.elm.AdapterCalibrator(elm2).run("데모2")
+        val sw = UdsService(elm2).sweep()
+        check("정밀 스캔: +8 이 아닌 응답 주소 알아내기(713→77D)", sw.any { it.tx == "713" && it.rx == "77D" } && sw.any { it.tx == "7D1" }, sw.map { it.tx + "→" + it.rx })
+        check("알아낸 응답 주소로 고장코드 읽기", runCatching { UdsService(elm2).readDtcs("713") }.isSuccess && elm2.rxMap["713"] == "77D")
+        val deepRep = FullScan(elm2).run("WVWZZZ1KZ8W123456", deep = true)
+        check("VW VIN 전체 스캔(정밀)", deepRep.systems.any { it.tx == "713" && it.name.contains("ABS") }, deepRep.systems.map { it.tx + ":" + it.name + ":" + it.state })
+        val snap = reg2.call("vehicle_snapshot", mapOf("seconds" to 5))
+        check("AI 종합 분석 데이터", !snap.isError && snap.text.contains("\"sensors\"") && snap.text.contains("엔진 회전수") && snap.text.contains("misfirePerCylinder") && snap.text.contains("analysisGuide"), snap.text.take(300))
+        val cap = reg2.call("data_capture", mapOf("seconds" to 5, "pids" to listOf("rpm", "coolant")))
+        check("센서 기록", !cap.isError && cap.text.contains("\"series\"") && !cap.text.contains("_raw"), cap.text.take(200))
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

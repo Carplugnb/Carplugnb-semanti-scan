@@ -42,6 +42,7 @@ object Ui {
     val tab = MutableStateFlow(Tab.HOME)
     val scanOpen = MutableStateFlow<Boolean?>(null)   // null: 홈, false: 결과 보기, true: 새로 스캔(빠르게 여부는 quick)
     val quick = MutableStateFlow(false)
+    val deep = MutableStateFlow(false)               // 정밀 스캔(모든 주소 훑기)
     val dark = MutableStateFlow("system")
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
 }

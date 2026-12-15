@@ -1,6 +1,7 @@
 package dev.semanti.scan.core.obd
 
 import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.uds.BmwExt
 import dev.semanti.scan.core.uds.EcuHints
 import dev.semanti.scan.core.uds.UdsService
 
@@ -31,7 +32,7 @@ data class ScanReport(
  * CAN 차면 확장 주소 후보를 훑어서 대답한 ECU마다 UDS/KWP 고장코드를 읽어요.
  */
 class FullScan(private val elm: ElmConnection) {
-    fun run(vin: String?, quick: Boolean = false, onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
+    fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
         val t0 = System.currentTimeMillis()
         val obd = ObdService(elm)
         onProgress("표준 고장코드", 0.05f)
@@ -44,21 +45,35 @@ class FullScan(private val elm: ElmConnection) {
         val ready = runCatching { obd.readiness() }.getOrElse { emptyList() }
 
         val systems = mutableListOf<SystemResult>()
-        if (!quick && elm.protocol.isCan && !elm.protocol.is29bit && elm.profile.extendedDiagnostics) {
+        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }
+        if (!quick && elm.protocol.isCan && elm.profile.extendedDiagnostics) {
             val uds = UdsService(elm)
-            val ids = EcuHints.HKMC.map { it.tx }
-            val hits = uds.scan(ids) { i, n -> onProgress("ECU 찾기 $i/$n", 0.15f + 0.45f * i / n) }
-            val found = hits.map { it.tx }.toSet()
-            hits.forEachIndexed { i, h ->
-                val name = EcuHints.nameFor(h.tx.toInt(16)) ?: "ECU ${h.tx}"
-                onProgress("$name 고장코드", 0.6f + 0.38f * (i + 1) / hits.size)
+            val hints = EcuHints.forBrand(brand)
+            val hits = if (elm.protocol.is29bit) uds.scan29 { i, n -> onProgress("ECU 찾기(29bit) $i/$n", 0.15f + 0.3f * i / n) }
+                else uds.scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) }) { i, n -> onProgress("ECU 찾기 $i/$n", 0.15f + 0.3f * i / n) }
+            val extra = if (deep && !elm.protocol.is29bit) uds.sweep(hits.map { it.tx }.toSet()) { i, n -> onProgress("정밀 스캔 $i/$n", 0.45f + 0.15f * i / n) } else emptyList()
+            val all = hits + extra
+            all.forEachIndexed { i, h ->
+                val name = if (elm.protocol.is29bit) EcuHints.ADDR29[h.tx.substring(4, 6).toIntOrNull(16) ?: -1]?.let { "$it (29bit ${h.tx.substring(4, 6)})" } ?: "ECU ${h.tx}"
+                    else EcuHints.nameFor(h.tx.toInt(16), brand) ?: "ECU ${h.tx}"
+                onProgress("$name 고장코드", 0.6f + 0.33f * (i + 1) / all.size)
                 systems += runCatching {
                     val (proto, list) = uds.readDtcs(h.tx)
                     SystemResult(h.tx, name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, proto, list)
                 }.getOrElse { SystemResult(h.tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) }
             }
-            EcuHints.HKMC.filter { "%03X".format(it.tx) !in found }.forEach {
-                systems += SystemResult("%03X".format(it.tx), it.name, SystemResult.State.NO_RESPONSE, null, emptyList())
+            if (brand == dev.semanti.scan.core.vehicle.Brand.BMW && !elm.protocol.is29bit) {
+                onProgress("BMW 확장 주소(실험)", 0.95f)
+                BmwExt.scan(elm).forEach { b ->
+                    val d = b.dtcs.orEmpty()
+                    systems += SystemResult("BMW%02X".format(b.target), "${b.name} (BMW)", if (b.dtcs == null) SystemResult.State.ERROR else if (d.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, "BMW 확장 주소", d, b.note)
+                }
+            }
+            if (!elm.protocol.is29bit) {
+                val found = all.map { it.tx }.toSet()
+                hints.filter { "%03X".format(it.tx) !in found }.forEach {
+                    systems += SystemResult("%03X".format(it.tx), it.name, SystemResult.State.NO_RESPONSE, null, emptyList())
+                }
             }
         } else {
             // 확장 진단이 안 되면 표준 OBD 응답 ECU만 보여줘요

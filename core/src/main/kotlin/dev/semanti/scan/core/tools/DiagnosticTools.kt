@@ -67,10 +67,10 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("full_scan", "전체 스캔",
-            "Health check of the whole car (~20-60 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then on 11-bit CAN cars probes known Hyundai/Kia diagnostic addresses and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). Start here when the user asks what is wrong with the car.",
-            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"))) { a ->
+            "Health check of the whole car (~20-90 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then probes the known diagnostic addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes; 29-bit CAN by functional discovery; BMW extended addressing experimentally) and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). deep=true also sweeps every 11-bit address (slower, finds modules missing from the lists). Start here when the user asks what is wrong with the car.",
+            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep all 11-bit addresses"))) { a ->
             val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
-            val rep = FullScan(e).run(vin, a.bool("quick") ?: false).toMap()
+            val rep = FullScan(e).run(vin, a.bool("quick") ?: false, a.bool("deep") ?: false).toMap()
             val id = runCatching { host.history?.save(rep) }.getOrNull()
             rep + mapOf("savedAs" to id)
         })
@@ -222,6 +222,19 @@ object DiagnosticTools {
             dev.semanti.scan.core.special.SpecialRunner(elm()).run(f, { p -> gate.request("${f.name}: 사람 확인", p, listOf(p), 120_000) }).toMap()
         })
 
+        reg.add(ToolSpec("vehicle_snapshot", "AI 종합 분석용 데이터",
+            "Collect everything readable in one go (read-only) for a whole-vehicle analysis: VIN/make, battery voltage, all DTCs, readiness (since clear and this drive), freeze frame, Mode 06 failures/near-limit tests and per-cylinder misfire counts, Mode 09 calibration IDs, every supported sensor sampled for N seconds (stats + time series), generic rule checks and OBDb manufacturer signals if loaded. Works even when the manufacturer blocks service functions. Use this as the main input when the user asks for a diagnosis; then reason across the signals as analysisGuide describes. Ask the user for the driving condition (idle, warm/cold, revving) before calling.",
+            Schema.obj("seconds" to Schema.int("Sensor recording length 5-60 (default 10)", 5, 60))) { a ->
+            dev.semanti.scan.core.analysis.Snapshot.collect(elm(), (a.int("seconds") ?: 10).toDouble(), host.displacementL, host.signalSet) })
+
+        reg.add(ToolSpec("data_capture", "센서 기록(분석용)",
+            "Record chosen sensors (or all supported, up to 30) for 5-90 s while the user does something specific (rev to 3000 rpm, accelerate, idle with AC on, cold start) and return per-sensor stats plus a downsampled time series for spotting transients and lag between signals.",
+            Schema.obj("seconds" to Schema.int("5-90", 5, 90), "pids" to Schema.strList("PID keys or names (empty = all supported)"), "points" to Schema.int("Series points per sensor (10-120, default 40)", 10, 120))) { a ->
+            val e = elm(); val o = ObdService(e)
+            @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().mapNotNull { Pids.find(it) }
+            val defs = asked.ifEmpty { dev.semanti.scan.core.analysis.Snapshot.readable(o).take(30) }
+            dev.semanti.scan.core.analysis.Snapshot.capture(e, defs, (a.int("seconds") ?: 20).toDouble(), a.int("points") ?: 40) - "_raw" })
+
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
             "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",
             Schema.obj("seconds" to Schema.int("Recording length in seconds", 5, 30))) { a ->
@@ -262,10 +275,12 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("ecu_scan", "ECU 찾기",
-            "Find diagnostic ECUs on 11-bit CAN by sending TesterPresent (3E 00) to each address; read-only. range=hkmc probes ~17 known Hyundai/Kia addresses (fast), full probes 0x700-0x7F7 (~30-60 s).",
-            Schema.obj("range" to Schema.str("hkmc or full", listOf("hkmc", "full")))) { a ->
-            val ids = if (a.str("range") == "full") EcuHints.fullRange() else EcuHints.HKMC.map { it.tx }
-            uds().scan(ids).map { mapOf("ecu" to it.tx, "rx" to it.rx, "guess" to (EcuHints.nameFor(it.tx.toInt(16)) ?: "?"), "reply" to it.response) }
+            "Find diagnostic ECUs by sending TesterPresent (3E 00); read-only. range=brand probes the known addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes), full sweeps 0x700-0x7F7 and learns non-+8 response ids when the adapter supports masks (~20-60 s). 29-bit CAN cars use functional discovery automatically. Learned response ids are reused by uds_* tools.",
+            Schema.obj("range" to Schema.str("brand or full", listOf("brand", "full")))) { a ->
+            val brand = host.status()["brand"]?.toString()?.let { b -> dev.semanti.scan.core.vehicle.Brand.entries.firstOrNull { it.label == b || it.name == b } }
+            val hints = EcuHints.forBrand(brand)
+            val hits = if (a.str("range") == "full") uds().sweep() else uds().scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) })
+            hits.map { mapOf("ecu" to it.tx, "rx" to it.rx, "guess" to (it.tx.toIntOrNull(16)?.let { t -> EcuHints.nameFor(t, brand) } ?: "?"), "reply" to it.response) }
         })
 
         reg.add(ToolSpec("uds_read_dtcs", "ECU 고장코드",
