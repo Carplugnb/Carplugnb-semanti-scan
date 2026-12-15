@@ -112,7 +112,8 @@ private fun Vehicle(onConnect: () -> Unit) {
             if (c.connected) {
                 Column {
                     Text(listOfNotNull(c.brand.label, c.modelYear?.toString()).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                    Text(c.vin ?: "VIN 없음", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(c.vin ?: if (c.connected) "차대번호를 못 읽었어요 · 설정 › 차량에서 직접 넣을 수 있어요" else "VIN 없음", style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = if (c.vin != null) FontFamily.Monospace else null, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Fact("어댑터", c.adapterLabel + (c.grade?.let { " · ${it}등급" } ?: "") + if (c.clone) " · 클론" else "")

@@ -24,6 +24,10 @@ interface VehicleHost {
     fun status(): Map<String, Any?>
     /** NVH 녹음·분석. 마이크가 없거나 지원 안 하면 null */
     fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? = null
+    /** 가속도 센서 진동 분석. 센서가 없으면 null */
+    fun vibrationCapture(seconds: Double): Map<String, Any?>? = null
+    /** 방금 소리를 저장된 기준 녹음과 비교(label 비면 가장 최근 기준) */
+    fun soundCompare(baseLabel: String?): Map<String, Any?>? = null
     /** 스캔 기록 저장소 */
     val history: dev.semanti.scan.core.history.ScanHistory? get() = null
     /** 정비지침서(사용자가 넣은 자료) 검색 */
@@ -32,6 +36,8 @@ interface VehicleHost {
     fun actuators(): List<dev.semanti.scan.core.actuator.ActuatorTest> = emptyList()
     /** 커뮤니티 수리 사례 검색(다리 서버). 연결 안 돼 있으면 null */
     fun communitySearch(code: String, wmi: String?): Any? = null
+    /** AI 가 직접 다루는 정비지침서 브라우저. 앱이 아니면 null */
+    fun manualBrowser(): ManualBrowser? = null
     /** 사용자가 정비지침서 브라우저에서 'AI에게 보여 주기'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
     fun manualPage(): Map<String, Any?>? = null
     /** 인터넷 GET(공개 API용). 없으면 null */
@@ -252,6 +258,29 @@ object DiagnosticTools {
             "Use it to answer about that procedure/spec, quote only the few lines that matter, and do not reproduce the page at length. Empty if they have not shared one.",
             Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 › 도구 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
 
+        val guard = ManualGuard()
+        reg.add(ToolSpec("manual_browser", "정비지침서 탐색",
+            "Drive the service-manual browser inside the app (e.g. Hyundai/Kia GSW) where the USER has already logged in, while they watch. " +
+            "action=read: current page text + numbered elements. open: an https URL on a registered manual site. click: element id. " +
+            "type: search text into an input id (submit=true to search). back. Typical flow: read → type the DTC or part name into the site's search box → read → click the matching item → read. " +
+            "Rate-limited; account, purchase, save and login controls are blocked; never ask for or type credentials. Summarize what matters and quote only short spec lines.",
+            Schema.obj("action" to Schema.str("read | open | click | type | back", listOf("read", "open", "click", "type", "back")),
+                "url" to Schema.str("for open"), "id" to Schema.int("element id for click/type", 0, 100000), "text" to Schema.str("for type"),
+                "submit" to Schema.bool("for type: press enter/search"), required = listOf("action"))) { a ->
+            val b = host.manualBrowser() ?: throw IllegalStateException("정비지침서 브라우저를 쓸 수 없어요(앱 › 도구 › 정비지침서)")
+            guard.tick()?.let { throw IllegalStateException(it) }
+            val action = a.str("action") ?: "read"
+            val res: Map<String, Any?> = when (action) {
+                "read" -> b.read()
+                "open" -> { val u = a.str("url") ?: throw IllegalArgumentException("url 이 필요해요"); guard.checkOpen(u, b.allowedHosts())?.let { throw IllegalStateException(it) }; b.open(u) }
+                "click" -> { val id = a.int("id") ?: throw IllegalArgumentException("id 가 필요해요"); guard.checkClick(id)?.let { throw IllegalStateException(it) }; b.click(id) }
+                "type" -> { val id = a.int("id") ?: throw IllegalArgumentException("id 가 필요해요"); val t = a.str("text") ?: ""; guard.checkType(id, t)?.let { throw IllegalStateException(it) }; b.type(id, t, a["submit"] == true) }
+                "back" -> b.back()
+                else -> throw IllegalArgumentException("모르는 action: $action")
+            }
+            if (res.containsKey("elements")) guard.remember(res)
+            res })
+
         reg.add(ToolSpec("dtc_info", "고장코드 흔한 원인",
             "Offline reference for generic OBD-II codes from the CC0 OBDex database: common causes ranked by likelihood, symptoms, repair difficulty and related codes (English). " +
             "Use it to ground your diagnosis, then verify with live data. Manufacturer-specific codes (P1xxx etc.) are mostly missing.",
@@ -433,6 +462,20 @@ object DiagnosticTools {
             "Record cabin/engine-bay sound with the device microphones and analyse it: dominant frequencies, loudness, and (if the car is connected) which engine or wheel order each peak matches, plus left/right direction when the device has 2+ mics. RPM is read continuously during the recording and time-aligned to the audio (Bluetooth adapters lag; the residual delay is estimated from RPM changes), then frequencies are mapped to engine orders (orderPeaks) so a changing RPM does not smear them; a short throttle blip during recording improves the alignment. Ask the user to hold the device where the noise is.",
             Schema.obj("seconds" to Schema.int("Recording length 1-10 s", 1, 10), "with_rpm" to Schema.bool("Also read RPM/speed for order analysis (default true)"))) { a ->
             host.nvhCapture((a.int("seconds") ?: 4).toDouble(), a.bool("with_rpm") ?: true) ?: throw ElmException("이 기기에서는 녹음을 쓸 수 없어요 (마이크 권한을 확인해 주세요)")
+        })
+
+        reg.add(ToolSpec("nvh_compare", "소리 기준 비교",
+            "Compare the most recent nvh_capture recording with a saved baseline recording of the same car (e.g. recorded when it was fine, or right after a repair). " +
+            "Calibration-free: band shapes are normalised so mic gain and distance cancel out; lists frequency bands that got louder. Same mic + similar RPM/speed gives the best result.",
+            Schema.obj("baseline" to Schema.str("Baseline label (empty = latest)"))) { a ->
+            host.soundCompare(a.str("baseline")) ?: throw IllegalStateException("비교할 기준 녹음이나 방금 녹음이 없어요. 앱 › 소리 분석에서 기준을 저장해 주세요")
+        })
+
+        reg.add(ToolSpec("vibration_capture", "진동 분석 (가속도 센서)",
+            "Measure vibration with the phone/tablet accelerometer (no gyroscope needed) while it lies firmly on the seat, steering wheel or body, and match peaks to engine/wheel orders using live RPM/speed. " +
+            "Sensor rate varies by device (usually 100–500 Hz), so this covers low-frequency shakes (about 5–200 Hz). Returns an error if the device has no usable accelerometer.",
+            Schema.obj("seconds" to Schema.int("2-20 s", 2, 20))) { a ->
+            host.vibrationCapture((a.int("seconds") ?: 8).toDouble()) ?: throw IllegalStateException("이 기기에서는 진동 센서를 쓸 수 없어요")
         })
 
         reg.add(ToolSpec("adapter_log", "통신 기록",

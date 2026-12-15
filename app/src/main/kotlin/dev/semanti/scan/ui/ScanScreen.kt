@@ -213,6 +213,10 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
                     FilledTonalButton(onClick = {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}"))))
                     }) { Text("웹에서 찾기") }
+                    OutlinedButton(onClick = {
+                        val q = "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어."
+                        if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else ClaudeLauncher.open(activity, q)
+                    }) { Text("정비지침서에서 AI가 찾기") }
                     if (!isObd) OutlinedButton(onClick = {
                         scope.launch {
                             extra = withContext(Dispatchers.IO) {

@@ -14,7 +14,11 @@ import dev.semanti.scan.core.nvh.NvhAnalyzer
 
 /** 기기 마이크 찾기 + 녹음. 두 채널(스테레오)이 되면 방향까지 봐요. */
 class AudioCapture(private val ctx: Context) {
-    data class Input(val id: Int, val label: String, val channels: Int)
+    data class Input(val id: Int, val label: String, val channels: Int, val type: Int = 0) {
+        val bluetooth get() = type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || type == 26 /* BLE_HEADSET */
+    }
+    /** 사용자가 고른 입력(없으면 내장 마이크) */
+    @Volatile var selected: Int? = null
 
     fun inputs(): List<Input> {
         val am = ctx.getSystemService(AudioManager::class.java)
@@ -23,8 +27,8 @@ class AudioCapture(private val ctx: Context) {
                 AudioDeviceInfo.TYPE_BUILTIN_MIC -> "내장 마이크"; AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB 마이크"
                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "블루투스 마이크"; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "유선 이어폰 마이크"; else -> "입력 ${d.type}"
             }
-            Input(d.id, "$kind · ${d.productName}", d.channelCounts.maxOrNull() ?: 1)
-        }
+            Input(d.id, "$kind · ${d.productName}", d.channelCounts.maxOrNull() ?: 1, d.type)
+        }.distinctBy { it.label }
     }
 
     /** 기기 안 마이크 위치(Android 9+, 제조사가 알려 주는 경우만) */
@@ -44,17 +48,49 @@ class AudioCapture(private val ctx: Context) {
     @SuppressLint("MissingPermission")
     fun record(seconds: Double, stereo: Boolean = true, sampleRate: Int = 48_000): List<FloatArray> = recordInner(seconds, stereo, sampleRate) { _, _ -> }
 
+    /** 고른 입력이 블루투스면 통화 연결(SCO)을 열고 16 kHz 모노로 받아요. 닫는 함수와 실제 표본률을 돌려줘요 */
+    private fun routeFor(): Triple<AudioDeviceInfo?, Int, () -> Unit> {
+        val am = ctx.getSystemService(AudioManager::class.java)
+        val dev = selected?.let { id -> am.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.id == id } } ?: return Triple(null, 48_000, {})
+        val bt = dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || dev.type == 26
+        if (!bt) return Triple(dev, 48_000, {})
+        // 블루투스 마이크: 통화용 연결이 열려야 소리가 들어와요
+        if (Build.VERSION.SDK_INT >= 31) {
+            val out = am.availableCommunicationDevices.firstOrNull { it.type == dev.type && it.productName == dev.productName }
+                ?: am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == 26 }
+            if (out == null || !am.setCommunicationDevice(out)) throw IllegalStateException("블루투스 이어폰 마이크를 열지 못했어요. 이어폰이 연결돼 있는지 확인해 주세요")
+            Thread.sleep(800)
+            return Triple(dev, 16_000) { runCatching { am.clearCommunicationDevice() } }
+        } else {
+            @Suppress("DEPRECATION") run { am.mode = AudioManager.MODE_IN_COMMUNICATION; am.startBluetoothSco(); am.isBluetoothScoOn = true }
+            Thread.sleep(1500)
+            @Suppress("DEPRECATION") return Triple(dev, 16_000) { runCatching { am.stopBluetoothSco(); am.isBluetoothScoOn = false; am.mode = AudioManager.MODE_NORMAL } }
+        }
+    }
+
+    /** 지금 고른 입력으로 녹음(블루투스면 16 kHz) — (채널들, 표본률, 입력 이름) */
     @SuppressLint("MissingPermission")
-    private fun recordInner(seconds: Double, stereo: Boolean, sampleRate: Int, onRead: (AudioRecord, Int) -> Unit): List<FloatArray> {
+    fun recordSelected(seconds: Double): Triple<List<FloatArray>, Int, String> {
+        val (dev, sr, close) = routeFor()
+        try {
+            val name = inputs().firstOrNull { it.id == dev?.id }?.label ?: "내장 마이크"
+            return Triple(recordInner(seconds, dev == null, sr, dev) { _, _ -> }, sr, name)
+        } finally { close() }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun recordInner(seconds: Double, stereo: Boolean, sampleRate: Int, device: AudioDeviceInfo? = null, onRead: (AudioRecord, Int) -> Unit): List<FloatArray> {
         val chMask = if (stereo) AudioFormat.CHANNEL_IN_STEREO else AudioFormat.CHANNEL_IN_MONO
         val ch = if (stereo) 2 else 1
         val min = AudioRecord.getMinBufferSize(sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT)
-        if (min <= 0) { if (stereo) return recordInner(seconds, false, sampleRate, onRead); throw IllegalStateException("녹음을 시작할 수 없어요") }
+        if (min <= 0) { if (stereo) return recordInner(seconds, false, sampleRate, device, onRead); throw IllegalStateException("녹음을 시작할 수 없어요") }
+        val bt = device != null && (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || device.type == 26)
         // UNPROCESSED: 소음 제거·자동 음량을 끈 원래 소리(지원 안 하면 VOICE_RECOGNITION)
-        val rec = runCatching { AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4) }
-            .getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED }
-            ?: AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4)
-        if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); if (stereo) return recordInner(seconds, false, sampleRate, onRead); throw IllegalStateException("마이크를 열 수 없어요(권한 확인)") }
+        val rec = (if (bt) null else runCatching { AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4) }
+            .getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED })
+            ?: AudioRecord(if (bt) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4)
+        if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); if (stereo) return recordInner(seconds, false, sampleRate, device, onRead); throw IllegalStateException("마이크를 열 수 없어요(권한 확인)") }
+        device?.let { rec.preferredDevice = it }
         val total = (seconds * sampleRate).toInt() * ch
         val all = FloatArray(total); var got = 0
         rec.startRecording()
@@ -101,12 +137,28 @@ class AudioCapture(private val ctx: Context) {
                 if (v.isNullOrEmpty()) Thread.sleep(100)
             }
         } }
-        val (chans, startNs) = try { recordTimed(seconds.coerceIn(1.0, 10.0)) } finally { running.set(false); poller?.join(3000) }
+        var sr = 48_000; var inputName = "내장 마이크"
+        val (chans, startNs) = try {
+            if (selected == null) recordTimed(seconds.coerceIn(1.0, 10.0))
+            else { val t0 = System.nanoTime(); val (c, rate, nm) = recordSelected(seconds.coerceIn(1.0, 10.0)); sr = rate; inputName = nm; c to t0 }
+        } finally { running.set(false); poller?.join(3000) }
         val tr = track.toList().map { dev.semanti.scan.core.nvh.OrderTracking.Sample((it.first - startNs) / 1e6, it.second) }.sortedBy { it.tMs }
         val cyl = AppGraph.settings.cylinders.toIntOrNull() ?: 4
         val tire = AppGraph.settings.tireCircM.toDoubleOrNull() ?: 2.0
         val usable = if (chans.size == 2 && chans[0].contentEquals(chans[1])) listOf(chans[0]) else chans   // 가짜 스테레오(같은 소리 둘) 걸러내기
-        return NvhAnalyzer.analyze(usable, 48_000, micInfo(), tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), speed, cyl, tire, nfft = 16384,
-            rpmTrack = tr, rttMs = rtts.toList(), manualOffsetMs = AppGraph.settings.nvhOffsetMs.toDoubleOrNull() ?: 0.0) + mapOf("inputs" to inputs().map { it.label })
+        lastRecording = usable.first() to sr; lastInput = inputName; lastRpm = tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(); lastSpeed = speed
+        return NvhAnalyzer.analyze(usable, sr, if (selected == null) micInfo() else emptyList(), tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), speed, cyl, tire, nfft = 16384,
+            rpmTrack = tr, rttMs = rtts.toList(), manualOffsetMs = AppGraph.settings.nvhOffsetMs.toDoubleOrNull() ?: 0.0) +
+            mapOf("inputs" to inputs().map { it.label }, "input" to inputName, "sampleRate" to sr) +
+            (if (sr < 48_000) mapOf("bluetoothNote" to "블루투스 통화 마이크라 ${sr / 2 / 1000}kHz 까지만 들어요. 지연은 회전수 변화로 맞춰요") else emptyMap())
     }
+
+    // 방금 녹음(기준 저장·비교용)
+    @Volatile var lastRecording: Pair<FloatArray, Int>? = null
+    @Volatile var lastInput: String = ""
+    @Volatile var lastRpm: Double? = null
+    @Volatile var lastSpeed: Double? = null
+
+    fun lastProfile(label: String): dev.semanti.scan.core.nvh.SoundProfile? = lastRecording?.let { (x, sr) ->
+        dev.semanti.scan.core.nvh.SoundCompare.profile(x, sr, label, lastInput, lastRpm, lastSpeed) }
 }

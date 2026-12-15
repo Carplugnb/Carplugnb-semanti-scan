@@ -203,27 +203,13 @@ private fun InAppChat() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val local = s.aiBackend == "local"
     var tick by remember { mutableStateOf(0) }
-    val loop = remember(tick) {
-        if (local) null else {
-            val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
-                          else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
-            AgentLoop(backend, AppGraph.tools, extraSystem = if (s.termStyle == "shop") dev.semanti.scan.core.obd.Jargon.AI_STYLE else "")
-        }
-    }
-    val lines = remember { mutableStateListOf<Pair<Boolean, String>>() }
+    val lines = ChatSession.lines
+    val busy by ChatSession.busy.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     LaunchedEffect(lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1) }
-    fun send(q: String) {
-        if (q.isBlank() || busy) return
-        lines += true to q; busy = true
-        scope.launch {
-            val ans = withContext(Dispatchers.IO) { runCatching { if (loop == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else loop.ask(q) { ev -> if (ev.startsWith("도구: ")) lines += false to ev.replace("도구: ", "확인 중: ") } }.getOrElse { "잘 안 됐어요: ${it.message}" } }
-            lines += false to ans; busy = false
-        }
-    }
+    LaunchedEffect(tick) { if (tick > 0) ChatSession.reset() }
+    fun send(q: String) = ChatSession.send(ctx.applicationContext, q)
     val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
     val ready = tick >= 0 && when (s.aiBackend) {
         "local" -> dev.semanti.scan.ai.LocalModels.byId(s.localModel)?.let { dev.semanti.scan.ai.LocalModels.isReady(ctx, it) } == true
@@ -327,3 +313,43 @@ private fun InAppSetup(onSaved: () -> Unit) {
 
 /** 집 컴퓨터용 Qwen4-35B-A3B 실행 명령(llama.cpp, 도구 호출용 --jinja) */
 private const val QWEN4_CMD = "llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --jinja --reasoning off -c 16384 --host 0.0.0.0 --port 8080"
+
+
+/**
+ * 앱 안 AI 대화는 화면 밖에서도 이어져요(AI 가 정비지침서 화면으로 넘어가 탐색하는 동안에도 답을 계속 만들어요).
+ */
+object ChatSession {
+    val lines = androidx.compose.runtime.mutableStateListOf<Pair<Boolean, String>>()
+    val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+    private var loop: AgentLoop? = null
+    private var loopKey = ""
+
+    fun reset() { loop = null; loopKey = "" }
+
+    private fun loopFor(): AgentLoop? {
+        val s = AppGraph.settings
+        if (s.aiBackend == "local") return null
+        val key = listOf(s.aiBackend, s.aiBaseUrl, s.aiModel, s.apiKey.takeLast(6), s.termStyle).joinToString("|")
+        if (loop == null || key != loopKey) {
+            val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
+                          else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
+            loop = AgentLoop(backend, AppGraph.tools, extraSystem = if (s.termStyle == "shop") dev.semanti.scan.core.obd.Jargon.AI_STYLE else "")
+            loopKey = key
+        }
+        return loop
+    }
+
+    fun send(ctx: android.content.Context, q: String) {
+        if (q.isBlank() || busy.value) return
+        lines += true to q; busy.value = true
+        val l = loopFor()
+        scope.launch {
+            val ans = withContext(Dispatchers.IO) {
+                runCatching { if (l == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else l.ask(q) { ev -> if (ev.startsWith("도구: ")) scope.launch { lines += false to ev.replace("도구: ", "확인 중: ") } } }
+                    .getOrElse { "잘 안 됐어요: ${it.message}" }
+            }
+            lines += false to ans; busy.value = false
+        }
+    }
+}

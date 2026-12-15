@@ -118,10 +118,25 @@ class MainActivity : ComponentActivity() {
 fun Root(activity: MainActivity) {
     val tab by Ui.tab.collectAsStateWithLifecycle()
     val scan by Ui.scanOpen.collectAsStateWithLifecycle()
-    NavigationSuiteScaffold(navigationSuiteItems = {
+    // 탭 영역은 본문과 다른 바탕색(surfaceContainer)으로 나누고, 고른 탭은 브랜드색으로 확실히 보이게
+    val cs = MaterialTheme.colorScheme
+    val itemColors = androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.itemColors(
+        navigationBarItemColors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+            selectedIconColor = cs.onPrimary, indicatorColor = cs.primary, selectedTextColor = cs.primary,
+            unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant),
+        navigationRailItemColors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+            selectedIconColor = cs.onPrimary, indicatorColor = cs.primary, selectedTextColor = cs.primary,
+            unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant),
+    )
+    NavigationSuiteScaffold(
+        navigationSuiteColors = androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.colors(
+            navigationBarContainerColor = cs.surfaceContainer, navigationRailContainerColor = cs.surfaceContainer),
+        navigationSuiteItems = {
         Tab.entries.forEach { t ->
             item(selected = t == tab, onClick = { Ui.tab.value = t; if (t == Tab.HOME) Ui.scanOpen.value = null; if (t == Tab.TOOLS) Ui.tool.value = null },
-                icon = { Icon(t.icon, contentDescription = null) }, label = { Text(t.label) })
+                icon = { Icon(t.icon, contentDescription = null) },
+                label = { Text(t.label, fontWeight = if (t == tab) androidx.compose.ui.text.font.FontWeight.Bold else null) },
+                colors = itemColors)
         }
     }) {
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {

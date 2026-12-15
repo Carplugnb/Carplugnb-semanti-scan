@@ -43,6 +43,7 @@ data class ConnState(
     val clone: Boolean = false,
     val voltage: Double? = null,
     val vin: String? = null,
+    val vinSource: String? = null,                // VIN 을 어떻게 알았는지(Mode 09, UDS, 직접 입력)
     val brand: Brand = Brand.OTHER,
     val modelYear: Int? = null,
     val calibration: CalibrationReport? = null,
@@ -65,6 +66,9 @@ object AppGraph {
 
     @Volatile var elm: ElmConnection? = null; private set
     lateinit var audio: AudioCapture; private set
+    lateinit var vibration: dev.semanti.scan.nvh.VibrationCapture; private set
+    /** 소리 기준 녹음(정상일 때·수리 뒤) */
+    val soundProfiles = MutableStateFlow<List<dev.semanti.scan.core.nvh.SoundProfile>>(emptyList())
     lateinit var history: dev.semanti.scan.core.history.ScanHistory; private set
     lateinit var manual: dev.semanti.scan.core.manual.ManualIndex; private set
     val actuators = MutableStateFlow<List<dev.semanti.scan.core.actuator.ActuatorTest>>(emptyList())
@@ -77,10 +81,10 @@ object AppGraph {
     val diagnoses = MutableStateFlow<List<dev.semanti.scan.core.community.AiDiagnosis>>(emptyList())
 
     fun init(a: Application) {
-        app = a; settings = Settings(a); audio = AudioCapture(a)
+        app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -108,12 +112,22 @@ object AppGraph {
         override val shopTerms: Boolean get() = settings.termStyle == "shop"
         override val httpGet get() = dev.semanti.scan.core.data.Nhtsa.Get { Http.get(it) }
         override fun manualPage(): Map<String, Any?>? = AppGraph.manualPage.value
+        override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
         override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 녹음할 수 있어요(분할 화면 OK)")
             return audio.captureAndAnalyze(seconds, withRpm)
+        }
+        override fun vibrationCapture(seconds: Double): Map<String, Any?>? {
+            if (vibration.info()["available"] != true) return null
+            return vibration.capture(seconds)
+        }
+        override fun soundCompare(baseLabel: String?): Map<String, Any?>? {
+            val base = soundProfiles.value.let { l -> if (baseLabel.isNullOrBlank()) l.maxByOrNull { it.at } else l.firstOrNull { it.label == baseLabel } } ?: return null
+            val now = audio.lastProfile("방금 녹음") ?: return null
+            return dev.semanti.scan.core.nvh.SoundCompare.compare(base, now)
         }
     }
 
@@ -155,16 +169,31 @@ object AppGraph {
                 e.initialize()
             }
             elm = e
-            val vin = report?.vin ?: runCatching { ObdService(e).readVin() }.getOrNull()
+            val auto = report?.vin?.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }?.let { dev.semanti.scan.core.vehicle.VinReader.Result(it, "OBD Mode 09") }
+                ?: runCatching { dev.semanti.scan.core.vehicle.VinReader.read(e) }.getOrNull()
+            val manual = settings.manualVin.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }
+            val vin = auto?.vin ?: manual
+            val vinSource = auto?.source ?: manual?.let { "직접 입력" }
             val vi = vin?.let { Vin.decode(it) }
             val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi?.brand ?: Brand.OTHER
             conn.update {
                 it.copy(adapterLabel = t.name, connected = true, busy = null, protocol = e.protocol.label, grade = e.profile.grade,
-                    clone = e.profile.cloneSuspected, voltage = runCatching { e.batteryVoltage() }.getOrNull(), vin = vin, brand = brand,
+                    clone = e.profile.cloneSuspected, voltage = runCatching { e.batteryVoltage() }.getOrNull(), vin = vin, vinSource = vinSource, brand = brand,
                     modelYear = vi?.modelYear, calibration = report ?: it.calibration)
             }
         } catch (ex: Exception) {
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
+        }
+    }
+
+    /** 차대번호 직접 입력(자동으로 못 읽는 차) — 빈 값이면 지워요 */
+    fun setManualVin(v: String) {
+        val vin = v.trim().uppercase()
+        settings.manualVin = vin
+        if (dev.semanti.scan.core.vehicle.VinReader.valid(vin) && (conn.value.vinSource == null || conn.value.vinSource == "직접 입력")) {
+            val vi = Vin.decode(vin)
+            val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi.brand
+            conn.update { it.copy(vin = vin, vinSource = "직접 입력", brand = brand, modelYear = vi.modelYear) }
         }
     }
 
@@ -224,6 +253,11 @@ object AppGraph {
         if (diagnoses.value.any { it.id in attached }) { val rest = diagnoses.value.filter { it.id !in attached }; dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(rest.map { it.toMap() })); diagnoses.value = rest }
     }
     fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
+
+    // ── 소리 기준 녹음 ─────────────────────────────────────────
+    private fun spFile2() = File(app.filesDir, "sound_profiles.json")
+    private fun loadProfiles() { soundProfiles.value = runCatching { dev.semanti.scan.core.json.Json.parse(spFile2().readText()).arr().map { dev.semanti.scan.core.nvh.SoundProfile.fromMap(it.obj()) } }.getOrElse { emptyList() } }
+    fun saveProfiles(list: List<dev.semanti.scan.core.nvh.SoundProfile>) { spFile2().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); soundProfiles.value = list }
 
     // ── 사용자 PID ─────────────────────────────────────────────
     private fun cpFile() = File(app.filesDir, "custom_pids.json")

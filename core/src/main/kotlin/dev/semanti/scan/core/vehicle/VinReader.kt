@@ -1,0 +1,40 @@
+package dev.semanti.scan.core.vehicle
+
+import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.obd.ObdService
+import dev.semanti.scan.core.uds.UdsService
+
+/**
+ * VIN 자동 읽기. 차마다 대답하는 방식이 달라서 차례로 시도해요.
+ *  1) 표준 OBD Mode 09 (2008년쯤 이후 대부분)
+ *  2) UDS 22 F190 — 엔진·변속기·계기판·BCM (Mode 09 를 안 주는 차, 일부 하이브리드·EV)
+ *  3) KWP 1A 90 — 2000년대 현대·기아 등 옛 진단
+ * 다 안 되면 사용자가 직접 넣어요(차대번호는 앞유리 아래·운전석 문 기둥·자동차등록증에 있어요).
+ */
+object VinReader {
+    data class Result(val vin: String, val source: String)
+    private val CHARS = Regex("^[A-HJ-NPR-Z0-9]{17}$")
+    fun valid(v: String?) = v != null && CHARS.matches(v.trim().uppercase())
+
+    /** 받은 바이트에서 VIN 17자 뽑기 */
+    fun fromBytes(b: List<Int>): String? {
+        val s = b.filter { it in 0x30..0x5A }.map { it.toChar() }.joinToString("")
+        return Regex("[A-HJ-NPR-Z0-9]{17}").find(s)?.value
+    }
+
+    fun read(elm: ElmConnection): Result? {
+        runCatching { ObdService(elm).readVin() }.getOrNull()?.takeIf { valid(it) }?.let { return Result(it, "OBD Mode 09") }
+        if (!elm.protocol.isCan) return null
+        val uds = UdsService(elm)
+        for (tx in listOf("7E0", "7E1", "7C6", "7A0")) {
+            val r = runCatching { uds.request(tx, "22F190") }.getOrNull() ?: continue
+            val d = r.data?.map { it.toInt() and 0xFF } ?: continue
+            if (d.size > 3 && d[0] == 0x62) fromBytes(d.drop(3))?.let { return Result(it, "UDS 22 F190 ($tx)") }
+        }
+        runCatching { uds.request("7E0", "1A90") }.getOrNull()?.data?.map { it.toInt() and 0xFF }?.let { d ->
+            if (d.size > 2 && d[0] == 0x5A) fromBytes(d.drop(2))?.let { return Result(it, "KWP 1A 90 (7E0)") }
+        }
+        runCatching { elm.useFunctionalAddressing() }
+        return null
+    }
+}

@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +76,12 @@ fun ManualBrowserScreen(activity: MainActivity) {
     var askWhere by remember { mutableStateOf(false) }
     val shared by AppGraph.manualPage.collectAsStateWithLifecycle()
     val codes = remember { AppGraph.lastReport.value?.let { r -> (r.obdDtcs.map { it.code } + r.systems.flatMap { s -> s.dtcs.map { it.code } }).distinct() }.orEmpty() }
-    DisposableEffect(Unit) { onDispose { CookieManager.getInstance().flush(); web?.destroy() } }
+    LaunchedEffect(sites) { ManualController.hosts = sites.mapNotNull { runCatching { android.net.Uri.parse(it.url).host?.lowercase() }.getOrNull() }.toSet() }
+    DisposableEffect(Unit) { onDispose { CookieManager.getInstance().flush(); ManualController.web = null; web?.destroy() } }
+    val aiAct by ManualController.lastAction.collectAsStateWithLifecycle()
+    val aiPaused by ManualController.paused.collectAsStateWithLifecycle()
+    var nowT by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(aiAct) { while (true) { nowT = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
     BackHandler(enabled = web?.canGoBack() == true) { web?.goBack() }
 
     fun capture(then: () -> Unit) {
@@ -107,8 +113,16 @@ fun ManualBrowserScreen(activity: MainActivity) {
                     CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url); msg = "로그인 기록을 지웠어요"
                 }) { Text("로그아웃(기록 지우기)") }
             }
+            aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) ->
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (aiPaused) "AI 탐색을 멈춰 뒀어요" else "AI 가 보는 중 · $what", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { ManualController.paused.value = !aiPaused }) { Text(if (aiPaused) "다시 허용" else "AI 멈추기") }
+                    }
+                }
+            }
             msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("로그인은 사이트에 직접 해요. 앱은 화면을 모으지 않고, 버튼을 누른 화면 하나만 AI 에게 넘겨요. 사이트 이용약관을 지켜 주세요.",
+            Text("로그인은 직접 해요. 로그인해 두면 AI 가 이 화면에서 직접 검색하고 눌러 볼 수 있어요(사람 속도로, 보는 앞에서만, 계정·저장 버튼은 못 눌러요). 사이트 이용약관을 지켜 주세요.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         }
@@ -137,11 +151,12 @@ fun ManualBrowserScreen(activity: MainActivity) {
                     }
                 }
                 webChromeClient = object : WebChromeClient() {
-                    override fun onProgressChanged(view: WebView, p: Int) { progress = p }
+                    override fun onProgressChanged(view: WebView, p: Int) { progress = p; ManualController.loading = p < 100 }
                     override fun onReceivedTitle(view: WebView, t: String?) { title = t.orEmpty() }
                 }
                 loadUrl(current.url)
                 web = this
+                ManualController.web = this
             }
         })
     }
@@ -153,7 +168,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = {
                     askWhere = false
-                    ClaudeLauncher.open(activity, "Semanti Scan 정비지침서 브라우저에서 화면 하나를 보여 줬어. manual_page 도구로 읽고" +
+                    ClaudeLauncher.open(activity, "Semanti Scan 정비지침서 브라우저에서 화면 하나를 보여 줬어. manual_page 도구로 읽고(더 찾아볼 게 있으면 manual_browser 로 직접 검색해도 돼)" +
                         (if (codes.isNotEmpty()) " 지금 고장코드(${codes.joinToString()})와 연결해서" else "") + " 핵심 절차·규정값·주의사항만 정리해 줘.")
                 }) { Text("Claude 앱") }
                 Button(onClick = {

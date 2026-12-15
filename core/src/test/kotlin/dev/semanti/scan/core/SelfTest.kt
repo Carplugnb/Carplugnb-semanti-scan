@@ -354,6 +354,59 @@ object SelfTest {
         val mp = DiagnosticTools.build(mpH, ApprovalGate { _, _, _, _ -> true }).call("manual_page", emptyMap())
         check("보여 준 정비지침서 화면만 AI 가 읽음", mpEmpty.text.contains("\"shared\": false") && mp.text.contains("1차 저항"))
 
+        println("== AI 정비지침서 탐색")
+        val visited = mutableListOf<String>()
+        val fakeBrowser = object : dev.semanti.scan.core.tools.ManualBrowser {
+            var page = "home"
+            fun view() = if (page == "home") mapOf("title" to "GSW", "url" to "https://gsw.kia.com/main", "text" to "정비지침서 검색",
+                "elements" to listOf(mapOf("id" to 0, "text" to "검색어", "kind" to "input"), mapOf("id" to 1, "text" to "로그아웃", "kind" to "link"), mapOf("id" to 2, "text" to "비밀번호", "kind" to "password")))
+                else mapOf("title" to "P0301", "url" to "https://gsw.kia.com/r", "text" to "점화코일 1차 저항 0.6 Ω", "elements" to listOf(mapOf("id" to 0, "text" to "점화코일 점검", "kind" to "link")))
+            override fun read() = view().also { visited += "read" }
+            override fun open(url: String) = view().also { visited += "open $url" }
+            override fun click(id: Int) = view().also { visited += "click $id" }
+            override fun type(id: Int, text: String, submit: Boolean): Map<String, Any?> { visited += "type $text"; page = "result"; return view() }
+            override fun back() = view()
+            override fun allowedHosts() = setOf("gsw.kia.com", "gsw.hyundai.com")
+        }
+        val mbH = object : VehicleHost by host { override fun manualBrowser() = fakeBrowser }
+        val mb = DiagnosticTools.build(mbH, ApprovalGate { _, _, _, _ -> true })
+        val m1 = mb.call("manual_browser", mapOf("action" to "read"))
+        val m2 = mb.call("manual_browser", mapOf("action" to "click", "id" to 1))
+        val m3 = mb.call("manual_browser", mapOf("action" to "type", "id" to 2, "text" to "abcd"))
+        val m4 = mb.call("manual_browser", mapOf("action" to "open", "url" to "https://evil.example.com"))
+        val m5 = mb.call("manual_browser", mapOf("action" to "type", "id" to 0, "text" to "P0301", "submit" to true))
+        check("AI 탐색: 읽기·검색은 되고", !m1.isError && !m5.isError && m5.text.contains("1차 저항"), m5.text)
+        check("AI 탐색: 로그아웃·비밀번호·다른 사이트는 막힘", m2.isError && m3.isError && m4.isError && visited.none { it.startsWith("click 1") || it.contains("evil") }, listOf(m2.text, m3.text, m4.text))
+        val gT = longArrayOf(0); val g = dev.semanti.scan.core.tools.ManualGuard { gT[0] }
+        repeat(60) { gT[0] += 2000; g.tick() }
+        gT[0] += 2000
+        check("AI 탐색: 10분 60번 제한", g.tick() != null)
+
+        println("== 소리 비교 · 진동")
+        fun tone(hz: List<Double>, amp: Double, sr: Int = 48000, sec: Double = 2.0, seed: Int = 1): FloatArray { val r = java.util.Random(seed.toLong()); return FloatArray((sr * sec).toInt()) { i -> ((hz.sumOf { kotlin.math.sin(2 * Math.PI * it * i / sr) } + r.nextGaussian() * 0.05) * amp).toFloat() } }
+        val pBase = dev.semanti.scan.core.nvh.SoundCompare.profile(tone(listOf(53.3), 0.2), 48000, "정상", "내장", rpm = 800.0)
+        val pNow = dev.semanti.scan.core.nvh.SoundCompare.profile(tone(listOf(53.3, 2500.0), 0.2, seed = 2), 48000, "지금", "내장", rpm = 820.0)
+        val sCmp = dev.semanti.scan.core.nvh.SoundCompare.compare(pBase, pNow)
+        @Suppress("UNCHECKED_CAST") val up = sCmp["louderBands"] as List<Map<String, Any?>>
+        check("기준 녹음 비교: 새로 생긴 2.5kHz 대역 찾기", up.any { kotlin.math.abs((it["hz"] as Double) - 2519.8) < 1 }, sCmp["verdict"])
+        val quiet = dev.semanti.scan.core.nvh.SoundCompare.profile(tone(listOf(53.3, 2500.0), 0.02, seed = 3), 48000, "멀리서", "내장")
+        val sameShape = dev.semanti.scan.core.nvh.SoundCompare.compare(dev.semanti.scan.core.nvh.SoundCompare.profile(tone(listOf(53.3, 2500.0), 0.2, seed = 4), 48000, "가까이", "내장"), quiet)
+        check("음량이 달라도 모양이 같으면 '비슷함'(보정 불필요)", (sameShape["louderBands"] as List<*>).isEmpty())
+        check("지점 비교: 큰 쪽이 가까움", dev.semanti.scan.core.nvh.SoundCompare.spots(quiet.copy(label = "앞"), pNow.copy(label = "뒤"))["closer"] == "뒤")
+        val rnd = java.util.Random(5)
+        val vib = (0 until 2000).map { i -> val t = i * 2_500_000L; val v = (kotlin.math.sin(2 * Math.PI * 26.7 * t / 1e9) * 0.3).toFloat()
+            dev.semanti.scan.core.nvh.Vibration.Sample(t + rnd.nextInt(300_000), v + (rnd.nextGaussian() * 0.02).toFloat(), 0.01f, 9.8f + v) }
+        val va = dev.semanti.scan.core.nvh.Vibration.analyze(vib, 800.0, null, 4, 2.0)
+        @Suppress("UNCHECKED_CAST") val vp = va["peaks"] as List<Map<String, Any?>>
+        check("진동: 공회전 점화 차수(26.7Hz) 찾기", vp.any { kotlin.math.abs((it["hz"] as Double) - 26.7) < 1.0 && (it["match"] as? String)?.contains("점화") == true }, vp)
+
+        println("== VIN 자동 읽기")
+        check("VIN: Mode 09", dev.semanti.scan.core.vehicle.VinReader.read(elm)?.source == "OBD Mode 09")
+        val elmNo09 = ElmConnection(FakeElm327(clone = false, noMode09Vin = true)).also { AdapterCalibrator(it).run("VIN 시험") {} }
+        val v2 = dev.semanti.scan.core.vehicle.VinReader.read(elmNo09)
+        check("VIN: Mode 09 없으면 UDS 22 F190 으로", v2?.vin == "KNAGT41AXM5123456" && v2.source.startsWith("UDS"), v2)
+        check("VIN 형식 검사(I·O·Q 안 됨)", dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM5123456") && !dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM512345O"))
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

@@ -145,6 +145,12 @@ fun SettingsScreen(activity: MainActivity) {
 
         // ── 차량
         Section("차량") {
+            Text(conn.vin?.let { "차대번호 $it · ${conn.vinSource ?: ""}" } ?: "차대번호를 아직 못 읽었어요", style = MaterialTheme.typography.titleMedium)
+            var mv by remember { mutableStateOf(s.manualVin) }
+            val mvOk = mv.isBlank() || dev.semanti.scan.core.vehicle.VinReader.valid(mv)
+            OutlinedTextField(mv, { mv = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(17); if (mv.isBlank() || dev.semanti.scan.core.vehicle.VinReader.valid(mv)) AppGraph.setManualVin(mv) },
+                label = { Text("차대번호 직접 입력 (자동으로 못 읽는 차만)") }, singleLine = true, isError = !mvOk, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text(if (!mvOk) "17자리, 영문 I·O·Q 는 안 들어가요 (${mv.length}/17)" else "앞유리 아래·운전석 문 기둥·자동차등록증에 있어요. 차에서 읽히면 그게 먼저예요.") })
             Text("VIN으로 브랜드를 자동으로 알아내요. 틀렸으면 직접 골라 주세요. 앱 색이 브랜드에 맞춰 바뀌어요.", style = MaterialTheme.typography.bodySmall)
             var brandSel by remember { mutableStateOf(s.brandOverride) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

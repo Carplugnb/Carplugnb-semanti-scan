@@ -9,7 +9,7 @@ import kotlin.random.Random
  * 고장: P0300(실화, 3번 실린더 실화 많음), P0171(희박), 임시 P0420, ABS C1611.
  * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
  */
-class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0) : ElmTransport {
+class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0, private val noMode09Vin: Boolean = false) : ElmTransport {
     override val name = "데모 차량 (가상 ELM327)"
     private val out = ByteArrayOutputStream()
     private val inBuf = StringBuilder()
@@ -209,7 +209,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                     else -> null } }
             0x08 -> if (r.getOrNull(1) == 0x01) listOf(0x48, 0x01) else null
             0x09 -> when (r.getOrNull(1)) {
-                0x02 -> listOf(0x49, 0x02, 0x01) + vin.map { it.code }
+                0x02 -> if (noMode09Vin) null else listOf(0x49, 0x02, 0x01) + vin.map { it.code }
                 0x04 -> if (ecm) listOf(0x49, 0x04, 0x01) + "DL3G20NF1A2B3C4D".map { it.code } else null
                 0x06 -> if (ecm) listOf(0x49, 0x06, 0x01, 0x1A, 0x2B, 0x3C, 0x4D) else null
                 0x0A -> if (ecm) listOf(0x49, 0x0A, 0x01) + "ECM-EngineControl".padEnd(20, '\u0000').map { it.code } else null
