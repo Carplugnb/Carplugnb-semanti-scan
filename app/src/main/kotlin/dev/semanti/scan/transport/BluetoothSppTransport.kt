@@ -19,13 +19,21 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
     init {
         if (!adapter.isEnabled) throw ElmException("블루투스가 꺼져 있어요")
         adapter.cancelDiscovery()
-        socket = try {
-            device.createRfcommSocketToServiceRecord(SPP).also { it.connect() }
-        } catch (e: Exception) {
-            // 일부 클론은 보안 연결을 못 해요 → 비보안 연결로 한 번 더
-            try { device.createInsecureRfcommSocketToServiceRecord(SPP).also { it.connect() } }
-            catch (e2: Exception) { throw ElmException("블루투스 연결 실패: ${e2.message} (페어링·전원·다른 앱 연결 여부를 확인해 주세요)") }
+        // 싼 ELM327 클론은 연결 방식마다 되고 안 되고가 달라요. 차례로 시도해요:
+        // 1) 보안 SPP  2) 비보안 SPP  3) 1번 채널 직접(서비스 기록이 없는 클론용)
+        val attempts: List<Pair<String, () -> BluetoothSocket>> = listOf(
+            "SPP" to { device.createRfcommSocketToServiceRecord(SPP) },
+            "비보안 SPP" to { device.createInsecureRfcommSocketToServiceRecord(SPP) },
+            "채널 1" to { device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType).invoke(device, 1) as BluetoothSocket },
+        )
+        val errors = mutableListOf<String>()
+        var s: BluetoothSocket? = null
+        for ((label, make) in attempts) {
+            val sock = runCatching(make).getOrNull() ?: continue
+            try { sock.connect(); s = sock; break }
+            catch (e: Exception) { errors += "$label: ${e.message}"; runCatching { sock.close() }; Thread.sleep(300) }
         }
+        socket = s ?: throw ElmException("블루투스 연결 실패 (${errors.joinToString(" / ")}). 페어링(PIN 1234·0000)·시동 키 ON·다른 앱이 붙잡고 있지 않은지 확인해 주세요")
     }
 
     private val input = socket.inputStream

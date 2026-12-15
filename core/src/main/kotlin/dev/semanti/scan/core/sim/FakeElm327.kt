@@ -16,6 +16,9 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
     private var echo = true; private var spaces = true; private var headers = false
     private var header = "7DF"; private var rxFilter: String? = null
     private var cleared = false
+    // J1939(대형 상용차) 모드: ATSP A 로 들어가요. 가상 트럭 엔진(SA 00)이 값과 DM1 을 방송해요.
+    private var lastBroadcast = 0L
+    private var j1939 = false; private var j1939Pgn: Int? = null; private var j1939Cleared = false
     @Volatile private var monitoring = false
     private var monTick = 0
     private val rnd = Random(7)
@@ -38,8 +41,44 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         }
     }
 
+    private fun j1939Broadcast(): List<String> {
+        val rpm = (1200 + rnd.nextInt(-20, 20)) * 8
+        val all = listOf(
+            0xF004 to "0CF00400F07D9B%02X%02XFFFFFF".format(rpm and 0xFF, rpm shr 8),
+            0xFEF1 to "18FEF100FF0000FFFFFFFFFF", 0xFEEE to "18FEEE007D46602DFFFFFFFF",
+            0xFEF7 to "18FEF700FFFFFFFF2802FFFF", 0xFEEF to "18FEEF00FFFFFF64FFFFFFFF",
+            0xFECA to (if (j1939Cleared) "18FECA000000000000000000" else "18FECA0004FFB30C1003FFFF"),
+        )
+        return all.filter { j1939Pgn == null || it.first == j1939Pgn }.map { it.second }
+    }
+
+    private fun spaced(l: String, hl: Int) = if (spaces) l.substring(0, hl) + " " + l.substring(hl).chunked(2).joinToString(" ") else l
+
+    /** 여러 패킷(BAM) 응답 */
+    private fun bam(pgn: Int, data: List<Int>): List<String> {
+        val n = (data.size + 6) / 7
+        val cm = "18ECFF00" + listOf(0x20, data.size and 0xFF, data.size shr 8, n, 0xFF, pgn and 0xFF, (pgn shr 8) and 0xFF, pgn shr 16).joinToString("") { "%02X".format(it) }
+        val dts = (0 until n).map { i -> "18EBFF00" + "%02X".format(i + 1) + data.drop(i * 7).take(7).let { it + List(7 - it.size) { 0xFF } }.joinToString("") { "%02X".format(it) } }
+        return listOf(cm) + dts
+    }
+
+    private fun j1939Request(pgn: Int): List<String> = when (pgn) {
+        0xFECA -> j1939Broadcast().filter { it.startsWith("18FECA") }.ifEmpty { listOf("18FECA0004FFB30C1003FFFF") }
+        0xFECB -> bam(0xFECB, listOf(0x00, 0xFF, 0x6E, 0x00, 0x00, 0x02, 0xE1, 0x06, 0x12, 0x01))
+        0xFEEC -> bam(0xFEEC, ("KMFXKS7BP1U123456" + "*").map { it.code })
+        0xFEEB -> bam(0xFEEB, "HYUNDAI*D6CC*E12345*ECU*".map { it.code })
+        0xFED3 -> { j1939Cleared = true; emptyList() }
+        else -> emptyList()
+    }
+
     @Synchronized override fun read(buffer: ByteArray, timeoutMs: Long): Int {
-        if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
+        if (monitoring && j1939) {
+            val now = System.currentTimeMillis()
+            if (now - lastBroadcast >= 20) {   // 실제 버스처럼 50회/초 정도
+                lastBroadcast = now
+                out.write(j1939Broadcast().joinToString("\r", postfix = "\r") { spaced(it, 8) }.toByteArray(Charsets.US_ASCII))
+            }
+        } else if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
             monTick++
             val rpm = 3248 + rnd.nextInt(-40, 40)
             val lines = listOf("316" + "%02X%02X%02X00000000".format(0x05, rpm shr 8, rpm and 0xFF), "4B0" + "%04X%04X%04X%04X".format(0, 0, 0, 0))
@@ -66,7 +105,11 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
 
     private fun respond(raw: String) {
         val c = raw.uppercase().replace(" ", "")
-        if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); monitoring = true; return }
+        if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); j1939Pgn = null; monitoring = true; return }
+        if (c.startsWith("ATMP") && j1939) { if (echo) out.write((raw + "\r").toByteArray(Charsets.US_ASCII)); j1939Pgn = c.substring(4).toIntOrNull(16); monitoring = true; return }
+        if (j1939 && !c.startsWith("AT") && c.length == 6 && c.all { it.isDigit() || it in 'A'..'F' }) {
+            emit(j1939Request(c.toInt(16)).map { spaced(it, 8) }.ifEmpty { listOf("NO DATA") }, raw); return
+        }
         if (c.startsWith("AT")) { emit(listOf(at(c.substring(2), raw)), raw); return }
         if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
         if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
@@ -90,7 +133,9 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             a == "E0" -> echo = false; a == "E1" -> echo = true
             a == "S0" -> spaces = false; a == "S1" -> spaces = true
             a == "H0" -> headers = false; a == "H1" -> headers = true
-            a == "DPN" -> return "A6"
+            a == "DPN" -> return if (j1939) "A" else "A6"
+            a == "SPA" -> { j1939 = true; return "OK" }
+            a.startsWith("SP") -> { j1939 = false }
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
             a == "RV" -> return "%.1fV".format(12.4 + rnd.nextDouble() * 0.3)
             a.startsWith("SH") -> header = a.substring(2).trim()

@@ -20,7 +20,8 @@ enum class ObdProtocol(val code: Char, val label: String, val isCan: Boolean, va
 
     companion object {
         fun fromDpn(text: String): ObdProtocol {
-            val t = text.trim().uppercase().removePrefix("A")  // "A6" = 자동으로 찾은 6번
+            val t0 = text.trim().uppercase()
+            val t = if (t0.length >= 2 && t0[0] == 'A') t0.substring(1) else t0  // "A6" = 자동으로 찾은 6번, "A" 하나면 J1939
             val c = t.firstOrNull() ?: return UNKNOWN
             return entries.firstOrNull { it.code == c && it != UNKNOWN } ?: UNKNOWN
         }
@@ -171,8 +172,21 @@ class ElmConnection(
     fun monitor(seconds: Double, filterId: String? = null): Map<String, Any?> = lock.withLock {
         if (filterId != null) command("ATCRA $filterId") else command("ATCRA")
         currentRxFilter = filterId
-        trafficLog.add(">> ATMA (${seconds}s)")
-        transport.write("ATMA\r".toByteArray(Charsets.US_ASCII))
+        val (lines, full) = listenRaw("ATMA", seconds)
+        val byId = linkedMapOf<String, MutableList<String>>()
+        val hl = if (protocol.is29bit) 8 else 3
+        for (l in lines) if (l.length > hl) byId.getOrPut(l.substring(0, hl)) { mutableListOf() }.add(l.substring(hl))
+        mapOf("seconds" to seconds, "frames" to lines.size, "bufferFull" to full,
+            "ids" to byId.entries.sortedBy { it.key }.map { (id, d) -> mapOf("id" to id, "count" to d.size, "hz" to Math.round(d.size / seconds * 10) / 10.0, "last" to d.last(), "changing" to (d.distinct().size > 1)) })
+    }
+
+    /**
+     * 듣기 명령(ATMA, ATMP xxxx 등)을 seconds 동안 돌리고, 아무 글자를 보내 멈춘 뒤
+     * 16진수 줄만 (띄어쓰기 없이) 돌려줘요. 두 번째 값은 버퍼가 넘쳤는지.
+     */
+    fun listenRaw(startCmd: String, seconds: Double): Pair<List<String>, Boolean> = lock.withLock {
+        trafficLog.add(">> $startCmd (${seconds}s)")
+        transport.write((startCmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder(); val buf = ByteArray(1024)
         val end = System.currentTimeMillis() + (seconds * 1000).toLong()
         while (System.currentTimeMillis() < end) {
@@ -187,14 +201,15 @@ class ElmConnection(
             if (n > 0) for (k in 0 until n) tail.append((buf[k].toInt() and 0xFF).toChar())
             if (tail.contains(">")) break
         }
-        val lines = (sb.toString() + tail.toString()).split('\r', '\n').map { it.trim().replace(" ", "") }
+        val all = sb.toString() + tail.toString()
+        val lines = all.split('\r', '\n').map { it.trim().replace(" ", "") }
             .filter { l -> l.length > 3 && l.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' } }
-        val byId = linkedMapOf<String, MutableList<String>>()
-        val hl = if (protocol.is29bit) 8 else 3
-        for (l in lines) if (l.length > hl) byId.getOrPut(l.substring(0, hl)) { mutableListOf() }.add(l.substring(hl))
-        mapOf("seconds" to seconds, "frames" to lines.size, "bufferFull" to (sb.contains("BUFFER FULL") || tail.contains("BUFFER FULL")),
-            "ids" to byId.entries.sortedBy { it.key }.map { (id, d) -> mapOf("id" to id, "count" to d.size, "hz" to Math.round(d.size / seconds * 10) / 10.0, "last" to d.last(), "changing" to (d.distinct().size > 1)) })
+        trafficLog.add("<< ${lines.size}줄")
+        lines to all.contains("BUFFER FULL")
     }
+
+    /** 프로토콜을 직접 바꾼 뒤(예: J1939) 기억해 둔 헤더·필터·대기 시간을 잊어요 */
+    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null }
 
     fun close() { runCatching { transport.close() } }
 }

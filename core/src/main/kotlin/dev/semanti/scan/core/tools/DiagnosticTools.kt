@@ -185,6 +185,21 @@ object DiagnosticTools {
                 "snapshot" to dev.semanti.scan.core.uds.UdsExtras.snapshot(uds(), a.str("ecu")!!, code, ftb),
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
 
+        reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
+            "Heavy-duty trucks/buses/construction machines (SAE J1939, usually a 9-pin Deutsch connector via adapter cable). Switches the adapter to J1939, listens to broadcasts, and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
+            Schema.obj("seconds" to Schema.int("Listen time 1-10 s (default 3)", 1, 10))) { a ->
+            dev.semanti.scan.core.j1939.J1939.scan(elm(), (a.int("seconds") ?: 3).toDouble()) })
+
+        reg.add(ToolSpec("j1939_live", "대형 상용차 실시간 값 (J1939)",
+            "Read current broadcast values from a J1939 vehicle for about 1.5 s: rpm, speed, coolant/oil temperatures, oil and boost pressure, battery voltage, fuel rate and level, DEF level, engine hours, odometer.",
+            Schema.obj()) { _ -> dev.semanti.scan.core.j1939.J1939.live(elm()) })
+
+        reg.add(ToolSpec("j1939_clear", "대형 상용차 고장코드 지우기 (DM11)",
+            "Clear active J1939 diagnostic codes (DM11 global request). Needs on-device press-and-hold approval within 60 s. Only after the user confirms the repair is done; emissions/derate faults return if the cause remains.",
+            Schema.obj("reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
+            if (!gate.request("상용차 고장코드 지우기 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+            mapOf("result" to dev.semanti.scan.core.j1939.J1939.clear(elm())) })
+
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
             "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",
             Schema.obj("seconds" to Schema.int("Recording length in seconds", 5, 30))) { a ->
