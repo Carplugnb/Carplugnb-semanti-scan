@@ -159,7 +159,9 @@ fun LiveScreen(activity: MainActivity) {
     }
 
     val endT = if (paused) frozenEnd else now
-    val windowMs = windowS * 1000L
+    // 막 시작해서 데이터가 창보다 짧으면, 있는 만큼으로 펼쳐 보여줘요(오른쪽 끝에 몰리지 않게)
+    val firstT = defs.mapNotNull { data[it.key]?.firstOrNull()?.first }.minOrNull()
+    val windowMs = if (firstT == null) windowS * 1000L else (endT - firstT).coerceIn(5_000L, windowS * 1000L)
     val series = defs.mapIndexed { i, d -> ChartSeries(d.key, d.name, d.unit, SeriesColors[i % SeriesColors.size], data[d.key].orEmpty()) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -142,7 +142,7 @@ fun ScanScreen(activity: MainActivity) {
                         items(shown, key = { it.tx }) { s ->
                             ListItem(
                                 headlineContent = { Text(s.name, fontWeight = FontWeight.Medium) },
-                                supportingContent = { Text(s.tx + (s.protocol?.let { " · $it" } ?: "") + (s.note?.let { " · $it" } ?: "")) },
+                                supportingContent = { Text((s.dtcs.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.full }?.let { "$it\n" } ?: "") + s.tx + (s.protocol?.let { " · $it" } ?: "") + (s.note?.let { " · $it" } ?: "")) },
                                 leadingContent = {
                                     Icon(when (s.state) { SystemResult.State.FAULT, SystemResult.State.ERROR -> Icons.Outlined.WarningAmber; SystemResult.State.OK -> Icons.Outlined.CheckCircle; else -> Icons.Outlined.HelpOutline },
                                         null, tint = if (s.state == SystemResult.State.FAULT) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
