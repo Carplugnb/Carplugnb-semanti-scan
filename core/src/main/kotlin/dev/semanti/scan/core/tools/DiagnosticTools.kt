@@ -165,7 +165,31 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("obd_readiness", "레디니스",
             "Read MIL (check-engine light) state, DTC count and readiness monitor completion (mode 01 PID 01) per ECU.",
-            Schema.obj()) { _ -> obd().readiness().map { it.toMap() } })
+            Schema.obj("this_cycle" to Schema.bool("true = monitors for the current drive cycle only (PID 41); default = since codes were last cleared (PID 01)"))) { a ->
+            obd().readiness(a["this_cycle"] == true).map { it.toMap() } })
+
+        reg.add(ToolSpec("obd_vehicle_info", "ECU 보정 정보 (Mode 09)",
+            "Read mode 09 vehicle info per ECU: calibration IDs (software), CVNs and ECU name. Useful to check whether a software update/TSB reflash was applied.",
+            Schema.obj()) { _ -> obd().vehicleInfo() })
+
+        reg.add(ToolSpec("ecu_info", "ECU 식별 정보",
+            "Read standard UDS identification DIDs (part number, software/hardware version, supplier, serial, system name) from one ECU. Read-only.",
+            Schema.obj("ecu" to Schema.str("Request CAN id, hex (e.g. 7E0)"), required = listOf("ecu"))) { a ->
+            mapOf("ecu" to a.str("ecu"), "ident" to dev.semanti.scan.core.uds.UdsExtras.ident(uds(), a.str("ecu")!!)) })
+
+        reg.add(ToolSpec("uds_dtc_detail", "고장코드 상세 (스냅샷·발생 횟수)",
+            "For one manufacturer DTC: read the snapshot recorded when it set (UDS 19 04) and extended data such as occurrence/aging counters (19 06). Record layouts are manufacturer-specific; raw hex is returned when they cannot be split.",
+            Schema.obj("ecu" to Schema.str("Request CAN id, hex"), "code" to Schema.str("DTC, e.g. P0171 or P0171-00"), required = listOf("ecu", "code"))) { a ->
+            val code = a.str("code")!!.uppercase(); val ftb = code.substringAfter('-', "00")
+            mapOf("ecu" to a.str("ecu"), "code" to code, "description" to dev.semanti.scan.core.obd.DtcText.describe(code),
+                "snapshot" to dev.semanti.scan.core.uds.UdsExtras.snapshot(uds(), a.str("ecu")!!, code, ftb),
+                "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
+
+        reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
+            "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",
+            Schema.obj("seconds" to Schema.int("Recording length in seconds", 5, 30))) { a ->
+            val secs = ((a["seconds"] as? Number)?.toDouble() ?: 15.0).coerceIn(5.0, 30.0)
+            dev.semanti.scan.core.obd.BatteryTest.analyze(dev.semanti.scan.core.obd.BatteryTest.record(elm(), secs)).toMap() })
 
         reg.add(ToolSpec("obd_supported_pids", "지원 PID",
             "List which standard mode 01 PIDs each ECU supports, with names for the ones this app can decode.",

@@ -17,6 +17,7 @@ import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.obd.FullScan
 import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.Pids
+import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.sim.FakeElm327
 import dev.semanti.scan.core.tools.ApprovalGate
 import dev.semanti.scan.core.tools.DiagnosticTools
@@ -201,6 +202,24 @@ object SelfTest {
         check("모니터 뒤 정상 명령", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
         val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
         check("지침서 검색", !ms.isError && ms.text.contains("\"page\": 1"), ms.text.take(200))
+
+        println("== 스캐너 추가 기능")
+        check("DTC 인코딩 왕복", dev.semanti.scan.core.obd.Dtc.encode("C1611").let { (h, l) -> dev.semanti.scan.core.obd.Dtc.decode(h, l) } == "C1611")
+        val m09 = reg2.call("obd_vehicle_info", emptyMap())
+        check("Mode 09 CALID·CVN·ECU 이름", !m09.isError && m09.text.contains("DL3G20NF1A2B3C4D") && m09.text.contains("1A2B3C4D") && m09.text.contains("ECM-EngineControl"), m09.text.take(300))
+        val ei = reg2.call("ecu_info", mapOf("ecu" to "7E0"))
+        check("ECU 식별 정보", !ei.isError && ei.text.contains("39110-2M100") && ei.text.contains("KEFICO"), ei.text.take(300))
+        val dd = reg2.call("uds_dtc_detail", mapOf("ecu" to "7E0", "code" to "P0300-00"))
+        check("고장코드 스냅샷·발생 횟수", !dd.isError && dd.text.contains("\"did\": \"0C02\"") && dd.text.contains("\"value\": 5"), dd.text.take(400))
+        val rd41 = reg2.call("obd_readiness", mapOf("this_cycle" to true))
+        check("이번 주행 레디니스(PID 41)", !rd41.isError, rd41.text.take(200))
+        val bt = dev.semanti.scan.core.obd.BatteryTest.analyze((0..60).map { i -> val t = i * 250L
+            t to when { t < 3000 -> 12.55; t < 4500 -> 9.9 + (t % 500) / 1000.0; else -> 14.2 } })
+        check("배터리 시험 판정", bt.rest == 12.55 && bt.crankMin != null && bt.crankMin!! < 10.5 && bt.running!! > 14.0 && bt.findings.none { it.level == SensorDiagnosis.Level.BAD }, bt.toMap())
+        val btLive = dev.semanti.scan.core.obd.BatteryTest.record(elm, 0.5)
+        check("배터리 전압 기록(ATRV)", btLive.size >= 2, btLive.size)
+        val html = dev.semanti.scan.core.report.ReportHtml.render(report.toMap(), "기아 K5")
+        check("HTML 리포트", html.startsWith("<!DOCTYPE html>") && html.contains("P0300") && html.contains("기아 K5") && !html.contains("<script"), html.length)
 
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {

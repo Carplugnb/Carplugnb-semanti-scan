@@ -100,8 +100,9 @@ class ObdService(private val elm: ElmConnection) {
         return out.distinctBy { it.ecu + it.code + it.kind }
     }
 
-    fun readiness(): List<Readiness> = req("0101").mapNotNull { m ->
-        val b = body(m, 1, 0x01) ?: return@mapNotNull null
+    /** thisCycle=true 면 PID 41(이번 주행 사이클 모니터 상태), 아니면 PID 01(지운 뒤 누적) */
+    fun readiness(thisCycle: Boolean = false): List<Readiness> = req(if (thisCycle) "0141" else "0101").mapNotNull { m ->
+        val b = body(m, 1, if (thisCycle) 0x41 else 0x01) ?: return@mapNotNull null
         if (b.size < 4) return@mapNotNull null
         val (a, bb, c, d) = listOf(b[0], b[1], b[2], b[3])
         val diesel = (bb shr 3) and 1 == 1
@@ -173,6 +174,21 @@ class ObdService(private val elm: ElmConnection) {
             }
         }
         return out
+    }
+
+    /**
+     * Mode 09 차량 정보: 보정 ID(CALID), 보정 검증 번호(CVN), ECU 이름.
+     * 스캐너의 "ECU 정보" 화면에 나오는 표준 항목이에요. 읽기만 해요.
+     */
+    fun vehicleInfo(): List<Map<String, Any?>> {
+        val out = linkedMapOf<String, MutableMap<String, Any?>>()
+        fun grab(pid: Int): List<Pair<String, List<Int>>> = runCatching { req("09%02X".format(pid), 6000) }.getOrElse { emptyList() }
+            .mapNotNull { m -> body(m, 9, pid)?.toList()?.let { m.source to (if (elm.protocol.isCan) it.drop(1) else it) } }
+        fun ascii(b: List<Int>) = b.filter { it in 0x20..0x7E }.map { it.toChar() }.joinToString("").trim()
+        grab(0x04).forEach { (ecu, b) -> out.getOrPut(ecu) { linkedMapOf("ecu" to ecu) }["calibrationIds"] = b.chunked(16).map(::ascii).filter { it.isNotEmpty() } }
+        grab(0x06).forEach { (ecu, b) -> out.getOrPut(ecu) { linkedMapOf("ecu" to ecu) }["cvn"] = b.chunked(4).filter { it.size == 4 }.map { c -> c.joinToString("") { "%02X".format(it) } } }
+        grab(0x0A).forEach { (ecu, b) -> out.getOrPut(ecu) { linkedMapOf("ecu" to ecu) }["ecuName"] = ascii(b).replace(Regex("\\s+"), " ") }
+        return out.values.toList()
     }
 
     /** Mode 04: 고장코드·프리즈 프레임·레디니스 전부 지움. 승인 게이트를 거친 뒤에만 불러요. */

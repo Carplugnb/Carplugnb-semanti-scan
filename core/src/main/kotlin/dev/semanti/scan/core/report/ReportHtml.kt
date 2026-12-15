@@ -1,0 +1,60 @@
+package dev.semanti.scan.core.report
+
+import dev.semanti.scan.core.json.arr
+import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.str
+import dev.semanti.scan.core.obd.DtcText
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 전체 스캔 결과(ScanReport.toMap 또는 저장된 기록)를 인쇄용 HTML 리포트로.
+ * 브라우저에서 열어 "PDF로 저장"하면 고객용 진단서가 돼요. 외부 글꼴·스크립트 없이 한 파일이에요.
+ */
+object ReportHtml {
+    private fun esc(s: Any?) = (s?.toString() ?: "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    fun render(report: Map<String, Any?>, vehicle: String = "", extra: List<Pair<String, String>> = emptyList()): String {
+        val at = (report["startedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
+        val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA).format(Date(at))
+        val systems = report["systems"].arr().map { it.obj() }
+        val obd = report["obdDtcs"].arr().map { it.obj() }
+        val sb = StringBuilder()
+        sb.append("""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>진단 리포트 $date</title><style>
+body{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#1d1b20;max-width:820px;margin:24px auto;padding:0 16px;line-height:1.5}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e5e5e5;vertical-align:top}
+th{font-weight:600;background:#f4f4f4}.bad{color:#b3261e;font-weight:600}.ok{color:#2e7d32}.muted{color:#666;font-size:12px}
+@media print{body{margin:0}}</style></head><body>""")
+        sb.append("<h1>차량 진단 리포트</h1><div class=muted>$date · Semanti Scan</div><table style='margin-top:12px'>")
+        if (vehicle.isNotBlank()) sb.append("<tr><th>차량</th><td>${esc(vehicle)}</td></tr>")
+        report.str("vin")?.let { sb.append("<tr><th>VIN</th><td>${esc(it)}</td></tr>") }
+        sb.append("<tr><th>통신</th><td>${esc(report["protocol"])}</td></tr>")
+        extra.forEach { (k, v) -> sb.append("<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>") }
+        val fault = systems.count { it.str("state") == "고장" }
+        sb.append("<tr><th>요약</th><td>${if (fault + obd.size == 0) "<span class=ok>고장코드 없음</span>" else "<span class=bad>고장 시스템 $fault · 표준 OBD 코드 ${obd.size}</span>"} · 응답 시스템 ${systems.count { it.str("state") != "응답 없음" }}</td></tr></table>")
+
+        sb.append("<h2>시스템별 결과</h2><table><tr><th>시스템</th><th>주소</th><th>상태</th><th>고장코드</th></tr>")
+        systems.filter { it.str("state") != "응답 없음" }.forEach { s ->
+            val codes = s["dtcs"].arr().map { it.obj() }
+            sb.append("<tr><td>${esc(s["name"])}</td><td>${esc(s["ecu"])}</td><td class='${if (s.str("state") == "고장") "bad" else "ok"}'>${esc(s["state"])}</td><td>")
+            sb.append(if (codes.isEmpty()) "-" else codes.joinToString("<br>") { d -> "<b>${esc(d["code"])}</b> ${esc(d.str("description") ?: DtcText.describe(d.str("code") ?: ""))}" + (d["flags"].arr().takeIf { it.isNotEmpty() }?.let { f -> "<br><span class=muted>${esc(f.joinToString(", "))}</span>" } ?: "") })
+            sb.append("</td></tr>")
+        }
+        sb.append("</table>")
+        if (obd.isNotEmpty()) {
+            sb.append("<h2>표준 OBD 고장코드</h2><table><tr><th>코드</th><th>종류</th><th>내용</th></tr>")
+            obd.forEach { d -> sb.append("<tr><td><b>${esc(d["code"])}</b></td><td>${esc(d["kind"])}</td><td>${esc(d.str("description") ?: DtcText.describe(d.str("code") ?: ""))}</td></tr>") }
+            sb.append("</table>")
+        }
+        report["readiness"].arr().map { it.obj() }.forEach { r ->
+            sb.append("<h2>레디니스 · ${esc(r["ecu"])}</h2><p>경고등 ${if (r["mil"] == true) "<span class=bad>켜짐</span>" else "꺼짐"} · 코드 수 ${esc(r["dtcCount"])}</p><table>")
+            r["monitors"].arr().map { it.obj() }.forEach { m -> sb.append("<tr><td>${esc(m["name"])}</td><td class='${if (m["complete"] == true) "ok" else "bad"}'>${if (m["complete"] == true) "완료" else "미완료"}</td></tr>") }
+            sb.append("</table>")
+        }
+        sb.append("<p class=muted style='margin-top:32px'>고장코드 설명은 일반적인 의미예요. 정확한 판정은 제조사 정비지침서와 실제 점검으로 확인하세요.</p></body></html>")
+        return sb.toString()
+    }
+}

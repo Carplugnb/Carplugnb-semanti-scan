@@ -16,7 +16,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.ElectricCar
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -41,6 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 private data class ToolEntry(val id: String, val title: String, val desc: String, val icon: ImageVector)
 
 private val TOOLS = listOf(
+    ToolEntry("ecuinfo", "ECU 정보", "부품 번호·SW 버전·보정 ID(Mode 09)", Icons.Outlined.Memory),
+    ToolEntry("mode06", "온보드 시험 결과 (Mode 06)", "촉매·O2·EGR·실화 시험값과 합격 범위", Icons.Outlined.Checklist),
+    ToolEntry("battery", "배터리 · 시동 · 충전 시험", "크랭킹 최저 전압, 충전 전압 판정", Icons.Outlined.BatteryChargingFull),
+    ToolEntry("report", "진단 리포트", "스캔 결과를 고객용 리포트(PDF)로", Icons.Outlined.Description),
+    ToolEntry("lookup", "고장코드 찾기", "연결 없이 코드 뜻 찾기", Icons.Outlined.Search),
     ToolEntry("actuator", "강제구동", "냉각팬·펌프 같은 부품을 직접 움직여 확인", Icons.Outlined.PowerSettingsNew),
     ToolEntry("repair", "정비 기록", "증상·점검·교체 부품·진짜 원인 기록, 수리 검증", Icons.Outlined.Groups),
     ToolEntry("history", "스캔 기록 · 전후 비교", "저장된 스캔, 수리 전후 코드 비교", Icons.Outlined.CompareArrows),
@@ -64,6 +74,11 @@ fun ToolsScreen(activity: MainActivity) {
             }
             Box(Modifier.weight(1f)) {
                 when (open) {
+                    "ecuinfo" -> EcuInfoScreen()
+                    "mode06" -> Mode06Screen()
+                    "battery" -> BatteryScreen()
+                    "report" -> ReportScreen(activity)
+                    "lookup" -> DtcLookupScreen(activity)
                     "actuator" -> ActuatorScreen()
                     "repair" -> RepairScreen()
                     "history" -> HistoryScreen()

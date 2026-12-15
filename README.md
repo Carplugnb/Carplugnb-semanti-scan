@@ -15,6 +15,7 @@
 
 - **Full scan**: generic OBD-II codes (stored / pending / permanent) and readiness, then probes manufacturer ECU addresses on 11-bit CAN and reads each module's codes over UDS `0x19` (KWP `0x18` fallback).
 - **Live data, scan-tool style**: pick any supported PIDs, view as numbers, per-signal graphs or one overlaid chart; pause and scrub with a cursor, drop markers, record to CSV. **Freeze frame**; **Mode 06** results (per-cylinder misfire counts).
+- **Scanner extras**: ECU identification (UDS `22 F1xx`) and Mode 09 calibration IDs/CVN, DTC snapshot (`19 04`) and occurrence counters (`19 06`), full Mode 06 table with pass/fail and near-limit warnings, current-drive-cycle monitors (PID 41), battery/cranking/charging test from adapter voltage, offline DTC lookup, printable HTML/PDF scan report, and CSV log playback.
 - **Sensor diagnosis**: a 10-second sample checked against general rules (fuel trims, O2 switching, catalyst, idle stability, MAF per litre, charging voltage, warm-up…).
 - **Scan history** with before/after repair comparison, and a local **repair log** (symptoms, checks, parts, root cause, verified by rescan + warm-up count).
 - **Actuator tests**: OBD Mode 08 plus user-supplied UDS `0x2F` definitions, run only by press-and-hold, time-limited, always released back to the ECU; airbag (SRS) blocked. No vehicle-specific definitions ship with the app.

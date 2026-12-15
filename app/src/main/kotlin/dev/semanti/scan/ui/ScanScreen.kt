@@ -202,6 +202,20 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
                     FilledTonalButton(onClick = {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}"))))
                     }) { Text("웹에서 찾기") }
+                    if (!isObd) OutlinedButton(onClick = {
+                        scope.launch {
+                            extra = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val u = UdsService(AppGraph.elm ?: error("연결 안 됨"))
+                                    val snap = dev.semanti.scan.core.uds.UdsExtras.snapshot(u, sys!!.tx, d.code, d.ftb)
+                                    val ext = dev.semanti.scan.core.uds.UdsExtras.extended(u, sys.tx, d.code, d.ftb)
+                                    "${d.full} 상세\n· 스냅샷: " + (if (snap["ok"] == true) (snap["records"] as List<*>).joinToString("; ") { r -> (r as Map<*, *>).let { m -> "레코드 ${m["record"]}" + (m["did"]?.let { " · DID $it = ${m["data"]}" } ?: " · ${m["raw"]}") } }.ifEmpty { "저장된 스냅샷 없음" } else "읽기 거부 (${snap["reason"]})") +
+                                        "\n· 확장 데이터: " + (if (ext["ok"] == true) (ext["records"] as List<*>).joinToString { r -> (r as Map<*, *>).let { "레코드 ${it["record"]} = ${it["value"]}" } }.ifEmpty { ext["raw"].toString() } else "읽기 거부 (${ext["reason"]})") +
+                                        "\n레코드 01 은 많은 차에서 발생 횟수예요. 뜻은 제조사마다 달라요."
+                                }.getOrElse { "실패: ${it.message}" }
+                            }
+                        }
+                    }) { Text("스냅샷 · 발생 횟수") }
                     if (d.code.startsWith("P030")) OutlinedButton(onClick = {
                         scope.launch { mode06 = withContext(Dispatchers.IO) { runCatching { AppGraph.elm?.let { ObdService(it).mode06((0xA1..0xAD).toList()) } ?: emptyList() }.getOrElse { extra = it.message; emptyList() } } }
                     }) { Text("실린더별 실화") }
@@ -224,6 +238,13 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier) {
                     }
                 }
             }) { Text("프리즈 프레임 읽기") }
+            OutlinedButton(onClick = {
+                scope.launch {
+                    extra = withContext(Dispatchers.IO) {
+                        runCatching { AppGraph.elm?.let { e -> ObdService(e).readiness(thisCycle = true).joinToString("\n\n") { rd -> "이번 주행 모니터 · ${rd.ecu}\n" + rd.monitors.filter { it.available }.joinToString("\n") { m -> "${m.name}: ${if (m.complete) "완료" else "미완료"}" } } } ?: "연결 안 됨" }.getOrElse { it.message }
+                    }
+                }
+            }) { Text("이번 주행 모니터") }
         }
         extra?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (dtcs.isNotEmpty()) {

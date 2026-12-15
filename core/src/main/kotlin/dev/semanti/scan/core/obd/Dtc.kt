@@ -31,6 +31,14 @@ data class Dtc(
     }
 
     companion object {
+        /** P0300 → 2바이트 (decode 의 반대) */
+        fun encode(code: String): Pair<Int, Int> {
+            val c = code.trim().uppercase().substringBefore('-')
+            require(Regex("[PCBU][0-3][0-9A-F]{3}").matches(c)) { "고장코드 형식이 아니에요: $code" }
+            val hi = ("PCBU".indexOf(c[0]) shl 6) or ((c[1] - '0') shl 4) or c[2].digitToInt(16)
+            return hi to c.substring(3, 5).toInt(16)
+        }
+
         /** 2바이트 → P0300 형식 */
         fun decode(hi: Int, lo: Int): String {
             val letter = "PCBU"[(hi shr 6) and 0x03]

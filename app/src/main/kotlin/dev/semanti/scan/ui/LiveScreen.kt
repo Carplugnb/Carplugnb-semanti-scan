@@ -105,6 +105,29 @@ fun LiveScreen(activity: MainActivity) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     val scope = rememberCoroutineScope()
     val defs = selected.mapNotNull { Pids.find(it) }
+    // 녹화해 둔 CSV 다시 보기: 멈춘 상태로 불러와 커서로 되짚어요
+    val loader = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val lines = activity.contentResolver.openInputStream(uri)!!.bufferedReader().readLines().filter { it.isNotBlank() }
+            val head = lines.first().split(',')
+            val cols = head.drop(1).map { it.substringBefore('(') }
+            val base = System.currentTimeMillis() - 3_600_000
+            val loaded = HashMap<String, MutableList<Pair<Long, Double>>>()
+            var end = base; markers.clear()
+            lines.drop(1).forEach { l ->
+                val f = l.split(','); val t = base + (f[0].toLongOrNull() ?: return@forEach); end = maxOf(end, t)
+                cols.forEachIndexed { i, k -> if (k == "marker") { if (f.getOrNull(i + 1) == "M") markers += t } else f.getOrNull(i + 1)?.toDoubleOrNull()?.let { v -> loaded.getOrPut(k) { mutableListOf() } += t to v } }
+            }
+            val keys = loaded.keys.filter { Pids.find(it) != null }
+            require(keys.isNotEmpty()) { "알아볼 수 있는 항목이 없어요" }
+            paused = true; data.clear(); keys.forEach { data[it] = loaded.getValue(it) }
+            selected = keys; preset = null; frozenEnd = end; cursor = null
+            val span = end - (loaded.values.minOfOrNull { it.first().first } ?: end)
+            windowS = listOf(30, 60, 300).firstOrNull { it * 1000L >= span } ?: 300
+            err = "불러온 기록이에요(멈춤). ▶ 를 누르면 다시 실시간으로 읽어요."
+        }.onFailure { err = "불러오기 실패: ${it.message}" }
+    }
 
     // 지원 항목 알아내기(연결돼 있으면 한 번)
     LaunchedEffect(AppGraph.elm) {
@@ -160,6 +183,7 @@ fun LiveScreen(activity: MainActivity) {
                 activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "녹화 CSV 보내기"))
             }) { Icon(Icons.Outlined.Stop, null); Spacer(Modifier.width(6.dp)); Text("멈추고 CSV") }
             OutlinedButton(onClick = { picker = true }) { Text("항목 고르기") }
+            OutlinedButton(onClick = { loader.launch(arrayOf("text/*", "text/csv", "application/octet-stream")) }) { Text("기록 불러오기") }
             FilledTonalButton(enabled = !diagRunning, onClick = {
                 diagRunning = true; diag = null
                 scope.launch {
