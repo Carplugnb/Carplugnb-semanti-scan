@@ -83,7 +83,7 @@ private fun SoundPane(activity: MainActivity) {
                     inputs.filter { it.type != android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC }.forEach { i ->
                         androidx.compose.material3.FilterChip(selected = sel == i.id, onClick = { sel = i.id; AppGraph.audio.selected = i.id }, label = { Text(i.label) })
                     }
-                    androidx.compose.material3.TextButton(onClick = { inputs = AppGraph.audio.inputs() }) { Text("다시 찾기") }
+                    androidx.compose.material3.TextButton(onClick = { inputs = AppGraph.audio.inputs() }) { Text("이어폰 다시 찾기") }
                 }
                 Text("에어팟·갤럭시 버즈 같은 블루투스 이어폰을 연결하면 무선 마이크로 쓸 수 있어요. 이어폰 한쪽을 소리 나는 곳 가까이(휠하우스·범퍼 안쪽 등) 두고 녹음하세요. " +
                     "통화용 마이크라 8kHz 까지만 듣고, 블루투스 지연은 회전수 변화로 맞춰요. 뜨겁거나 돌아가는 부품 근처엔 두지 마세요.",

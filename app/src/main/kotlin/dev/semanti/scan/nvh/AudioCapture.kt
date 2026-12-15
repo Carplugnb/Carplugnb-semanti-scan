@@ -22,10 +22,13 @@ class AudioCapture(private val ctx: Context) {
 
     fun inputs(): List<Input> {
         val am = ctx.getSystemService(AudioManager::class.java)
-        return am.getDevices(AudioManager.GET_DEVICES_INPUTS).map { d ->
+        // 실제로 소리를 듣는 입력만(내장·유선·USB·블루투스). 통화 회선·내부 녹음 같은 가상 입력은 빼요
+        val useful = setOf(AudioDeviceInfo.TYPE_BUILTIN_MIC, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 /* BLE_HEADSET */)
+        return am.getDevices(AudioManager.GET_DEVICES_INPUTS).filter { it.type in useful }.map { d ->
             val kind = when (d.type) {
                 AudioDeviceInfo.TYPE_BUILTIN_MIC -> "내장 마이크"; AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB 마이크"
-                AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "블루투스 마이크"; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "유선 이어폰 마이크"; else -> "입력 ${d.type}"
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 -> "블루투스 이어폰"; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "유선 이어폰 마이크"; else -> "입력"
             }
             Input(d.id, "$kind · ${d.productName}", d.channelCounts.maxOrNull() ?: 1, d.type)
         }.distinctBy { it.label }
