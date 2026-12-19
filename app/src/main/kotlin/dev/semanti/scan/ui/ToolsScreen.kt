@@ -160,7 +160,7 @@ private fun Group(g: ToolGroup) {
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     leadingContent = { Icon(t.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     headlineContent = { Text(t.title) },
-                    supportingContent = { Text(t.desc, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    supportingContent = { Text(t.desc, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline) },
                 )
                 if (i < g.items.lastIndex) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))

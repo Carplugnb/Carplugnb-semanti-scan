@@ -1,5 +1,7 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,6 +73,7 @@ private val MODES = listOf(
     Triple("엔진만", "표준 OBD 고장코드·레디니스만 · 몇 초", 0),
     Triple("전체", "제조사 ECU 주소를 찾아 모든 시스템의 고장코드 · 30초 안팎", 1),
     Triple("정밀", "모든 주소를 훑어 목록에 없는 ECU까지 · 1분 안팎", 2),
+    Triple("선택", "고른 시스템만 · 몇 초", 3),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,8 +83,11 @@ fun HomeScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
     var mode by remember { mutableIntStateOf(1) }
     var selecting by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(parseSystems(AppGraph.settings.scanSystems)) }
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
-    LaunchedEffect(shotOpt) { selecting = shotOpt == "select" }
+    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    LaunchedEffect(shotOpt) { selecting = shotOpt == "select"; if (shotOpt == "pick") { mode = 3; picking = true } }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth > 840.dp
@@ -107,8 +113,18 @@ fun HomeScreen(activity: MainActivity) {
                                 }
                             }
                             Text(MODES[mode].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Button(onClick = { Ui.quick.value = mode == 0; Ui.deep.value = mode == 2; Ui.scanOpen.value = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                                Text("고장코드 검색 시작", style = MaterialTheme.typography.titleMedium)
+                            if (mode == 3) {
+                                val names = remember(picked, conn.brand) { val c = dev.semanti.scan.core.obd.FullScan.candidates(conn.brand).toMap(); picked.map { c[it] ?: "%03X".format(it) } }
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (picked.isEmpty()) "아직 고른 시스템이 없어요" else "${picked.size}개: " + names.joinToString(", "), Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    OutlinedButton(onClick = { picking = true }) { Text("시스템 고르기") }
+                                }
+                            }
+                            Button(enabled = mode != 3 || picked.isNotEmpty(), onClick = {
+                                Ui.quick.value = mode == 0; Ui.deep.value = mode == 2; Ui.only.value = if (mode == 3) picked else null; Ui.scanOpen.value = true
+                            }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                Text(if (mode == 3) "고른 시스템 검색" else "고장코드 검색 시작", style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
@@ -120,7 +136,10 @@ fun HomeScreen(activity: MainActivity) {
         }
     }
     if (selecting) VehicleSelectDialog(AppGraph.currentVehicle.value) { selecting = false }
+    if (picking) SystemPickerDialog(conn.brand, picked, onDone = { set -> if (set != null) { picked = set; AppGraph.settings.scanSystems = set.joinToString(",") { "%03X".format(it) } }; picking = false })
 }
+
+private fun parseSystems(s: String): Set<Int> = s.split(',').mapNotNull { it.trim().toIntOrNull(16) }.toSet()
 
 /** 지스캔 메인 화면처럼 진단 기능을 큰 칸으로 */
 @Composable
@@ -142,13 +161,14 @@ private fun MenuGrid(activity: MainActivity, cols: Int) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(cols).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { m ->
-                    Surface(onClick = m.go, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).height(108.dp)) {
+                    Surface(onClick = m.go, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(m.icon, null, tint = MaterialTheme.colorScheme.primary)
                             Text(m.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(m.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            Text(m.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                         }
                     }
                 }

@@ -1,5 +1,9 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +49,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /** 특수 기능(리셋·학습·보정·재생) */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpecialScreen() {
     val defs by AppGraph.specials.collectAsStateWithLifecycle()
@@ -76,14 +81,15 @@ fun SpecialScreen() {
         }
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp).widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LiveMini()
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("정비 뒤에 하는 리셋·학습·보정이에요. 차종마다 주소와 순서가 달라서 앱에는 메뉴만 있고, 정의(JSON)를 불러와야 실행돼요. 직접 확인했거나 공개 라이선스로 받은 정의만 쓰세요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("정차·시동 조건·배터리 전압을 먼저 확인하고, 길게 눌러야 시작해요. 핸들 돌리기처럼 사람이 할 일은 단계마다 확인을 받아요. 보안 접근이 필요한 기능(키 등록 등)과 소프트웨어 업데이트는 지원하지 않아요.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Special.CATALOG.forEach { c ->
+        val withDefs = Special.CATALOG.filter { c -> defs.any { it.category == c.id } }
+        val empty = Special.CATALOG.filter { c -> defs.none { it.category == c.id } }
+        withDefs.forEach { c ->
             val mine = defs.filter { it.category == c.id }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -92,8 +98,7 @@ fun SpecialScreen() {
                             Text(c.name, style = MaterialTheme.typography.titleMedium)
                             Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(if (c.id in Special.UNSUPPORTED) "미지원" else if (mine.isEmpty()) "정의 없음" else "${mine.size}개", style = MaterialTheme.typography.labelLarge,
-                            color = if (mine.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                        Text("${mine.size}개", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                     mine.forEach { f ->
                         val v = Special.check(f)
@@ -120,6 +125,27 @@ fun SpecialScreen() {
                 }
             }
         }
+
+        // 정의가 없는 기능은 한 묶음으로 작게 — 기능마다 큰 칸을 만들면 "정의 없음"만 줄줄이 보여요
+        if (empty.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (withDefs.isEmpty()) "기능 목록 · 아직 불러온 정의가 없어요" else "정의를 불러오면 쓸 수 있는 기능 ${empty.size}개", style = MaterialTheme.typography.titleMedium)
+                Text("아래 '정의 넣기'에서 JSON 을 불러오면 그 기능이 위에 실행 칸으로 올라와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var info by remember { mutableStateOf<String?>(null) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    empty.forEach { c ->
+                        val off = c.id in Special.UNSUPPORTED
+                        FilterChip(selected = info == c.id, enabled = true, onClick = { info = if (info == c.id) null else c.id },
+                            label = { Text(c.name + if (off) " · 미지원" else "") })
+                    }
+                }
+                empty.firstOrNull { it.id == info }?.let { c ->
+                    Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: "") + if (c.id in Special.UNSUPPORTED) " · 보안 접근이 필요해 지원하지 않아요" else "",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        LiveMini("센서데이터 같이 보기 (학습·보정 중 값 확인)")
 
         if (log.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
             Column(Modifier.padding(16.dp)) { Text("실행 기록", style = MaterialTheme.typography.titleMedium); log.forEach { Text("· $it", style = MaterialTheme.typography.bodyMedium) } }

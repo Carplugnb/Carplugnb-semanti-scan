@@ -46,7 +46,8 @@ object Nhtsa {
     /** VIN → 제조사·모델·연식 (미국 판매 VIN 이 아니면 비어 있을 수 있어요) */
     fun decodeVin(http: Get, vin: String): Map<String, String> {
         val r = Json.parse(http.get("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${enc(vin)}?format=json")).obj()["Results"].arr().firstOrNull()?.obj() ?: return emptyMap()
-        return listOf("Make", "Model", "ModelYear", "Trim", "EngineModel", "DisplacementL", "FuelTypePrimary", "PlantCountry")
+        return listOf("Make", "Model", "ModelYear", "Trim", "EngineModel", "DisplacementL", "EngineCylinders", "FuelTypePrimary", "ElectrificationLevel",
+            "BodyClass", "DriveType", "TransmissionStyle", "PlantCity", "PlantCountry", "ErrorCode")
             .mapNotNull { k -> r.str(k)?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap()
     }
 

@@ -424,6 +424,26 @@ object SelfTest {
             check("현장 기록 요약: 명령 통계", st.first { it.command == "010D" }.count == 2500 && st.first { it.command == "010C" }.maxMs == 30L && st.first { it.command == "0105" }.bad == 1)
             check("현장 기록 요약: 오류 앞뒤만 남기고 줄임", sum.contains("시간 초과") && sum.contains("== [화면]") && sum.contains("줄 건너뜀") && sum.contains("IllegalStateException") && sum.lines().size < 700)
         }
+        run {
+            val cat = dev.semanti.scan.core.vehicle.Catalog
+            val g = cat.generationFor(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", 2021)
+            check("정밀 차종: 연식으로 세대 고르기", g?.code == "DL3" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "쏘나타", 2016)?.code == "LF")
+            check("정밀 차종: 연료·배기량으로 엔진", dev.semanti.scan.core.vehicle.VinResolve.pickEngine(g!!, "LPG", 2.0)?.code?.contains("L2.0") == true)
+            val info = dev.semanti.scan.core.vehicle.Vin.decode("KNAGT41AXM5123456")
+            check("VIN 규칙: 제조사·국가·공장", info.maker.startsWith("기아") && info.country == "한국" && info.plant == "화성" && info.valid && info.modelYear == 2021)
+            check("VIN 규칙: 잘못된 VIN", !dev.semanti.scan.core.vehicle.Vin.decode("KNAGT41AXM51234O6").valid && !dev.semanti.scan.core.vehicle.Vin.decode("KNA123").valid)
+            check("VIN 검사 숫자(북미)", dev.semanti.scan.core.vehicle.Vin.checkDigitOk("1M8GDM9AXKP042788"))
+            val nh = mapOf("Model" to "Optima", "ModelYear" to "2017", "DisplacementL" to "2.4", "EngineCylinders" to "4", "FuelTypePrimary" to "Gasoline")
+            val gu = dev.semanti.scan.core.vehicle.VinResolve.fromNhtsa(dev.semanti.scan.core.vehicle.Vin.decode("5XXGT4L35HG123456"), nh)
+            check("NHTSA 해석 → 국내 차종·세대·엔진", gu?.model == "K5" && gu.generation == "JF" && gu.engineLabel.contains("세타II 2.4") && gu.fuel == "가솔린")
+            val rec = dev.semanti.scan.core.vehicle.VehicleRecord("a", vin = "KNAGT41AXM5123456", brand = dev.semanti.scan.core.vehicle.Brand.KIA, model = "K5", generation = "DL3", fuel = "LPG", displacementL = 2.0, cylinders = 4, engineLabel = "LPG 2.0")
+            val book = dev.semanti.scan.core.vehicle.VinBook.learn(emptyList(), rec)
+            val again = dev.semanti.scan.core.vehicle.VinResolve.resolve("KNAGT41AXN5999999", book, null)
+            check("배운 차대번호로 같은 앞자리 차 채우기", again.model == "K5" && again.generation == "DL3" && again.fuel == "LPG" && again.source.contains("배운") && again.year == 2022)
+            check("배운 차대번호 저장·읽기", dev.semanti.scan.core.vehicle.VinBook.parse(dev.semanti.scan.core.vehicle.VinBook.dump(book)).single().engineLabel == "LPG 2.0")
+            val un = dev.semanti.scan.core.vehicle.VinResolve.resolve("KNAGT41AXM5123456", emptyList(), { _ -> error("오프라인") })
+            check("인터넷 없을 때 VIN 규칙만", un.model.isBlank() && un.year == 2021 && un.source.contains("VIN 규칙"))
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9
@@ -441,6 +461,8 @@ object SelfTest {
         check("차량 기록: 같은 VIN 이면 합치기", vrs.size == 1 && vrs[0].let { it.id == "a" && it.model == "K5" && it.plate == "12가3456" && it.brand == dev.semanti.scan.core.vehicle.Brand.KIA && it.year == 2021 }, vrs)
 
         val one = FullScan(elm).scanOne("7D1", "ABS · ESC")
+        val sel = FullScan(elm).run("KNAGT41AXM5123456", only = setOf(0x7D1))
+        check("제어기 골라서 스캔(ABS만)", sel.systems.isNotEmpty() && sel.systems.all { it.tx == "7D1" } && sel.obdDtcs.isEmpty(), sel.systems.map { it.tx })
         check("시스템 하나만 재검색", one.protocol == "UDS" && one.state != dev.semanti.scan.core.obd.SystemResult.State.ERROR && one.dtcs.all { it.state() in setOf("현재", "과거", "대기", "기록") }, one)
         check("DTC 상태(현재·과거·대기)", Dtc("P0301", status = 0x09, kind = Dtc.Kind.UDS).state() == "현재" && Dtc("P0301", status = 0x08, kind = Dtc.Kind.UDS).state() == "과거" && Dtc("P0301", kind = Dtc.Kind.PENDING).state() == "대기")
 

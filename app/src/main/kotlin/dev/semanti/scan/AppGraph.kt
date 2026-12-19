@@ -192,8 +192,16 @@ object AppGraph {
             if (vin != null) {
                 // 차대번호 없이 미리 골라 둔 차(차종 선택)가 있으면 그 기록에 VIN 을 붙여요
                 val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() }
-                val rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
+                var rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
                     .copy(updatedAt = System.currentTimeMillis())
+                // Auto VIN: 차종을 아직 모르면 배운 차대번호 → NHTSA → VIN 규칙 순서로 채워요
+                if (rec.model.isBlank()) {
+                    conn.update { it.copy(busy = "차대번호로 차종 찾는 중…") }
+                    val g = resolveVin(vin)
+                    rec = g.apply(rec)
+                    FieldLog.event("차대번호", "${g.source}: ${rec.title} ${rec.engine}")
+                    conn.update { it.copy(busy = null) }
+                }
                 saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, rec))
                 vehicles.value.firstOrNull { it.vin == vin }?.let { applyVehicle(it, keepConnection = true) }
             }
@@ -287,11 +295,26 @@ object AppGraph {
     }
     fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
 
+    // ── 차대번호 해석(Auto VIN) ─────────────────────────────────
+    val vinBook = MutableStateFlow<List<dev.semanti.scan.core.vehicle.VinPattern>>(emptyList())
+    private fun vbFile() = File(app.filesDir, "vinbook.json")
+    private fun loadVinBook() { vinBook.value = runCatching { dev.semanti.scan.core.vehicle.VinBook.parse(vbFile().readText()) }.getOrElse { emptyList() } }
+    /** 차종을 확인한 차는 VIN 앞 8글자를 기억해 둬요(이 기기에만). 같은 앞자리 차는 다음부터 바로 채워져요 */
+    fun learnVin(r: dev.semanti.scan.core.vehicle.VehicleRecord) {
+        val list = dev.semanti.scan.core.vehicle.VinBook.learn(vinBook.value, r)
+        if (list === vinBook.value) return
+        runCatching { vbFile().writeText(dev.semanti.scan.core.vehicle.VinBook.dump(list)) }; vinBook.value = list
+    }
+    /** 네트워크를 쓰니 화면 스레드에서 부르지 마세요 */
+    fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess =
+        dev.semanti.scan.core.vehicle.VinResolve.resolve(vin, vinBook.value) { v -> dev.semanti.scan.core.data.Nhtsa.decodeVin({ Http.get(it) }, v) }
+
     // ── 차량 기록 ───────────────────────────────────────────────
     private fun vFile() = File(app.filesDir, "vehicles.json")
     private fun loadVehicles() {
         vehicles.value = runCatching { dev.semanti.scan.core.json.Json.parse(vFile().readText()).arr().map { dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(it.obj()) } }.getOrElse { emptyList() }
         currentVehicle.value = vehicles.value.firstOrNull { it.id == settings.currentVehicle }
+        loadVinBook()
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
         vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list

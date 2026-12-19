@@ -48,6 +48,7 @@ object Ui {
     val scanOpen = MutableStateFlow<Boolean?>(null)   // null: 홈, false: 결과 보기, true: 새로 스캔(빠르게 여부는 quick)
     val quick = MutableStateFlow(false)
     val deep = MutableStateFlow(false)               // 정밀 스캔(모든 주소 훑기)
+    val only = MutableStateFlow<Set<Int>?>(null)     // 고른 시스템만 스캔(요청 주소). null 이면 전체
     val dark = MutableStateFlow("system")
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
     val shopTerms = MutableStateFlow(false)           // 현장용어 부가설명 붙이기

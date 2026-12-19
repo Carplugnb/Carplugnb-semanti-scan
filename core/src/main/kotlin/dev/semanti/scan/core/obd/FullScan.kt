@@ -32,27 +32,33 @@ data class ScanReport(
  * CAN 차면 확장 주소 후보를 훑어서 대답한 ECU마다 UDS/KWP 고장코드를 읽어요.
  */
 class FullScan(private val elm: ElmConnection) {
-    fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
+    /**
+     * @param only 고른 제어기(11bit 요청 주소)만 검색(지스캔 '시스템 선택'). null 이면 전체.
+     *             엔진(7E0)을 고르지 않았으면 표준 OBD 고장코드·레디니스도 건너뛰어 빨라요.
+     */
+    fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, only: Set<Int>? = null, brandHint: dev.semanti.scan.core.vehicle.Brand? = null,
+            onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
         val t0 = System.currentTimeMillis()
         val obd = ObdService(elm)
         onProgress("표준 고장코드", 0.05f)
-        val dtcs = buildList {
+        val withObd = only == null || 0x7E0 in only
+        val dtcs = if (!withObd) emptyList() else buildList {
             addAll(runCatching { obd.readDtcs(Dtc.Kind.STORED) }.getOrElse { emptyList() })
             addAll(runCatching { obd.readDtcs(Dtc.Kind.PENDING) }.getOrElse { emptyList() })
             if (!quick) addAll(runCatching { obd.readDtcs(Dtc.Kind.PERMANENT) }.getOrElse { emptyList() })
         }
         onProgress("레디니스", 0.12f)
-        val ready = runCatching { obd.readiness() }.getOrElse { emptyList() }
+        val ready = if (!withObd) emptyList() else runCatching { obd.readiness() }.getOrElse { emptyList() }
 
         val systems = mutableListOf<SystemResult>()
-        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }
+        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: brandHint
         if (!quick && elm.protocol.isCan && elm.profile.extendedDiagnostics) {
             val uds = UdsService(elm)
-            val hints = EcuHints.forBrand(brand)
+            val hints = EcuHints.forBrand(brand).let { h -> if (only == null) h else (h.filter { it.tx in only } + only.filter { t -> h.none { it.tx == t } }.map { EcuHints.Hint(it, EcuHints.nameFor(it, brand) ?: "ECU %03X".format(it)) }) }
             val hits = if (elm.protocol.is29bit) uds.scan29 { i, n -> onProgress("ECU 찾기(29bit) $i/$n", 0.15f + 0.3f * i / n) }
                 else uds.scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) }) { i, n -> onProgress("ECU 찾기 $i/$n", 0.15f + 0.3f * i / n) }
-            val extra = if (deep && !elm.protocol.is29bit) uds.sweep(hits.map { it.tx }.toSet()) { i, n -> onProgress("정밀 스캔 $i/$n", 0.45f + 0.15f * i / n) } else emptyList()
-            val all = hits + extra
+            val extra = if (deep && only == null && !elm.protocol.is29bit) uds.sweep(hits.map { it.tx }.toSet()) { i, n -> onProgress("정밀 스캔 $i/$n", 0.45f + 0.15f * i / n) } else emptyList()
+            val all = (hits + extra).filter { only == null || elm.protocol.is29bit || (it.tx.toIntOrNull(16) ?: -1) in only }
             all.forEachIndexed { i, h ->
                 val name = if (elm.protocol.is29bit) EcuHints.ADDR29[h.tx.substring(4, 6).toIntOrNull(16) ?: -1]?.let { "$it (29bit ${h.tx.substring(4, 6)})" } ?: "ECU ${h.tx}"
                     else EcuHints.nameFor(h.tx.toInt(16), brand) ?: "ECU ${h.tx}"
@@ -62,7 +68,7 @@ class FullScan(private val elm: ElmConnection) {
                     SystemResult(h.tx, name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, proto, list)
                 }.getOrElse { SystemResult(h.tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) }
             }
-            if (brand == dev.semanti.scan.core.vehicle.Brand.BMW && !elm.protocol.is29bit) {
+            if (only == null && brand == dev.semanti.scan.core.vehicle.Brand.BMW && !elm.protocol.is29bit) {
                 onProgress("BMW 확장 주소(실험)", 0.95f)
                 BmwExt.scan(elm).forEach { b ->
                     val d = b.dtcs.orEmpty()
@@ -85,6 +91,11 @@ class FullScan(private val elm: ElmConnection) {
         }
         onProgress("완료", 1f)
         return ScanReport(t0, (System.currentTimeMillis() - t0) / 1000.0, vin, elm.protocol.label, dtcs, ready, systems)
+    }
+
+    companion object {
+        /** 시스템 선택 화면에 보여줄 후보: 브랜드별로 알려진 제어기 주소와 이름 */
+        fun candidates(brand: dev.semanti.scan.core.vehicle.Brand?): List<Pair<Int, String>> = EcuHints.forBrand(brand).map { it.tx to it.name }
     }
 
     /** 시스템 하나만 다시 검색(지스캔 '재검색'). "OBD" 는 표준 OBD 코드 */

@@ -1,5 +1,6 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
@@ -67,7 +68,7 @@ fun SettingsScreen(activity: MainActivity) {
     var type by remember { mutableStateOf(s.adapterType) }
     var msg by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp).widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("설정", style = MaterialTheme.typography.headlineSmall)
 
         // ── 어댑터

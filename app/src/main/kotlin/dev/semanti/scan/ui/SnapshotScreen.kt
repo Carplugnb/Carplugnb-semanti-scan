@@ -1,5 +1,7 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.wrapContentWidth
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -69,7 +71,7 @@ fun SnapshotScreen(activity: MainActivity) {
         } else append(" 연결된 Semanti Scan 의 vehicle_snapshot 도구(seconds=$secs)로 데이터를 모으고, analysisGuide 대로 신호를 엮어서 원인 후보를 근거와 함께 순서대로, 다음 확인 측정까지 알려 줘.")
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp).widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("고장코드, 레디니스, 프리즈 프레임, 온보드 시험(Mode 06), 실린더별 실화 수, 지원되는 센서 전부(최대 30개)를 정해진 시간 동안 기록하고, 제조사 신호(OBDb)까지 한 번에 모아요. 차를 바꾸지 않고 읽기만 해요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("측정 조건", style = MaterialTheme.typography.titleSmall)

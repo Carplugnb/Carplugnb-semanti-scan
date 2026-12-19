@@ -1,0 +1,73 @@
+package dev.semanti.scan.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import dev.semanti.scan.core.obd.FullScan
+import dev.semanti.scan.core.obd.SystemGroup
+import dev.semanti.scan.core.vehicle.Brand
+
+/**
+ * 지스캔 '시스템 선택'처럼 검색할 제어기를 고르는 창. 파워트레인·샤시·바디·네트워크로 묶어 보여 주고,
+ * 묶음 이름을 누르면 그 묶음을 한꺼번에 켜고 꺼요. 고른 건 다음에도 그대로 남아요.
+ * onDone(null) 은 취소.
+ */
+@Composable
+fun SystemPickerDialog(brand: Brand, initial: Set<Int>, onDone: (Set<Int>?) -> Unit) {
+    val all = remember(brand) { FullScan.candidates(brand) }
+    var sel by remember { mutableStateOf(initial.filter { id -> all.any { it.first == id } }.toSet()) }
+    val groups = remember(all) { all.groupBy { (tx, name) -> SystemGroup.of(name, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal }) }
+    AlertDialog(onDismissRequest = { onDone(null) },
+        title = { Text("검색할 시스템 고르기") },
+        text = {
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+                Text(if (brand == Brand.OTHER) "제조사를 모르면 표준 주소만 보여요. 차종을 고르거나 차대번호를 읽으면 그 제조사의 시스템 목록이 나와요."
+                    else "${brand.label} 제어기 목록이에요. 엔진을 고르면 표준 OBD 고장코드·레디니스도 같이 봐요.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { sel = all.map { it.first }.toSet() }) { Text("모두") }
+                    TextButton(onClick = { sel = emptySet() }) { Text("모두 해제") }
+                }
+                groups.forEach { (g, items) ->
+                    val ids = items.map { it.first }.toSet()
+                    val allOn = sel.containsAll(ids)
+                    Row(Modifier.fillMaxWidth().clickable { sel = if (allOn) sel - ids else sel + ids }.padding(top = 10.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GroupPill(g)
+                        Text("${items.count { it.first in sel }}/${items.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text(if (allOn) "묶음 해제" else "묶음 선택", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                    items.forEach { (tx, name) ->
+                        Row(Modifier.fillMaxWidth().clickable { sel = if (tx in sel) sel - tx else sel + tx }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = tx in sel, onCheckedChange = { sel = if (it) sel + tx else sel - tx })
+                            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text("%03X".format(tx), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(enabled = sel.isNotEmpty(), onClick = { onDone(sel) }) { Text("${sel.size}개 고르기") } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("취소") } })
+}

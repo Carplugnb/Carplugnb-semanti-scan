@@ -120,12 +120,13 @@ fun ScanScreen(activity: MainActivity) {
 
     fun run(q: Boolean) = scope.launch {
         error = null; progress = "시작" to 0f
-        dev.semanti.scan.FieldLog.event("스캔", if (q) "엔진만" else if (Ui.deep.value) "정밀" else "전체")
+        val only = Ui.only.value
+        dev.semanti.scan.FieldLog.event("스캔", if (q) "엔진만" else if (only != null) "선택 ${only.size}개: " + only.joinToString(",") { "%03X".format(it) } else if (Ui.deep.value) "정밀" else "전체")
         val r = withContext(Dispatchers.IO) {
             runCatching {
                 if (AppGraph.elm == null) AppGraph.connect(false)
                 val e = AppGraph.elm ?: throw IllegalStateException(AppGraph.conn.value.error ?: "어댑터가 연결되지 않았어요")
-                FullScan(e).run(AppGraph.conn.value.vin, q, Ui.deep.value) { t, f -> progress = t to f }.also { Ui.deep.value = false }
+                FullScan(e).run(AppGraph.conn.value.vin, q, Ui.deep.value, only, AppGraph.conn.value.brand) { t, f -> progress = t to f }.also { Ui.deep.value = false; Ui.only.value = null }
             }
         }
         progress = null

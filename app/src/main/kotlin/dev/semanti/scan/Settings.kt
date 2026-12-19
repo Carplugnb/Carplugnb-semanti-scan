@@ -35,6 +35,7 @@ class Settings(ctx: Context) {
     var liveGroups by str("liveGroups", "")
     var fieldLog by str("fieldLog", "1")                 // 현장 기록 켜짐("1")/꺼짐("0")
     var lastCrash by str("lastCrash", "")                // 꺼짐 기록을 마지막으로 보낸 때(ms) — 이후 생긴 꺼짐만 홈에 알려요            // 센서데이터 사용자 그룹(JSON)                        // 가솔린·디젤·LPG·하이브리드·전기·수소
+    var scanSystems by str("scanSystems", "")          // '선택' 스캔에서 고른 시스템(요청 주소 16진, 쉼표)
     var currentVehicle by str("currentVehicle", "")    // 차량 기록 id
     var nvhOffsetMs by str("nvhOffsetMs", "0")        // 소리 분석: 소리와 데이터 시간차 직접 보정(ms)      // 수리 기록에 쓰는 차종 이름(직접 입력)
     var darkMode by str("darkMode", "system")
