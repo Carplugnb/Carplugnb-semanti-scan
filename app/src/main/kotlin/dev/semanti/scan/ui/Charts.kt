@@ -22,7 +22,19 @@ class ChartSeries(val key: String, val name: String, val unit: String, val color
 /** 여러 항목을 구분하기 쉬운 색(밝기도 서로 다르게) */
 val SeriesColors = listOf(Color(0xFFD81B60), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFF4511E), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFFFDD835), Color(0xFF6D4C41))
 
-fun valueAt(points: List<Pair<Long, Double>>, t: Long): Double? = points.lastOrNull { it.first <= t }?.second ?: points.firstOrNull()?.second
+/** 시간순 목록에서 t 이하 마지막 칸 번호(이분 탐색). 매 화면마다 전체를 훑지 않게 해요 */
+fun idxAtOrBefore(points: List<Pair<Long, Double>>, t: Long): Int {
+    var lo = 0; var hi = points.size - 1; var ans = -1
+    while (lo <= hi) { val mid = (lo + hi) ushr 1; if (points[mid].first <= t) { ans = mid; lo = mid + 1 } else hi = mid - 1 }
+    return ans
+}
+fun valueAt(points: List<Pair<Long, Double>>, t: Long): Double? = idxAtOrBefore(points, t).let { i -> if (i >= 0) points[i].second else points.firstOrNull()?.second }
+/** [from, to] 구간을 복사 없이 잘라 보기 */
+fun slice(points: List<Pair<Long, Double>>, from: Long, to: Long): List<Pair<Long, Double>> {
+    val end = idxAtOrBefore(points, to); if (end < 0) return emptyList()
+    val start = idxAtOrBefore(points, from - 1) + 1
+    return if (start > end) emptyList() else points.subList(start, end + 1)
+}
 
 /**
  * GDS 식 그래프: 같은 시간축에 여러 항목.
@@ -50,7 +62,7 @@ fun MultiChart(
         // 격자
         for (i in 1..3) drawLine(grid, Offset(0f, size.height * i / 4), Offset(size.width, size.height * i / 4), 1f)
         for (i in 1..5) drawLine(grid, Offset(size.width * i / 6, 0f), Offset(size.width * i / 6, size.height), 1f)
-        val visible = series.map { s -> s to s.points.filter { it.first >= startT - 2000 && it.first <= endT } }
+        val visible = series.map { s -> s to slice(s.points, startT - 2000, endT) }
         val all = visible.flatMap { it.second.map { p -> p.second } }
         var gMin = all.minOrNull() ?: 0.0; var gMax = all.maxOrNull() ?: 1.0
         if (limits != null && !normalized) { limits.first?.let { gMin = minOf(gMin, it) }; limits.second?.let { gMax = maxOf(gMax, it) } }

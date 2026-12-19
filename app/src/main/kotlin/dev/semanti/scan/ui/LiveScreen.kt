@@ -244,7 +244,9 @@ fun LiveScreen(activity: MainActivity) {
     val series = ordered.mapIndexed { i, it ->
         val to = units[it.key] ?: it.unit
         ChartSeries(it.key, it.name, to, SeriesColors[items.indexOf(it).coerceAtLeast(0) % SeriesColors.size],
-            data[it.key].orEmpty().filter { p -> p.first >= resetAt }.map { p -> p.first to Units.convert(p.second, it.unit, to) })
+            // 단위를 안 바꿨으면 원래 목록을 그대로 써요(매 화면 복사하지 않게)
+            data[it.key].orEmpty().let { l -> if (resetAt > 0) l.subList((idxAtOrBefore(l, resetAt - 1) + 1).coerceAtMost(l.size), l.size) else l }
+                .let { l -> if (to == it.unit) l else l.map { p -> p.first to Units.convert(p.second, it.unit, to) } })
     }
     val tNow = cursor ?: endT
 
@@ -500,7 +502,7 @@ fun LiveScreen(activity: MainActivity) {
 @Composable
 private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, onPin: () -> Unit, onUnit: () -> Unit) {
     val v = valueAt(s.points, t)
-    val win = s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }
+    val win = slice(s.points, t - windowMs, t).map { it.second }
     val st = Stats.of(win)
     val ref = dev.semanti.scan.core.obd.RefRanges.DEFAULT[s.key]
     val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
@@ -521,7 +523,7 @@ private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, li
 @Composable
 private fun BarRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, onPin: () -> Unit) {
     val v = valueAt(s.points, t)
-    val win = s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }
+    val win = slice(s.points, t - windowMs, t).map { it.second }
     val st = Stats.of(win)
     val lo = st?.min ?: 0.0; val hi = st?.max ?: 1.0
     val span = (hi - lo).takeIf { it > 1e-9 } ?: 1.0
@@ -540,7 +542,7 @@ private fun BarRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, onP
 
 @Composable
 private fun ValueHeader(s: ChartSeries, t: Long, windowMs: Long) {
-    val win = s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }
+    val win = slice(s.points, t - windowMs, t).map { it.second }
     val st = Stats.of(win)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(s.color))
@@ -563,7 +565,7 @@ private fun ValueTile(s: ChartSeries, t: Long, windowMs: Long, compact: Boolean 
                 Text((if (st == 0) "기준 " else if (st < 0) "기준보다 낮음 · " else "기준보다 높음 · ") + "${fmt(r.min)}~${fmt(r.max)} (${r.note})",
                     style = MaterialTheme.typography.bodySmall, color = if (st == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
             }
-            if (!compact) Sparkline(s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }, Modifier.fillMaxWidth().height(36.dp), s.color)
+            if (!compact) Sparkline(slice(s.points, t - windowMs, t).map { it.second }, Modifier.fillMaxWidth().height(36.dp), s.color)
         }
     }
 }
