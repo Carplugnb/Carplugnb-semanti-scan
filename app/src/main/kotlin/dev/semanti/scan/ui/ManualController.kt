@@ -84,7 +84,7 @@ object ManualController : ManualBrowser {
 
     override fun open(url: String): Map<String, Any?> {
         note("여는 중: $url")
-        onMain<Boolean> { w, done -> loading = true; w.loadUrl(url); done(true) }
+        onMain<Boolean> { w, done -> loading = true; w.loadUrl(url, KO_HEADERS); done(true) }
         waitLoaded(); return read()
     }
 

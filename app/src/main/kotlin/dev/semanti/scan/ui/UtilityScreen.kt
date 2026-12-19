@@ -63,10 +63,10 @@ private fun UnitConverter() {
     var from by remember { mutableStateOf("kPa") }
     var v by remember { mutableStateOf("100") }
     Box("단위 변환") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Units.ALTERNATIVES.keys.forEach { u -> FilterChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Units.ALL.forEach { u -> FilterChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
         Num("값 ($from)", v, { v = it })
-        v.toDoubleOrNull()?.let { x -> Units.ALTERNATIVES[from].orEmpty().forEach { to -> Row { Text("$to", Modifier.width(80.dp)); Text(f(Units.convert(x, from, to)), fontWeight = FontWeight.SemiBold) } } }
-        Text("토크·압력·온도처럼 정비지침서 단위가 다를 때 써요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        v.toDoubleOrNull()?.let { x -> Units.options(from).filter { it != from }.forEach { to -> Row { Text("$to", Modifier.width(80.dp)); Text(f(Units.convert(x, from, to)), fontWeight = FontWeight.SemiBold) } } }
+        Text("토크(kgf·m↔Nm)·타이어 공기압(psi↔kPa)처럼 정비지침서와 공구 단위가 다를 때 써요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

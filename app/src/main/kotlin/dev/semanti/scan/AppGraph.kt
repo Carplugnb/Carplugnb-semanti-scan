@@ -189,8 +189,9 @@ object AppGraph {
             }
             // 차량 기록: VIN 으로 예전에 본 차면 차종·엔진을 불러오고, 처음 본 차면 새로 등록해요
             if (vin != null) {
-                val old = vehicles.value.firstOrNull { it.vin == vin }
-                val rec = (old ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
+                // 차대번호 없이 미리 골라 둔 차(차종 선택)가 있으면 그 기록에 VIN 을 붙여요
+                val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() }
+                val rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
                     .copy(updatedAt = System.currentTimeMillis())
                 saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, rec))
                 vehicles.value.firstOrNull { it.vin == vin }?.let { applyVehicle(it, keepConnection = true) }

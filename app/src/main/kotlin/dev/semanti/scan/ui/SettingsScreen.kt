@@ -122,7 +122,7 @@ fun SettingsScreen(activity: MainActivity) {
                 }
                 AdapterType.DEMO -> Text("가상 기아 차량(고장 P0300·P0171·C1611)으로 모든 기능을 미리 써 볼 수 있어요.", style = MaterialTheme.typography.bodySmall)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = conn.busy == null, onClick = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } }) { Text(if (conn.connected) "다시 연결" else "연결") }
                 OutlinedButton(enabled = conn.busy == null, onClick = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(true) } } }) { Text("어댑터 맞춤 다시 하기") }
                 if (conn.connected) OutlinedButton(onClick = { AppGraph.disconnect() }) { Text("끊기") }

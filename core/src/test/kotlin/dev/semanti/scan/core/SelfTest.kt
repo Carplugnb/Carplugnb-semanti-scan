@@ -411,7 +411,11 @@ object SelfTest {
         check("시스템 묶음(파워트레인·샤시·바디)", dev.semanti.scan.core.obd.SystemGroup.of("엔진 ECM", "7E0") == dev.semanti.scan.core.obd.SystemGroup.POWERTRAIN &&
             dev.semanti.scan.core.obd.SystemGroup.of("ABS · ESC") == dev.semanti.scan.core.obd.SystemGroup.CHASSIS && dev.semanti.scan.core.obd.SystemGroup.of("에어백 SRS") == dev.semanti.scan.core.obd.SystemGroup.BODY &&
             dev.semanti.scan.core.obd.SystemGroup.of("게이트웨이(19)") == dev.semanti.scan.core.obd.SystemGroup.NETWORK)
-        check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01)
+        check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
+            && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
+            && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9
+            && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(10.0, "kgf·m", "Nm") - 98.0665) < 1e-6
+            && dev.semanti.scan.core.obd.Units.options("psi").first() == "kPa")
         val wg = dev.semanti.scan.core.obd.Wiggle.events(listOf(0L to 1.0, 100L to 1.1, 200L to 4.9, 300L to 5.2, 400L to 1.0, 500L to 0.1, 600L to 1.0), dev.semanti.scan.core.obd.Wiggle.Limit(0.5, 4.5))
         check("위글 테스트: 벗어난 구간 2개", wg.size == 2 && wg[0].peak == 5.2 && !wg[0].below && wg[1].below && wg[1].peak == 0.1, wg)
         val tr = dev.semanti.scan.core.util.ShopCalc.tire("225/45R17")

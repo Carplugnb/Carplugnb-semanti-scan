@@ -1,27 +1,33 @@
 package dev.semanti.scan.core.obd
 
-/** 센서데이터 단위 바꾸기(지스캔 '단위변경'). 원래 단위 → 바꿀 수 있는 단위들 */
+/** 센서데이터 단위 바꾸기(지스캔 '단위변경')와 유틸리티 단위 변환. 같은 묶음 안에서는 어느 쪽으로든 바꿔요. */
 object Units {
-    val ALTERNATIVES: Map<String, List<String>> = mapOf(
-        "°C" to listOf("°F"), "km/h" to listOf("mph"), "kPa" to listOf("psi", "bar", "mmHg", "inHg"), "g/s" to listOf("kg/h", "lb/min"),
-        "L/h" to listOf("gal/h"), "km" to listOf("mile"), "V" to listOf("mV"), "Nm" to listOf("lb·ft"), "Pa" to listOf("inH2O"),
+    /** 묶음마다 기준 단위 1 = 각 단위 얼마(온도만 따로 계산) */
+    private val FAMILIES: List<Map<String, Double>> = listOf(
+        linkedMapOf("°C" to 1.0, "°F" to 1.0),
+        linkedMapOf("km/h" to 1.0, "mph" to 1 / 1.609344),
+        linkedMapOf("kPa" to 1.0, "psi" to 0.1450377, "bar" to 0.01, "kgf/cm²" to 0.01019716, "mmHg" to 7.500617, "inHg" to 0.2952998),
+        linkedMapOf("g/s" to 1.0, "kg/h" to 3.6, "lb/min" to 0.1322774),
+        linkedMapOf("L/h" to 1.0, "gal/h" to 1 / 3.785412),
+        linkedMapOf("km" to 1.0, "mile" to 1 / 1.609344),
+        linkedMapOf("V" to 1.0, "mV" to 1000.0),
+        linkedMapOf("Nm" to 1.0, "kgf·m" to 1 / 9.80665, "lb·ft" to 0.7375621),
+        linkedMapOf("Pa" to 1.0, "inH2O" to 1 / 249.0889),
     )
-    fun options(unit: String) = listOf(unit) + ALTERNATIVES[unit].orEmpty()
-    fun convert(v: Double, from: String, to: String): Double = if (from == to) v else when (from to to) {
-        "°C" to "°F" -> v * 9 / 5 + 32
-        "km/h" to "mph" -> v / 1.609344
-        "kPa" to "psi" -> v * 0.1450377
-        "kPa" to "bar" -> v / 100
-        "kPa" to "mmHg" -> v * 7.500617
-        "kPa" to "inHg" -> v * 0.2952998
-        "g/s" to "kg/h" -> v * 3.6
-        "g/s" to "lb/min" -> v * 0.1322774
-        "L/h" to "gal/h" -> v / 3.785412
-        "km" to "mile" -> v / 1.609344
-        "V" to "mV" -> v * 1000
-        "Nm" to "lb·ft" -> v * 0.7375621
-        "Pa" to "inH2O" -> v / 249.0889
-        else -> v
+    private fun family(u: String) = FAMILIES.firstOrNull { u in it }
+
+    /** 센서 원래 단위 → 바꿀 수 있는 단위들 (첫 단위가 기준인 묶음만) */
+    val ALTERNATIVES: Map<String, List<String>> = FAMILIES.associate { f -> f.keys.first() to f.keys.drop(1) }
+    /** 유틸리티에서 고를 수 있는 모든 단위 */
+    val ALL: List<String> = FAMILIES.flatMap { it.keys }
+    fun options(unit: String) = family(unit)?.keys?.toList() ?: listOf(unit)
+    fun convert(v: Double, from: String, to: String): Double {
+        if (from == to) return v
+        if (from == "°C" && to == "°F") return v * 9 / 5 + 32
+        if (from == "°F" && to == "°C") return (v - 32) * 5 / 9
+        val f = family(from) ?: return v
+        val a = f[from] ?: return v; val b = f[to] ?: return v
+        return v / a * b
     }
 }
 

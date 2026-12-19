@@ -51,6 +51,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
     var r by remember {
         mutableStateOf(initial ?: VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = conn.brand, year = conn.modelYear))
     }
+    var dispText by remember { mutableStateOf(r.displacementL?.toString() ?: "") }
     var customModel by remember { mutableStateOf(r.model.isNotBlank() && Models.BY_BRAND[r.brand]?.contains(r.model) != true) }
     AlertDialog(onDismissRequest = onDone, title = { Text("차종 선택") },
         text = {
@@ -80,7 +81,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 }
                 if (Models.needsEngine(r.fuel)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(r.displacementL?.toString() ?: "", { v -> r = r.copy(displacementL = v.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
+                        OutlinedTextField(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
                         listOf(3, 4, 6, 8).forEach { c -> FilterChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
                     }
                     Text("기통 수는 소리·진동 분석에서 엔진 차수를 계산할 때 써요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,7 +96,9 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
         confirmButton = {
             Button(enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), onClick = {
                 val rec = r.copy(updatedAt = System.currentTimeMillis())
-                AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, rec))
+                // 고치는 중이면(같은 기록) 그대로 바꿔 넣어요 — 지운 칸도 지운 대로. 새 기록은 VIN·번호판이 같은 기록과 합쳐요
+                val list = AppGraph.vehicles.value
+                AppGraph.saveVehicles(if (list.any { it.id == rec.id }) (listOf(rec) + list.filter { it.id != rec.id }) else VehicleRecord.upsert(list, rec))
                 AppGraph.vehicles.value.firstOrNull { (rec.vin.isNotBlank() && it.vin == rec.vin) || it.id == rec.id || (rec.plate.isNotBlank() && it.plate == rec.plate) }?.let { AppGraph.applyVehicle(it) }
                 onDone()
             }) { Text("이 차로 진단") }

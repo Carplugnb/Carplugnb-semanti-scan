@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -69,6 +70,9 @@ import dev.semanti.scan.core.uds.UdsService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** 에어백(SRS) 시스템 — 전체 지우기에서 빼요 */
+private fun isAirbag(s: SystemResult) = s.tx.uppercase() in setOf("7D2", "7DA") || Regex("에어백|SRS|ACU|SDM", RegexOption.IGNORE_CASE).containsMatchIn(s.name)
 
 /** 시스템 묶음 색: 테마 색 역할만 써요(파워트레인=primary, 샤시=secondary, 바디=tertiary, 네트워크=회색) */
 @Composable
@@ -148,35 +152,41 @@ fun ScanScreen(activity: MainActivity) {
             runCatching {
                 val e = AppGraph.elm ?: error("연결 안 됨")
                 var ok = 0; var fail = 0
-                r.systems.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") }.forEach { s -> if (runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) ok++ else fail++ }
+                r.systems.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && !isAirbag(it) }.forEach { s -> if (runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) ok++ else fail++ }
                 if (r.obdDtcs.isNotEmpty()) runCatching { ObdService(e).clearDtcs() }
-                "지운 시스템 $ok 개" + if (fail > 0) " · 실패 $fail 개(에어백·보안 시스템은 막혀 있어요)" else ""
+                "지운 시스템 $ok 개" + (if (fail > 0) " · 못 지움 $fail 개" else "") + (if (r.systems.any { isAirbag(it) && it.dtcs.isNotEmpty() }) " · 에어백은 건너뜀(시스템을 열어 따로 지우세요)" else "")
             }.getOrElse { "실패: ${it.message}" }
         }
         toast = "$msg · 다시 검색해서 확인하세요"
     }
     LaunchedEffect(open) { if (open == true) run(quick) }
+    val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
+    LaunchedEffect(shotOpt) { byCode = shotOpt == "codes" }
     androidx.activity.compose.BackHandler { Ui.scanOpen.value = null }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 840.dp
+        val narrow = maxWidth < 600.dp
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { Ui.scanOpen.value = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "뒤로") }
-                Column(Modifier.weight(1f)) {
-                    Text("전체 고장진단", style = MaterialTheme.typography.titleLarge)
-                    report?.let { r -> Text("검색 시간 ${"%.1f".format(r.seconds)}초 · ${java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt))} · ${r.protocol}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+            val actions: @Composable () -> Unit = {
                 if (report != null) {
-                    OutlinedButton(onClick = { run(false) }, enabled = progress == null) { Text("다시 검색") }
-                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(onClick = { run(false) }, enabled = progress == null) { Text("다시 검색", maxLines = 1) }
                     IconButton(onClick = { Capture.shoot(activity, "scan") { toast = it } }) { Icon(Icons.Outlined.PhotoCamera, "화면 캡처") }
                 }
                 report?.let { r ->
-                    FilledTonalButton(onClick = { ClaudeLauncher.open(activity, "차량 전체 스캔 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap())) }) { Text("Claude에게 묻기") }
+                    FilledTonalButton(onClick = { ClaudeLauncher.open(activity, "차량 전체 스캔 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap())) }) { Text("Claude에게 묻기", maxLines = 1) }
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { Ui.scanOpen.value = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "뒤로") }
+                Column(Modifier.weight(1f)) {
+                    Text("전체 고장진단", style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    report?.let { r -> Text("검색 시간 ${"%.1f".format(r.seconds)}초 · ${java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt))}" + if (narrow) "" else " · ${r.protocol}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                }
+                if (!narrow) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+            }
+            if (narrow && report != null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
             progress?.let { (t, f) ->
                 Column(Modifier.padding(24.dp)) {
                     Text(t, style = MaterialTheme.typography.titleMedium)
@@ -199,14 +209,15 @@ fun ScanScreen(activity: MainActivity) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
                         labels.forEachIndexed { i, l -> SegmentedButton(selected = filter == i, onClick = { filter = i }, shape = SegmentedButtonDefaults.itemShape(i, labels.size)) { Text("$l ${counts[i]}", maxLines = 1) } }
                     }
-                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        androidx.compose.material3.FilterChip(selected = byCode, onClick = { byCode = !byCode }, label = { Text(if (byCode) "고장코드별" else "시스템별", maxLines = 1) },
+                            leadingIcon = { Icon(Icons.Outlined.Splitscreen, null) })
                         androidx.compose.material3.FilterChip(selected = group == null, onClick = { group = null }, label = { Text("전체 묶음") })
                         SystemGroup.entries.forEach { g ->
                             val n = r.systems.count { SystemGroup.of(it.name, it.tx) == g && it.state == SystemResult.State.FAULT }
                             androidx.compose.material3.FilterChip(selected = group == g, onClick = { group = if (group == g) null else g }, leadingIcon = { GroupPill(g) },
                                 label = { Text(g.label + if (n > 0) " · 고장 $n" else "") })
                         }
-                        androidx.compose.material3.FilterChip(selected = byCode, onClick = { byCode = !byCode }, label = { Text(if (byCode) "고장코드별로 보는 중" else "고장코드별 보기") })
                     }
                     androidx.compose.material3.OutlinedTextField(query, { query = it }, placeholder = { Text("시스템·코드 찾기") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
@@ -244,7 +255,7 @@ fun ScanScreen(activity: MainActivity) {
                         }
                         if (r.systems.any { it.dtcs.isNotEmpty() } || r.obdDtcs.isNotEmpty()) item {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("전체 지우기: 시동 끔(IG ON) · 차속 0. 에어백 등 막힌 시스템은 건너뛰어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("전체 지우기: 시동 끔(IG ON) · 차속 0. 에어백 코드는 원인 확인 없이 지우면 안 돼서 건너뛰어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 HoldButton("길게 눌러 전체 고장코드 지우기") { clearAll() }
                             }
                         }

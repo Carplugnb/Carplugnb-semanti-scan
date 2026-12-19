@@ -136,6 +136,13 @@ fun LiveScreen(activity: MainActivity) {
     val markers = remember { mutableStateListOf<Long>() }
     var recording by remember { mutableStateOf(false) }
     var recStart by remember { mutableStateOf(0L) }
+    // 녹화는 화면 버퍼(최근 몇 분)와 따로 모아요 — 길게 녹화해도 앞부분이 안 잘리게
+    val recBuf = remember { StringBuilder() }
+    var recKeys by remember { mutableStateOf<List<String>>(emptyList()) }
+    var recRows by remember { mutableStateOf(0) }
+    var markPending by remember { mutableStateOf(false) }
+    val tone = remember { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 90) }.getOrNull() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tone?.release() } }
     var rate by remember { mutableStateOf(0.0) }
     var err by remember { mutableStateOf<String?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -154,6 +161,8 @@ fun LiveScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
     val recDir = remember { File(activity.filesDir, "recordings").apply { mkdirs() } }
     val items = selected.mapNotNull { itemOf(it) }
+    val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
+    LaunchedEffect(shotOpt) { view = when (shotOpt) { "bar" -> 1; "graph" -> 2; "overlay" -> 3; else -> 0 }; if (shotOpt == "pin") { pinned.clear(); pinned.add("ltft1") } }
 
     fun loadCsv(lines: List<String>, label: String) {
         runCatching {
@@ -205,11 +214,16 @@ fun LiveScreen(activity: MainActivity) {
             if (vals.isNotEmpty()) err = null
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
-            vals.forEach { (k, v) -> data[k] = ((data[k] ?: emptyList()) + (tm to v)).takeLast(6000) }
+            // 화면 버퍼: 최근 5분 30초(가장 긴 보기 5분 + 여유)만 남겨요
+            vals.forEach { (k, v) -> data[k] = ((data[k] ?: emptyList()) + (tm to v)).let { l -> if (l.first().first < tm - 330_000) l.dropWhile { it.first < tm - 330_000 } else l } }
+            if (recording && vals.isNotEmpty()) {
+                recBuf.append(tm - recStart); recKeys.forEach { k -> recBuf.append(','); vals[k]?.let { recBuf.append("%.3f".format(java.util.Locale.US, it)) } }
+                recBuf.append(','); if (markPending) { recBuf.append('M'); markPending = false }; recBuf.append('\n'); recRows++
+            }
             // 위글 테스트 알림
             if (wiggle && System.currentTimeMillis() - lastAlert > 1500 && vals.any { (k, v) -> limits[k]?.outside(v) == true }) {
                 lastAlert = System.currentTimeMillis()
-                runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 90).startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300) }
+                runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300) }
                 runCatching { (activity.getSystemService(android.os.Vibrator::class.java))?.vibrate(android.os.VibrationEffect.createOneShot(200, 200)) }
             }
             now = t
@@ -230,16 +244,16 @@ fun LiveScreen(activity: MainActivity) {
     }
     val tNow = cursor ?: endT
 
+    fun startRecording() {
+        recBuf.setLength(0); recRows = 0; markPending = false; markers.clear()
+        recKeys = selected.toList(); recStart = System.currentTimeMillis(); recording = true
+        recBuf.append("time_ms,").append(recKeys.joinToString(",") { k -> "$k(${itemOf(k)?.unit ?: ""})" }).append(",marker\n")
+    }
     fun stopRecording() {
         recording = false
-        val times = items.flatMap { d -> data[d.key].orEmpty().filter { it.first >= recStart }.map { it.first } }.distinct().sorted()
-        val csv = buildString {
-            append("time_ms,"); append(items.joinToString(",") { "${it.key}(${it.unit})" }); append(",marker\n")
-            times.forEach { t -> append(t - recStart); items.forEach { d -> append(','); valueAt(data[d.key].orEmpty(), t)?.let { append("%.3f".format(it)) } }; append(','); if (markers.any { kotlin.math.abs(it - t) < 300 }) append('M'); append('\n') }
-        }
         val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.label) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
-        val f = File(recDir, "$name.csv").apply { writeText(csv) }
-        toast = "저장데이터 '$name' 저장(${times.size}줄) · 더보기 › 저장데이터 분석에서 다시 볼 수 있어요"
+        val f = File(recDir, "$name.csv").apply { writeText(recBuf.toString()) }
+        toast = "저장데이터 '$name' 저장(${recRows}줄) · 더보기 › 저장데이터 분석에서 다시 볼 수 있어요"
         val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
         activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "녹화 CSV 보내기"))
     }
@@ -263,24 +277,29 @@ fun LiveScreen(activity: MainActivity) {
         if (abMode && cursor != null) cursorB = t else cursor = t
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val narrow = maxWidth < 600.dp
+    Column(Modifier.fillMaxSize().padding(horizontal = if (narrow) 16.dp else 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var menu by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (multi) "멀티 데이터" else "센서데이터", style = MaterialTheme.typography.headlineSmall)
-                Text("%.1f회/초 · %d개 항목%s%s%s".format(rate, items.size, if (paused) " · 멈춤" else "", if (recording) " · 녹화 중" else "", if (wiggle) " · 위글 테스트" else ""),
+                Text(if (multi) "멀티 데이터" else "센서데이터", style = if (narrow) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
+                Text("%.1f회/초 · %d개 항목%s%s%s".format(rate, items.size, if (paused) " · 멈춤" else "", if (recording) " · 녹화 중 ${recRows}줄" else "", if (wiggle) " · 위글 테스트" else ""),
                     style = MaterialTheme.typography.bodySmall, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } }) { Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "다시 읽기" else "멈춤") }
-            IconButton(onClick = { markers += (cursor ?: now) }) { Icon(Icons.Outlined.Flag, "마커") }
-            IconButton(onClick = { if (!recording) { recording = true; recStart = now; markers.clear() } else stopRecording() }) {
+            if (!narrow) IconButton(onClick = { markers += (cursor ?: now); if (recording) markPending = true }) { Icon(Icons.Outlined.Flag, "마커") }
+            IconButton(onClick = { if (!recording) startRecording() else stopRecording() }) {
                 Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, if (recording) "녹화 멈추고 저장" else "녹화",
-                    tint = if (recording) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+                    tint = if (recording) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current)
             }
-            IconButton(onClick = { Capture.shoot(activity, "sensor") { toast = it } }) { Icon(Icons.Outlined.PhotoCamera, "화면 캡처") }
+            if (!narrow) IconButton(onClick = { Capture.shoot(activity, "sensor") { toast = it } }) { Icon(Icons.Outlined.PhotoCamera, "화면 캡처") }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "더보기") }
                 DropdownMenu(menu, { menu = false }) {
+                    if (narrow) DropdownMenuItem(text = { Text("마커 찍기") }, onClick = { menu = false; markers += (cursor ?: now); if (recording) markPending = true })
+                    if (narrow) DropdownMenuItem(text = { Text("화면 캡처") }, onClick = { menu = false; Capture.shoot(activity, "sensor") { toast = it } })
+                    if (narrow) DropdownMenuItem(text = { Text(if (diagRunning) "센서 진단 중…" else "센서 진단(10초)") }, enabled = !diagRunning, onClick = { menu = false; runDiag() })
                     DropdownMenuItem(text = { Text("항목 고르기 · 검색") }, onClick = { menu = false; picker = true })
                     DropdownMenuItem(text = { Text("지금 항목을 사용자 그룹으로 저장") }, onClick = { menu = false; saveGroup = true })
                     DropdownMenuItem(text = { Text("사용자 그룹 관리") }, onClick = { menu = false; manageGroups = true })
@@ -295,9 +314,9 @@ fun LiveScreen(activity: MainActivity) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.weight(1f).widthIn(max = 520.dp)) {
-                listOf("목록", "바", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 4), icon = {}) { Text(l, maxLines = 1) } }
+                listOf("목록", "바", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 4), icon = {}) { Text(l, maxLines = 1, softWrap = false) } }
             }
-            FilledTonalButton(enabled = !diagRunning, onClick = { runDiag() }) { Text(if (diagRunning) "진단 중…" else "센서 진단", maxLines = 1) }
+            if (!narrow) FilledTonalButton(enabled = !diagRunning, onClick = { runDiag() }) { Text(if (diagRunning) "진단 중…" else "센서 진단", maxLines = 1) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == group, onClick = { group = p; selected = Pids.PRESETS.getValue(p) }, label = { Text(p) }) }
@@ -325,11 +344,11 @@ fun LiveScreen(activity: MainActivity) {
         diag?.let { DiagnosisCard(it) { diag = null } }
         // 위글 테스트: 벗어난 구간만 보기
         if (wiggle && holeOnly) {
-            val ev = series.flatMap { s -> limits[s.key]?.let { l -> Wiggle.events(s.points.map { it.first to Units.convert(it.second, units[s.key] ?: itemOf(s.key)?.unit ?: s.unit, itemOf(s.key)?.unit ?: s.unit) }, l).map { s to it } }.orEmpty() }
+            val ev = series.flatMap { s -> limits[s.key]?.let { l -> Wiggle.events(data[s.key].orEmpty().filter { it.first >= resetAt }, l).map { s to it } }.orEmpty() }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text("기준을 벗어난 구간 ${ev.size}개", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
-                    ev.takeLast(8).forEach { (s, e) -> Text("${s.name}: ${if (e.below) "최저" else "최고"} ${fmt(e.peak)} · %.1f초 동안".format((e.end - e.start) / 1000.0), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall,
+                    ev.takeLast(8).forEach { (s, e) -> Text("${s.name}: ${if (e.below) "최저" else "최고"} ${fmt(e.peak)} ${itemOf(s.key)?.unit ?: ""} · %.1f초 동안".format((e.end - e.start) / 1000.0), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.clickable { if (!paused) { paused = true; frozenEnd = now }; cursor = e.start }) }
                 }
             }
@@ -339,7 +358,7 @@ fun LiveScreen(activity: MainActivity) {
         val cycleUnit: (String) -> Unit = { k -> itemOf(k)?.let { it0 -> val opts = Units.options(it0.unit); val cur = units[k] ?: it0.unit; units[k] = opts[(opts.indexOf(cur) + 1) % opts.size] } }
         when (view) {
             0 -> LazyColumn(Modifier.fillMaxSize()) {
-                items(series, key = { it.key }) { s -> ListRow(s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, units[s.key], itemOf(s.key)?.unit ?: s.unit, { togglePin(s.key) }, { cycleUnit(s.key) }); HorizontalDivider() }
+                items(series, key = { it.key }) { s -> ListRow(s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, { togglePin(s.key) }, { cycleUnit(s.key) }); HorizontalDivider() }
                 item { Text("항목을 누르면 맨 위에 고정돼요 · 단위를 누르면 바뀌어요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
             }
             1 -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -377,6 +396,7 @@ fun LiveScreen(activity: MainActivity) {
         }
     }
 
+    }
     if (picker) {
         val tmp = remember { mutableStateListOf<String>().apply { addAll(selected) } }
         var q by remember { mutableStateOf("") }
@@ -466,13 +486,12 @@ fun LiveScreen(activity: MainActivity) {
 
 /** 목록(텍스트) 모드 한 줄: 이름 · 값 · 단위(누르면 변경) · 최소/최대 */
 @Composable
-private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, unitChoice: String?, baseUnit: String, onPin: () -> Unit, onUnit: () -> Unit) {
+private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, onPin: () -> Unit, onUnit: () -> Unit) {
     val v = valueAt(s.points, t)
     val win = s.points.filter { it.first >= t - windowMs && it.first <= t }.map { it.second }
     val st = Stats.of(win)
     val ref = dev.semanti.scan.core.obd.RefRanges.DEFAULT[s.key]
-    val vBase = v?.let { Units.convert(it, s.unit, baseUnit) }
-    val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && baseUnit == s.unit && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
+    val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
     Row(Modifier.fillMaxWidth().background(if (pinned) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onPin)
         .padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(s.color)); Spacer(Modifier.width(10.dp))
@@ -481,7 +500,8 @@ private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, li
             st?.let { Text("최소 ${fmt(it.min)} · 최대 ${fmt(it.max)}" + (ref?.takeIf { baseUnit == s.unit }?.let { r -> " · 기준 ${fmt(r.min)}~${fmt(r.max)}" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(v?.let { fmt(it) } ?: "–", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = if (out) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
-        TextButton(onClick = onUnit, enabled = Units.options(baseUnit).size > 1) { Text(unitChoice ?: s.unit, maxLines = 1) }
+        if (Units.options(baseUnit).size > 1) TextButton(onClick = onUnit) { Text(s.unit, maxLines = 1) }
+        else Text(s.unit, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 56.dp).padding(start = 12.dp))
     }
 }
 

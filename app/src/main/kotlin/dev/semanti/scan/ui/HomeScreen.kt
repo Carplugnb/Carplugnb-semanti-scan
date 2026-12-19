@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -79,6 +80,8 @@ fun HomeScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
     var mode by remember { mutableIntStateOf(1) }
     var selecting by remember { mutableStateOf(false) }
+    val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
+    LaunchedEffect(shotOpt) { selecting = shotOpt == "select" }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth > 840.dp

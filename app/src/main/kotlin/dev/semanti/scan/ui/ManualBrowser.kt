@@ -60,6 +60,9 @@ private fun loadSites(): List<Site> = runCatching {
     Json.parse(AppGraph.settings.manualSites).arr().map { it.obj().let { m -> Site(m.str("name") ?: "", m.str("url") ?: "") } }.filter { it.url.startsWith("https://") }
 }.getOrNull()?.takeIf { it.isNotEmpty() } ?: DEFAULT_SITES
 
+/** 한국어 페이지를 달라고 알려요 — 기기 언어가 영어여도 국내 정비 사이트가 한글을 ?로 바꿔 보내지 않게 */
+internal val KO_HEADERS = mapOf("Accept-Language" to "ko-KR,ko;q=0.9,en;q=0.5")
+
 private fun saveSites(list: List<Site>) { AppGraph.settings.manualSites = Json.stringify(list.map { mapOf("name" to it.name, "url" to it.url) }) }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -99,7 +102,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                sites.forEach { s -> FilterChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url) }, label = { Text(s.name) }) }
+                sites.forEach { s -> FilterChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url, KO_HEADERS) }, label = { Text(s.name) }) }
                 TextButton(onClick = { adding = true }) { Text("사이트 추가") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,7 +113,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
                 }) { Text("고장코드 복사") }
                 if (shared != null) TextButton(onClick = { AppGraph.manualPage.value = null; msg = "보여 준 화면을 지웠어요" }) { Text("보여 준 화면 지우기") }
                 TextButton(onClick = {
-                    CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url); msg = "로그인 기록을 지웠어요"
+                    CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url, KO_HEADERS); msg = "로그인 기록을 지웠어요"
                 }) { Text("로그아웃(기록 지우기)") }
             }
             aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) ->
@@ -142,7 +145,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
                         val u = request.url
                         return when (u.scheme) {
                             "https" -> false
-                            "http" -> { view.loadUrl(u.buildUpon().scheme("https").build().toString()); true }
+                            "http" -> { view.loadUrl(u.buildUpon().scheme("https").build().toString(), KO_HEADERS); true }
                             else -> true
                         }
                     }
@@ -154,7 +157,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
                     override fun onProgressChanged(view: WebView, p: Int) { progress = p; ManualController.loading = p < 100 }
                     override fun onReceivedTitle(view: WebView, t: String?) { title = t.orEmpty() }
                 }
-                loadUrl(current.url)
+                loadUrl(current.url, KO_HEADERS)
                 web = this
                 ManualController.web = this
             }
@@ -192,7 +195,7 @@ fun ManualBrowserScreen(activity: MainActivity) {
                 }
             },
             confirmButton = { Button(enabled = name.isNotBlank() && url.startsWith("https://") && url.length > 10, onClick = {
-                val s = Site(name.trim(), url); sites = sites + s; saveSites(sites); current = s; web?.loadUrl(url); adding = false
+                val s = Site(name.trim(), url); sites = sites + s; saveSites(sites); current = s; web?.loadUrl(url, KO_HEADERS); adding = false
             }) { Text("추가") } },
             dismissButton = { TextButton(onClick = { adding = false }) { Text("취소") } })
     }

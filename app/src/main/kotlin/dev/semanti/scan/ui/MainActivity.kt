@@ -44,6 +44,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 /** 화면 상태(탭·하위 화면·다크 모드). 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
 object Ui {
     val tab = MutableStateFlow(Tab.HOME)
+    val shotOpt = MutableStateFlow("")                // 화면 촬영(CI)용 보기 옵션: codes · bar · graph · select
     val scanOpen = MutableStateFlow<Boolean?>(null)   // null: 홈, false: 결과 보기, true: 새로 스캔(빠르게 여부는 quick)
     val quick = MutableStateFlow(false)
     val deep = MutableStateFlow(false)               // 정밀 스캔(모든 주소 훑기)
@@ -88,7 +89,8 @@ class MainActivity : ComponentActivity() {
             }
             withContext(Dispatchers.Main) {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
-                val s = shot.removePrefix("dark:")
+                val s = shot.removePrefix("dark:").substringBefore('#')
+                Ui.shotOpt.value = shot.substringAfter('#', "")
                 Ui.tool.value = null; Ui.scanOpen.value = null
                 when {
                     s == "home" -> Ui.tab.value = Tab.HOME
