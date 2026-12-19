@@ -213,6 +213,8 @@ fun LiveScreen(activity: MainActivity) {
                 cps.forEach { c -> runCatching { c.read(e) }.onSuccess { m[c.key] = it } }
                 m
             }
+            // 읽는 동안 멈춤·저장데이터 열기가 눌렸으면 이번 값은 버려요(불러온 기록을 실시간 값이 덮어쓰지 않게)
+            if (paused || !isActive) break
             if (vals.isNotEmpty()) err = null
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
