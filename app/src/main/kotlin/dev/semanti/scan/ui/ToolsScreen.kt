@@ -61,11 +61,11 @@ private val GROUPS = listOf(
     )),
     ToolGroup("시험 · 기능", listOf(
         ToolEntry("actuator", "강제구동", "냉각팬·펌프 같은 부품을 직접 움직여 확인", Icons.Outlined.PowerSettingsNew),
-        ToolEntry("special", "특수 기능", "오일 리셋 · SAS 영점 · 스로틀 학습 · EPB · DPF 재생", Icons.Outlined.Tune),
+        ToolEntry("special", "부가기능", "오일 리셋 · SAS 영점 · 스로틀 학습 · EPB · DPF 재생", Icons.Outlined.Tune),
     )),
     ToolGroup("차량 정보", listOf(
         ToolEntry("recall", "리콜 · 결함 신고", "국내 리콜 조회 바로가기 · 미국 NHTSA 리콜과 소비자 신고", Icons.Outlined.Search),
-        ToolEntry("ecuinfo", "ECU 정보", "부품 번호 · SW 버전 · 보정 ID", Icons.Outlined.Memory),
+        ToolEntry("ecuinfo", "시스템 사양", "ECU 부품 번호 · SW 버전 · 보정 ID", Icons.Outlined.Memory),
         ToolEntry("signals", "제조사 신호 (OBDb)", "EV 배터리 · 타이어 · 도어", Icons.Outlined.ElectricCar),
         ToolEntry("truck", "대형 상용차 (J1939)", "트럭 · 버스 · 건설기계", Icons.Outlined.LocalShipping),
         ToolEntry("can", "CAN 모니터", "버스 프레임 엿보기(읽기만)", Icons.Outlined.Lan),
