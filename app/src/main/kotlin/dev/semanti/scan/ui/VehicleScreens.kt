@@ -93,16 +93,15 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
             Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 0. 차대번호 — 먼저 넣으면 아래 칸이 채워져요
                 Step("차대번호 (VIN)")
+                OutlinedTextField(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it.isLetterOrDigit() }.take(17)); vinNote = null }, label = { Text("17자리") },
+                    supportingText = { Text("차에서 읽히면 자동으로 들어가요") },
+                    singleLine = true, textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it.isLetterOrDigit() }.take(17)); vinNote = null }, label = { Text("17자리 (차에서 읽히면 자동)") },
-                        singleLine = true, textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.weight(1f))
+                    val vi = remember(r.vin) { r.vin.takeIf { it.length >= 10 }?.let { Vin.decode(it) } }
+                    Text(vi?.let { listOfNotNull(it.maker.ifBlank { null }, it.country.ifBlank { null }, it.modelYear?.let { y -> "${y}년형" }, it.plant.takeIf { p -> p.length > 1 }?.let { p -> "$p 공장" },
+                        it.problem).joinToString(" · ") } ?: "", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                        color = if (vi?.valid != false) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                     FilledTonalButton(enabled = r.vin.length == 17 && !resolving, onClick = { fillFromVin() }) { Text(if (resolving) "찾는 중…" else "VIN으로 채우기") }
-                }
-                if (r.vin.length >= 10) {
-                    val vi = remember(r.vin) { Vin.decode(r.vin) }
-                    Text(listOfNotNull(vi.maker.ifBlank { null }, vi.country.ifBlank { null }, vi.modelYear?.let { "${it}년형" }, vi.plant.takeIf { it.length > 1 }?.let { "$it 공장" },
-                        vi.problem).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                        color = if (vi.valid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                 }
                 vinNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 
