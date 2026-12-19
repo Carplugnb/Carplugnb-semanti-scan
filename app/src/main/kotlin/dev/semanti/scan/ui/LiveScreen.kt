@@ -203,6 +203,9 @@ fun LiveScreen(activity: MainActivity) {
         if (paused || diagRunning) return@LaunchedEffect
         val defs = selected.mapNotNull { k -> if (k.startsWith("c:")) null else Pids.find(k) }
         val cps = selected.mapNotNull { k -> if (k.startsWith("c:")) AppGraph.customPids.value.firstOrNull { it.key == k } else null }
+        // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
+        val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
+        var lastPub = 0L; var rowsPending = 0
         while (isActive) {
             val e = AppGraph.elm
             if (e == null) { err = "어댑터가 연결되지 않았어요"; delay(1000); continue }
@@ -219,10 +222,10 @@ fun LiveScreen(activity: MainActivity) {
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
             // 화면 버퍼: 최근 5분 30초(가장 긴 보기 5분 + 여유)만 남겨요
-            vals.forEach { (k, v) -> data[k] = ((data[k] ?: emptyList()) + (tm to v)).let { l -> if (l.first().first < tm - 330_000) l.dropWhile { it.first < tm - 330_000 } else l } }
+            vals.forEach { (k, v) -> pend.getOrPut(k) { ArrayList() }.add(tm to v) }
             if (recording && vals.isNotEmpty()) {
                 recBuf.append(tm - recStart); recKeys.forEach { k -> recBuf.append(','); vals[k]?.let { recBuf.append("%.3f".format(java.util.Locale.US, it)) } }
-                recBuf.append(','); if (markPending) { recBuf.append('M'); markPending = false }; recBuf.append('\n'); recRows++
+                recBuf.append(','); if (markPending) { recBuf.append('M'); markPending = false }; recBuf.append('\n'); rowsPending++
             }
             // 위글 테스트 알림
             if (wiggle && System.currentTimeMillis() - lastAlert > 1500 && vals.any { (k, v) -> limits[k]?.outside(v) == true }) {
@@ -230,8 +233,11 @@ fun LiveScreen(activity: MainActivity) {
                 runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300) }
                 runCatching { (activity.getSystemService(android.os.Vibrator::class.java))?.vibrate(android.os.VibrationEffect.createOneShot(200, 200)) }
             }
-            now = t
-            rate = 1000.0 / (t - t0).coerceAtLeast(1)
+            if (t - lastPub >= 80) {
+                pend.forEach { (k, l) -> data[k] = ((data[k] ?: emptyList()) + l).let { x -> if (x.first().first < tm - 330_000) x.dropWhile { it.first < tm - 330_000 } else x } }
+                pend.clear(); if (rowsPending > 0) { recRows += rowsPending; rowsPending = 0 }
+                now = t; rate = 1000.0 / (t - t0).coerceAtLeast(1); lastPub = t
+            }
             delay(30)
         }
     }

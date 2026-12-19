@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# 빠르게 두 번 올리면 늦게 끝난 옛 빌드가 최신 릴리스를 덮지 않게, 앞선 빌드는 취소해요
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
