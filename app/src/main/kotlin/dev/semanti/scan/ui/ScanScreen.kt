@@ -315,7 +315,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                 // 상태정보(지스캔): 현재·과거, 경고등, 이번 주행 진단 완료 여부
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DtcStateChip(d)
-                    d.milRequested?.let { Text("경고등 " + if (it) "켜짐 요청" else "안 켬", style = MaterialTheme.typography.bodyMedium) }
+                    d.milRequested?.let { Text(if (it) "경고등 켜짐 요청" else "경고등 요청 없음", style = MaterialTheme.typography.bodyMedium) }
                     d.testIncompleteThisCycle?.let { Text(if (it) "· 이번 주행 진단 아직 안 끝남" else "· 이번 주행 진단 끝남", style = MaterialTheme.typography.bodyMedium) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

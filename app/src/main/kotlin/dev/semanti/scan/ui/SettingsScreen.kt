@@ -293,7 +293,7 @@ internal fun LocalModelPanel() {
 fun FieldLogSection(activity: MainActivity) {
     val s = AppGraph.settings
     var on by remember { mutableStateOf(s.fieldLog != "0") }
-    var size by remember { mutableStateOf(dev.semanti.scan.FieldLog.sizeBytes()) }
+    var size by remember { mutableStateOf(runCatching { dev.semanti.scan.FieldLog.flush() }.let { dev.semanti.scan.FieldLog.sizeBytes() }) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()

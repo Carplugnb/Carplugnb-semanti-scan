@@ -251,14 +251,22 @@ fun LiveScreen(activity: MainActivity) {
         recKeys = selected.toList(); recStart = System.currentTimeMillis(); recording = true
         recBuf.append("time_ms,").append(recKeys.joinToString(",") { k -> "$k(${itemOf(k)?.unit ?: ""})" }).append(",marker\n")
     }
-    fun stopRecording() {
+    fun stopRecording(share: Boolean = true) {
         recording = false
         val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.label) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
         val f = File(recDir, "$name.csv").apply { writeText(recBuf.toString()) }
+        dev.semanti.scan.FieldLog.event("녹화 저장", "$name · ${recRows}줄" + if (share) "" else " (화면을 떠나서 자동 저장)")
         toast = "저장데이터 '$name' 저장(${recRows}줄) · 더보기 › 저장데이터 분석에서 다시 볼 수 있어요"
-        val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
-        activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "녹화 CSV 보내기"))
+        if (!share) return
+        // 공유는 내보내기 폴더(cache/exports)의 복사본으로 — 앱 안 녹화 폴더는 밖에 열지 않아요. 공유가 실패해도 녹화는 이미 저장됐어요
+        runCatching {
+            val out = File(File(activity.cacheDir, "exports").apply { mkdirs() }, f.name).also { f.copyTo(it, overwrite = true) }
+            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", out)
+            activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "녹화 CSV 보내기"))
+        }.onFailure { toast = "저장은 됐지만 보내기 창을 못 열었어요: ${it.message}"; dev.semanti.scan.FieldLog.event("오류", "녹화 보내기: ${it.message}") }
     }
+    // 녹화 중에 다른 탭으로 가도 녹화가 사라지지 않게, 화면을 떠날 때 지금까지를 저장해요
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (recording) stopRecording(share = false) } }
     fun runDiag() {
         diagRunning = true; diag = null
         scope.launch {
