@@ -10,6 +10,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
+        FieldLog.init(this, AppGraph.settings.fieldLog != "0")
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(applicationContext)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_BRIDGE, "AI 연결 유지", NotificationManager.IMPORTANCE_LOW))

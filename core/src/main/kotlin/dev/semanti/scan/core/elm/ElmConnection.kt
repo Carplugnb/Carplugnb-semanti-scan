@@ -231,8 +231,13 @@ class ElmConnection(
 class TrafficLog(private val max: Int = 400) {
     private val lines = ArrayDeque<String>()
     @Synchronized fun add(line: String) {
+        tap?.let { runCatching { it(line) } }
         lines.addLast(line)
         while (lines.size > max) lines.removeFirst()
     }
     @Synchronized fun tail(n: Int): List<String> = lines.toList().takeLast(n)
+    companion object {
+        /** 앱의 현장 기록이 모든 통신 줄을 받아 파일로 남길 때 써요(PC 없이 문제 보내기) */
+        @Volatile var tap: ((String) -> Unit)? = null
+    }
 }

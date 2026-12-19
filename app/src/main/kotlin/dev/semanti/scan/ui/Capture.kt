@@ -21,6 +21,7 @@ object Capture {
         val w = activity.window
         val v = w.decorView
         if (v.width <= 0 || v.height <= 0) { onDone("캡처할 화면이 없어요"); return }
+        dev.semanti.scan.FieldLog.event("캡처", name)
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         fun save() {
             val file = "${name}_${SimpleDateFormat("yyMMdd_HHmmss", Locale.KOREA).format(Date())}.png"

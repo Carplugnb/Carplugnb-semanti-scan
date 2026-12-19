@@ -93,10 +93,11 @@ fun ActuatorScreen() {
         }.getOrElse { "불러오기 실패: ${it.message}" })
     }
     fun run(label: String, block: (ActuatorRunner) -> ActuatorRunner.Result) {
-        busy = label; log = listOf("$label 준비 중…")
+        busy = label; log = listOf("$label 준비 중…"); dev.semanti.scan.FieldLog.event("강제구동", label)
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { block(ActuatorRunner(AppGraph.elm ?: error("어댑터가 연결되지 않았어요"))) } }
             log = r.fold({ it.log + (if (it.ok) "완료" else "실행 안 됨") }, { listOf("막힘·실패: ${it.message}") }); busy = null
+            dev.semanti.scan.FieldLog.event("강제구동 끝", "$label: " + log.lastOrNull())
         }
     }
     ScrollPage {

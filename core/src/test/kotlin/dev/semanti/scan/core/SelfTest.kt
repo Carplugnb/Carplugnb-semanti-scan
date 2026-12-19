@@ -411,6 +411,19 @@ object SelfTest {
         check("시스템 묶음(파워트레인·샤시·바디)", dev.semanti.scan.core.obd.SystemGroup.of("엔진 ECM", "7E0") == dev.semanti.scan.core.obd.SystemGroup.POWERTRAIN &&
             dev.semanti.scan.core.obd.SystemGroup.of("ABS · ESC") == dev.semanti.scan.core.obd.SystemGroup.CHASSIS && dev.semanti.scan.core.obd.SystemGroup.of("에어백 SRS") == dev.semanti.scan.core.obd.SystemGroup.BODY &&
             dev.semanti.scan.core.obd.SystemGroup.of("게이트웨이(19)") == dev.semanti.scan.core.obd.SystemGroup.NETWORK)
+        run {
+            val L = dev.semanti.scan.core.util.LogSummary
+            val lines = mutableListOf("12-19 10:00:00.000  == [연결] 블루투스")
+            repeat(300) { lines += "12-19 10:00:01.000  >> 010C"; lines += "12-19 10:00:01.030  << 41 0C 1A F8  (30ms)" }
+            lines += "12-19 10:01:00.000  == [화면] 데이터"
+            repeat(2000) { lines += "12-19 10:01:01.000  >> 010D"; lines += "12-19 10:01:01.050  << 41 0D 00  (50ms)" }
+            lines += "12-19 10:02:00.000  >> 0105"; lines += "12-19 10:02:02.000  << (시간 초과) "
+            repeat(500) { lines += "12-19 10:03:00.000  >> 010D"; lines += "12-19 10:03:00.040  << 41 0D 00  (40ms)" }
+            val st = L.stats(lines)
+            val sum = L.summarize(lines, "테스트 기기", listOf("crash-1.txt" to "IllegalStateException"), "지금")
+            check("현장 기록 요약: 명령 통계", st.first { it.command == "010D" }.count == 2500 && st.first { it.command == "010C" }.maxMs == 30L && st.first { it.command == "0105" }.bad == 1)
+            check("현장 기록 요약: 오류 앞뒤만 남기고 줄임", sum.contains("시간 초과") && sum.contains("== [화면]") && sum.contains("줄 건너뜀") && sum.contains("IllegalStateException") && sum.lines().size < 700)
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9

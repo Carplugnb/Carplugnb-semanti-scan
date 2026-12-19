@@ -160,6 +160,7 @@ object AppGraph {
     @Synchronized fun connect(forceCalibrate: Boolean) {
         disconnect()
         conn.update { it.copy(busy = "연결 중…", error = null, steps = emptyList(), adapterLabel = settings.adapterType.label) }
+        FieldLog.event("연결", "${settings.adapterType.label}" + if (forceCalibrate) " · 어댑터 맞춤 다시" else "")
         try {
             val t = openTransport()
             val e = ElmConnection(t)
@@ -196,7 +197,9 @@ object AppGraph {
                 saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, rec))
                 vehicles.value.firstOrNull { it.vin == vin }?.let { applyVehicle(it, keepConnection = true) }
             }
+            conn.value.let { c -> FieldLog.event("연결됨", "${c.adapterLabel} · ${c.protocol} · 등급 ${c.grade} · 클론 의심 ${c.clone} · ${c.voltage}V · VIN ${c.vin ?: "없음"}(${c.vinSource ?: "-"}) · ${c.brand.label} ${c.modelYear ?: ""}") }
         } catch (ex: Exception) {
+            FieldLog.event("오류", "연결 실패: ${ex.message ?: ex.javaClass.simpleName}")
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
         }
     }
@@ -212,7 +215,22 @@ object AppGraph {
         }
     }
 
-    fun disconnect() { elm?.close(); elm = null; conn.update { it.copy(connected = false) } }
+    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); elm?.close(); elm = null; conn.update { it.copy(connected = false) } }
+
+    /** 현장 기록 보내기에 붙는 상황 정보(비밀번호·API 키·차량번호·메모는 넣지 않아요) */
+    fun fieldInfo(): String = buildString {
+        val c = conn.value
+        append("앱 ${BuildConfig.VERSION_NAME} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})\n")
+        append("어댑터 종류: ${settings.adapterType.label} · 이름: ${c.adapterLabel.ifBlank { "-" }} · 연결: ${c.connected} · 바쁨: ${c.busy ?: "-"}\n")
+        append("통신: ${c.protocol ?: "-"} · 등급: ${c.grade ?: "-"} · 클론 의심: ${c.clone} · 전압: ${c.voltage ?: "-"}V\n")
+        elm?.let { e -> append("어댑터 버전: ${e.version} · 맞춤값: ${e.profile}\n") }
+        append("VIN: ${c.vin ?: "없음"} (${c.vinSource ?: "-"}) · 브랜드: ${c.brand.label} · 연식: ${c.modelYear ?: "-"}\n")
+        currentVehicle.value?.let { v -> append("고른 차: ${v.title} · ${v.fuel} ${v.engine}\n") }
+        c.error?.let { append("마지막 오류: $it\n") }
+        c.steps.forEach { st -> append("맞춤 ${st.index}. ${st.title}: ${st.detail}\n") }
+        lastReport.value?.let { r -> append("마지막 전체 스캔: ${"%.1f".format(r.seconds)}초 · 고장 ${r.faultCount} · 정상 ${r.okCount} · 무응답 ${r.silentCount} · 표준 OBD 코드 ${r.obdDtcs.size}\n")
+            r.systems.forEach { s -> append("  ${s.tx} ${s.name}: ${s.state.label}${s.dtcs.takeIf { it.isNotEmpty() }?.joinToString(prefix = " ", separator = ",") { it.full } ?: ""}${s.note?.let { " ($it)" } ?: ""}\n") } }
+    }
 
     fun setBrand(b: Brand?) {
         settings.brandOverride = b?.name ?: ""

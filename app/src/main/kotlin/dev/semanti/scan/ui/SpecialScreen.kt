@@ -62,7 +62,7 @@ fun SpecialScreen() {
     }
 
     fun run(f: SpecialFunction) {
-        running = f.id; log.clear()
+        running = f.id; log.clear(); dev.semanti.scan.FieldLog.event("부가기능", f.name)
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {

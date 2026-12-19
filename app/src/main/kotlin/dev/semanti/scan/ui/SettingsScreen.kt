@@ -34,6 +34,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -142,6 +143,9 @@ fun SettingsScreen(activity: MainActivity) {
                 conn.calibration?.let { Text("등급 ${it.profile.grade} · ${it.summary}", style = MaterialTheme.typography.titleMedium) }
             }
         }
+
+        // ── 현장 기록
+        FieldLogSection(activity)
 
         // ── 차량
         Section("차량") {
@@ -280,5 +284,57 @@ internal fun LocalModelPanel() {
             }
         }
         Text("모델: Google Gemma 4, Alibaba Qwen2.5·Qwen3.5 (Apache-2.0) · LiteRT-LM 형식으로 Hugging Face 에서 받아요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** 현장 기록: PC 없이 차에서 생긴 문제를 그대로 보내기 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FieldLogSection(activity: MainActivity) {
+    val s = AppGraph.settings
+    var on by remember { mutableStateOf(s.fieldLog != "0") }
+    var size by remember { mutableStateOf(dev.semanti.scan.FieldLog.sizeBytes()) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    fun share(zip: Boolean) {
+        busy = true; note = null
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = java.io.File(activity.cacheDir, "exports").apply { mkdirs() }
+                    val stamp = java.text.SimpleDateFormat("MMdd_HHmm", java.util.Locale.KOREA).format(java.util.Date())
+                    val info = AppGraph.fieldInfo()
+                    if (zip) java.io.File(dir, "SemantiScan_기록_$stamp.zip").also { dev.semanti.scan.FieldLog.zipTo(it, info) }
+                    else java.io.File(dir, "SemantiScan_기록_$stamp.txt").also { it.writeText(dev.semanti.scan.FieldLog.summary(info)) }
+                }
+            }
+            busy = false
+            r.onSuccess { f ->
+                s.lastCrash = System.currentTimeMillis().toString()
+                val uri = androidx.core.content.FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
+                activity.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType(if (zip) "application/zip" else "text/plain").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "현장 기록 보내기"))
+                note = "${f.name} (${f.length() / 1024}KB)"
+            }.onFailure { note = "만들기 실패: ${it.message}" }
+        }
+    }
+    Section("현장 기록 (PC 없이 문제 보내기)") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("차와 주고받은 통신·앱에서 일어난 일을 이 기기에 남겨요", style = MaterialTheme.typography.bodyMedium)
+                Text("지금 ${size / 1024}KB · 최대 약 8MB · 보내기를 누를 때만 밖으로 나가요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(on, { v -> on = v; s.fieldLog = if (v) "1" else "0"; dev.semanti.scan.FieldLog.enabled = v })
+        }
+        Text("차에 꽂고 쓰다가 이상한 순간에 캡처(카메라) 버튼이나 마커를 누르면 그 시점이 기록에 표시돼요. 끝나고 '기록 보내기'를 눌러 Claude 앱 채팅에 첨부하면 돼요. 비밀번호·API 키·차량번호·메모는 들어가지 않고, 차대번호(VIN)는 들어가요.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = !busy, onClick = { share(false) }) { Text(if (busy) "만드는 중…" else "기록 보내기 (요약)") }
+            OutlinedButton(enabled = !busy, onClick = { share(true) }) { Text("원본 전체 (zip)") }
+            TextButton(enabled = !busy, onClick = { dev.semanti.scan.FieldLog.clear(); size = dev.semanti.scan.FieldLog.sizeBytes(); note = "기록을 지웠어요" }) { Text("지우기") }
+        }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
     }
 }

@@ -161,6 +161,8 @@ fun LiveScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
     val recDir = remember { File(activity.filesDir, "recordings").apply { mkdirs() } }
     val items = selected.mapNotNull { itemOf(it) }
+    LaunchedEffect(err) { err?.let { dev.semanti.scan.FieldLog.event("오류", "센서데이터: $it") } }
+    LaunchedEffect(selected) { dev.semanti.scan.FieldLog.event("센서데이터", selected.joinToString(",")) }
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
     LaunchedEffect(shotOpt) { view = when (shotOpt) { "bar" -> 1; "graph" -> 2; "overlay" -> 3; else -> 0 }; if (shotOpt == "pin") { pinned.clear(); pinned.add("ltft1") } }
 
@@ -288,7 +290,7 @@ fun LiveScreen(activity: MainActivity) {
                     style = MaterialTheme.typography.bodySmall, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } }) { Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "다시 읽기" else "멈춤") }
-            if (!narrow) IconButton(onClick = { markers += (cursor ?: now); if (recording) markPending = true }) { Icon(Icons.Outlined.Flag, "마커") }
+            if (!narrow) IconButton(onClick = { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") }) { Icon(Icons.Outlined.Flag, "마커") }
             IconButton(onClick = { if (!recording) startRecording() else stopRecording() }) {
                 Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, if (recording) "녹화 멈추고 저장" else "녹화",
                     tint = if (recording) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current)
@@ -297,7 +299,7 @@ fun LiveScreen(activity: MainActivity) {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "더보기") }
                 DropdownMenu(menu, { menu = false }) {
-                    if (narrow) DropdownMenuItem(text = { Text("마커 찍기") }, onClick = { menu = false; markers += (cursor ?: now); if (recording) markPending = true })
+                    if (narrow) DropdownMenuItem(text = { Text("마커 찍기") }, onClick = { menu = false; markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") })
                     if (narrow) DropdownMenuItem(text = { Text("화면 캡처") }, onClick = { menu = false; Capture.shoot(activity, "sensor") { toast = it } })
                     if (narrow) DropdownMenuItem(text = { Text(if (diagRunning) "센서 진단 중…" else "센서 진단(10초)") }, enabled = !diagRunning, onClick = { menu = false; runDiag() })
                     DropdownMenuItem(text = { Text("항목 고르기 · 검색") }, onClick = { menu = false; picker = true })

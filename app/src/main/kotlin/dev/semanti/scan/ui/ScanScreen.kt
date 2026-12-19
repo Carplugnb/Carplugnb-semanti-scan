@@ -120,6 +120,7 @@ fun ScanScreen(activity: MainActivity) {
 
     fun run(q: Boolean) = scope.launch {
         error = null; progress = "시작" to 0f
+        dev.semanti.scan.FieldLog.event("스캔", if (q) "엔진만" else if (Ui.deep.value) "정밀" else "전체")
         val r = withContext(Dispatchers.IO) {
             runCatching {
                 if (AppGraph.elm == null) AppGraph.connect(false)
@@ -130,6 +131,7 @@ fun ScanScreen(activity: MainActivity) {
         progress = null
         r.onSuccess {
             AppGraph.lastReport.value = it; runCatching { AppGraph.history.save(it.toMap()) }
+            dev.semanti.scan.FieldLog.event("스캔 끝", "%.1f초 · 고장 %d · 정상 %d · 무응답 %d · 오류 %d".format(it.seconds, it.faultCount, it.okCount, it.silentCount, it.systems.count { s -> s.state == SystemResult.State.ERROR }))
             selected = it.systems.firstOrNull { s -> s.state == SystemResult.State.FAULT }?.tx; Ui.scanOpen.value = false
             // 지금 차량 기록에 이번 결과 한 줄 남기기
             AppGraph.currentVehicle.value?.let { v ->
@@ -137,7 +139,7 @@ fun ScanScreen(activity: MainActivity) {
                 AppGraph.saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(AppGraph.vehicles.value, v.copy(updatedAt = System.currentTimeMillis(),
                     lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())))
             }
-        }.onFailure { error = it.message }
+        }.onFailure { error = it.message; dev.semanti.scan.FieldLog.event("오류", "스캔 실패: ${it.message}") }
     }
     fun rescan(tx: String, name: String) = scope.launch {
         toast = "$name 다시 검색 중…"
