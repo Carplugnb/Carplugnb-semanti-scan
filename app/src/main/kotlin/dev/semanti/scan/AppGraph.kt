@@ -68,6 +68,10 @@ object AppGraph {
     lateinit var audio: AudioCapture; private set
     lateinit var vibration: dev.semanti.scan.nvh.VibrationCapture; private set
     /** 소리 기준 녹음(정상일 때·수리 뒤) */
+    /** 차량 기록(지스캔 차량 등록) — 가장 최근이 맨 앞 */
+    val vehicles = MutableStateFlow<List<dev.semanti.scan.core.vehicle.VehicleRecord>>(emptyList())
+    /** 지금 고른 차량 기록 */
+    val currentVehicle = MutableStateFlow<dev.semanti.scan.core.vehicle.VehicleRecord?>(null)
     val soundProfiles = MutableStateFlow<List<dev.semanti.scan.core.nvh.SoundProfile>>(emptyList())
     lateinit var history: dev.semanti.scan.core.history.ScanHistory; private set
     lateinit var manual: dev.semanti.scan.core.manual.ManualIndex; private set
@@ -84,7 +88,7 @@ object AppGraph {
         app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -175,11 +179,21 @@ object AppGraph {
             val vin = auto?.vin ?: manual
             val vinSource = auto?.source ?: manual?.let { "직접 입력" }
             val vi = vin?.let { Vin.decode(it) }
+            // 다른 차를 꽂았으면(VIN 이 지금 차량 기록과 다르면) 예전에 고른 브랜드는 버려요
+            if (vin != null && currentVehicle.value?.vin?.let { it.isNotBlank() && it != vin } == true) { settings.brandOverride = ""; settings.currentVehicle = ""; currentVehicle.value = null }
             val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi?.brand ?: Brand.OTHER
             conn.update {
                 it.copy(adapterLabel = t.name, connected = true, busy = null, protocol = e.protocol.label, grade = e.profile.grade,
                     clone = e.profile.cloneSuspected, voltage = runCatching { e.batteryVoltage() }.getOrNull(), vin = vin, vinSource = vinSource, brand = brand,
                     modelYear = vi?.modelYear, calibration = report ?: it.calibration)
+            }
+            // 차량 기록: VIN 으로 예전에 본 차면 차종·엔진을 불러오고, 처음 본 차면 새로 등록해요
+            if (vin != null) {
+                val old = vehicles.value.firstOrNull { it.vin == vin }
+                val rec = (old ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
+                    .copy(updatedAt = System.currentTimeMillis())
+                saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, rec))
+                vehicles.value.firstOrNull { it.vin == vin }?.let { applyVehicle(it, keepConnection = true) }
             }
         } catch (ex: Exception) {
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
@@ -253,6 +267,30 @@ object AppGraph {
         if (diagnoses.value.any { it.id in attached }) { val rest = diagnoses.value.filter { it.id !in attached }; dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(rest.map { it.toMap() })); diagnoses.value = rest }
     }
     fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
+
+    // ── 차량 기록 ───────────────────────────────────────────────
+    private fun vFile() = File(app.filesDir, "vehicles.json")
+    private fun loadVehicles() {
+        vehicles.value = runCatching { dev.semanti.scan.core.json.Json.parse(vFile().readText()).arr().map { dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(it.obj()) } }.getOrElse { emptyList() }
+        currentVehicle.value = vehicles.value.firstOrNull { it.id == settings.currentVehicle }
+    }
+    fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
+        vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list
+        currentVehicle.value?.let { c -> currentVehicle.value = list.firstOrNull { it.id == c.id } }
+    }
+    /** 차량 기록을 지금 차로: 차종·연식·엔진을 설정에 채우고, 브랜드 색도 바꿔요 */
+    fun applyVehicle(r: dev.semanti.scan.core.vehicle.VehicleRecord, keepConnection: Boolean = false) {
+        settings.currentVehicle = r.id
+        currentVehicle.value = r
+        if (r.model.isNotBlank()) settings.vehicleModel = r.model
+        r.displacementL?.let { settings.displacementL = it.toString() }
+        r.cylinders?.let { settings.cylinders = it.toString() }
+        settings.fuel = r.fuel
+        if (r.brand != Brand.OTHER && !keepConnection) settings.brandOverride = r.brand.name
+        if (r.vin.isNotBlank() && conn.value.vin == null && !keepConnection) settings.manualVin = r.vin
+        conn.update { it.copy(brand = if (r.brand != Brand.OTHER) r.brand else it.brand, modelYear = r.year ?: it.modelYear) }
+    }
+    fun deleteVehicle(id: String) { saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }
 
     // ── 소리 기준 녹음 ─────────────────────────────────────────
     private fun spFile2() = File(app.filesDir, "sound_profiles.json")

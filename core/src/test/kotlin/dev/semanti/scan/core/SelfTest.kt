@@ -407,6 +407,26 @@ object SelfTest {
         check("VIN: Mode 09 없으면 UDS 22 F190 으로", v2?.vin == "KNAGT41AXM5123456" && v2.source.startsWith("UDS"), v2)
         check("VIN 형식 검사(I·O·Q 안 됨)", dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM5123456") && !dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM512345O"))
 
+        println("== 지스캔 비교로 더한 것")
+        check("시스템 묶음(파워트레인·샤시·바디)", dev.semanti.scan.core.obd.SystemGroup.of("엔진 ECM", "7E0") == dev.semanti.scan.core.obd.SystemGroup.POWERTRAIN &&
+            dev.semanti.scan.core.obd.SystemGroup.of("ABS · ESC") == dev.semanti.scan.core.obd.SystemGroup.CHASSIS && dev.semanti.scan.core.obd.SystemGroup.of("에어백 SRS") == dev.semanti.scan.core.obd.SystemGroup.BODY &&
+            dev.semanti.scan.core.obd.SystemGroup.of("게이트웨이(19)") == dev.semanti.scan.core.obd.SystemGroup.NETWORK)
+        check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01)
+        val wg = dev.semanti.scan.core.obd.Wiggle.events(listOf(0L to 1.0, 100L to 1.1, 200L to 4.9, 300L to 5.2, 400L to 1.0, 500L to 0.1, 600L to 1.0), dev.semanti.scan.core.obd.Wiggle.Limit(0.5, 4.5))
+        check("위글 테스트: 벗어난 구간 2개", wg.size == 2 && wg[0].peak == 5.2 && !wg[0].below && wg[1].below && wg[1].peak == 0.1, wg)
+        val tr = dev.semanti.scan.core.util.ShopCalc.tire("225/45R17")
+        check("타이어 1회전 거리(225/45R17 ≈ 1.993m)", kotlin.math.abs(tr.circumferenceM - 1.9927) < 0.001, tr)
+        check("옴의 법칙·병렬 저항", dev.semanti.scan.core.util.ShopCalc.ohm(12.0, null, 4.0)["A"] == 3.0 && kotlin.math.abs(dev.semanti.scan.core.util.ShopCalc.parallel(listOf(100.0, 100.0)) - 50.0) < 1e-9)
+        check("약어 사전", dev.semanti.scan.core.obd.Abbrev.search("ckp").first().ko.contains("크랭크") && dev.semanti.scan.core.obd.Abbrev.search("요소수").any { it.abbr == "SCR" })
+        val vr1 = dev.semanti.scan.core.vehicle.VehicleRecord("a", vin = "KNAGT41AXM5123456", brand = dev.semanti.scan.core.vehicle.Brand.KIA, year = 2021, updatedAt = 1)
+        val vr2 = dev.semanti.scan.core.vehicle.VehicleRecord("b", plate = "12가3456", vin = "KNAGT41AXM5123456", model = "K5", updatedAt = 2)
+        val vrs = dev.semanti.scan.core.vehicle.VehicleRecord.upsert(listOf(vr1), vr2)
+        check("차량 기록: 같은 VIN 이면 합치기", vrs.size == 1 && vrs[0].let { it.id == "a" && it.model == "K5" && it.plate == "12가3456" && it.brand == dev.semanti.scan.core.vehicle.Brand.KIA && it.year == 2021 }, vrs)
+
+        val one = FullScan(elm).scanOne("7D1", "ABS · ESC")
+        check("시스템 하나만 재검색", one.protocol == "UDS" && one.state != dev.semanti.scan.core.obd.SystemResult.State.ERROR && one.dtcs.all { it.state() in setOf("현재", "과거", "대기", "기록") }, one)
+        check("DTC 상태(현재·과거·대기)", Dtc("P0301", status = 0x09, kind = Dtc.Kind.UDS).state() == "현재" && Dtc("P0301", status = 0x08, kind = Dtc.Kind.UDS).state() == "과거" && Dtc("P0301", kind = Dtc.Kind.PENDING).state() == "대기")
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

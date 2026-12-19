@@ -33,7 +33,9 @@ fun valueAt(points: List<Pair<Long, Double>>, t: Long): Double? = points.lastOrN
 fun MultiChart(
     series: List<ChartSeries>, endT: Long, windowMs: Long, modifier: Modifier = Modifier,
     normalized: Boolean = true, markers: List<Long> = emptyList(), cursorT: Long? = null, onCursor: (Long?) -> Unit = {},
+    cursorB: Long? = null, limits: Pair<Double?, Double?>? = null,
 ) {
+    val limitColor = MaterialTheme.colorScheme.error
     val grid = MaterialTheme.colorScheme.outlineVariant
     val cursorColor = MaterialTheme.colorScheme.onSurface
     val markerColor = MaterialTheme.colorScheme.tertiary
@@ -50,7 +52,8 @@ fun MultiChart(
         for (i in 1..5) drawLine(grid, Offset(size.width * i / 6, 0f), Offset(size.width * i / 6, size.height), 1f)
         val visible = series.map { s -> s to s.points.filter { it.first >= startT - 2000 && it.first <= endT } }
         val all = visible.flatMap { it.second.map { p -> p.second } }
-        val gMin = all.minOrNull() ?: 0.0; val gMax = all.maxOrNull() ?: 1.0
+        var gMin = all.minOrNull() ?: 0.0; var gMax = all.maxOrNull() ?: 1.0
+        if (limits != null && !normalized) { limits.first?.let { gMin = minOf(gMin, it) }; limits.second?.let { gMax = maxOf(gMax, it) } }
         visible.forEach { (s, pts) ->
             if (pts.size < 2) return@forEach
             val mn = if (normalized) pts.minOf { it.second } else gMin
@@ -71,6 +74,18 @@ fun MultiChart(
         cursorT?.takeIf { it in startT..endT }?.let { c ->
             val x = ((c - startT).toFloat() / windowMs) * size.width
             drawLine(cursorColor, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+        }
+        cursorB?.takeIf { it in startT..endT }?.let { c ->
+            val x = ((c - startT).toFloat() / windowMs) * size.width
+            drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+        }
+        // 위글 테스트 기준선(한 항목 그래프일 때)
+        if (limits != null && !normalized && all.isNotEmpty()) {
+            val lo = gMin; val hi = gMax; val span = (hi - lo).takeIf { it > 1e-9 } ?: 1.0
+            listOfNotNull(limits.first, limits.second).forEach { lv ->
+                val y = size.height * (0.05f + 0.9f * (1 - ((lv - lo) / span).toFloat()))
+                drawLine(limitColor, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f)))
+            }
         }
     }
 }

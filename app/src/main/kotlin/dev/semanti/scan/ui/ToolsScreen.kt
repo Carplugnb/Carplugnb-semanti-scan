@@ -77,6 +77,8 @@ private val GROUPS = listOf(
         ToolEntry("manualweb", "정비지침서 (현대·기아 GSW 등)", "직접 로그인해서 보고, 필요한 화면만 AI에게 보여 주기", Icons.AutoMirrored.Outlined.MenuBook),
         ToolEntry("manual", "정비지침서 검색", "내 PDF를 기기 안에서 검색", Icons.AutoMirrored.Outlined.MenuBook),
         ToolEntry("lookup", "고장코드 찾기", "연결 없이 코드 뜻 찾기", Icons.Outlined.Search),
+        ToolEntry("vehicles", "차량 기록", "차량번호 · 고객 메모 · 지난 진단, 골라서 바로 진단", Icons.Outlined.Search),
+        ToolEntry("utility", "유틸리티", "단위 변환 · 정비 계산기 · 약어 사전", Icons.Outlined.Tune),
         ToolEntry("jargon", "현장용어 사전", "찐빠 · 스베루 · 기리까이 · 야마 … 표준어 뜻", Icons.AutoMirrored.Outlined.MenuBook),
     )),
     ToolGroup("기타", listOf(
@@ -123,6 +125,8 @@ fun ToolsScreen(activity: MainActivity) {
                     "perf" -> PerformanceScreen()
                     "custompid" -> CustomPidScreen()
                     "jargon" -> JargonScreen()
+                    "vehicles" -> VehicleRecordsScreen()
+                    "utility" -> UtilityScreen()
                     "recall" -> RecallScreen(activity)
                     "manualweb" -> ManualBrowserScreen(activity)
                 }

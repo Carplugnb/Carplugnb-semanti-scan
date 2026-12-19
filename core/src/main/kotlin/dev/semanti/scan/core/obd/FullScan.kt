@@ -87,6 +87,19 @@ class FullScan(private val elm: ElmConnection) {
         return ScanReport(t0, (System.currentTimeMillis() - t0) / 1000.0, vin, elm.protocol.label, dtcs, ready, systems)
     }
 
+    /** 시스템 하나만 다시 검색(지스캔 '재검색'). "OBD" 는 표준 OBD 코드 */
+    fun scanOne(tx: String, name: String): SystemResult {
+        if (tx == "OBD" || tx == "7E8") {
+            val obd = ObdService(elm)
+            val list = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { obd.readDtcs(k) }.getOrElse { emptyList() } }
+            return SystemResult(tx, name, if (list.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", list)
+        }
+        return runCatching {
+            val (proto, list) = UdsService(elm).readDtcs(tx)
+            SystemResult(tx, name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, proto, list)
+        }.getOrElse { SystemResult(tx, name, if (it.message?.contains("응답") == true) SystemResult.State.NO_RESPONSE else SystemResult.State.ERROR, null, emptyList(), it.message) }
+    }
+
     /** UDS 상태 바이트에서 확정(bit3)·지금 실패(bit0)·임시(bit2)면 고장으로 봐요. 기록만 남은 건 정상 쪽. */
     private fun isActive(d: Dtc): Boolean {
         val s = d.status ?: return true

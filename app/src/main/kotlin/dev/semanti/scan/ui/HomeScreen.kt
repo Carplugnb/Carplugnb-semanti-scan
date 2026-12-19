@@ -18,6 +18,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.StackedLineChart
 import androidx.compose.material.icons.outlined.Splitscreen
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +78,7 @@ fun HomeScreen(activity: MainActivity) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var mode by remember { mutableIntStateOf(1) }
+    var selecting by remember { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth > 840.dp
@@ -76,27 +86,63 @@ fun HomeScreen(activity: MainActivity) {
             Text("진단", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Vehicle(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } })
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            MODES.forEachIndexed { i, (label, _, _) ->
-                                SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, MODES.size), icon = {}) { Text(label, maxLines = 1) }
+                    Vehicle(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } }, onSelect = { selecting = true })
+                    // 전체 고장진단(지스캔 FCS): 가장 많이 쓰는 기능이라 맨 위에 크게
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("전체 고장진단", style = MaterialTheme.typography.titleLarge)
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                MODES.forEachIndexed { i, (label, _, _) ->
+                                    SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, MODES.size), icon = {}) { Text(label, maxLines = 1) }
+                                }
                             }
-                        }
-                        Text(MODES[mode].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = { Ui.quick.value = mode == 0; Ui.deep.value = mode == 2; Ui.scanOpen.value = true }, modifier = Modifier.weight(1f).height(52.dp)) {
-                                Text("스캔 시작", style = MaterialTheme.typography.titleMedium)
-                            }
-                            OutlinedButton(onClick = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "snapshot" }, modifier = Modifier.weight(1f).height(52.dp)) {
-                                Text("AI 종합 분석", style = MaterialTheme.typography.titleMedium)
+                            Text(MODES[mode].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = { Ui.quick.value = mode == 0; Ui.deep.value = mode == 2; Ui.scanOpen.value = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                Text("고장코드 검색 시작", style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
+                    MenuGrid(activity, if (wide) 3 else if (maxWidth > 520.dp) 3 else 2)
                     if (!wide) LastScan(report)
-                    Shortcuts(activity)
                 }
                 if (wide) Column(Modifier.width(420.dp)) { LastScan(report) }
+            }
+        }
+    }
+    if (selecting) VehicleSelectDialog(AppGraph.currentVehicle.value) { selecting = false }
+}
+
+/** 지스캔 메인 화면처럼 진단 기능을 큰 칸으로 */
+@Composable
+private fun MenuGrid(activity: MainActivity, cols: Int) {
+    data class M(val title: String, val desc: String, val icon: ImageVector, val go: () -> Unit)
+    fun tool(id: String): () -> Unit = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = id }
+    val items = listOf(
+        M("센서데이터", "실시간 값 · 그래프 · 녹화", Icons.AutoMirrored.Outlined.ShowChart) { Ui.liveMulti.value = false; Ui.tab.value = Tab.LIVE },
+        M("멀티 데이터", "여러 제어기 값을 한 화면에", Icons.Outlined.StackedLineChart) { Ui.liveMulti.value = true; Ui.tab.value = Tab.LIVE },
+        M("강제구동", "부품을 직접 움직여 확인", Icons.Outlined.PowerSettingsNew, tool("actuator")),
+        M("부가기능", "리셋 · 학습 · 영점 · 정비 모드", Icons.Outlined.Build, tool("special")),
+        M("시스템 사양", "제어기 부품번호 · 소프트웨어", Icons.Outlined.Memory, tool("ecuinfo")),
+        M("OBD-II · 정기검사", "레디니스 · 배출가스 미리 보기", Icons.Outlined.Checklist, tool("emission")),
+        M("AI 종합 분석", "센서 값으로 원인 찾기", Icons.Outlined.Insights, tool("snapshot")),
+        M("소리 · 진동", "소음 차수 · 떨림 분석", Icons.Outlined.GraphicEq, tool("nvh")),
+        M("차량 기록", "차량번호 · 고객 메모 · 지난 진단", Icons.Outlined.DirectionsCar, tool("vehicles")),
+        M("유틸리티", "단위 변환 · 계산기 · 약어 사전", Icons.Outlined.Calculate, tool("utility")),
+        M("Claude 옆에 띄우기", "분할 화면으로 같이 보기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(cols).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { m ->
+                    Surface(onClick = m.go, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).height(108.dp)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(m.icon, null, tint = MaterialTheme.colorScheme.primary)
+                            Text(m.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Text(m.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                        }
+                    }
+                }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -104,17 +150,28 @@ fun HomeScreen(activity: MainActivity) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Vehicle(onConnect: () -> Unit) {
+private fun Vehicle(onConnect: () -> Unit, onSelect: () -> Unit) {
     val c by AppGraph.conn.collectAsStateWithLifecycle()
     val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
+    val rec by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (c.connected) {
-                Column {
-                    Text(listOfNotNull(c.brand.label, c.modelYear?.toString()).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                    Text(c.vin ?: if (c.connected) "차대번호를 못 읽었어요 · 설정 › 차량에서 직접 넣을 수 있어요" else "VIN 없음", style = MaterialTheme.typography.bodyMedium,
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    val title = rec?.takeIf { it.vin.isBlank() || it.vin == c.vin || c.vin == null }?.title
+                        ?: listOfNotNull(c.brand.label.takeIf { c.brand != dev.semanti.scan.core.vehicle.Brand.OTHER }, c.modelYear?.toString()).joinToString(" ").ifBlank { "차종을 골라 주세요" }
+                    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                    val sub = listOfNotNull(rec?.engine?.ifBlank { null }, rec?.plate?.ifBlank { null }).joinToString(" · ")
+                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyLarge)
+                    Text(c.vin ?: if (c.connected) "차대번호를 못 읽었어요 · '차종 선택'에서 직접 넣을 수 있어요" else "VIN 없음", style = MaterialTheme.typography.bodyMedium,
                         fontFamily = if (c.vin != null) FontFamily.Monospace else null, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedButton(onClick = onSelect) { Text("차종 선택") }
+                    TextButton(onClick = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "vehicles" }) { Text("차량 기록") }
+                }
+            }
+            if (c.connected) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Fact("어댑터", c.adapterLabel + (c.grade?.let { " · ${it}등급" } ?: "") + if (c.clone) " · 클론" else "")
                     Fact("통신", c.protocol.removePrefix("ISO 15765-4 ").ifEmpty { "-" })
@@ -122,9 +179,11 @@ private fun Vehicle(onConnect: () -> Unit) {
                     Fact("Claude 연결", if (bridge.connected) "연결됨" else "꺼짐")
                 }
             } else {
-                Text(c.busy ?: c.error ?: "어댑터가 연결되지 않았어요", style = MaterialTheme.typography.titleLarge)
-                Text("설정에서 어댑터 종류(블루투스 · BLE · 와이파이 · USB · 데모)를 고를 수 있어요", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onConnect, enabled = c.busy == null) { Text(if (c.busy != null) "연결 중…" else "연결") }
+                Text(c.busy ?: c.error ?: "어댑터가 연결되지 않았어요", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = onConnect, enabled = c.busy == null) { Text(if (c.busy != null) "연결 중…" else "연결") }
+                    Text("어댑터 종류는 설정에서 골라요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { w ->
                 Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
@@ -184,24 +243,4 @@ private fun Count(label: String, n: Int, color: Color) {
         Text(n.toString(), style = MaterialTheme.typography.headlineSmall, color = if (n == 0) MaterialTheme.colorScheme.onSurfaceVariant else color)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-@Composable
-private fun Shortcuts(activity: MainActivity) {
-    val items = listOf<Triple<String, ImageVector, () -> Unit>>(
-        Triple("실시간 데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.tab.value = Tab.LIVE },
-        Triple("소리 분석", Icons.Outlined.GraphicEq) { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "nvh" },
-        Triple("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) },
-    )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
-        Column {
-            items.forEachIndexed { i, (t, ic, go) ->
-                ListItem(modifier = Modifier.clickable(onClick = go), colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    leadingContent = { Icon(ic, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }, headlineContent = { Text(t) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline) })
-                if (i < items.lastIndex) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            }
-        }
-    }
-    Spacer(Modifier.height(8.dp))
 }

@@ -50,7 +50,8 @@ object Ui {
     val dark = MutableStateFlow("system")
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
     val shopTerms = MutableStateFlow(false)           // 현장용어 부가설명 붙이기
-    val aiDraft = MutableStateFlow<String?>(null)     // 다른 화면에서 앱 안 AI 에게 바로 보낼 질문
+    val aiDraft = MutableStateFlow<String?>(null)
+    val liveMulti = MutableStateFlow(false)          // 센서데이터를 멀티 데이터(여러 제어기)로 열기     // 다른 화면에서 앱 안 AI 에게 바로 보낼 질문
 }
 
 /** 정비사 화면 글: 켜져 있으면 표준어 옆에 현장용어를 괄호로 붙여요(고객 리포트에는 안 붙여요) */

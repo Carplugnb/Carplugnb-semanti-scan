@@ -77,6 +77,7 @@ fun SpecialScreen() {
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp).widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LiveMini()
         Text("정비 뒤에 하는 리셋·학습·보정이에요. 차종마다 주소와 순서가 달라서 앱에는 메뉴만 있고, 정의(JSON)를 불러와야 실행돼요. 직접 확인했거나 공개 라이선스로 받은 정의만 쓰세요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("정차·시동 조건·배터리 전압을 먼저 확인하고, 길게 눌러야 시작해요. 핸들 돌리기처럼 사람이 할 일은 단계마다 확인을 받아요. 보안 접근이 필요한 기능(키 등록 등)과 소프트웨어 업데이트는 지원하지 않아요.",

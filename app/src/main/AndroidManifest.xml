@@ -15,6 +15,7 @@
     <!-- NVH 소리 분석 -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- AI 연결을 백그라운드에서 유지(분할 화면에서 Claude 를 쓰는 동안) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

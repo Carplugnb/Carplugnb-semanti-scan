@@ -20,6 +20,17 @@ data class Dtc(
         return names.filterIndexed { i, _ -> (s shr i) and 1 == 1 }
     }
 
+    /** 지스캔식 상태: 현재(지금 실패) · 과거(확정됐지만 지금은 정상) · 대기(임시) · 영구 */
+    fun state(): String = when (kind) {
+        Kind.PENDING -> "대기"
+        Kind.PERMANENT -> "영구"
+        Kind.STORED -> "확정"
+        Kind.UDS -> status?.let { s -> when { s and 0x01 != 0 -> "현재"; s and 0x08 != 0 -> "과거"; s and 0x04 != 0 -> "대기"; else -> "기록" } } ?: "현재"
+    }
+    /** 경고등 요청(bit7) · 이번 주행 진단 미완료(bit6) — UDS 만 알 수 있어요 */
+    val milRequested: Boolean? get() = status?.let { it and 0x80 != 0 }
+    val testIncompleteThisCycle: Boolean? get() = status?.let { it and 0x40 != 0 }
+
     val description: String get() = DtcText.describe(code)
 
     fun toMap(): Map<String, Any?> = buildMap {

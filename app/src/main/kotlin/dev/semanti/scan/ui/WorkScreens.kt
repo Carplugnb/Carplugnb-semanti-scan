@@ -102,6 +102,7 @@ fun ActuatorScreen() {
     ScrollPage {
         Text("정차한 상태에서만, 길게 눌러야 실행돼요. 정해진 시간이 지나면(오류가 나도) ECU에 제어권을 자동으로 돌려줘요. 에어백 계통은 막혀 있고, 보안 접근이 필요한 항목은 지원하지 않아요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LiveMini("센서데이터 같이 보기 (구동 중 값 변화 확인)")
         Panel("표준 시험 (OBD Mode 08)") {
             ActuatorSafety.MODE08.forEach { t ->
                 ListItem(headlineContent = { Text(t.name) }, supportingContent = { Text(t.note) },
