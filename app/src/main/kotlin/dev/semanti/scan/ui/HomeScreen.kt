@@ -82,6 +82,7 @@ fun HomeScreen(activity: MainActivity) {
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth > 840.dp
+        val cols = if (maxWidth > 520.dp) 3 else 2
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
             Text("진단", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -102,7 +103,7 @@ fun HomeScreen(activity: MainActivity) {
                             }
                         }
                     }
-                    MenuGrid(activity, if (wide) 3 else if (maxWidth > 520.dp) 3 else 2)
+                    MenuGrid(activity, cols)
                     if (!wide) LastScan(report)
                 }
                 if (wide) Column(Modifier.width(420.dp)) { LastScan(report) }
