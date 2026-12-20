@@ -300,6 +300,14 @@ object AppGraph {
     }
     fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
 
+    /** AI 에게 알려 줄 지금 차 정보(연료·변속기·실제로 있는 제어기) — 없는 시스템을 묻지 않게 */
+    fun vehicleContext(): String {
+        val r = currentVehicle.value ?: return ""
+        val parts = listOfNotNull(r.title, r.engine.ifBlank { null }, dev.semanti.scan.core.vehicle.Fit.transmission(r).ifBlank { null }?.let { "변속기 $it" },
+            r.ecus.takeIf { it.isNotEmpty() }?.let { "지난 스캔에서 응답한 제어기 ${it.joinToString(",")}" })
+        return "지금 차: " + parts.joinToString(" · ") + ". 이 차에 없는 시스템(예: 수동 변속기의 TCU, 전기차의 엔진)은 묻거나 읽지 마."
+    }
+
     // ── 차대번호 해석(Auto VIN) ─────────────────────────────────
     val vinBook = MutableStateFlow<List<dev.semanti.scan.core.vehicle.VinPattern>>(emptyList())
     private fun vbFile() = File(app.filesDir, "vinbook.json")

@@ -1,5 +1,6 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.runtime.remember
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -151,16 +152,26 @@ private fun ToolList() {
 
 @Composable
 private fun Group(g: ToolGroup) {
+    val veh by dev.semanti.scan.AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    val F = dev.semanti.scan.core.vehicle.Fit
     Text(g.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp))
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
         Column {
             g.items.forEachIndexed { i, t ->
+                val v = remember(t.id, veh) { F.tool(t.id, veh) }
+                val no = v.level == F.Level.NO
                 ListItem(
                     modifier = Modifier.clickable { Ui.tool.value = t.id },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     leadingContent = { Icon(t.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    headlineContent = { Text(t.title) },
-                    supportingContent = { Text(t.desc, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    headlineContent = { Text(t.title, color = if (no) MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.Unspecified) },
+                    supportingContent = {
+                        Column {
+                            Text(t.desc, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (v.reason.isNotBlank()) Text((if (no) "이 차엔 해당 없음 · " else "이 차에선 ") + v.reason, style = MaterialTheme.typography.bodySmall,
+                                color = if (no) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
+                        }
+                    },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline) },
                 )
                 if (i < g.items.lastIndex) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))

@@ -126,7 +126,11 @@ fun ScanScreen(activity: MainActivity) {
             runCatching {
                 if (AppGraph.elm == null) AppGraph.connect(false)
                 val e = AppGraph.elm ?: throw IllegalStateException(AppGraph.conn.value.error ?: "어댑터가 연결되지 않았어요")
-                FullScan(e).run(AppGraph.conn.value.vin, q, Ui.deep.value, only, AppGraph.conn.value.brand.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand) { t, f -> progress = t to f }.also { Ui.deep.value = false; Ui.only.value = null }
+                val brand = AppGraph.conn.value.brand.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
+                // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
+                val skip = if (Ui.deep.value || only != null) emptySet() else dev.semanti.scan.core.vehicle.Fit.skipOnScan(FullScan.candidates(brand), AppGraph.currentVehicle.value)
+                if (skip.isNotEmpty()) dev.semanti.scan.FieldLog.event("스캔", "이 차에 없는 시스템 건너뜀: " + skip.joinToString(",") { "%03X".format(it) })
+                FullScan(e).run(AppGraph.conn.value.vin, q, Ui.deep.value, only, brand, skip) { t, f -> progress = t to f }.also { Ui.deep.value = false; Ui.only.value = null }
             }
         }
         progress = null
@@ -137,8 +141,13 @@ fun ScanScreen(activity: MainActivity) {
             // 지금 차량 기록에 이번 결과 한 줄 남기기
             AppGraph.currentVehicle.value?.let { v ->
                 val codes = it.systems.flatMap { s -> s.dtcs.map { d -> d.full } } + it.obdDtcs.map { d -> d.full }
-                AppGraph.saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(AppGraph.vehicles.value, v.copy(updatedAt = System.currentTimeMillis(),
-                    lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())))
+                // 전체 스캔이면 실제로 응답한 제어기를 기억해요(다음부터 이 차에 있는 시스템만 골라 보여 줌)
+                val full = !q && only == null && it.systems.isNotEmpty()
+                val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.tx.length == 3 }.map { s -> s.tx.uppercase() }
+                val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
+                    .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis()) else x }
+                AppGraph.saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(AppGraph.vehicles.value, nv))
+                AppGraph.vehicles.value.firstOrNull { x -> x.id == v.id }?.let { x -> AppGraph.currentVehicle.value = x }
             }
         }.onFailure { error = it.message; dev.semanti.scan.FieldLog.event("오류", "스캔 실패: ${it.message}") }
     }

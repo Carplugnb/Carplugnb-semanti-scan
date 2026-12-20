@@ -37,6 +37,7 @@ class FullScan(private val elm: ElmConnection) {
      *             엔진(7E0)을 고르지 않았으면 표준 OBD 고장코드·레디니스도 건너뛰어 빨라요.
      */
     fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, only: Set<Int>? = null, brandHint: dev.semanti.scan.core.vehicle.Brand? = null,
+            exclude: Set<Int> = emptySet(),
             onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
         val t0 = System.currentTimeMillis()
         val obd = ObdService(elm)
@@ -54,7 +55,7 @@ class FullScan(private val elm: ElmConnection) {
         val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: brandHint
         if (!quick && elm.protocol.isCan && elm.profile.extendedDiagnostics) {
             val uds = UdsService(elm)
-            val hints = EcuHints.forBrand(brand).let { h -> if (only == null) h else (h.filter { it.tx in only } + only.filter { t -> h.none { it.tx == t } }.map { EcuHints.Hint(it, EcuHints.nameFor(it, brand) ?: "ECU %03X".format(it)) }) }
+            val hints = EcuHints.forBrand(brand).filter { it.tx !in exclude }.let { h -> if (only == null) h else (h.filter { it.tx in only } + only.filter { t -> h.none { it.tx == t } }.map { EcuHints.Hint(it, EcuHints.nameFor(it, brand) ?: "ECU %03X".format(it)) }) }
             val hits = if (elm.protocol.is29bit) uds.scan29 { i, n -> onProgress("ECU 찾기(29bit) $i/$n", 0.15f + 0.3f * i / n) }
                 else uds.scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) }) { i, n -> onProgress("ECU 찾기 $i/$n", 0.15f + 0.3f * i / n) }
             val extra = if (deep && only == null && !elm.protocol.is29bit) uds.sweep(hits.map { it.tx }.toSet()) { i, n -> onProgress("정밀 스캔 $i/$n", 0.45f + 0.15f * i / n) } else emptyList()

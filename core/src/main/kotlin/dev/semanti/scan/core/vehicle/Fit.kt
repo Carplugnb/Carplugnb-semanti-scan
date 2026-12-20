@@ -1,0 +1,70 @@
+package dev.semanti.scan.core.vehicle
+
+/**
+ * 차에 따라 무엇이 있고 무엇을 쓸 수 있는지. 수동 변속기엔 TCM 이 없고, 전기차엔 엔진·배출가스 검사가 없는 식으로
+ * 차종 정보(연료·변속기)와 지난 전체 스캔에서 실제로 응답한 제어기를 보고 판단해요.
+ * 확실한 것(지난 스캔에서 응답·구조상 없음)만 YES/NO 로, 나머지는 MAYBE 로 둬서 숨기지 않아요.
+ */
+object Fit {
+    enum class Level { YES, MAYBE, NO }
+    data class Verdict(val level: Level, val reason: String = "")
+
+    enum class Power { ICE, HEV, PHEV, EV, FCEV, UNKNOWN }
+    val TRANSMISSIONS = listOf("자동", "수동", "DCT", "CVT", "감속기")
+
+    fun power(r: VehicleRecord?): Power {
+        if (r == null) return Power.UNKNOWN
+        val e = r.engineLabel
+        return when {
+            r.fuel == "전기" -> Power.EV
+            r.fuel == "수소" -> Power.FCEV
+            r.fuel == "하이브리드" && (e.contains("플러그인") || e.contains("PHEV")) -> Power.PHEV
+            r.fuel == "하이브리드" -> Power.HEV
+            r.fuel in setOf("가솔린", "디젤", "LPG") -> Power.ICE
+            else -> Power.UNKNOWN
+        }
+    }
+    fun transmission(r: VehicleRecord?): String = r?.transmission?.ifBlank { null } ?: when (power(r)) { Power.EV, Power.FCEV -> "감속기"; else -> "" }
+
+    private val ENGINE = Regex("엔진|ECM|ECU 엔진|Engine|DME|PCM", RegexOption.IGNORE_CASE)
+    private val TRANS = Regex("변속기|TCM|TCU|Transmission|EGS|DCT", RegexOption.IGNORE_CASE)
+    private val HYBRID = Regex("하이브리드|HEV|HCU|VCU|모터|MCU|BMS|배터리 ?관리|OBC|충전|EV|인버터|LDC|연료전지|FCU", RegexOption.IGNORE_CASE)
+    private val CHARGE = Regex("OBC|충전|Charger", RegexOption.IGNORE_CASE)
+    private val GLOW = Regex("예열|Glow|DPF|SCR|요소수", RegexOption.IGNORE_CASE)
+
+    /** 시스템(제어기) 하나가 이 차에 있을지 */
+    fun system(tx: Int, name: String, r: VehicleRecord?): Verdict {
+        val hex = "%03X".format(tx)
+        if (r != null && hex in r.ecus) return Verdict(Level.YES, "지난 스캔에서 응답")
+        val p = power(r); val t = transmission(r)
+        if (ENGINE.containsMatchIn(name) && !HYBRID.containsMatchIn(name) && (p == Power.EV || p == Power.FCEV)) return Verdict(Level.NO, "전기·수소차엔 엔진 제어기가 없어요")
+        if (TRANS.containsMatchIn(name)) when {
+            t == "수동" -> return Verdict(Level.NO, "수동 변속기엔 변속기 제어기(TCU)가 없어요")
+            t == "감속기" -> return Verdict(Level.NO, "감속기라 변속기 제어기가 따로 없어요")
+        }
+        if (HYBRID.containsMatchIn(name) && p == Power.ICE) return Verdict(Level.NO, "내연기관 차엔 없어요")
+        if (CHARGE.containsMatchIn(name) && p == Power.HEV) return Verdict(Level.NO, "일반 하이브리드는 충전기가 없어요")
+        if (GLOW.containsMatchIn(name) && p != Power.UNKNOWN && r?.fuel != "디젤") return Verdict(Level.NO, "디젤 차에만 있어요")
+        if (r != null && r.ecusCheckedAt > 0 && r.ecus.isNotEmpty()) return Verdict(Level.MAYBE, "지난 전체 스캔에서 응답 없음")
+        return Verdict(Level.MAYBE)
+    }
+
+    /** 도구 화면 기능을 이 차에 쓸 수 있는지 */
+    fun tool(id: String, r: VehicleRecord?): Verdict {
+        val p = power(r)
+        val ev = p == Power.EV || p == Power.FCEV
+        return when (id) {
+            "emission" -> if (ev) Verdict(Level.NO, "전기·수소차는 배출가스 검사 항목이 없어요") else Verdict(Level.YES)
+            "mode06" -> if (ev) Verdict(Level.NO, "엔진 온보드 시험(촉매·O2·실화)이 없어요") else Verdict(Level.YES)
+            "trip" -> if (ev) Verdict(Level.MAYBE, "연료 기반 연비는 안 나와요(거리·속도만)") else Verdict(Level.YES)
+            "nvh" -> if (ev) Verdict(Level.MAYBE, "엔진 차수 분석 없이 모터·베어링 소리만") else Verdict(Level.YES)
+            "signals" -> if (p == Power.ICE) Verdict(Level.MAYBE, "EV 배터리 항목은 해당 없어요") else Verdict(Level.YES)
+            "truck" -> if (r != null && r.brand != Brand.OTHER) Verdict(Level.NO, "승용차엔 해당 없어요(24V 상용차 전용)") else Verdict(Level.MAYBE)
+            else -> Verdict(Level.YES)
+        }
+    }
+
+    /** 전체 스캔에서 아예 묻지 않을 제어기(구조상 없는 것) */
+    fun skipOnScan(cands: List<Pair<Int, String>>, r: VehicleRecord?): Set<Int> =
+        cands.filter { (tx, n) -> system(tx, n, r).let { it.level == Level.NO && !it.reason.contains("응답") } }.map { it.first }.toSet()
+}

@@ -151,7 +151,7 @@ fun HomeScreen(activity: MainActivity) {
         }
     }
     if (selecting) VehicleSelectDialog(AppGraph.currentVehicle.value) { selecting = false }
-    if (picking) SystemPickerDialog(scanBrand, picked, onDone = { set -> if (set != null) { picked = set; AppGraph.settings.scanSystems = set.joinToString(",") { "%03X".format(it) } }; picking = false })
+    if (picking) SystemPickerDialog(scanBrand, picked, curVeh, onDone = { set -> if (set != null) { picked = set; AppGraph.settings.scanSystems = set.joinToString(",") { "%03X".format(it) } }; picking = false })
 }
 
 private fun parseSystems(s: String): Set<Int> = s.split(',').mapNotNull { it.trim().toIntOrNull(16) }.toSet()

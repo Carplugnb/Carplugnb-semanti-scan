@@ -168,6 +168,15 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 }
                 if (Models.needsEngine(r.fuel))
                     Text("기통 수는 소리·진동 분석에서 엔진 차수를 계산할 때 써요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Step("변속기")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
+                    dev.semanti.scan.core.vehicle.Fit.TRANSMISSIONS.forEach { t ->
+                        FilterChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
+                    }
+                }
+                Text("수동이면 변속기 제어기(TCU)를, 전기차면 엔진·변속기 제어기를 스캔에서 빼요. 한 번 전체 스캔하면 이 차에 실제로 있는 시스템을 기억해요.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Step("차량 정보 (선택)")
                 OutlinedTextField(r.plate, { r = r.copy(plate = it.take(12)) }, label = { Text("차량번호") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.fillMaxWidth())

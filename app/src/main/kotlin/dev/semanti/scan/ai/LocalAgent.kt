@@ -36,6 +36,9 @@ object LocalAgent {
     @Volatile private var loadedId: String? = null
     @Volatile private var conversation: Conversation? = null
     @Volatile var backendLabel: String = ""; private set
+    /** 진행 상황 알림(화면의 진행 표시용): 단계 이름 */
+    @Volatile var onStatus: ((String) -> Unit)? = null
+    val isLoaded get() = engine != null
 
     private class Wrapped(private val name: String) : OpenApiTool {
         private val spec = AppGraph.tools.get(name)!!
@@ -43,6 +46,7 @@ object LocalAgent {
             Json.stringify(mapOf("name" to spec.name, "description" to spec.description.take(400), "parameters" to spec.inputSchema))
         override fun execute(paramsJsonString: String): String {
             val args = runCatching { Json.parse(paramsJsonString).obj() }.getOrElse { emptyMap() }
+            onStatus?.invoke("확인 중: ${spec.title}")
             val r = dev.semanti.scan.core.community.AiCaller.with(loadedId ?: "기기 안 모델", "local") { AppGraph.tools.call(name, args, maxChars = RESULT_MAX) }
             return Json.stringify(mapOf("ok" to !r.isError, "result" to r.text))
         }
@@ -76,18 +80,38 @@ object LocalAgent {
     /** 새 대화 시작(앞 대화 맥락 지우기) */
     @Synchronized fun reset() { runCatching { conversation?.close() }; conversation = null }
 
-    fun ask(ctx: Context, question: String): String {
+    /** 답을 만드는 중이면 멈추기 */
+    fun cancel() { runCatching { conversation?.cancelProcess() } }
+
+    /** 한 번 보내고 답이 다 올 때까지 기다리면서, 오는 대로 onPartial 로 넘겨요 */
+    private fun stream(conv: Conversation, msg: String, onPartial: (String) -> Unit): String {
+        val sb = StringBuilder(); val done = java.util.concurrent.CountDownLatch(1); var err: Throwable? = null
+        conv.sendMessageAsync(Contents.of(msg), object : com.google.ai.edge.litertlm.MessageCallback {
+            override fun onMessage(message: com.google.ai.edge.litertlm.Message) { sb.append(message.toString()); onPartial(sb.toString()) }
+            override fun onDone() { done.countDown() }
+            override fun onError(throwable: Throwable) { err = throwable; done.countDown() }
+        })
+        done.await()
+        err?.let { if (sb.isEmpty()) throw it }
+        return sb.toString().trim()
+    }
+
+    fun ask(ctx: Context, question: String, onPartial: (String) -> Unit = {}): String {
         val m = LocalModels.byId(AppGraph.settings.localModel)?.takeIf { LocalModels.isReady(ctx, it) }
             ?: error("기기 안 모델을 아직 받지 않았어요. 설정 › 앱 안 AI 에서 모델을 받아 주세요.")
+        if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
         load(ctx, m)
+        onStatus?.invoke("질문 읽고 생각하는 중 (${backendLabel})")
         val conv = synchronized(this) {
             conversation ?: engine!!.createConversation(ConversationConfig(
-                systemInstruction = Contents.of(if (AppGraph.settings.termStyle == "shop") SYSTEM + " " + dev.semanti.scan.core.obd.Jargon.AI_STYLE else SYSTEM),
+                systemInstruction = Contents.of((if (AppGraph.settings.termStyle == "shop") SYSTEM + " " + dev.semanti.scan.core.obd.Jargon.AI_STYLE else SYSTEM) + " " + AppGraph.vehicleContext()),
                 tools = TOOL_NAMES.filter { AppGraph.tools.get(it) != null }.map { tool(Wrapped(it)) },
                 samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3),
             )).also { conversation = it }
         }
-        var reply = conv.sendMessage(Contents.of(question)).toString().trim()
+        var shown = false
+        val partial: (String) -> Unit = { t -> if (!shown) { shown = true; onStatus?.invoke("답 쓰는 중") }; onPartial(dev.semanti.scan.core.agent.TextToolCalls.strip(t)) }
+        var reply = stream(conv, question, partial)
         // 도구 호출을 글로 돌려주는 모델(Qwen 등): <tool_call> 을 앱이 읽어서 직접 실행하고 결과를 돌려줘요
         if (m.textToolCalls) repeat(6) {
             val calls = dev.semanti.scan.core.agent.TextToolCalls.parse(reply)
@@ -98,7 +122,8 @@ object LocalAgent {
                     else "그런 도구는 없어요: $name"
                 "<tool_response name=\"$name\">\n$r\n</tool_response>"
             }
-            reply = conv.sendMessage(Contents.of(results)).toString().trim()
+            onStatus?.invoke("확인한 값으로 다시 생각하는 중"); shown = false
+            reply = stream(conv, results, partial)
         }
         return dev.semanti.scan.core.agent.TextToolCalls.strip(reply)
     }

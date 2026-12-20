@@ -482,6 +482,19 @@ object SelfTest {
             dev.semanti.scan.core.obd.DtcText.notes = null
             check("고장코드 설명: 제조사 코드는 구조로", dev.semanti.scan.core.obd.DtcText.describe("P1326").contains("제조사") && total == 1)
         }
+        run {
+            val V = dev.semanti.scan.core.vehicle.VehicleRecord::class
+            val F = dev.semanti.scan.core.vehicle.Fit
+            val ev = dev.semanti.scan.core.vehicle.VehicleRecord("e", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "아이오닉 5", fuel = "전기")
+            val mt = dev.semanti.scan.core.vehicle.VehicleRecord("m", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "아반떼", fuel = "가솔린", transmission = "수동")
+            check("차 맞춤: 전기차 엔진·변속기 없음, BMS 있을 수", F.system(0x7E0, "엔진 ECM", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E1, "변속기 TCM", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E4, "배터리 BMS", ev).level != dev.semanti.scan.core.vehicle.Fit.Level.NO)
+            check("차 맞춤: 수동차 TCU 없음, 내연기관 BMS 없음", F.system(0x7E1, "변속기 TCM", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E4, "배터리 BMS", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E0, "엔진 ECM", mt).level != dev.semanti.scan.core.vehicle.Fit.Level.NO)
+            val seen = mt.copy(ecus = listOf("7E1"), ecusCheckedAt = 1)
+            check("차 맞춤: 지난 스캔에서 응답하면 있음", F.system(0x7E1, "변속기 TCM", seen).level == dev.semanti.scan.core.vehicle.Fit.Level.YES)
+            check("차 맞춤: 도구", F.tool("emission", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.tool("emission", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.YES && F.tool("truck", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO)
+            check("차 맞춤: 스캔에서 뺄 제어기", F.skipOnScan(dev.semanti.scan.core.obd.FullScan.candidates(dev.semanti.scan.core.vehicle.Brand.HYUNDAI), ev).let { 0x7E0 in it && 0x7E1 in it && 0x7E4 !in it })
+            check("차 기록: 변속기·응답 제어기 저장", dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(seen.toMap()).let { it.transmission == "수동" && it.ecus == listOf("7E1") } && V.simpleName != null)
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9

@@ -1,5 +1,7 @@
 package dev.semanti.scan.ui
 
+import kotlinx.coroutines.flow.update
+import androidx.compose.foundation.layout.size
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
@@ -207,7 +209,8 @@ private fun InAppChat() {
     val busy by ChatSession.busy.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
-    LaunchedEffect(lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1) }
+    val progNow by ChatSession.progress.collectAsStateWithLifecycle()
+    LaunchedEffect(lines.size, progNow?.phase, progNow?.partial?.length?.div(200)) { val n = lines.size + (if (progNow != null) 1 else 0); if (n > 0) listState.animateScrollToItem(n - 1) }
     LaunchedEffect(tick) { if (tick > 0) ChatSession.reset() }
     fun send(q: String) = ChatSession.send(ctx.applicationContext, q)
     val dl by dev.semanti.scan.ai.LocalModels.download.collectAsStateWithLifecycle()
@@ -231,12 +234,19 @@ private fun InAppChat() {
                 if (s.aiBackend == "local") " 태블릿 안 AI 는 첫 질문 때 준비하느라 10~20초 걸려요." else "",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        val prog by ChatSession.progress.collectAsStateWithLifecycle()
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(lines) { (mine, t) ->
-                Card(colors = CardDefaults.cardColors(containerColor = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
-                    Text(t, modifier = Modifier.padding(12.dp))
+            items(lines) { l ->
+                Card(colors = CardDefaults.cardColors(containerColor = if (l.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (l.mine) Text(l.text) else Markdown(l.text)
+                        if (!l.mine && (l.steps.isNotEmpty() || l.totalMs > 0)) Text(
+                            (l.steps.map { (n, ms) -> n.removePrefix("확인 중: ") + " %.0f초".format(ms / 1000.0) } + listOfNotNull(if (l.totalMs > 0) "전체 %.0f초".format(l.totalMs / 1000.0) else null)).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
+            prog?.let { p -> item { AiProgressCard(p) } }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (busy) "AI 가 차를 살펴보는 중이에요…" else "궁금한 걸 그냥 말로 적으세요") }, enabled = !busy)
@@ -315,12 +325,17 @@ private fun InAppSetup(onSaved: () -> Unit) {
 private const val QWEN4_CMD = "llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --jinja --reasoning off -c 16384 --host 0.0.0.0 --port 8080"
 
 
+/** 진행 중인 AI 답의 상태: 지금 단계, 끝난 단계와 걸린 시간, 오는 중인 답 글자 */
+data class AiProgress(val phase: String, val phaseStarted: Long, val started: Long, val done: List<Pair<String, Long>>, val partial: String = "")
+data class ChatLine(val mine: Boolean, val text: String, val steps: List<Pair<String, Long>> = emptyList(), val totalMs: Long = 0)
+
 /**
  * 앱 안 AI 대화는 화면 밖에서도 이어져요(AI 가 정비지침서 화면으로 넘어가 탐색하는 동안에도 답을 계속 만들어요).
  */
 object ChatSession {
-    val lines = androidx.compose.runtime.mutableStateListOf<Pair<Boolean, String>>()
+    val lines = androidx.compose.runtime.mutableStateListOf<ChatLine>()
     val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val progress = kotlinx.coroutines.flow.MutableStateFlow<AiProgress?>(null)
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
     private var loop: AgentLoop? = null
     private var loopKey = ""
@@ -330,26 +345,76 @@ object ChatSession {
     private fun loopFor(): AgentLoop? {
         val s = AppGraph.settings
         if (s.aiBackend == "local") return null
-        val key = listOf(s.aiBackend, s.aiBaseUrl, s.aiModel, s.apiKey.takeLast(6), s.termStyle).joinToString("|")
+        val ctxLine = AppGraph.vehicleContext()
+        val key = listOf(s.aiBackend, s.aiBaseUrl, s.aiModel, s.apiKey.takeLast(6), s.termStyle, ctxLine).joinToString("|")
         if (loop == null || key != loopKey) {
             val backend = if (s.aiBackend == "openai") OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey)
                           else AnthropicBackend(Http.post, s.apiKey, s.aiModel.ifEmpty { "claude-sonnet-5-5" })
-            loop = AgentLoop(backend, AppGraph.tools, extraSystem = if (s.termStyle == "shop") dev.semanti.scan.core.obd.Jargon.AI_STYLE else "")
+            loop = AgentLoop(backend, AppGraph.tools, extraSystem = listOf(if (s.termStyle == "shop") dev.semanti.scan.core.obd.Jargon.AI_STYLE else "", ctxLine).filter { it.isNotBlank() }.joinToString("\n"))
             loopKey = key
         }
         return loop
     }
 
+    /** 단계 바꾸기(앞 단계는 걸린 시간과 함께 '끝남'으로) */
+    private fun phase(name: String) {
+        val now = System.currentTimeMillis()
+        progress.update { p -> if (p == null) AiProgress(name, now, now, emptyList()) else if (p.phase == name) p
+            else p.copy(phase = name, phaseStarted = now, done = p.done + (p.phase to (now - p.phaseStarted))) }
+    }
+
+    fun stop() {
+        if (AppGraph.settings.aiBackend == "local") dev.semanti.scan.ai.LocalAgent.cancel()
+    }
+
     fun send(ctx: android.content.Context, q: String) {
         if (q.isBlank() || busy.value) return
-        lines += true to q; busy.value = true
+        lines += ChatLine(true, q); busy.value = true
+        val now = System.currentTimeMillis()
+        progress.value = AiProgress("질문 보내는 중", now, now, emptyList())
         val l = loopFor()
         scope.launch {
             val ans = withContext(Dispatchers.IO) {
-                runCatching { if (l == null) dev.semanti.scan.ai.LocalAgent.ask(ctx, q) else l.ask(q) { ev -> if (ev.startsWith("도구: ")) scope.launch { lines += false to ev.replace("도구: ", "확인 중: ") } } }
-                    .getOrElse { "잘 안 됐어요: ${it.message}" }
+                runCatching {
+                    if (l == null) {
+                        dev.semanti.scan.ai.LocalAgent.onStatus = { st -> scope.launch { phase(st) } }
+                        try { dev.semanti.scan.ai.LocalAgent.ask(ctx, q) { part -> progress.update { it?.copy(partial = part) } } }
+                        finally { dev.semanti.scan.ai.LocalAgent.onStatus = null }
+                    } else {
+                        scope.launch { phase(if (AppGraph.settings.aiBackend == "openai") "집 컴퓨터 AI 가 생각하는 중" else "Claude 가 생각하는 중") }
+                        l.ask(q) { ev -> scope.launch { if (ev.startsWith("도구: ")) phase(ev.replace("도구: ", "확인 중: ")) else { phase("답 쓰는 중"); progress.update { it?.copy(partial = ev) } } } }
+                    }
+                }.getOrElse { "잘 안 됐어요: ${it.message}" }
             }
-            lines += false to ans; busy.value = false
+            val p = progress.value; val end = System.currentTimeMillis()
+            val steps = p?.let { it.done + (it.phase to (end - it.phaseStarted)) }.orEmpty().filter { it.first.startsWith("확인 중") || it.first.startsWith("모델 여는") }
+            lines += ChatLine(false, ans, steps, p?.let { end - it.started } ?: 0)
+            progress.value = null; busy.value = false
+        }
+    }
+}
+
+
+/** AI 가 답을 만드는 동안: 지금 단계·걸린 시간·끝난 단계, 오는 대로 보이는 답, 멈추기 */
+@Composable
+private fun AiProgressCard(p: AiProgress) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(p.started) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(250) } }
+    val phaseS = (now - p.phaseStarted) / 1000; val totalS = (now - p.started) / 1000
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            p.done.forEach { (n, ms) -> Text("✓ $n · %.0f초".format(ms / 1000.0), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text("${p.phase} · ${phaseS}초", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("전체 ${totalS}초", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (p.phase.startsWith("모델 여는")) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text("모델 파일을 메모리에 올리고 있어요. 한 번 열면 앱을 끄기 전까지는 다음 질문부터 바로 답해요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (p.partial.isNotBlank()) Markdown(p.partial)
+            if (AppGraph.settings.aiBackend == "local") androidx.compose.material3.TextButton(onClick = { ChatSession.stop() }) { Text("멈추기") }
         }
     }
 }
