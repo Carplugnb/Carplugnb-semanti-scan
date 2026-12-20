@@ -1,0 +1,95 @@
+package dev.semanti.scan.core.vehicle
+
+/**
+ * 차종 → OBDb(github.com/OBDb, CC BY-SA 4.0) 신호 정의 저장소 이름. 차종을 고르면 그 차의 확장 센서 정의
+ * (변속기 오일 온도, 실린더별 실화·노크 지각, 배터리 센서, EV 배터리 등)를 자동으로 받아요.
+ * 2026-12 에 실제로 있는 저장소만 넣었어요. 없는 차종은 null.
+ */
+object ObdbMap {
+    private val H = mapOf(
+        "쏘나타" to "Hyundai-Sonata", "아반떼" to "Hyundai-Elantra", "투싼" to "Hyundai-Tucson", "싼타페" to "Hyundai-Santa-Fe", "팰리세이드" to "Hyundai-Palisade",
+        "코나" to "Hyundai-Kona", "베뉴" to "Hyundai-Venue", "아이오닉 5" to "Hyundai-IONIQ-5", "아이오닉 6" to "Hyundai-IONIQ-6", "아이오닉 9" to "Hyundai-IONIQ-9",
+        "아이오닉" to "Hyundai-IONIQ", "그랜저" to "Hyundai-Azera", "벨로스터" to "Hyundai-Veloster", "스타리아" to "Hyundai-Staria", "엑센트" to "Hyundai-Accent",
+        "i30" to "Hyundai-i30", "i40" to "Hyundai-i40", "베라크루즈" to "Hyundai-Veracruz", "제네시스 (현대)" to "Hyundai-Genesis", "맥스크루즈" to "Hyundai-Santa-Fe",
+    )
+    private val K = mapOf(
+        "K5" to "Kia-K5", "K3" to "Kia-Forte", "포르테" to "Kia-Forte", "K7" to "Kia-Cadenza", "스포티지" to "Kia-Sportage", "쏘렌토" to "Kia-Sorento", "카니발" to "Kia-Carnival",
+        "셀토스" to "Kia-Seltos", "니로" to "Kia-Niro", "스팅어" to "Kia-Stinger", "쏘울" to "Kia-Soul", "EV6" to "Kia-EV6", "EV9" to "Kia-EV9", "EV3" to "Kia-EV3",
+        "모닝" to "Kia-Picanto", "프라이드" to "Kia-Rio", "스토닉" to "Kia-Stonic", "카렌스" to "Kia-Carens", "타스만" to "Kia-Tasman", "K4" to "Kia-K4",
+    )
+    private val G = mapOf("G70" to "Genesis-G70", "G70 슈팅브레이크" to "Genesis-G70", "G80" to "Genesis-G80", "GV60" to "Genesis-GV60", "GV80" to "Genesis-GV80", "GV80 쿠페" to "Genesis-GV80")
+    private val C = mapOf("스파크" to "Chevrolet-Spark", "트랙스" to "Chevrolet-Trax", "트랙스 크로스오버" to "Chevrolet-Trax", "트레일블레이저" to "Chevrolet-Trailblazer", "말리부" to "Chevrolet-Malibu",
+        "볼트 EV · EUV" to "Chevrolet-Bolt-EV", "이쿼녹스" to "Chevrolet-Equinox", "트래버스" to "Chevrolet-Traverse", "콜로라도" to "Chevrolet-Colorado", "타호" to "Chevrolet-Tahoe",
+        "크루즈" to "Chevrolet-Cruze", "임팔라" to "Chevrolet-Impala", "올란도" to "Chevrolet-Orlando", "아베오" to "Chevrolet-Aveo")
+    private val IMPORT: Map<Brand, Map<String, String>> = mapOf(
+        Brand.BMW to mapOf("1시리즈" to "BMW-1-Series", "2시리즈 그란쿠페" to "BMW-2-Series", "2시리즈 액티브 투어러" to "BMW-2-Series", "3시리즈" to "BMW-3-Series", "4시리즈" to "BMW-4-Series",
+            "5시리즈" to "BMW-5-Series", "6시리즈 GT" to "BMW-6-Series", "7시리즈" to "BMW-7-Series", "X1" to "BMW-X1", "X2" to "BMW-X2", "X3" to "BMW-X3", "X4" to "BMW-X4", "X5" to "BMW-X5",
+            "X6" to "BMW-X6", "X7" to "BMW-X7", "iX" to "BMW-iX", "Z4" to "BMW-Z4", "M3 · M4" to "BMW-M3"),
+        Brand.MERCEDES to mapOf("C클래스" to "Mercedes-Benz-C-Class", "E클래스" to "Mercedes-Benz-E-Class", "S클래스" to "Mercedes-Benz-S-Class", "G클래스" to "Mercedes-Benz-G-Class", "EQA · EQB" to "Mercedes-Benz-EQA"),
+        Brand.AUDI to mapOf("A3" to "Audi-A3", "A4" to "Audi-A4", "A5" to "Audi-A5", "A6" to "Audi-A6", "A7" to "Audi-A7", "Q2" to "Audi-Q2", "Q3" to "Audi-Q3", "Q5" to "Audi-Q5", "Q7" to "Audi-Q7",
+            "Q8" to "Audi-Q8", "Q4 e-tron" to "Audi-Q4-e-tron", "e-tron · Q8 e-tron" to "Audi-e-tron", "e-tron GT" to "Audi-e-tron-GT"),
+        Brand.VOLKSWAGEN to mapOf("골프" to "Volkswagen-Golf", "제타" to "Volkswagen-Jetta", "파사트" to "Volkswagen-Passat", "아테온" to "Volkswagen-Arteon", "티구안" to "Volkswagen-Tiguan",
+            "투아렉" to "Volkswagen-Touareg", "ID.4" to "Volkswagen-ID.4"),
+        Brand.TOYOTA to mapOf("캠리" to "Toyota-Camry", "라브4" to "Toyota-RAV4", "프리우스" to "Toyota-Prius", "크라운" to "Toyota-Crown", "시에나" to "Toyota-Sienna", "하이랜더" to "Toyota-Highlander",
+            "GR86" to "Toyota-GR86", "bZ4X" to "Toyota-bZ4X"),
+        Brand.LEXUS to mapOf("ES" to "Lexus-ES", "NX" to "Lexus-NX", "RX" to "Lexus-RX", "UX" to "Lexus-UX", "LS" to "Lexus-LS", "IS" to "Lexus-IS"),
+        Brand.HONDA to mapOf("어코드" to "Honda-Accord", "CR-V" to "Honda-CR-V", "오딧세이" to "Honda-Odyssey", "파일럿" to "Honda-Pilot"),
+        Brand.VOLVO to mapOf("XC40" to "Volvo-XC40", "XC60" to "Volvo-XC60", "XC90" to "Volvo-XC90", "S60" to "Volvo-S60", "S90" to "Volvo-S90", "V60 크로스컨트리" to "Volvo-V60"),
+        Brand.PORSCHE to mapOf("카이엔" to "Porsche-Cayenne", "마칸" to "Porsche-Macan", "911" to "Porsche-911", "파나메라" to "Porsche-Panamera", "타이칸" to "Porsche-Taycan"),
+        Brand.FORD to mapOf("익스플로러" to "Ford-Explorer", "머스탱" to "Ford-Mustang", "브롱코" to "Ford-Bronco", "레인저" to "Ford-Ranger"),
+        Brand.MINI to mapOf("쿠퍼 (3도어 · 5도어)" to "MINI-Cooper", "컨트리맨" to "MINI-Countryman", "클럽맨" to "MINI-Clubman"),
+        Brand.LAND_ROVER to mapOf("디펜더" to "Land-Rover-Defender", "레인지로버" to "Land-Rover-Range-Rover", "레인지로버 이보크" to "Land-Rover-Range-Rover-Evoque",
+            "레인지로버 벨라" to "Land-Rover-Range-Rover-Velar", "디스커버리" to "Land-Rover-Discovery"),
+        Brand.JEEP to mapOf("랭글러" to "Jeep-Wrangler", "그랜드 체로키" to "Jeep-Grand-Cherokee", "컴패스" to "Jeep-Compass", "레니게이드" to "Jeep-Renegade", "글래디에이터" to "Jeep-Gladiator"),
+        Brand.LINCOLN to mapOf("노틸러스" to "Lincoln-Nautilus", "MKZ" to "Lincoln-MKZ", "네비게이터" to "Lincoln-Navigator"),
+        Brand.CADILLAC to mapOf("에스컬레이드" to "Cadillac-Escalade", "XT5" to "Cadillac-XT5", "CT4 · CT5" to "Cadillac-CT5", "CT6" to "Cadillac-CT6", "리릭" to "Cadillac-LYRIQ"),
+        Brand.PEUGEOT to mapOf("3008" to "Peugeot-3008", "5008" to "Peugeot-5008", "2008" to "Peugeot-2008", "308" to "Peugeot-308", "508" to "Peugeot-508"),
+        Brand.NISSAN to mapOf("알티마" to "Nissan-Altima", "로그" to "Nissan-Rogue", "패스파인더" to "Nissan-Pathfinder", "리프" to "Nissan-LEAF"),
+        Brand.POLESTAR to mapOf("폴스타 2" to "Polestar-2"),
+        Brand.BYD to mapOf("아토 3" to "BYD-ATTO-3"),
+    )
+
+    fun repoFor(r: VehicleRecord?): String? {
+        if (r == null || r.model.isBlank()) return null
+        val p = Fit.power(r)
+        val ev = p == Fit.Power.EV; val hy = p == Fit.Power.HEV || p == Fit.Power.PHEV
+        return when (r.brand) {
+            Brand.HYUNDAI -> when {
+                r.model == "코나" && ev -> "Hyundai-Kona-Electric"
+                r.model == "아이오닉" && ev -> "Hyundai-IONIQ-Electric"
+                r.model == "아이오닉" && hy -> "Hyundai-IONIQ-Hybrid"
+                r.model == "투싼" && hy -> "Hyundai-Tucson-Hybrid"
+                r.model == "싼타페" && hy -> "Hyundai-Santa-Fe-Hybrid"
+                else -> H[r.model]
+            }
+            Brand.KIA -> when {
+                r.model == "니로" && ev -> "Kia-Niro-EV"
+                r.model == "쏘울" && ev -> "Kia-Soul-EV"
+                r.model == "K5" && (r.generation == "JF" || r.generation == "TF") -> "Kia-Optima"
+                else -> K[r.model]
+            }
+            Brand.GENESIS -> G[r.model]
+            Brand.CHEVROLET -> C[r.model]
+            Brand.TOYOTA -> when {
+                r.model == "캠리" && hy -> "Toyota-Camry-Hybrid"
+                r.model == "라브4" && p == Fit.Power.PHEV -> "Toyota-RAV4-Prime"
+                r.model == "라브4" && hy -> "Toyota-RAV4-Hybrid"
+                r.model == "프리우스" && p == Fit.Power.PHEV -> "Toyota-Prius-Prime"
+                else -> IMPORT[Brand.TOYOTA]?.get(r.model)
+            }
+            else -> IMPORT[r.brand]?.get(r.model)
+        }
+    }
+
+    /** 자주 보는 확장 항목 묶음(영문 이름·경로에서 찾는 낱말) */
+    val GROUPS: List<Pair<String, List<String>>> = listOf(
+        "변속기" to listOf("transmission", "gear", "clutch", "turbine", "torque converter", "atf"),
+        "실화·노크" to listOf("misfire", "knock"),
+        "연료·과급" to listOf("fuel", "rail", "boost", "turbo", "injector", "waste"),
+        "배터리·충전" to listOf("battery", "charge", "charger", "cell", "soc", "soh"),
+        "휠·제동" to listOf("wheel", "brake", "steering", "yaw"),
+        "타이어" to listOf("tire", "tyre"),
+        "도어·바디" to listOf("door", "light", "window", "seat", "trunk", "hood"),
+        "온도" to listOf("temp"),
+    )
+}

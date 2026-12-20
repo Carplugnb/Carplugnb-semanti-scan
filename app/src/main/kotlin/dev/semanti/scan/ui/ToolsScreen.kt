@@ -67,7 +67,7 @@ private val GROUPS = listOf(
     ToolGroup("차량 정보", listOf(
         ToolEntry("recall", "리콜 · 결함 신고", "국내 리콜 조회 바로가기 · 미국 NHTSA 리콜과 소비자 신고", Icons.Outlined.Search),
         ToolEntry("ecuinfo", "시스템 사양", "ECU 부품 번호 · SW 버전 · 보정 ID", Icons.Outlined.Memory),
-        ToolEntry("signals", "제조사 신호 (OBDb)", "EV 배터리 · 타이어 · 도어", Icons.Outlined.ElectricCar),
+        ToolEntry("signals", "확장 센서 (제조사 항목)", "변속기 오일 온도 · 실화·노크 · 배터리 센서 · EV 배터리 · 타이어", Icons.Outlined.ElectricCar),
         ToolEntry("truck", "대형 상용차 (J1939)", "트럭 · 버스 · 건설기계", Icons.Outlined.LocalShipping),
         ToolEntry("can", "CAN 모니터", "버스 프레임 엿보기(읽기만)", Icons.Outlined.Lan),
     )),

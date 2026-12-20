@@ -255,11 +255,33 @@ object AppGraph {
 
     /** OBDb 차종 신호 정의 내려받기(github raw) → 앱 안에 보관 */
     fun downloadSignalSet(repo: String) {
-        val text = Http.get(SignalSet.sourceUrl(repo.trim()))
-        val ss = SignalSet.parse(repo.trim(), text)
+        val name = repo.trim()
+        val text = Http.get(SignalSet.sourceUrl(name))
+        val ss = SignalSet.parse(name, text)
         File(app.filesDir, "obdb.json").writeText(text)
-        settings.obdbRepo = repo.trim()
+        runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("$name.json").writeText(text) }   // 차종별 보관(오프라인에서 차 바꿀 때)
+        settings.obdbRepo = name
         signalSet.value = ss
+    }
+
+    /** 확장 센서 정의 상태(화면 표시용) */
+    val signalStatus = MutableStateFlow("")
+
+    /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 받아 둔 게 있으면 그걸, 없으면 인터넷에서 받아요 */
+    fun ensureSignalSet(r: dev.semanti.scan.core.vehicle.VehicleRecord?) {
+        val repo = dev.semanti.scan.core.vehicle.ObdbMap.repoFor(r)
+        if (repo == null) { signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 아직 없어요(표준 항목과 '내가 만든 PID'를 쓰세요)"; return }
+        if (settings.obdbRepo == repo && signalSet.value != null) { signalStatus.value = "$repo · ${signalSet.value?.signalCount}개 항목"; return }
+        kotlin.concurrent.thread(name = "obdb") {
+            val cached = File(app.filesDir, "obdb/$repo.json")
+            val ok = runCatching {
+                if (cached.exists()) {
+                    val text = cached.readText(); signalSet.value = SignalSet.parse(repo, text); File(app.filesDir, "obdb.json").writeText(text); settings.obdbRepo = repo
+                } else { signalStatus.value = "$repo 확장 센서 정의 받는 중…"; downloadSignalSet(repo) }
+            }
+            signalStatus.value = ok.fold({ "$repo · ${signalSet.value?.signalCount}개 항목" }, { "확장 센서 정의를 못 받았어요(인터넷 확인): $repo" })
+            FieldLog.event("확장 센서", signalStatus.value)
+        }
     }
 
     private fun loadCachedSignalSet() {
@@ -329,6 +351,8 @@ object AppGraph {
         currentVehicle.value = vehicles.value.firstOrNull { it.id == settings.currentVehicle }
         loadVinBook()
         DtcNotes.init(app.filesDir)
+        dev.semanti.scan.core.obd.DtcText.brand = { conn.value.brand.takeIf { it != Brand.OTHER } ?: currentVehicle.value?.brand }
+        ensureSignalSet(currentVehicle.value)
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
         vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list
@@ -345,6 +369,7 @@ object AppGraph {
         if (r.brand != Brand.OTHER && !keepConnection) settings.brandOverride = r.brand.name
         if (r.vin.isNotBlank() && conn.value.vin == null && !keepConnection) settings.manualVin = r.vin
         conn.update { it.copy(brand = if (r.brand != Brand.OTHER) r.brand else it.brand, modelYear = r.year ?: it.modelYear) }
+        ensureSignalSet(r)
     }
     fun deleteVehicle(id: String) { saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }
 

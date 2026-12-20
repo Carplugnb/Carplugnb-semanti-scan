@@ -156,6 +156,8 @@ object DtcText {
     /** 코드 하나의 설명. code 는 "P0300" 또는 "P0300-1F" 형태 */
     /** 앱이 채워 줘요: 이 기기에 쌓인 제조사 코드 설명(정비지침서에서 AI 가 찾은 것·직접 적은 것) */
     @Volatile var notes: ((String) -> String?)? = null
+    /** 앱이 채워 줘요: 지금 차의 제조사(제조사 전용 코드는 제조사마다 뜻이 달라요) */
+    @Volatile var brand: (() -> dev.semanti.scan.core.vehicle.Brand?)? = null
 
     /** 설명이 어디서 왔는지(화면 표시용) */
     fun source(code: String): String {
@@ -164,6 +166,9 @@ object DtcText {
             EXACT.containsKey(c) -> "직접 쓴 설명"
             notes?.invoke(c) != null -> "이 기기에 저장한 설명"
             dev.semanti.scan.core.data.ObdEx.get(c) != null -> "OBDex 영문 제목 자동 번역"
+            dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke()) != null -> dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())!!.let { h ->
+                when { h.exact && h.from == "GENERIC" -> "공개 DB 자동 번역"; h.exact -> "제조사 공개 DB 자동 번역"; h.from == "OTHER" -> "공개 DB(제조사 표시 없음) · 이 차와 다를 수 있어요"
+                    else -> "같은 계열 제조사(${h.from}) 자료 · 이 차와 다를 수 있어요" } }
             else -> "코드 구조로 추정"
         }
     }
@@ -188,6 +193,7 @@ object DtcText {
             }
         }
         dev.semanti.scan.core.data.ObdEx.get(c)?.title?.takeIf { it.isNotBlank() }?.let { return DtcKo.translate(it) }
+        dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.let { h -> return (if (h.exact) "" else "참고: ") + DtcKo.translate(h.title) }
         val sys = SYSTEM[c[0]] ?: "?"
         val second = c[1]
         // 두 번째 자리: 0 = 표준, 1 = 제조사, 2 = 표준(P)/제조사, 3 = 혼합

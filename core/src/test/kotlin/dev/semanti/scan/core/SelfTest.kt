@@ -480,7 +480,20 @@ object SelfTest {
             dev.semanti.scan.core.obd.DtcText.notes = { c -> if (c == "P1326") "노크 센서 감지 시스템(KSDS) 작동" else null }
             check("고장코드 설명: 이 기기 메모가 먼저", dev.semanti.scan.core.obd.DtcText.describe("P1326").startsWith("노크") && dev.semanti.scan.core.obd.DtcText.source("P1326").contains("저장"))
             dev.semanti.scan.core.obd.DtcText.notes = null
-            check("고장코드 설명: 제조사 코드는 구조로", dev.semanti.scan.core.obd.DtcText.describe("P1326").contains("제조사") && total == 1)
+            check("고장코드 설명: 자료 없는 제조사 코드는 구조로", dev.semanti.scan.core.obd.DtcText.describe("P1FFE").contains("제조사") && total == 1)
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.KIA }
+            check("제조사 코드: 기아 자료", dev.semanti.scan.core.obd.DtcText.describe("P1693") == "MIL 회로 고장" && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("제조사"), dev.semanti.scan.core.obd.DtcText.describe("P1693"))
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.HYUNDAI }
+            check("제조사 코드: 현대는 기아 자료를 참고로", dev.semanti.scan.core.obd.DtcText.describe("P1693").startsWith("참고: ") && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("다를 수"))
+            dev.semanti.scan.core.obd.DtcText.brand = null
+            check("제조사 코드 DB 크기", dev.semanti.scan.core.data.MakerDtc.size > 9000, dev.semanti.scan.core.data.MakerDtc.size)
+            check("센서 이름 번역", K.translate("Emission relevant misfires total, cylinder 1") == "배출가스 관련 실화 횟수 합계, 실린더 1" && K.translate("Automatic transmission fluid temperature") == "자동변속기 오일 온도", K.translate("Emission relevant misfires total, cylinder 1"))
+            val O = dev.semanti.scan.core.vehicle.ObdbMap
+            fun rec(b: dev.semanti.scan.core.vehicle.Brand, m: String, f: String = "가솔린", g: String = "") = dev.semanti.scan.core.vehicle.VehicleRecord("x", brand = b, model = m, fuel = f, generation = g)
+            check("확장 센서 정의 찾기", O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")) == "Kia-K5" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "JF")) == "Kia-Optima" &&
+                O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "코나", "전기")) == "Hyundai-Kona-Electric" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KGM, "토레스")) == null)
+            val cat2 = dev.semanti.scan.core.vehicle.Catalog
+            check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> cat2.models(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> cat2.models(b).filter { O.repoFor(rec(b, it)) == null } })
         }
         run {
             val V = dev.semanti.scan.core.vehicle.VehicleRecord::class

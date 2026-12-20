@@ -1013,3 +1013,380 @@ Powertrain	파워트레인
 Close	닫힘
 Yaw	요
 Long	긴
+Knock retard	노크 지각
+Knock	노크
+misfires	실화 횟수
+Misfires	실화 횟수
+retard	지각
+total	합계
+relevant	관련
+Emission relevant	배출가스 관련
+Emission-relevant	배출가스 관련
+Catalyst damaging	촉매 손상
+damaging	손상
+harmful	유해
+Gasoline	가솔린
+gasoline	가솔린
+impulse	임펄스
+Dual-clutch	DCT
+On-board charger	완속 충전기(OBC)
+On-board	온보드
+alternate	대체값
+actual	실제
+Actual	실제
+latched	걸림
+last	마지막
+Waste gate	웨이스트게이트
+Waste	웨이스트
+duty	듀티
+flag	플래그
+1st	1번째
+2nd	2번째
+3rd	3번째
+cylinders	실린더
+all cylinders	전체 실린더
+Commanded	지령
+commanded	지령
+point	점
+counter	카운터
+value	값
+count	횟수
+raw	원시값
+equipment	장치
+Relative	상대
+target	목표
+Target	목표
+Disconnector	디스커넥터
+correction	보정
+factor	계수
+Headlight	전조등
+advance	진각
+due	원인
+since	이후
+adaptation	학습값
+Adaptation	학습값
+learn	학습
+Total	합계
+upstream	전단
+downstream	후단
+Low-voltage	저전압
+dc-dc	DC-DC
+running	작동 중
+Turbo	터보
+health	건강도
+State of health	건강 상태(SOH)
+State of charge	충전 상태(SOC)
+state of charge	충전 상태(SOC)
+state of health	건강 상태(SOH)
+deviation	편차
+Odometer	주행거리
+after	후
+Aux	보조
+id	ID
+before	전
+history	이력
+term	기간
+Long term	장기
+Short term	단기
+selected	선택된
+Cumulative	누적
+Exterior	외부
+legs	구간
+Hazard	비상등
+Motor-driven	전동식
+desired	목표
+Desired	목표
+Defog	김서림 제거
+Defogging	김서림 제거 중
+Handbrake	주차 브레이크
+engaged	체결됨
+Calculated	계산
+calculated	계산
+lights	등
+code	코드
+Next	다음
+imperial	야드파운드
+metric	미터법
+Metric	미터법
+Imperial	야드파운드
+average	평균
+Average	평균
+amps	암페어
+petroleum	석유
+deflation	공기 빠짐
+capacity	용량
+quiescent	암전류
+is	-
+use	사용
+aging	노화
+odd	홀수
+even	짝수
+Coverage	범위
+driven	주행
+length	길이
+evaporative	증발가스
+Overheat	과열
+protection	보호
+Cycle	사이클
+cycle	사이클
+limitation	제한
+capacitor	커패시터
+no.	번호
+Rapid	급속
+Quick	급속
+quick	급속
+oxidation	산화
+Available	가용
+Liquefied	액화
+liquefied	액화
+sink	방열판
+byte	바이트
+bytes	바이트
+bit	비트
+Wide	광대역
+wide	광대역
+narrow	협대역
+volts	볼트
+assembly	어셈블리
+plug-in	플러그인
+reading	읽은 값
+demand	요구
+meet	충족
+end	끝
+disengage	해제
+zero	0
+stress	스트레스
+temp	온도
+by	-
+Successful	성공
+successful	성공
+success	성공
+regen	회생
+charged	충전량
+discharged	방전량
+Nominal	공칭
+mod	모듈
+regulation	조절
+tolerance	허용오차
+socket	소켓
+connected	연결됨
+instant	순간
+dashboard	계기판
+dash	계기판
+remaining	남은
+Estimated	추정
+capability	가능량
+Climate	공조
+variant	사양
+standard	표준
+Accumulated	누적
+Butane	부탄
+beams	빔
+root mean square	RMS
+Outdoor	외기
+gauge	게이지
+miles	마일
+Operating	작동
+hard-wire	직결
+latest	최근
+cyl	실린더
+Cyl	실린더
+work	일
+km	km
+EVSE	충전기(EVSE)
+delta	차이
+alternator	발전기
+displayed	표시
+wire	선
+Brakes	브레이크
+depth	깊이
+charges	충전 횟수
+ignition	점화
+setpoint	설정값
+Most	최대
+Least	최소
+trap	트랩
+model	모델
+duration	지속시간
+Computed	계산
+station	충전소
+Continuously	연속
+board	보드
+kilometers	km
+Current gear	현재 기어
+Turbine speed	터빈 회전수
+Output speed	출력축 회전수
+Torque converter slip	토크 컨버터 슬립
+Steering wheel angle	조향각
+Engine RPM	엔진 회전수
+Engine oil temperature	엔진 오일 온도
+Automatic transmission fluid temperature	자동변속기 오일 온도
+battery sensor	배터리 센서
+Fuel rail pressure	연료 레일 압력
+Wheel speed	휠속도
+wheel speed	휠속도
+high resolution	고해상도
+open	열림
+locked	잠김
+on	켜짐
+Test	시험
+Potentiometer	가변저항
+G-Sensor	G센서
+Theft Deterrent	도난 방지
+Theft	도난
+Deterrent	방지
+Lack	부족
+Wiring	배선
+wiring	배선
+Defective	불량
+Faulty	불량
+Self-Test	자기진단
+Self Test	자기진단
+Self	자기
+When	때
+Problem	문제
+problem	문제
+problems	문제
+issue	문제
+Grounded	접지됨
+Toggling	토글
+Contact	접점
+Plate	플레이트
+Message	메시지
+Messages	메시지
+4-Wheel	4륜
+Governor	거버너
+Band	밴드
+Reset	리셋
+Comparison	비교
+Cross	교차
+Horizontal	수평
+Transition	전환
+Resistor	저항
+Entry	진입
+Keyless Entry	키리스 엔트리
+Keyless	키리스
+Signature	서명
+Crash	충돌
+Variance	편차
+Counts	횟수
+Overrun	오버런
+Shock	쇼크
+Delay	지연
+Change	변경
+Spring	스프링
+Switchover	전환
+Life	수명
+Tachometer	회전계
+Kick-Down	킥다운
+Kickdown	킥다운
+Damper	댐퍼
+Rearward	후방
+BARO	대기압
+Shifted	변속됨
+Codes	코드
+Clockwise	시계 방향
+Autolamp	오토라이트
+Canister	캐니스터
+Accelerometer	가속도 센서
+Spark	점화
+Stall	정지
+Linear	리니어
+Cut-off	차단
+Password	암호
+Move	이동
+Fans	팬
+Reached	도달
+CTRL	제어
+Dual	듀얼
+Gnd	접지
+Attained	도달
+Pull-Up	풀업
+Wrong	잘못됨
+Stator	스테이터
+Trans	변속기
+But	그러나
+Hold	유지
+Lock-Up	록업
+Lockup	록업
+Vbatt	배터리 전압
+Vbat	배터리 전압
+Responding	응답
+Heating	가열
+Warm	웜업
+Feed	공급
+Inflator	인플레이터
+Backward	후방
+Ckt	회로
+Reversed	반대
+Required	필요
+Gage	게이지
+Always	항상
+Panel	패널
+Decklid	트렁크 리드
+Handle	핸들
+Sliding	슬라이딩
+Tumble	텀블
+Closing	닫힘
+Intrusion	침입
+Transaxle	트랜스액슬
+Greater	큼
+Tooth	톱니
+Hi	높음
+Chip	칩
+Network	네트워크
+Interactive	인터랙티브
+Passenger's	동승석
+Driver's	운전석
+Disarm	해제
+Common	공통
+damaged	손상
+Solenoids	솔레노이드
+Button	버튼
+Bleed	블리드
+Pull	풀
+Resonance	공명
+Immobilized	이모빌라이저 작동
+Pintle	핀틀
+Override	오버라이드
+One	1
+Igniter	점화기
+Flash	플래시
+Dim	디밍
+Sensed	감지
+Plausibility	타당성
+Plausible	타당
+Evaporation	증발
+Evap	증발가스
+While	중
+Released	해제됨
+Timeout	시간 초과
+Time-out	시간 초과
+Occupied	점유
+Squib	스퀴브(점화 회로)
+Manufacturer	제조사
+Controlled	제어
+Shut	차단
+Plenum	플레넘
+Injectors	인젝터
+Malfunction	고장
+Input	입력
+Low Input	입력 낮음
+High Input	입력 높음
+Low Voltage	전압 낮음
+High Voltage	전압 높음
+Short to Ground	접지 단락
+Short To Ground	접지 단락
+Short to Battery	배터리 단락
+Short To Battery	배터리 단락
+Open Circuit	회로 단선
+Circuit Failure	회로 고장
+Circuit Malfunction	회로 고장
+Circuit Open	회로 단선
+Circuit Short	회로 단락
+Not Learned	학습 안 됨
+Out of Range	범위 벗어남
+Out Of Range	범위 벗어남
+Out of Self Test Range	자기진단 범위 벗어남
+No Signal	신호 없음
+Missing Message	메시지 없음

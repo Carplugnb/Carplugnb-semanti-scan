@@ -58,7 +58,7 @@ object Fit {
             "mode06" -> if (ev) Verdict(Level.NO, "엔진 온보드 시험(촉매·O2·실화)이 없어요") else Verdict(Level.YES)
             "trip" -> if (ev) Verdict(Level.MAYBE, "연료 기반 연비는 안 나와요(거리·속도만)") else Verdict(Level.YES)
             "nvh" -> if (ev) Verdict(Level.MAYBE, "엔진 차수 분석 없이 모터·베어링 소리만") else Verdict(Level.YES)
-            "signals" -> if (p == Power.ICE) Verdict(Level.MAYBE, "EV 배터리 항목은 해당 없어요") else Verdict(Level.YES)
+            "signals" -> if (r != null && r.model.isNotBlank() && ObdbMap.repoFor(r) == null) Verdict(Level.MAYBE, "공개된 정의가 아직 없는 차종이에요") else Verdict(Level.YES)
             "truck" -> if (r != null && r.brand != Brand.OTHER) Verdict(Level.NO, "승용차엔 해당 없어요(24V 상용차 전용)") else Verdict(Level.MAYBE)
             else -> Verdict(Level.YES)
         }

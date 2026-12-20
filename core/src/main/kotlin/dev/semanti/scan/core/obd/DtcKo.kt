@@ -15,7 +15,7 @@ object DtcKo {
         }.getOrElse { emptyMap() }
     }
     private val maxN by lazy { terms.keys.maxOfOrNull { it.size } ?: 1 }
-    private val TOKEN = Regex("""\(|\)|'[^']*'|[^\s()]+""")
+    private val TOKEN = Regex("""\(|\)|[,?:]|'[^']*'|[^\s(),?:]+""")
 
     fun translate(title: String): String {
         val t = title.trim()
@@ -38,6 +38,6 @@ object DtcKo {
                 else -> { out += w[i]; i++ }
             }
         }
-        return out.joinToString(" ").replace("( ", "(").replace(" )", ")").replace(Regex("\\s+"), " ").trim()
+        return out.joinToString(" ").replace("( ", "(").replace(" )", ")").replace(Regex(" ([,?:])"), "$1").replace(Regex("\\s+"), " ").trim()
     }
 }

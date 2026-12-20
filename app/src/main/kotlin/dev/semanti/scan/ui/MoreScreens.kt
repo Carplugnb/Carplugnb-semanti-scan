@@ -1,5 +1,7 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -148,6 +150,7 @@ fun SignalsScreen() {
     val scope = rememberCoroutineScope()
     var repo by remember { mutableStateOf(AppGraph.settings.obdbRepo) }
     var q by remember { mutableStateOf("") }
+    var group by remember { mutableStateOf<String?>(null) }
     val picked = remember { mutableStateListOf<String>() }
     val readings = remember { mutableStateMapOf<String, SignalSet.Reading>() }
     var live by remember { mutableStateOf(false) }
@@ -164,29 +167,44 @@ fun SignalsScreen() {
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("OBDb(오픈 차량 신호 DB, CC BY-SA 4.0)에서 차종 정의를 받아 제조사 신호(EV 배터리 SOC·셀 전압, 타이어 압력, 도어 등)를 읽어요. 이름은 GitHub 저장소 이름이에요(예: Kia-EV6, Hyundai-Ioniq-5).",
+        Text("제조사 확장 센서예요: 변속기 오일 온도, 실린더별 실화·노크 지각, 배터리 센서, EV 배터리 셀 전압, 타이어 압력 같은 항목이에요. 차종을 고르면 그 차 정의를 자동으로 받아요. " +
+            "데이터: OBDb(github.com/OBDb, CC BY-SA 4.0) · 이름은 영문 원문을 자동 번역한 거예요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val status by AppGraph.signalStatus.collectAsStateWithLifecycle()
+        if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        LaunchedEffect(ss?.name) { ss?.name?.let { repo = it } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(repo, { repo = it }, label = { Text("OBDb 차종") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(repo, { repo = it }, label = { Text("차종 정의 이름 (자동 · 직접 바꾸려면 예: Kia-EV6)") }, singleLine = true, modifier = Modifier.weight(1f))
             Button(onClick = { scope.launch { msg = withContext(Dispatchers.IO) { runCatching { AppGraph.downloadSignalSet(repo); "받았어요" }.getOrElse { "실패: ${it.message}" } } } }) { Text("받기") }
         }
         msg?.let { Text(it) }
         val set = ss ?: run { Text("아직 받은 차종 정의가 없어요."); return@Column }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(q, { q = it }, label = { Text("신호 찾기 (${set.signalCount}개)") }, singleLine = true, modifier = Modifier.weight(1f))
-            listOf("battery" to "배터리", "tire" to "타이어", "door" to "도어", "temp" to "온도").forEach { (k, l) -> FilterChip(selected = q == k, onClick = { q = if (q == k) "" else k }, label = { Text(l) }) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dev.semanti.scan.core.vehicle.ObdbMap.GROUPS.forEach { (label, _) -> FilterChip(selected = group == label, onClick = { group = if (group == label) null else label }, label = { Text(label) }) }
+        }
+        val shown = remember(set, q, group) {
+            val keys = dev.semanti.scan.core.vehicle.ObdbMap.GROUPS.firstOrNull { it.first == group }?.second
+            val qq = q.trim().lowercase()
+            set.find("").map { it to dev.semanti.scan.core.obd.DtcKo.translate(it.second.name) }.filter { (cs, ko) ->
+                val hay = (cs.second.name + " " + cs.second.path + " " + cs.second.id).lowercase()
+                (keys == null || keys.any { hay.contains(it) }) && (qq.isEmpty() || hay.contains(qq) || ko.lowercase().contains(qq))
+            }.take(300)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("고른 신호 ${picked.size}개", Modifier.weight(1f))
             Text("실시간 읽기"); Switch(live, { live = it && picked.isNotEmpty() })
         }
         LazyColumn(Modifier.weight(1f)) {
-            items(set.find(q).take(300), key = { (c, s) -> "${c.key}/${s.id}" }) { (c, s) ->
+            items(shown, key = { (cs, _) -> "${cs.first.key}/${cs.second.id}" }) { (cs, ko) ->
+                val (c, s) = cs
                 val id = "${c.key}/${s.id}"
                 ListItem(
                     leadingContent = { Checkbox(id in picked, { on -> if (on && picked.size < 24) picked += id else picked -= id }) },
-                    headlineContent = { Text(s.name) },
-                    supportingContent = { Text("${s.path} · ${c.hdr} ${c.request}", style = MaterialTheme.typography.bodySmall) },
+                    headlineContent = { Text(ko) },
+                    supportingContent = { Text("${s.name} · ${c.hdr} ${c.request}", style = MaterialTheme.typography.bodySmall) },
                     trailingContent = { readings[s.id]?.let { r -> Text((r.text ?: r.value?.let { "%.2f".format(it) } ?: "–") + " " + SignalSet.unitLabel(s.fmt.unit), style = MaterialTheme.typography.titleMedium) } },
                 )
             }

@@ -20,4 +20,6 @@ Trademarks:
 
 Third-party data:
 - OBDex (https://github.com/foerbsnavi/OBDex) — DTC causes/symptoms, CC0-1.0 (core/src/main/resources/obdex.json.gz, converted).
+- dtc-database (https://github.com/Wal33D/dtc-database) — manufacturer-specific DTC titles, MIT License, Copyright (c) 2024 Wal33D (Waleed Judah)
+  (core/src/main/resources/dtc_maker.json.gz, converted; generic rows already covered by OBDex were dropped).
 - NHTSA public APIs (api.nhtsa.gov, vpic.nhtsa.dot.gov) — queried at runtime, not bundled.
