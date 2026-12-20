@@ -69,6 +69,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
     // 엔진: 목록에서 골랐거나(engineLabel 이 세대 엔진 중 하나) 직접 입력
     var customEngine by remember { mutableStateOf(r.engineLabel.isBlank() && (r.fuel.isNotBlank() || r.displacementL != null)) }
     var resolving by remember { mutableStateOf(false) }
+    var modelQuery by remember { mutableStateOf("") }
     var vinNote by remember { mutableStateOf<String?>(null) }
     fun pickEngine(e: Engine) {
         r = r.copy(engineLabel = e.title, fuel = e.fuel, displacementL = e.displacementL, cylinders = e.cylinders); dispText = e.displacementL?.toString() ?: ""; customEngine = false
@@ -107,15 +108,19 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
 
                 Step("1. 제조사")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (Models.BY_BRAND.keys + listOf(Brand.BMW, Brand.MERCEDES, Brand.AUDI, Brand.VOLKSWAGEN, Brand.TOYOTA, Brand.LEXUS, Brand.HONDA, Brand.TESLA, Brand.VOLVO, Brand.OTHER)).distinct().forEach { b ->
+                    Brand.entries.forEach { b ->
                         FilterChip(selected = r.brand == b, onClick = {
-                            if (r.brand != b) r = r.copy(brand = b, model = "", generation = "", engineLabel = "")
+                            if (r.brand != b) { r = r.copy(brand = b, model = "", generation = "", engineLabel = ""); modelQuery = "" }
                             customModel = Models.BY_BRAND[b] == null
                         }, label = { Text(b.label) })
                     }
                 }
                 Step("2. 차종")
-                Models.BY_BRAND[r.brand]?.let { list ->
+                Models.BY_BRAND[r.brand]?.let { all ->
+                    // 차종이 많으면(현대·기아·BMW·벤츠…) 이름으로 찾기
+                    if (all.size > 12) OutlinedTextField(modelQuery, { modelQuery = it.take(20) }, label = { Text("차종 찾기 (${all.size}개)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    val q = modelQuery.trim().replace(" ", "")
+                    val list = if (q.isEmpty()) all else all.filter { it.replace(" ", "").contains(q, ignoreCase = true) || it == r.model }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         list.forEach { m -> FilterChip(selected = r.model == m && !customModel, onClick = {
                             if (r.model != m) r = r.copy(model = m, generation = Catalog.generationFor(r.brand, m, r.year)?.code ?: "", engineLabel = "")

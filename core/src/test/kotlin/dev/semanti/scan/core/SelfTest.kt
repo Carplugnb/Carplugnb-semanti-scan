@@ -428,6 +428,9 @@ object SelfTest {
             val cat = dev.semanti.scan.core.vehicle.Catalog
             val g = cat.generationFor(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", 2021)
             check("정밀 차종: 연식으로 세대 고르기", g?.code == "DL3" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "쏘나타", 2016)?.code == "LF")
+            check("정밀 차종: 기타 빼고 모든 제조사에 차종", dev.semanti.scan.core.vehicle.Brand.entries.filter { it != dev.semanti.scan.core.vehicle.Brand.OTHER }.all { cat.models(it).isNotEmpty() }, dev.semanti.scan.core.vehicle.Brand.entries.filter { cat.models(it).isEmpty() })
+            check("정밀 차종: 세대마다 엔진·연식 정상", cat.ALL.size > 300 && cat.ALL.all { it.engines.isNotEmpty() && it.from >= 1990 && (it.to == null || it.to >= it.from) })
+            check("정밀 차종: 수입차 연식으로 세대", cat.generationFor(dev.semanti.scan.core.vehicle.Brand.BMW, "5시리즈", 2020)?.code == "G30" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.MERCEDES, "E클래스", 2024)?.code == "W214")
             check("정밀 차종: 연료·배기량으로 엔진", dev.semanti.scan.core.vehicle.VinResolve.pickEngine(g!!, "LPG", 2.0)?.code?.contains("L2.0") == true)
             val info = dev.semanti.scan.core.vehicle.Vin.decode("KNAGT41AXM5123456")
             check("VIN 규칙: 제조사·국가·공장", info.maker.startsWith("기아") && info.country == "한국" && info.plant == "화성" && info.valid && info.modelYear == 2021)

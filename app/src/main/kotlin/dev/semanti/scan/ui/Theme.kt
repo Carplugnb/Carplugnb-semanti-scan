@@ -13,7 +13,7 @@ fun seedFor(b: Brand): Color = when (b) {
     Brand.BMW -> Color(0xFF1C69D4); Brand.MERCEDES -> Color(0xFF8E9499); Brand.AUDI -> Color(0xFFBB0A30)
     Brand.VOLKSWAGEN -> Color(0xFF001E50); Brand.TOYOTA, Brand.LEXUS -> Color(0xFFEB0A1E); Brand.HONDA -> Color(0xFFCC0000)
     Brand.TESLA -> Color(0xFFE82127); Brand.FORD -> Color(0xFF003478); Brand.VOLVO -> Color(0xFF1C3F6E); Brand.PORSCHE -> Color(0xFFD5001C)
-    Brand.OTHER -> Color(0xFFF1055A)   // 기본: 의미부여증 핑크
+    else -> Color(0xFFF1055A)   // 기본: 의미부여증 핑크
 }
 
 @Composable

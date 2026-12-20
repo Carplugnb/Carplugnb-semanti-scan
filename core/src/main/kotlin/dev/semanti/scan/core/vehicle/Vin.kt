@@ -4,7 +4,9 @@ package dev.semanti.scan.core.vehicle
 enum class Brand(val label: String) {
     KIA("기아"), HYUNDAI("현대"), GENESIS("제네시스"), CHEVROLET("쉐보레"), RENAULT_KOREA("르노코리아"), KGM("KGM"),
     BMW("BMW"), MERCEDES("벤츠"), AUDI("아우디"), VOLKSWAGEN("폭스바겐"), TOYOTA("토요타"), LEXUS("렉서스"),
-    HONDA("혼다"), TESLA("테슬라"), FORD("포드"), VOLVO("볼보"), PORSCHE("포르쉐"), OTHER("기타");
+    HONDA("혼다"), TESLA("테슬라"), FORD("포드"), VOLVO("볼보"), PORSCHE("포르쉐"),
+    MINI("미니"), LAND_ROVER("랜드로버"), JEEP("지프"), LINCOLN("링컨"), CADILLAC("캐딜락"), PEUGEOT("푸조"), NISSAN("닛산"),
+    POLESTAR("폴스타"), BYD("BYD"), OTHER("기타");
 }
 
 data class VinInfo(val vin: String, val wmi: String, val brand: Brand, val modelYear: Int?,
@@ -30,6 +32,9 @@ object Vin {
         "JTH" to Brand.LEXUS, "JT" to Brand.TOYOTA, "JHM" to Brand.HONDA, "SHH" to Brand.HONDA,
         "5YJ" to Brand.TESLA, "7SA" to Brand.TESLA, "LRW" to Brand.TESLA, "XP7" to Brand.TESLA,
         "1F" to Brand.FORD, "YV1" to Brand.VOLVO, "LVY" to Brand.VOLVO,
+        "WMW" to Brand.MINI, "WMZ" to Brand.MINI, "SAL" to Brand.LAND_ROVER, "1C4" to Brand.JEEP, "ZAC" to Brand.JEEP, "5LM" to Brand.LINCOLN, "2LM" to Brand.LINCOLN,
+        "1GY" to Brand.CADILLAC, "VF3" to Brand.PEUGEOT, "VR3" to Brand.PEUGEOT, "JN1" to Brand.NISSAN, "1N4" to Brand.NISSAN, "5N1" to Brand.NISSAN,
+        "LPS" to Brand.POLESTAR, "YSM" to Brand.POLESTAR, "LGX" to Brand.BYD, "LC0" to Brand.BYD,
     )
     private const val YEAR_CODES = "ABCDEFGHJKLMNPRSTVWXY123456789"
 
