@@ -320,7 +320,7 @@ object AppGraph {
         vehicles.value = runCatching { dev.semanti.scan.core.json.Json.parse(vFile().readText()).arr().map { dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(it.obj()) } }.getOrElse { emptyList() }
         currentVehicle.value = vehicles.value.firstOrNull { it.id == settings.currentVehicle }
         loadVinBook()
-        DtcNotes.init(a.filesDir)
+        DtcNotes.init(app.filesDir)
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
         vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list
