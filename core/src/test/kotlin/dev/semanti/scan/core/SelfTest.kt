@@ -430,6 +430,8 @@ object SelfTest {
             check("정밀 차종: 연식으로 세대 고르기", g?.code == "DL3" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "쏘나타", 2016)?.code == "LF")
             check("정밀 차종: 기타 빼고 모든 제조사에 차종", dev.semanti.scan.core.vehicle.Brand.entries.filter { it != dev.semanti.scan.core.vehicle.Brand.OTHER }.all { cat.models(it).isNotEmpty() }, dev.semanti.scan.core.vehicle.Brand.entries.filter { cat.models(it).isEmpty() })
             check("정밀 차종: 세대마다 엔진·연식 정상", cat.ALL.size > 300 && cat.ALL.all { it.engines.isNotEmpty() && it.from >= 1990 && (it.to == null || it.to >= it.from) })
+            check("정밀 차종: 고를 수 있는 차종은 모두 세대가 있음", dev.semanti.scan.core.vehicle.Models.BY_BRAND.all { (b, l) -> l.all { cat.generations(b, it).isNotEmpty() } })
+            check("정밀 차종: 같은 차종 세대 이름 겹침 없음", cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.all { it.value.size == 1 }, cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.filter { it.value.size > 1 }.keys)
             check("정밀 차종: 수입차 연식으로 세대", cat.generationFor(dev.semanti.scan.core.vehicle.Brand.BMW, "5시리즈", 2020)?.code == "G30" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.MERCEDES, "E클래스", 2024)?.code == "W214")
             check("정밀 차종: 연료·배기량으로 엔진", dev.semanti.scan.core.vehicle.VinResolve.pickEngine(g!!, "LPG", 2.0)?.code?.contains("L2.0") == true)
             val info = dev.semanti.scan.core.vehicle.Vin.decode("KNAGT41AXM5123456")

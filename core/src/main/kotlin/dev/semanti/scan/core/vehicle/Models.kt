@@ -7,18 +7,8 @@ import dev.semanti.scan.core.json.str
  * 목록에 없으면 직접 적으면 돼요 — 차종 이름은 표시·기록용이고 통신은 VIN·주소 찾기로 해요.
  */
 object Models {
-    private val LEGACY: Map<Brand, List<String>> = linkedMapOf(
-        Brand.HYUNDAI to listOf("캐스퍼", "아반떼", "쏘나타", "그랜저", "코나", "베뉴", "투싼", "싼타페", "팰리세이드", "스타리아", "아이오닉 5", "아이오닉 6", "아이오닉 9",
-            "넥쏘", "포터2", "i30", "벨로스터", "엑센트", "맥스크루즈", "그랜드 스타렉스", "에쿠스"),
-        Brand.KIA to listOf("모닝", "레이", "K3", "K5", "K8", "K9", "셀토스", "니로", "스포티지", "쏘렌토", "모하비", "카니발", "EV3", "EV6", "EV9", "봉고3",
-            "스팅어", "스토닉", "쏘울", "프라이드", "카렌스", "K7"),
-        Brand.GENESIS to listOf("G70", "G80", "G90", "GV60", "GV70", "GV80"),
-        Brand.KGM to listOf("티볼리", "코란도", "토레스", "렉스턴", "렉스턴 스포츠", "액티언", "체어맨", "무쏘"),
-        Brand.RENAULT_KOREA to listOf("SM3", "SM5", "SM6", "SM7", "QM3", "QM6", "XM3 · 아르카나", "그랑 콜레오스"),
-        Brand.CHEVROLET to listOf("스파크", "아베오", "크루즈", "말리부", "트랙스", "트레일블레이저", "이쿼녹스", "올란도", "캡티바", "다마스", "라보"),
-    )
-    /** 정밀 목록(Catalog)에 있는 차종 먼저, 옛 차종은 뒤에 */
-    val BY_BRAND: Map<Brand, List<String>> = (Catalog.brands() + LEGACY.keys).distinct().associateWith { b -> (Catalog.models(b) + LEGACY[b].orEmpty()).distinct() }
+    /** 차종은 모두 정밀 목록(세대·엔진 있음)에서 와요. 목록에 없는 차는 '목록에 없음'으로 직접 적어요 */
+    val BY_BRAND: Map<Brand, List<String>> = Catalog.brands().associateWith { b -> Catalog.models(b) }
     val FUELS = listOf("가솔린", "디젤", "LPG", "하이브리드", "전기", "수소")
     fun years(now: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) = (now + 1 downTo 1996).toList()
     /** 전기차·수소차는 배기량·기통이 없어요 */
