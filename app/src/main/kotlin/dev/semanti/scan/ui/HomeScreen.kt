@@ -87,6 +87,9 @@ fun HomeScreen(activity: MainActivity) {
     var picked by remember { mutableStateOf(parseSystems(AppGraph.settings.scanSystems)) }
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val curVeh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    // 연결 전에는 골라 둔 차의 제조사로 시스템 목록을 보여줘요
+    val scanBrand = conn.brand.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: curVeh?.brand ?: conn.brand
     LaunchedEffect(shotOpt) { selecting = shotOpt == "select"; if (shotOpt == "pick") { mode = 3; picking = true } }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -114,7 +117,7 @@ fun HomeScreen(activity: MainActivity) {
                             }
                             Text(MODES[mode].second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (mode == 3) {
-                                val names = remember(picked, conn.brand) { val c = dev.semanti.scan.core.obd.FullScan.candidates(conn.brand).toMap(); picked.map { c[it] ?: "%03X".format(it) } }
+                                val names = remember(picked, scanBrand) { val c = dev.semanti.scan.core.obd.FullScan.candidates(scanBrand).toMap(); picked.map { c[it] ?: "%03X".format(it) } }
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(if (picked.isEmpty()) "아직 고른 시스템이 없어요" else "${picked.size}개: " + names.joinToString(", "), Modifier.weight(1f),
                                         style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -136,7 +139,7 @@ fun HomeScreen(activity: MainActivity) {
         }
     }
     if (selecting) VehicleSelectDialog(AppGraph.currentVehicle.value) { selecting = false }
-    if (picking) SystemPickerDialog(conn.brand, picked, onDone = { set -> if (set != null) { picked = set; AppGraph.settings.scanSystems = set.joinToString(",") { "%03X".format(it) } }; picking = false })
+    if (picking) SystemPickerDialog(scanBrand, picked, onDone = { set -> if (set != null) { picked = set; AppGraph.settings.scanSystems = set.joinToString(",") { "%03X".format(it) } }; picking = false })
 }
 
 private fun parseSystems(s: String): Set<Int> = s.split(',').mapNotNull { it.trim().toIntOrNull(16) }.toSet()
@@ -193,8 +196,8 @@ private fun Vehicle(onConnect: () -> Unit, onSelect: () -> Unit) {
                     Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                     val sub = listOfNotNull(rec?.engine?.ifBlank { null }, rec?.plate?.ifBlank { null }).joinToString(" · ")
                     if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyLarge)
-                    Text(c.vin ?: if (c.connected) "차대번호를 못 읽었어요 · '차종 선택'에서 직접 넣을 수 있어요" else "VIN 없음", style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = if (c.vin != null) FontFamily.Monospace else null, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(c.vin ?: rec?.vin?.ifBlank { null } ?: if (c.connected) "차대번호를 못 읽었어요 · '차종 선택'에서 직접 넣을 수 있어요" else "VIN 없음", style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = if (c.vin != null || rec?.vin?.isNotBlank() == true) FontFamily.Monospace else null, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = onSelect) { Text("차종 선택") }

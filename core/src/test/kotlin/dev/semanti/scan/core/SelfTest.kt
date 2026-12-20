@@ -461,6 +461,7 @@ object SelfTest {
         check("차량 기록: 같은 VIN 이면 합치기", vrs.size == 1 && vrs[0].let { it.id == "a" && it.model == "K5" && it.plate == "12가3456" && it.brand == dev.semanti.scan.core.vehicle.Brand.KIA && it.year == 2021 }, vrs)
 
         val one = FullScan(elm).scanOne("7D1", "ABS · ESC")
+        check("시스템 고르기 목록: 주소 겹침 없음", FullScan.candidates(null).let { c -> c.map { it.first }.distinct().size == c.size } && FullScan.candidates(dev.semanti.scan.core.vehicle.Brand.KIA).any { it.second.contains("ECM") })
         val sel = FullScan(elm).run("KNAGT41AXM5123456", only = setOf(0x7D1))
         check("제어기 골라서 스캔(ABS만)", sel.systems.isNotEmpty() && sel.systems.all { it.tx == "7D1" } && sel.obdDtcs.isEmpty(), sel.systems.map { it.tx })
         check("시스템 하나만 재검색", one.protocol == "UDS" && one.state != dev.semanti.scan.core.obd.SystemResult.State.ERROR && one.dtcs.all { it.state() in setOf("현재", "과거", "대기", "기록") }, one)

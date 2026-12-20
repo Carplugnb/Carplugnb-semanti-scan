@@ -95,7 +95,8 @@ class FullScan(private val elm: ElmConnection) {
 
     companion object {
         /** 시스템 선택 화면에 보여줄 후보: 브랜드별로 알려진 제어기 주소와 이름 */
-        fun candidates(brand: dev.semanti.scan.core.vehicle.Brand?): List<Pair<Int, String>> = EcuHints.forBrand(brand).map { it.tx to it.name }
+        fun candidates(brand: dev.semanti.scan.core.vehicle.Brand?): List<Pair<Int, String>> =
+            EcuHints.forBrand(brand).reversed().distinctBy { it.tx }.reversed().map { it.tx to it.name }   // 같은 주소가 겹치면 제조사 이름을 남겨요
     }
 
     /** 시스템 하나만 다시 검색(지스캔 '재검색'). "OBD" 는 표준 OBD 코드 */
