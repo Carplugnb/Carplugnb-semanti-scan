@@ -43,7 +43,13 @@ jobs:
           python3 - <<'PY'
           import json, hashlib, os, subprocess, datetime
           apk = "semanti-scan.apk"
-          notes = subprocess.run(["git", "log", "-8", "--format=%s"], capture_output=True, text=True).stdout.splitlines()
+          # 커밋에 'Note: …' 줄(한국어 변경 요약)이 있으면 그걸, 없으면 제목을 써요
+          log = subprocess.run(["git", "log", "-8", "--format=%s%x1f%(trailers:key=Note,valueonly,separator=%x1e)%x1d"], capture_output=True, text=True).stdout
+          notes = []
+          for c in log.split("\x1d"):
+              if not c.strip(): continue
+              subj, _, tr = c.strip().partition("\x1f")
+              notes += [t.strip() for t in tr.split("\x1e") if t.strip()] or [subj.strip()]
           json.dump({"build": int(os.environ["GITHUB_RUN_NUMBER"]), "sha": os.environ["GITHUB_SHA"],
                      "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                      "size": os.path.getsize(apk), "sha256": hashlib.sha256(open(apk, "rb").read()).hexdigest(),
