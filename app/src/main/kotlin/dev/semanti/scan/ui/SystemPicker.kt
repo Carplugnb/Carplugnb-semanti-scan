@@ -39,10 +39,10 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
     val every = remember(brand) { FullScan.candidates(brand) }
     val verdict = remember(every, vehicle) { every.associate { (tx, n) -> tx to F.system(tx, n, vehicle) } }
     // 이 차에 구조상 없는 시스템은 아래로 접어 두고, 지난 스캔에서 응답한 것부터 보여요
-    val all = remember(verdict) { every.filter { verdict[it.first]?.level != F.Level.NO }.sortedBy { if (verdict[it.first]?.level == F.Level.YES) 0 else 1 } }
-    val absent = remember(verdict) { every.filter { verdict[it.first]?.level == F.Level.NO } }
+    val all = remember(verdict) { every.filter { verdict[it.first]?.level != dev.semanti.scan.core.vehicle.Fit.Level.NO }.sortedBy { if (verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES) 0 else 1 } }
+    val absent = remember(verdict) { every.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.NO } }
     var showAbsent by remember { mutableStateOf(false) }
-    var sel by remember { mutableStateOf(initial.filter { id -> every.any { it.first == id } }.toSet().ifEmpty { all.filter { verdict[it.first]?.level == F.Level.YES }.map { it.first }.toSet() }) }
+    var sel by remember { mutableStateOf(initial.filter { id -> every.any { it.first == id } }.toSet().ifEmpty { all.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }.map { it.first }.toSet() }) }
     val groups = remember(all) { all.groupBy { (tx, name) -> SystemGroup.of(name, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal }) }
     AlertDialog(onDismissRequest = { onDone(null) },
         title = { Text("검색할 시스템 고르기") },
@@ -55,7 +55,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                     listOfNotNull(vehicle.title, vehicle.ecus.takeIf { it.isNotEmpty() }?.let { "지난 전체 스캔에서 ${it.size}개 응답" }, absent.takeIf { it.isNotEmpty() }?.let { "이 차에 없는 ${it.size}개는 뺐어요" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (all.any { verdict[it.first]?.level == F.Level.YES }) TextButton(onClick = { sel = all.filter { verdict[it.first]?.level == F.Level.YES }.map { it.first }.toSet() }) { Text("이 차에 있는 것") }
+                    if (all.any { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }) TextButton(onClick = { sel = all.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }.map { it.first }.toSet() }) { Text("이 차에 있는 것") }
                     TextButton(onClick = { sel = all.map { it.first }.toSet() }) { Text("모두") }
                     TextButton(onClick = { sel = emptySet() }) { Text("모두 해제") }
                 }
@@ -73,7 +73,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                             Checkbox(checked = tx in sel, onCheckedChange = { sel = if (it) sel + tx else sel - tx })
                             Column(Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.bodyLarge)
-                                verdict[tx]?.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (verdict[tx]?.level == F.Level.YES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+                                verdict[tx]?.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (verdict[tx]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                             Text("%03X".format(tx), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

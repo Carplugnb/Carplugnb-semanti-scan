@@ -159,7 +159,7 @@ private fun Group(g: ToolGroup) {
         Column {
             g.items.forEachIndexed { i, t ->
                 val v = remember(t.id, veh) { F.tool(t.id, veh) }
-                val no = v.level == F.Level.NO
+                val no = v.level == dev.semanti.scan.core.vehicle.Fit.Level.NO
                 ListItem(
                     modifier = Modifier.clickable { Ui.tool.value = t.id },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
