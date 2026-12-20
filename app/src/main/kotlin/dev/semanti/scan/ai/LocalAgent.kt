@@ -20,13 +20,17 @@ import dev.semanti.scan.core.json.obj
  */
 object LocalAgent {
     /** 작은 모델에 주는 도구(설명이 짧고 결과가 작은 것 위주) */
-    private val TOOL_NAMES = listOf("full_scan", "obd_read_dtcs", "obd_readiness", "obd_freeze_frame", "obd_read_pids", "sensor_diagnose", "obd_mode06", "battery_test", "adapter_status", "record_diagnosis", "manual_page", "manual_browser", "dtc_info")
+    private val TOOL_NAMES = listOf("full_scan", "obd_read_dtcs", "obd_readiness", "obd_freeze_frame", "obd_read_pids", "sensor_diagnose", "obd_mode06", "battery_test", "adapter_status", "record_diagnosis", "manual_page", "manual_browser", "dtc_info",
+        "guided_capture", "nvh_capture", "vibration_capture", "nvh_compare")
     private const val RESULT_MAX = 3500
 
     private const val SYSTEM = "너는 숙련된 자동차 정비사야. 태블릿에 연결된 진단기(ELM327) 도구로 실제 차량 데이터를 읽을 수 있어. " +
         "추측하기 전에 도구로 확인하고, 읽은 값을 근거로 한국어로 짧고 실용적으로 답해. 가능성 높은 원인부터 순서대로, 다음에 확인할 점검을 알려 줘. " +
         "도구 결과에 없는 내용을 지어내지 마. 고장코드 지우기는 사용자의 확인과 태블릿 승인이 필요해. " +
-        "진단을 내렸으면 record_diagnosis 로 고장코드·요약·원인 후보(가능성 순)를 한 번 남겨."
+        "진단을 내렸으면 record_diagnosis 로 고장코드·요약·원인 후보(가능성 순)를 한 번 남겨. " +
+        "소리·떨림·진동 증상(예: 시동 걸 때 떨림, 공회전 떨림, 주행 소음)은 guided_capture 를 써. 상황(start·idle·rev·drive·brake·steering)을 골라 부르면 " +
+        "태블릿 화면에 어디에 두고 언제 무엇을 할지 안내가 뜨고, 사용자가 시작하면 소리·진동·회전수를 같이 기록해 돌려줘. 이 차에 맞는 주의점이 있으면 extra_steps 로 짧게 덧붙여. " +
+        "결과의 숫자(크랭킹 시간·공회전 흔들림·엔진 차수 피크)를 근거로 원인을 말해."
 
     @Volatile private var engine: Engine? = null
     @Volatile private var loadedId: String? = null
@@ -51,8 +55,15 @@ object LocalAgent {
         val path = LocalModels.path(ctx, m).absolutePath
         // GPU 먼저, 안 되면 CPU 로
         fun cpu() = Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = m.maxTokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "CPU" }
-        val e = if (m.cpuOnly) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = m.maxTokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
-            .getOrElse { cpu() }
+        var gpuErr: Throwable? = null
+        val e = try {
+            if (m.cpuOnly) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = m.maxTokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
+                .getOrElse { gpuErr = it; dev.semanti.scan.FieldLog.event("AI", "GPU 로 못 열어서 CPU 로: ${it.message?.lineSequence()?.firstOrNull()}"); cpu() }
+        } catch (t: Throwable) {
+            dev.semanti.scan.FieldLog.event("오류", "기기 안 모델 열기 실패 ${m.id}: GPU=${gpuErr?.message?.take(300)} / CPU=${t.message?.take(300)}")
+            throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 설정 › 앱 안 AI 에서 모델을 지우고 다시 받아 주세요. " +
+                "자세한 내용은 현장 기록에 남겼어요.", t)
+        }
         engine = e; loadedId = m.id
     }
 

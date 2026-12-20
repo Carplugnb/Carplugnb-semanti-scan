@@ -28,6 +28,8 @@ interface VehicleHost {
     fun vibrationCapture(seconds: Double): Map<String, Any?>? = null
     /** 방금 소리를 저장된 기준 녹음과 비교(label 비면 가장 최근 기준) */
     fun soundCompare(baseLabel: String?): Map<String, Any?>? = null
+    /** 안내 녹음: 화면에 녹음 방법을 띄우고 사용자가 시작하면 소리·진동·회전수를 기록. 지원 안 하면 null */
+    fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? = null
     /** 스캔 기록 저장소 */
     val history: dev.semanti.scan.core.history.ScanHistory? get() = null
     /** 정비지침서(사용자가 넣은 자료) 검색 */
@@ -469,6 +471,21 @@ object DiagnosticTools {
             "Calibration-free: band shapes are normalised so mic gain and distance cancel out; lists frequency bands that got louder. Same mic + similar RPM/speed gives the best result.",
             Schema.obj("baseline" to Schema.str("Baseline label (empty = latest)"))) { a ->
             host.soundCompare(a.str("baseline")) ?: throw IllegalStateException("비교할 기준 녹음이나 방금 녹음이 없어요. 앱 › 소리 분석에서 기준을 저장해 주세요")
+        })
+
+        reg.add(ToolSpec("guided_capture", "안내 녹음 (시동·공회전·주행 소리/떨림)",
+            "Use this for noise, shake or vibration complaints (e.g. 'shakes when starting'). It shows the user step-by-step instructions on the tablet " +
+            "(where to place the device, what to do and when, with big on-screen cues like 'start the engine now'), waits until they press start, then records sound, " +
+            "accelerometer vibration and live RPM together and returns the analysis. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
+            "Add 'extra_steps' for car-specific advice (short Korean sentences). drive/brake need a passenger to hold the tablet. Returns cancelled=true if the user cancels.",
+            Schema.obj("situation" to Schema.str("start / idle / rev / drive / brake / steering / custom", dev.semanti.scan.core.nvh.GuidePresets.SITUATIONS),
+                "extra_steps" to Schema.strList("Extra instructions to show (Korean, short)"),
+                "seconds" to Schema.int("Recording length 2-10 s (default per situation)", 2, 10),
+                "vibration" to Schema.bool("Also record vibration (default: start/idle/drive/brake)"),
+                required = listOf("situation"))) { a ->
+            val extra = (a["extra_steps"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+            val req = dev.semanti.scan.core.nvh.GuidePresets.build(a.str("situation") ?: "custom", extra, null, a.int("seconds")?.toDouble(), true, a.bool("vibration"))
+            host.guidedCapture(req) ?: throw IllegalStateException("이 기기에서는 안내 녹음을 쓸 수 없어요")
         })
 
         reg.add(ToolSpec("vibration_capture", "진동 분석 (가속도 센서)",

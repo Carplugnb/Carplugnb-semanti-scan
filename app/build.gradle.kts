@@ -36,7 +36,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
@@ -57,5 +56,10 @@ dependencies {
     implementation("com.github.mik3y:usb-serial-for-android:3.8.1")  // 유선 USB ELM327 (FTDI·CH340·CP210x·PL2303)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")         // 정비지침서 PDF 글자 꺼내기(기기 안에서만)
     // 기기 안 AI 모델(LiteRT-LM, 도구 호출). 0.17+ 는 Java 25 바이트코드라 AGP 8.7 로는 못 넣어서 0.16.1 로 고정
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    // 0.16 은 지금 Hugging Face 에 올라온 Gemma 4 파일을 못 열어요(엔진 생성 실패). 0.21 에서 열리는 걸 확인했어요
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }

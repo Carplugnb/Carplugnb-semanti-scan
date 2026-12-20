@@ -149,6 +149,7 @@ class AudioCapture(private val ctx: Context) {
         val cyl = AppGraph.settings.cylinders.toIntOrNull() ?: 4
         val tire = AppGraph.settings.tireCircM.toDoubleOrNull() ?: 2.0
         val usable = if (chans.size == 2 && chans[0].contentEquals(chans[1])) listOf(chans[0]) else chans   // 가짜 스테레오(같은 소리 둘) 걸러내기
+        lastRpmTrack = tr
         lastRecording = usable.first() to sr; lastInput = inputName; lastRpm = tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(); lastSpeed = speed
         return NvhAnalyzer.analyze(usable, sr, if (selected == null) micInfo() else emptyList(), tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), speed, cyl, tire, nfft = 16384,
             rpmTrack = tr, rttMs = rtts.toList(), manualOffsetMs = AppGraph.settings.nvhOffsetMs.toDoubleOrNull() ?: 0.0) +
@@ -160,6 +161,8 @@ class AudioCapture(private val ctx: Context) {
     @Volatile var lastRecording: Pair<FloatArray, Int>? = null
     @Volatile var lastInput: String = ""
     @Volatile var lastRpm: Double? = null
+    /** 방금 녹음 동안 읽은 회전수(녹음 시작 기준 ms) — 시동 분석용 */
+    @Volatile var lastRpmTrack: List<dev.semanti.scan.core.nvh.OrderTracking.Sample> = emptyList()
     @Volatile var lastSpeed: Double? = null
 
     fun lastProfile(label: String): dev.semanti.scan.core.nvh.SoundProfile? = lastRecording?.let { (x, sr) ->

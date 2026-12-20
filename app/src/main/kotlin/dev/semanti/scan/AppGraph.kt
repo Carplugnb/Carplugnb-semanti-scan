@@ -128,6 +128,10 @@ object AppGraph {
             if (vibration.info()["available"] != true) return null
             return vibration.capture(seconds)
         }
+        override fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? {
+            if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 안내 녹음을 할 수 있어요")
+            return GuidedCapture.run(req)
+        }
         override fun soundCompare(baseLabel: String?): Map<String, Any?>? {
             val base = soundProfiles.value.let { l -> if (baseLabel.isNullOrBlank()) l.maxByOrNull { it.at } else l.firstOrNull { it.label == baseLabel } } ?: return null
             val now = audio.lastProfile("방금 녹음") ?: return null

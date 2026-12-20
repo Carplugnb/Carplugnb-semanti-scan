@@ -123,6 +123,7 @@ fun Root(activity: MainActivity) {
     val tab by Ui.tab.collectAsStateWithLifecycle()
     val scan by Ui.scanOpen.collectAsStateWithLifecycle()
     val toolNow by Ui.tool.collectAsStateWithLifecycle()
+    GuideOverlay()   // AI 안내 녹음 창(어느 화면에서든)
     androidx.compose.runtime.LaunchedEffect(tab, toolNow, scan) { dev.semanti.scan.FieldLog.event("화면", tab.label + (toolNow?.let { " › $it" } ?: "") + if (scan != null && tab == Tab.HOME) " › 전체 고장진단" else "") }
     // 탭 영역은 본문과 다른 바탕색(surfaceContainer)으로 나누고, 고른 탭은 브랜드색으로 확실히 보이게
     val cs = MaterialTheme.colorScheme

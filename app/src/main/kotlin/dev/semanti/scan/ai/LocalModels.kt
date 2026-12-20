@@ -31,14 +31,14 @@ object LocalModels {
     val CATALOG = listOf(
         Model("qwen25-1_5b", "Qwen2.5 1.5B", "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
             "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm",
-            1600, 4, "가장 가벼움 · 고장코드 설명·간단한 질문", smart = 1, maxTokens = 4096),
+            1524, 4, "가장 가벼움 · 고장코드 설명·간단한 질문", smart = 1, maxTokens = 4096),
         Model("gemma4-e2b", "Gemma 4 E2B", "gemma-4-E2B-it.litertlm",
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
-            2583, 6, "도구 호출·한국어가 무난 · 대부분 기기 추천", smart = 2),
+            2367, 6, "도구 호출·한국어가 무난 · 대부분 기기 추천", smart = 2),
         Model("gemma4-e4b", "Gemma 4 E4B", "gemma-4-E4B-it.litertlm",
             "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
-            3654, 12, "더 깊은 분석 · 램 12GB 이상", smart = 3),
-        // Qwen3.5 4B (litert-community 변환, Apache-2.0). 우리 LiteRT-LM(0.16)에선 도구 호출을 글로 돌려줘서 앱이 직접 읽어요.
+            3325, 12, "더 깊은 분석 · 램 12GB 이상", smart = 3),
+        // Qwen3.5 4B (litert-community 변환, Apache-2.0). 도구 호출을 글로 돌려줄 때가 있어서 앱이 직접 읽어요.
         // int8 은 GPU 에서 긴 답이 반복되는 문제가 알려져 있어 CPU 로 돌려요. 문맥은 4096 토큰까지.
         Model("qwen35-4b", "Qwen3.5 4B", "Qwen3.5-4B_int8.litertlm",
             "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_int8.litertlm",

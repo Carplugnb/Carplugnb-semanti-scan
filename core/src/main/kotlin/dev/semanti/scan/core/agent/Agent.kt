@@ -120,6 +120,9 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             mechanic would do. Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device
             approval; explain that readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.
             After you give a diagnosis, call record_diagnosis once with the codes, a short summary and ranked likely causes.
+            For noise, shake or vibration complaints (e.g. shaking at start-up or idle), call guided_capture with the matching situation
+            (start, idle, rev, drive, brake, steering): the tablet shows the user where to put it and what to do, then records sound,
+            vibration and RPM together. Add car-specific tips in extra_steps. Base the answer on its numbers (crank time, idle swing, order peaks).
         """.trimIndent()
     }
 }

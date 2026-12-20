@@ -455,6 +455,20 @@ object SelfTest {
             check("업데이트: 로컬 빌드는 커밋으로", u.newerThan(0, "aaaaaaa") && !u.newerThan(0, "3c4be21"))
             check("업데이트: 이상한 파일 이름·빈 정보 거부", U.parse("""{"build":5,"sha":"a","apk":"../x.apk"}""") == null && U.parse("{}") == null && U.parse("<html>") == null)
         }
+        run {
+            val S = dev.semanti.scan.core.nvh.OrderTracking.Sample::class
+            fun tr(vararg p: Pair<Int, Int>) = p.map { dev.semanti.scan.core.nvh.OrderTracking.Sample(it.first.toDouble(), it.second.toDouble()) }
+            val good = dev.semanti.scan.core.nvh.StartAnalysis.analyze(tr(0 to 0, 1500 to 0, 1700 to 250, 2000 to 260, 2300 to 900, 2600 to 1400, 3200 to 1100, 4000 to 800, 5000 to 760, 6000 to 750, 7000 to 755, 8000 to 752))
+            check("시동 분석: 정상 흐름", good["ok"] == true && good["crankRpm"] == 260 && good["peakRpm"] == 1400 && (good["idleRpm"] as Int) in 740..770 && (good["notes"] as List<*>).single().toString().contains("정상"), good)
+            val longCrank = dev.semanti.scan.core.nvh.StartAnalysis.analyze(tr(1000 to 220, 1500 to 230, 2000 to 210, 2500 to 240, 3000 to 230, 3600 to 700, 5000 to 900, 6000 to 650, 6500 to 850, 7000 to 640, 7500 to 860, 8000 to 650))
+            check("시동 분석: 긴 크랭킹·흔들리는 공회전", (longCrank["notes"] as List<*>).let { n -> n.any { it.toString().contains("크랭킹이") } && n.any { it.toString().contains("흔들려요") } }, longCrank)
+            val noStart = dev.semanti.scan.core.nvh.StartAnalysis.analyze(tr(1000 to 200, 1500 to 210, 2000 to 190, 2500 to 200))
+            check("시동 분석: 안 걸림", noStart["ok"] == false && noStart["note"].toString().contains("안 걸렸어요"))
+            val g = dev.semanti.scan.core.nvh.GuidePresets.build("start", listOf("세타2 엔진이면 시동 직후 엔진 아래쪽 소리도 들어 보세요"))
+            check("안내 녹음: 시동 기본 안내·신호", g.cues.first().text.contains("시동") && g.vibration && g.steps.size == 4 && g.seconds in 2.0..10.0)
+            check("안내 녹음: 모르는 상황·주행은 동승자", dev.semanti.scan.core.nvh.GuidePresets.build("what").situation == "custom" && dev.semanti.scan.core.nvh.GuidePresets.build("drive").needsHelper)
+            if (S.simpleName == null) error("")
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9
