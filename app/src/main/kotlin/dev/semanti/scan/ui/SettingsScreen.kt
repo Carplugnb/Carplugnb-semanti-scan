@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -146,6 +147,7 @@ fun SettingsScreen(activity: MainActivity) {
         }
 
         // ── 현장 기록
+        UpdateSection(activity)
         FieldLogSection(activity)
 
         // ── 차량
@@ -338,4 +340,70 @@ fun FieldLogSection(activity: MainActivity) {
         }
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
     }
+}
+
+/** 앱 업데이트: 새 빌드 확인 → 받기(진행률) → 시스템 설치 창 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun UpdateSection(activity: MainActivity) {
+    val s = AppGraph.settings
+    val st by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
+    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var auto by remember { mutableStateOf(s.autoUpdate != "0") }
+    var askPerm by remember { mutableStateOf(false) }
+    var confirmConnected by remember { mutableStateOf<java.io.File?>(null) }
+    val U = dev.semanti.scan.AppUpdater
+    fun check() = scope.launch { withContext(Dispatchers.IO) { U.check() } }
+    fun install(f: java.io.File) {
+        if (!U.canInstall(activity)) { askPerm = true; return }
+        if (conn.connected) { confirmConnected = f; return }
+        U.install(activity, f)
+    }
+    Section("앱 업데이트") {
+        Text("지금 버전 ${U.current}", style = MaterialTheme.typography.bodyMedium)
+        when (val x = st) {
+            is dev.semanti.scan.AppUpdater.State.Checking -> Text("확인하는 중…", style = MaterialTheme.typography.bodySmall)
+            is dev.semanti.scan.AppUpdater.State.UpToDate -> Text("최신 버전이에요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            is dev.semanti.scan.AppUpdater.State.Available -> UpdateNotes(x.info)
+            is dev.semanti.scan.AppUpdater.State.Downloading -> {
+                UpdateNotes(x.info)
+                androidx.compose.material3.LinearProgressIndicator(progress = { if (x.total > 0) (x.done.toFloat() / x.total).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
+                Text("받는 중 ${x.done / 1048576}MB / ${x.total / 1048576}MB", style = MaterialTheme.typography.bodySmall)
+            }
+            is dev.semanti.scan.AppUpdater.State.Ready -> { UpdateNotes(x.info); Text("받기 끝 · 확인 완료(SHA-256)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            is dev.semanti.scan.AppUpdater.State.Failed -> Text(x.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            else -> {}
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            when (val x = st) {
+                is dev.semanti.scan.AppUpdater.State.Available -> Button(onClick = { scope.launch { withContext(Dispatchers.IO) { U.download(activity, x.info) } } }) { Text("받기 (${x.info.size / 1048576}MB)") }
+                is dev.semanti.scan.AppUpdater.State.Ready -> Button(onClick = { install(x.file) }) { Text("설치") }
+                is dev.semanti.scan.AppUpdater.State.Failed -> x.info?.let { i -> Button(onClick = { scope.launch { withContext(Dispatchers.IO) { U.download(activity, i) } } }) { Text("다시 받기") } }
+                else -> {}
+            }
+            OutlinedButton(enabled = st !is dev.semanti.scan.AppUpdater.State.Checking && st !is dev.semanti.scan.AppUpdater.State.Downloading, onClick = { check() }) { Text("업데이트 확인") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("하루 한 번 자동으로 확인 (받기·설치는 직접)", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Switch(auto, { v -> auto = v; s.autoUpdate = if (v) "1" else "0" })
+        }
+        Text("설치하면 앱이 다시 시작돼요. 차량 기록·설정·현장 기록은 그대로 남아요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (askPerm) AlertDialog(onDismissRequest = { askPerm = false }, title = { Text("설치 허용이 필요해요") },
+        text = { Text("안드로이드가 이 앱에서 받은 APK 를 설치해도 되는지 한 번 물어봐요. 다음 화면에서 'Semanti Scan'의 '이 출처 허용'을 켜고 돌아와서 다시 '설치'를 눌러 주세요.") },
+        confirmButton = { Button(onClick = { askPerm = false; U.openInstallPermission(activity) }) { Text("설정 열기") } },
+        dismissButton = { TextButton(onClick = { askPerm = false }) { Text("취소") } })
+    confirmConnected?.let { f ->
+        AlertDialog(onDismissRequest = { confirmConnected = null }, title = { Text("차와 연결되어 있어요") },
+            text = { Text("설치하면 앱이 다시 시작되면서 연결과 진행 중인 측정·녹화가 끊겨요. 지금 설치할까요?") },
+            confirmButton = { Button(onClick = { confirmConnected = null; U.install(activity, f) }) { Text("설치") } },
+            dismissButton = { TextButton(onClick = { confirmConnected = null }) { Text("나중에") } })
+    }
+}
+
+@Composable
+private fun UpdateNotes(info: dev.semanti.scan.core.update.UpdateInfo) {
+    Text("새 버전 #${info.build} · ${info.short}", style = MaterialTheme.typography.titleSmall)
+    info.notes.take(6).forEach { Text("· $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }

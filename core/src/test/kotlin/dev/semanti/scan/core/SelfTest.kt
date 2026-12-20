@@ -444,6 +444,14 @@ object SelfTest {
             val un = dev.semanti.scan.core.vehicle.VinResolve.resolve("KNAGT41AXM5123456", emptyList(), { _ -> error("오프라인") })
             check("인터넷 없을 때 VIN 규칙만", un.model.isBlank() && un.year == 2021 && un.source.contains("VIN 규칙"))
         }
+        run {
+            val U = dev.semanti.scan.core.update.UpdateInfo
+            val u = U.parse("""{"build":57,"sha":"3c4be2197c379cf6","built":"2026-12-20T00:51:10Z","size":76681831,"sha256":"ABCD","apk":"semanti-scan.apk","notes":["새 기능","",  "고침"]}""")
+            check("업데이트 정보 읽기", u != null && u.build == 57 && u.short == "3c4be21" && u.sha256 == "abcd" && u.notes == listOf("새 기능", "고침"))
+            check("업데이트: 빌드 번호 비교", u!!.newerThan(56, "x") && !u.newerThan(57, "3c4be21") && !u.newerThan(60, "y"))
+            check("업데이트: 로컬 빌드는 커밋으로", u.newerThan(0, "aaaaaaa") && !u.newerThan(0, "3c4be21"))
+            check("업데이트: 이상한 파일 이름·빈 정보 거부", U.parse("""{"build":5,"sha":"a","apk":"../x.apk"}""") == null && U.parse("{}") == null && U.parse("<html>") == null)
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9

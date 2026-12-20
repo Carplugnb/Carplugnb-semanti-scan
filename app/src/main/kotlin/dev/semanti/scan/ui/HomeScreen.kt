@@ -105,6 +105,18 @@ fun HomeScreen(activity: MainActivity) {
                             TextButton(onClick = { Ui.tab.value = Tab.SETTINGS }) { Text("기록 보내기") }
                         }
                     }
+                    val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
+                    (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a ->
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("새 버전이 있어요 · #${a.info.build}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                    a.info.notes.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 2) }
+                                }
+                                TextButton(onClick = { Ui.tab.value = Tab.SETTINGS }) { Text("업데이트") }
+                            }
+                        }
+                    }
                     Vehicle(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } }, onSelect = { selecting = true })
                     // 전체 고장진단(지스캔 FCS): 가장 많이 쓰는 기능이라 맨 위에 크게
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {

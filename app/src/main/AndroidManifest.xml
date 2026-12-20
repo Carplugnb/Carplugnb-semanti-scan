@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
     <!-- 다리·AI·OBDb 내려받기, 와이파이 동글 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱 자체 업데이트: 받은 새 APK 의 시스템 설치 창을 열 때만 써요(설치는 사용자가 직접 눌러요) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <!-- NVH 소리 분석 -->

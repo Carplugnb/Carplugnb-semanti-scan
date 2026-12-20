@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 10 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -38,7 +39,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk semanti-scan.apk
+          # 앱 자체 업데이트용 정보: 빌드 번호·커밋·크기·SHA-256·최근 변경
+          python3 - <<'PY'
+          import json, hashlib, os, subprocess, datetime
+          apk = "semanti-scan.apk"
+          notes = subprocess.run(["git", "log", "-8", "--format=%s"], capture_output=True, text=True).stdout.splitlines()
+          json.dump({"build": int(os.environ["GITHUB_RUN_NUMBER"]), "sha": os.environ["GITHUB_SHA"],
+                     "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     "size": os.path.getsize(apk), "sha256": hashlib.sha256(open(apk, "rb").read()).hexdigest(),
+                     "apk": apk, "notes": notes}, open("latest.json", "w"), ensure_ascii=False)
+          PY
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest semanti-scan.apk --prerelease --target "$GITHUB_SHA" \
+          gh release create latest semanti-scan.apk latest.json --prerelease --target "$GITHUB_SHA" \
             --title "최신 테스트 빌드" \
             --notes "main ${GITHUB_SHA::7} 빌드 · 테스트용 디버그 APK. 설치할 때 '출처를 알 수 없는 앱' 허용이 필요해요. Latest test build (debug APK)."

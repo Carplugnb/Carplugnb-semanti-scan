@@ -12,6 +12,7 @@ class App : Application() {
         AppGraph.init(this)
         FieldLog.init(this, AppGraph.settings.fieldLog != "0")
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(applicationContext)
+        if (!BuildConfig.SHOTS) Thread({ runCatching { AppUpdater.autoCheck() } }, "update-check").start()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_BRIDGE, "AI 연결 유지", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_APPROVAL, "AI 승인 요청", NotificationManager.IMPORTANCE_HIGH))
