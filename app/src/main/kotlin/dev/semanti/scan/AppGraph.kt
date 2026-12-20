@@ -118,6 +118,7 @@ object AppGraph {
         override fun manualPage(): Map<String, Any?>? = AppGraph.manualPage.value
         override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
+        override fun saveDtcNote(code: String, text: String, source: String): Boolean = DtcNotes.save(code, text, source)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
         override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
@@ -319,6 +320,7 @@ object AppGraph {
         vehicles.value = runCatching { dev.semanti.scan.core.json.Json.parse(vFile().readText()).arr().map { dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(it.obj()) } }.getOrElse { emptyList() }
         currentVehicle.value = vehicles.value.firstOrNull { it.id == settings.currentVehicle }
         loadVinBook()
+        DtcNotes.init(a.filesDir)
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
         vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list

@@ -312,7 +312,24 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(d.full, style = MaterialTheme.typography.displaySmall)
                 val shop by Ui.shopTerms.collectAsStateWithLifecycle()
-                Text(term(d.description, shop), style = MaterialTheme.typography.titleLarge)
+                val notes by dev.semanti.scan.DtcNotes.notes.collectAsStateWithLifecycle()
+                Text(term(remember(d.code, notes) { d.description }, shop), style = MaterialTheme.typography.titleLarge)
+                var editing by remember(d.code) { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.source(d.code) } + (notes[d.code.take(5)]?.source?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+                    androidx.compose.material3.TextButton(onClick = { editing = true }) { Text(if (notes.containsKey(d.code.take(5))) "설명 고치기" else "설명 적기") }
+                }
+                if (editing) {
+                    var txt by remember { mutableStateOf(notes[d.code.take(5)]?.text ?: "") }
+                    androidx.compose.material3.AlertDialog(onDismissRequest = { editing = false }, title = { Text("${d.code} 설명") },
+                        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("정비지침서나 경험으로 확인한 뜻을 한 줄로 적어 두면 이 태블릿에서 계속 보여요(최대 80자). 비우고 저장하면 지워요.", style = MaterialTheme.typography.bodySmall)
+                            androidx.compose.material3.OutlinedTextField(txt, { txt = it.take(80) }, singleLine = false, minLines = 2, modifier = Modifier.fillMaxWidth())
+                        } },
+                        confirmButton = { Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, txt, "직접 적음"); editing = false }) { Text("저장") } },
+                        dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("취소") } })
+                }
                 // 상태정보(지스캔): 현재·과거, 경고등, 이번 주행 진단 완료 여부
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DtcStateChip(d)
@@ -343,7 +360,8 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}"))))
                     }) { Text("웹에서 찾기") }
                     OutlinedButton(onClick = {
-                        val q = "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어."
+                        val q = "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. " +
+                            "이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘."
                         if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else ClaudeLauncher.open(activity, q)
                     }) { Text("정비지침서에서 AI가 찾기") }
                     if (!isObd) OutlinedButton(onClick = {

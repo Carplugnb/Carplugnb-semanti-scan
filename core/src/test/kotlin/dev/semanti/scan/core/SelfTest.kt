@@ -471,6 +471,17 @@ object SelfTest {
             check("안내 녹음: 모르는 상황·주행은 동승자", dev.semanti.scan.core.nvh.GuidePresets.build("what").situation == "custom" && dev.semanti.scan.core.nvh.GuidePresets.build("drive").needsHelper)
             if (S.simpleName == null) error("")
         }
+        run {
+            val K = dev.semanti.scan.core.obd.DtcKo
+            check("고장코드 번역: 통신 끊김", K.translate("Lost Communication With ECM/PCM A") == "ECM/PCM A 통신 끊김", K.translate("Lost Communication With ECM/PCM A"))
+            check("고장코드 번역: 센서 회로", K.translate("Mass or Volume Air Flow Sensor A Circuit Range/Performance") == "공기 유량(MAF) 센서 A 회로 범위·성능 이상")
+            check("고장코드 설명: OBDex 코드는 한국어", dev.semanti.scan.core.obd.DtcText.describe("P2539").contains("저압") && dev.semanti.scan.core.obd.DtcText.source("P2539").contains("번역"))
+            val total = listOf("P0000").size
+            dev.semanti.scan.core.obd.DtcText.notes = { c -> if (c == "P1326") "노크 센서 감지 시스템(KSDS) 작동" else null }
+            check("고장코드 설명: 이 기기 메모가 먼저", dev.semanti.scan.core.obd.DtcText.describe("P1326").startsWith("노크") && dev.semanti.scan.core.obd.DtcText.source("P1326").contains("저장"))
+            dev.semanti.scan.core.obd.DtcText.notes = null
+            check("고장코드 설명: 제조사 코드는 구조로", dev.semanti.scan.core.obd.DtcText.describe("P1326").contains("제조사") && total == 1)
+        }
         check("단위 변경", kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(100.0, "°C", "°F") - 212.0) < 1e-9 && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(101.3, "kPa", "psi") - 14.69) < 0.01
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(32.0, "psi", "kPa") - 220.6) < 0.1
             && kotlin.math.abs(dev.semanti.scan.core.obd.Units.convert(212.0, "°F", "°C") - 100.0) < 1e-9

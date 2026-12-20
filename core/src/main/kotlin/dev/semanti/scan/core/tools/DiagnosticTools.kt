@@ -48,6 +48,8 @@ interface VehicleHost {
     val shopTerms: Boolean get() = false
     /** AI 진단 기록 저장(정비 기록에서 채점해요). 저장소가 없으면 false */
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
+    /** 제조사 고장코드 한 줄 설명을 이 기기에 저장(다음부터 화면에 그대로 나와요) */
+    fun saveDtcNote(code: String, text: String, source: String): Boolean = false
     /** VIN(알면) */
     val vin: String? get() = null
     /** 사용자 PID */
@@ -290,6 +292,18 @@ object DiagnosticTools {
             @Suppress("UNCHECKED_CAST") val codes = (a["codes"] as? List<Any?>).orEmpty().map { it.toString() }.take(15)
             codes.map { c -> dev.semanti.scan.core.data.ObdEx.get(c)?.toMap()?.plus("korean" to dev.semanti.scan.core.obd.DtcText.describe(c))
                 ?: mapOf("code" to c, "korean" to dev.semanti.scan.core.obd.DtcText.describe(c), "note" to "OBDex 에 없는 코드(제조사 전용일 수 있어요)") } })
+
+        reg.add(ToolSpec("save_dtc_note", "고장코드 설명 저장",
+            "Save a short Korean one-line description for a DTC on this tablet, typically a manufacturer code (P1xxx, B1xxx, C1xxx, U1xxx) whose meaning you just found " +
+            "in the service manual or confirmed with the user. Write it in your own words (max 80 characters, no copied manual text). It then shows in scan results from now on.",
+            Schema.obj("code" to Schema.str("DTC, e.g. P1326"), "description" to Schema.str("Korean one-liner in your own words"),
+                "source" to Schema.str("Where it came from, e.g. 기아 정비지침서 · 2021 K5"), required = listOf("code", "description"))) { a ->
+            val code = (a.str("code") ?: "").uppercase().trim()
+            require(Regex("[PCBU][0-9A-F]{4}").matches(code.take(5)) && code.length in 5..8) { "고장코드 형식이 아니에요: $code" }
+            val text = (a.str("description") ?: "").trim().take(80)
+            require(text.length >= 4) { "설명이 너무 짧아요" }
+            mapOf("saved" to host.saveDtcNote(code.take(5), text, (a.str("source") ?: "AI").take(60)), "code" to code.take(5), "description" to text)
+        })
 
         reg.add(ToolSpec("recall_lookup", "리콜·결함 신고 조회",
             "US NHTSA public data for a vehicle: safety recalls and owner complaints (filtered by DTC/keywords), plus VIN decoding. Korean-market cars must be looked up by their US model name " +

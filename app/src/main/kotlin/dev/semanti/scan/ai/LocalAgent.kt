@@ -21,7 +21,7 @@ import dev.semanti.scan.core.json.obj
 object LocalAgent {
     /** 작은 모델에 주는 도구(설명이 짧고 결과가 작은 것 위주) */
     private val TOOL_NAMES = listOf("full_scan", "obd_read_dtcs", "obd_readiness", "obd_freeze_frame", "obd_read_pids", "sensor_diagnose", "obd_mode06", "battery_test", "adapter_status", "record_diagnosis", "manual_page", "manual_browser", "dtc_info",
-        "guided_capture", "nvh_capture", "vibration_capture", "nvh_compare")
+        "guided_capture", "nvh_capture", "vibration_capture", "nvh_compare", "save_dtc_note")
     private const val RESULT_MAX = 3500
 
     private const val SYSTEM = "너는 숙련된 자동차 정비사야. 태블릿에 연결된 진단기(ELM327) 도구로 실제 차량 데이터를 읽을 수 있어. " +

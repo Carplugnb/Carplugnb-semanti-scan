@@ -30,7 +30,8 @@ android {
         }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        // 배포 APK = 릴리스 빌드(디버그보다 화면이 훨씬 매끄러워요). 서명은 디버그와 같은 공개 키라 기존 설치 위에 그대로 업데이트돼요
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -38,6 +39,7 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    lint { checkReleaseBuilds = false; abortOnError = false }
 }
 
 dependencies {

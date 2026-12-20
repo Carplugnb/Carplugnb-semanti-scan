@@ -1,0 +1,1015 @@
+Circuit Range/Performance	회로 범위·성능 이상
+Circuit Intermittent/Erratic	회로 간헐·불규칙
+Circuit Low	회로 신호 낮음
+Circuit High	회로 신호 높음
+Circuit/Open	회로 단선
+Circuit Open	회로 단선
+Control Circuit Low	제어 회로 신호 낮음
+Control Circuit High	제어 회로 신호 높음
+Control Circuit/Open	제어 회로 단선
+Control Circuit	제어 회로
+Range/Performance	범위·성능 이상
+Intermittent/Erratic	간헐·불규칙
+Performance/Stuck Off	성능 이상·꺼진 채 고착
+Performance/Stuck	성능 이상·고착
+Stuck Open	열린 채 고착
+Stuck Closed	닫힌 채 고착
+Stuck On	켜진 채 고착
+Stuck Off	꺼진 채 고착
+Stuck/Stalled	고착·정지
+Stuck/Open	고착·열림
+Biased/Stuck	치우침·고착
+Too Low	너무 낮음
+Too High	너무 높음
+Too Long	너무 김
+Too Short	너무 짧음
+Too Many	너무 많음
+Too Few	너무 적음
+Too Slow	너무 느림
+Too Fast	너무 빠름
+Too Lean	너무 희박
+Too Rich	너무 농후
+System Too Lean	계통 너무 희박
+System Too Rich	계통 너무 농후
+Bank 1	뱅크 1
+Bank 2	뱅크 2
+Sensor 1	센서 1
+Sensor 2	센서 2
+Sensor 3	센서 3
+Mass or Volume Air Flow	공기 유량(MAF)
+Mass Air Flow	공기 유량(MAF)
+Manifold Absolute Pressure	흡기 매니폴드 절대압(MAP)
+Intake Air Temperature	흡기 온도
+Intake Air	흡기
+Engine Coolant Temperature	냉각수 온도
+Engine Coolant	냉각수
+Coolant Temperature	냉각수 온도
+Engine Oil	엔진 오일
+Oil Pressure	오일 압력
+Fuel Rail Pressure	연료 레일 압력
+Fuel Rail	연료 레일
+Fuel Pressure	연료 압력
+Fuel Pump	연료 펌프
+Fuel Level	연료량
+Fuel Trim	연료 보정
+Fuel Injector	연료 인젝터
+Fuel Tank	연료 탱크
+Fuel Volume Regulator	연료량 조절기
+Fuel Pressure Regulator	연료 압력 조절기
+Throttle/Pedal Position	스로틀·페달 위치
+Throttle Position	스로틀 위치
+Throttle Actuator	스로틀 구동기
+Throttle Body	스로틀 바디
+Accelerator Pedal Position	가속 페달 위치
+Accelerator Pedal	가속 페달
+Camshaft Position	캠샤프트 위치
+Crankshaft Position	크랭크샤프트 위치
+Crankshaft/Camshaft	크랭크·캠
+Knock Sensor	노크 센서
+Knock/Combustion Vibration	노크·연소 진동
+Vehicle Speed Sensor	차속 센서
+Vehicle Speed	차속
+Wheel Speed	휠속도
+Idle Air Control	공회전 공기 조절(IAC)
+Idle Control System	공회전 제어 계통
+Exhaust Gas Recirculation	배기가스 재순환(EGR)
+Exhaust Gas Temperature	배기가스 온도
+Exhaust Pressure	배기 압력
+Diesel Particulate Filter	디젤 미립자 필터(DPF)
+Particulate Matter	입자상 물질(PM)
+Particulate Filter	미립자 필터
+Charge Air Cooler	인터쿨러
+Turbocharger/Supercharger	터보·슈퍼차저
+Turbocharger Boost	터보 과급
+Boost Pressure	과급 압력
+Wastegate	웨이스트게이트
+Evaporative Emission	증발가스(EVAP)
+EVAP System	증발가스(EVAP) 계통
+Catalyst System Efficiency Below Threshold	촉매 효율 기준 미달
+Catalyst	촉매
+Secondary Air Injection	2차 공기 분사
+Glow Plug	예열 플러그
+Reductant	요소수(환원제)
+Selective Catalytic Reduction	선택적 촉매 환원(SCR)
+NOx Sensor	질소산화물(NOx) 센서
+O2 Sensor	산소 센서
+HO2S	산소 센서(HO2S)
+Air-Fuel Ratio	공연비
+Air/Fuel Ratio	공연비
+Air-Fuel	공연비
+Random/Multiple Cylinder Misfire Detected	여러 실린더 무작위 실화 감지
+Misfire Detected	실화 감지
+Cylinder Misfire	실린더 실화
+Transmission Fluid Temperature	변속기 오일 온도
+Transmission Fluid Pressure	변속기 오일 압력
+Transmission Fluid	변속기 오일
+Transmission Control Module	변속기 제어기(TCM)
+Transmission Range	변속 레인지
+Torque Converter Clutch	토크 컨버터 클러치(댐퍼 클러치)
+Torque Converter	토크 컨버터
+Shift Solenoid	변속 솔레노이드
+Pressure Control Solenoid	압력 제어 솔레노이드
+Input/Turbine Speed	입력·터빈 회전수
+Output Shaft Speed	출력축 회전수
+Input Shaft Speed	입력축 회전수
+Gear Ratio Incorrect	변속비 맞지 않음
+Engine Control Module	엔진 제어기(ECM)
+Powertrain Control Module	파워트레인 제어기(PCM)
+Control Module	제어기
+Body Control Module	바디 제어기(BCM)
+Anti-Lock Brake System	ABS
+Brake Pedal	브레이크 페달
+Brake Switch	브레이크 스위치
+Stop Lamp Switch	브레이크등 스위치
+Malfunction Indicator Lamp	엔진 경고등(MIL)
+Warning Lamp	경고등
+Starter/Generator	스타터·발전기
+System Voltage	시스템 전압
+Battery Voltage	배터리 전압
+Hybrid/EV Battery Pack	하이브리드·전기차 배터리 팩
+Hybrid/EV Battery	하이브리드·전기차 배터리
+Hybrid/EV	하이브리드·전기차
+Drive Motor	구동 모터
+Battery Charger	충전기
+Charge Port	충전구
+DC/DC Converter	DC/DC 컨버터(LDC)
+DC/AC Converter	DC/AC 컨버터
+Battery Energy Control Module	배터리 관리 제어기(BMS)
+Battery Cell	배터리 셀
+Cell Balancing	셀 밸런싱
+Voltage Sense	전압 감지
+Current Sensor	전류 센서
+Lost Communication With	통신 끊김:
+Invalid Data Received From	잘못된 데이터 받음:
+Supplemental Inflatable Restraint	에어백(SRS)
+Seat Belt	안전벨트
+Inflatable Seat Belt	에어백 안전벨트
+Deployment Control	전개 제어
+Deployment Loop	전개 회로
+Side Airbag	사이드 에어백
+Curtain Airbag	커튼 에어백
+Knee Airbag	무릎 에어백
+Occupant Classification	승객 감지
+Steering Angle Sensor	조향각 센서
+Steering Wheel	핸들
+Power Steering	파워 스티어링
+Yaw Rate	요레이트
+Tire Pressure	타이어 공기압
+Parking Brake	주차 브레이크
+A/C Refrigerant	에어컨 냉매
+A/C Compressor	에어컨 컴프레서
+A/C Clutch	에어컨 클러치
+Cooling Fan	냉각 팬
+Coolant Pump	냉각수 펌프
+Grille Shutter	그릴 셔터(AAF)
+Variable Valve	가변 밸브
+Intake Valve	흡기 밸브
+Exhaust Valve	배기 밸브
+Cylinder Deactivation	실린더 휴지
+Crankcase Ventilation	크랭크케이스 환기
+Barometric Pressure	대기압
+Ambient Air Temperature	외기 온도
+Sensor/Switch	센서·스위치
+Software Incompatibility	소프트웨어 호환 안 됨
+Internal Control Module	제어기 내부
+Keep Alive Memory	유지 메모리(KAM)
+Read Only Memory	ROM
+Random Access Memory	RAM
+Over-Advanced	너무 앞섬
+Over-Retarded	너무 늦음
+Timing Over-Advanced or System Performance	타이밍 너무 앞섬 또는 계통 성능 이상
+Timing Over-Retarded	타이밍 너무 늦음
+Root Cause Unknown	원인 불명
+Learning At Min Limit	학습값 최소 한계
+Learning At Max Limit	학습값 최대 한계
+Offset Learning	보정 학습
+Second Row	2열
+Third Row	3열
+First Row	1열
+Front Left	앞 왼쪽
+Front Right	앞 오른쪽
+Rear Left	뒤 왼쪽
+Rear Right	뒤 오른쪽
+Left Side	왼쪽
+Right Side	오른쪽
+Driver Side	운전석 쪽
+Passenger Side	동승석 쪽
+Circuit	회로
+Sensor	센서
+Control	제어
+High	높음
+Low	낮음
+Module	제어기
+Battery	배터리
+Position	위치
+Temperature	온도
+Pressure	압력
+Cylinder	실린더
+Fuel	연료
+Voltage	전압
+Valve	밸브
+Communication	통신
+System	계통
+Performance	성능 이상
+Motor	모터
+Lost	끊김
+Coolant	냉각수
+Pump	펌프
+Actuator	구동기
+Air	공기
+Current	전류
+Data	데이터
+Invalid	잘못됨
+Received	받음
+Solenoid	솔레노이드
+Exhaust	배기
+Intermittent	간헐
+Drive	구동
+Stuck	고착
+Engine	엔진
+Sense	감지
+Transmission	변속기
+Shift	변속
+Injector	인젝터
+Brake	브레이크
+Heater	히터
+Camshaft	캠샤프트
+Crankshaft	크랭크샤프트
+Switch	스위치
+Speed	속도
+Supply	공급
+Pack	팩
+Intake	흡기
+Clutch	클러치
+Alternative Fuel	대체 연료
+Charger	충전기
+Phase	상
+Signal	신호
+Injection	분사
+Power	전원
+Fluid	오일
+Bypass	바이패스
+Flow	유량
+Gear	기어
+Off	꺼짐
+Input	입력
+Output	출력
+EGR	EGR
+Correlation	상관 이상
+Rear	뒤
+NOx	질소산화물(NOx)
+A/C	에어컨
+Limit	한계
+Seat	시트
+Bus	버스
+Generator	발전기
+Right	오른쪽
+Left	왼쪽
+Converter	컨버터
+Door	도어
+Ignition	점화
+Driver	운전석
+Passenger	동승석
+Wheel	휠
+Vehicle	차량
+Charge	충전
+Charging	충전
+Open	단선·열림
+Closed	닫힘
+Cooler	쿨러
+On	켜짐
+Front	앞
+Tank	탱크
+Start	시동
+Inverter	인버터
+Glow	예열
+Plug	플러그
+Range	범위
+Cold	냉간
+Timing	타이밍
+Deployment	전개
+Level	레벨
+Contactor	릴레이(컨택터)
+Over	초과
+Particulate	미립자
+Internal	내부
+Electronics	전자장치
+Gas	가스
+Active	작동
+Steering	조향
+Compressor	컴프레서
+Fan	팬
+Learning	학습
+Boost	과급
+Detected	감지
+Incompatibility	호환 안 됨
+Software	소프트웨어
+Booster	부스터
+Profile	프로파일
+Throttle	스로틀
+Manifold	매니폴드
+Interlock	인터록
+Turbocharger	터보차저
+Supercharger	슈퍼차저
+Relay	릴레이
+Filter	필터
+Cell	셀
+Park	주차
+Regulator	조절기
+Outlet	출구
+Inlet	입구
+Reference	기준
+Belt	벨트
+Incorrect	맞지 않음
+Leak	누설
+Leakage	누설
+Interface	인터페이스
+Cooling	냉각
+Electric/Auxiliary	전동·보조
+Oil	오일
+Negative	음극(-)
+Positive	양극(+)
+Unit	장치
+Ratio	비율
+Not	안 됨
+Select	선택
+Mode	모드
+Offset	보정
+Restraints	에어백
+Restraint	에어백
+Torque	토크
+Pedal	페달
+Balancing	밸런싱
+Row	열
+Shaft	축
+Fork	포크
+Lock	잠금
+Hydraulic	유압
+Detection	감지
+Coil	코일
+Trim	보정
+Grille	그릴
+Shutter	셔터
+Exceeded	초과
+Rich	농후
+Lean	희박
+Diesel	디젤
+Request	요청
+Requested	요청됨
+Side	쪽
+Response	응답
+Purge	퍼지
+Cruise	크루즈
+Element	소자
+Lever	레버
+Time	시간
+Disconnect	분리
+Refrigerant	냉매
+Imbalance	불균형
+Threshold	기준값
+Primary	1차
+Secondary	2차
+Vacuum	진공
+Indicator	표시등
+Malfunction	고장
+Idle	공회전
+Rail	레일
+Pulse	펄스
+Loop	루프
+Slow	느림
+Error	오류
+Max	최대
+Min	최소
+Electrical	전기
+Volume	양
+Shutoff	차단
+Processing	처리
+Pretensioner	프리텐셔너
+Acceleration	가속
+Port	포트
+Washer	워셔
+Lamp	램프
+Calibration	보정값
+Starter	스타터
+Frontal	정면
+Incompatible	호환 안 됨
+Forced	강제
+Center	가운데
+Stop	정지
+Below	미만
+Misfire	실화
+Switching	전환
+Enable	허용
+Stage	단계
+Second	2번째
+Third	3번째
+HVAC	공조
+Fill	충전
+Crankcase	크랭크케이스
+Intermediate	중간
+During	중
+Occupant	탑승자
+Feedback	피드백
+Differential	차동
+Overspeed	과회전
+Load	부하
+Disable	비활성
+Regeneration	재생
+Efficiency	효율
+Shorted	단락
+Underspeed	회전 부족
+Management	관리
+Gate	게이트
+Precharge	프리차지
+Camera	카메라
+Window	윈도우
+Status	상태
+Transfer	트랜스퍼
+Than	보다
+Expected	예상
+Neutral	중립
+Body	바디
+Variable	가변
+Higher	높음
+Processor	프로세서
+Shutdown	정지
+Mass	질량
+Heat	열
+Exchanger	교환기
+No	없음
+Lighting	조명
+Unable	불가
+Mechanical	기계적
+Excessive	과다
+Deterioration	열화
+Fault	고장
+Turbine	터빈
+Quantity	양
+Hydrogen	수소
+Case	케이스
+Absolute	절대
+Vent	벤트
+Unlock	잠금 해제
+Quality	품질
+Piston	피스톤
+Overtemperature	과열
+Ventilation	환기
+Short	단락
+Monitoring	감시
+Headlamp	전조등
+Angle	각도
+Delayed	지연
+Auxiliary	보조
+Selector	셀렉터
+Reservoir	저장 탱크
+Ambient	외기
+Memory	메모리
+Display	디스플레이
+Adjustment	조정
+Suspension	서스펜션
+Insufficient	부족
+Restricted	막힘
+Distribution	분배
+Resistance	저항
+Missing	없음
+Radiator	라디에이터
+Balance	균형
+Head	헤드
+Combustion	연소
+Reverse	후진
+Energy	에너지
+Water	물
+Direct	직접
+Traction	구동력
+Tire	타이어
+Multiple	여러
+Vapor	증기
+Retarded	늦음
+Advanced	앞섬
+Leaking	누설
+Manual	수동
+Isolation	절연
+Compression	압축
+Ground	접지
+Assist	보조
+Direction	방향
+Thermostat	서모스탯
+Distance	거리
+Cap	캡
+Blower	블로워
+Rate	비율
+Lower	아래
+Upper	위
+Unstable	불안정
+Airbag	에어백
+Limiter	제한기
+Discharge	방전
+Heated	히터식
+Installed	장착
+Restriction	막힘
+Lift	리프트
+Frequency	주파수
+Electric	전동
+Slip	슬립
+Locked	잠김
+Parking	주차
+Mirror	미러
+Deceleration	감속
+Immobilizer	이모빌라이저
+Mount	마운트
+Humidity	습도
+Warning	경고
+Height	높이
+Upshift	변속 올림
+Downshift	변속 내림
+Hood	보닛
+Electronic	전자
+Axle	액슬
+Rough	거침
+Failure	고장
+Sunroof	선루프
+Wiper	와이퍼
+Evaporator	증발기
+Recirculation	재순환
+Cranking	크랭킹
+Accelerator	가속
+Configuration	설정
+Key	키
+Early	빠름
+Late	늦음
+Failed	실패
+Empty	비어 있음
+Thermal	열
+Odometer	주행거리계
+Unauthorized	인증 안 됨
+Programming	프로그래밍
+Antenna	안테나
+Trunk	트렁크
+Fog	안개등
+Defroster	디프로스터
+Oxygen	산소
+Crank	크랭킹
+Hot	고온
+Wear	마모
+Blocked	막힘
+Insulation	절연
+Sulfur	황
+Dosing	분사
+Interruption	끊김
+Identification	식별
+Certificate	인증서
+Implausible	값 이상
+Rationality Check	타당성 검사
+Rationality	타당성
+Check	검사
+Erratic	불규칙
+Small	소
+Large	대
+Very	매우
+small leak	소량 누설
+very small leak	극소량 누설
+fuel cap loose/off	연료 캡 풀림·없음
+Lamp/L-Terminal	램프·L 단자
+With	-
+From	-
+At	-
+at	-
+to	-
+To	-
+of	-
+Of	-
+for	-
+For	-
+in	-
+In	-
+the	-
+and	·
+or	또는
+Deactivation	휴지
+Ion	이온
+Lithium Ion	리튬이온
+Coupler	커플러
+Aftertreatment	후처리
+Rocker Arm	로커 암
+Rocker	로커
+Arm	암
+Learned	학습됨
+Friction	마찰
+Metering	계량
+Runner	러너
+Intake Manifold Runner	흡기 매니폴드 러너(가변 흡기)
+Pilot	파일럿
+Image	이미지
+Pumping	펌핑
+Volt	볼트
+Variation	편차
+Group	그룹
+Cam	캠
+Rotor	로터
+Tuning	튜닝
+Effort	조작력
+Out	출력
+Vaporizer	기화기
+Multi-Function	다기능
+Accessory	액세서리
+Digital	디지털
+Multi-axis	다축
+Monitor	감시
+Auto	자동
+Audio	오디오
+Illumination	조명
+Engage	체결
+Engagement	체결
+Disengagement	해제
+Limits	한계
+Above	초과
+Down	내림
+Stroke	스트로크
+Condition	조건
+Wake-up	깨우기
+Wake-Up	깨우기
+Ozone	오존
+Reduction	저감
+Master	마스터
+Contribution	기여도
+Four	4
+Bank	뱅크
+Radar	레이더
+Line	라인
+Enter	진입
+Inhibit	금지
+Inductive	유도식
+Driving	주행
+Component	부품
+Resolution	분해능
+Serial	직렬
+Pawl	폴
+Proximity	근접
+Sound	소리
+Selection	선택
+Gateway	게이트웨이
+Anode	양극
+Cathode	음극
+Alert	경고
+Apply	작동
+Single	단일
+Up	올림
+Excitation	여자(勵磁)
+Medium	중
+Dam	댐
+Trailer	트레일러
+Signals	신호
+Swapped	뒤바뀜
+Limited	제한
+Measurement	측정
+Activity	활동
+Pulses	펄스
+Stop-Start	ISG(스톱앤고)
+Exceedence	초과
+Exceedance	초과
+Thickness	두께
+Automated	자동
+Disc	디스크
+Player	플레이어
+Changer	체인저
+Entertainment	엔터테인먼트
+Obstacle	장애물
+Special Purpose	특수 목적
+Pedestrian	보행자
+Lateral	횡방향
+Longitudinal	종방향
+Indicated	표시
+Run	작동
+Adaptive	적응형
+Programmed	프로그램됨
+Engaged	체결됨
+Disengaged	해제됨
+Relief	릴리프
+Hose	호스
+Fuse	퓨즈
+Adsorber	흡착기
+Maximum	최대
+Minimum	최소
+Sample	샘플
+Stabilization	안정화
+Stabilisation	안정화
+Remote	원격
+Column	칼럼
+Curtain	커튼
+Roll	롤
+Cleaning	세척
+Interior	실내
+Driveline	구동계
+Accumulation	누적
+Chassis	섀시
+Information	정보
+Convenience	편의
+Drain	배출
+Knee	무릎
+Release	해제
+Set	설정
+Amplifier	앰프
+Tone	톤
+Loss	손실
+Blending	혼합
+Composition	조성
+Present	있음
+Refueling	주유
+Connection	연결
+Economy	이코노미
+Skip	건너뜀
+Deteriorated	열화
+Service	서비스
+Consumption	소모
+Sensing	감지
+Kick	킥
+Unrequested	요청 없이
+Movement	움직임
+Return	리턴
+Interstage	단간
+Anti-Lock	ABS
+Radio	라디오
+First	1번째
+Tension	장력
+Night Vision	야간 투시
+Beam	빔
+Turn	방향지시
+Channel	채널
+Sensors	센서
+Delivered	공급
+Dynamics	다이내믹스
+Valves	밸브
+Damping	감쇠
+Assisted	보조
+State	상태
+Disabled	비활성
+Servo	서보
+Terminal	단자
+De-Energized	전원 꺼짐
+Forward	전진
+Accumulator	어큐뮬레이터
+Step	단계
+Post	후단
+Pre-Catalyst	촉매 전단
+Between	사이
+Duplicate	중복
+Listing	목록
+Soot	매연(그을음)
+Additive	첨가제
+Achieve	도달
+Fast	빠름
+Presence	있음
+Reagent	요소수
+Sequence	순서
+All	모두
+Navigation	내비게이션
+Security	보안
+Leveling	레벨링
+Moveable	이동식
+Roof	루프
+Wireless	무선
+Object	물체
+Maintenance	정비
+Entrapment	끼임
+Running Board	사이드 스텝
+Controls	조작부
+Aerodynamic	공력
+Feature	기능
+Comfort	편의
+Stack	스택
+Recline	리클라인
+Audible	음향
+Buckle	버클
+Sun	햇빛
+Mix	혼합
+Rain	빗물
+Backup	후방
+External	외부
+Back	뒤
+Travel	이동
+Stability	안정성
+Mismatch	불일치
+Activation	활성화
+Chamber	챔버
+Device	장치
+Receiver	수신기
+Overboost	과급 초과
+Underboost	과급 부족
+Timer	타이머
+Road	도로
+Disconnected	분리됨
+Fresh	외기
+Checksum	체크섬
+Field	계자
+Slippage	미끄러짐
+Planetary	유성기어
+Stalled	정지
+Incomplete	미완료
+Event	이벤트
+Recorder	기록기
+Cleaner	클리너
+Degassing	탈기
+Unexpected	예상 밖
+Dry	건조
+Integrated	통합
+Tensioner	텐셔너
+Four-Wheel	4륜
+Instrument Panel	계기판
+Instrument Cluster	계기판
+Function	기능
+Actuation	작동
+Protocol	프로토콜
+Emission	배출가스
+Emissions	배출가스
+Authentication	인증
+Header	헤더
+Mixing	혼합
+Bolster	볼스터
+Track	트랙
+Speaker	스피커
+Bag	에어백
+License Plate	번호판
+Light	등
+Defrost	성에 제거
+Bluetooth	블루투스
+Ajar	열림
+Complete	완료
+Separation	분리
+Delivery	공급
+Propulsion	추진
+Specified	지정
+Hardware	하드웨어
+Synchronization	동기화
+Many	많음
+Few	적음
+Orifice	오리피스
+Random	무작위
+Replace	교체
+Conversion	변환
+Discharging	방전 중
+Fired	점화됨
+Ice	얼음
+Blockage	막힘
+Sudden	급격
+Substrate	담체
+Inducement	유도
+Adsorption	흡착
+Ash	재(애시)
+Duration	지속시간
+Conditions	조건
+Number	번호
+Feedgas	유입 가스
+Pre-Ignition	조기 점화
+Conditioning	조절
+Critical	치명적
+Terrain	지형
+Cluster	계기판
+Compass	나침반
+Global Positioning	GPS
+Automatic	자동
+Television	TV
+Personal Computer	PC
+Subscription	구독
+Telephone	전화
+Telematic	텔레매틱스
+Tachograph	운행기록계
+Folding	접이
+Top	상단
+Recall	리콜
+Impact	충돌
+Transceiver	송수신기
+Speech Recognition	음성 인식
+Haptic	햅틱
+Off-Board	외부
+Anti-Tamper	변조 방지
+Safety	안전
+Integration	통합
+Localization	위치 추정
+Mapping	지도
+Motion	움직임
+Improper	부적절
+Expander	팽창기
+Backpressure	배압
+Multifunction	다기능
+Collapsible	접이식
+Seatbelt	안전벨트
+Outside	외부
+Duct	덕트
+Recirculate	내기 순환
+Command	명령
+Auto-Leveling	자동 레벨링
+Marker	마커등
+Lid	리드
+Defogger	김서림 제거
+Tilt	틸트
+Hub	허브
+Microphone	마이크
+Backlight	백라이트
+Middle	가운데
+Rotation	회전
+Lining	라이닝
+Vertical	수직
+Pitch	피치
+Longitude	경도
+Diameter	지름
+Excessively	과도하게
+Block	블록
+Wheel-to-Wheel	휠 간
+Modulation	변조
+Indicates	나타냄
+Bias	치우침
+Ride	승차
+Encoder	인코더
+Coupling	커플링
+Generic	일반
+Applied	작동
+Cut	차단
+Half	절반
+Connector	커넥터
+Protection	보호
+Force	힘
+Initiator	점화기
+Activated	작동됨
+Stable	안정
+Operation	작동
+Regulating	조절
+Frequent	잦음
+Relapsed	재발
+Diagnostic	진단
+Inactive	비활성
+Startup	시동
+Revolutions	회전수
+Producing	생성
+Fueling	연료 공급
+Resume	재개
+Coast	타력
+Increase	증가
+Decrease	감소
+Cancel	취소
+Accelerate	가속
+Deployed	전개됨
+Link	링크
+Keep	유지
+Alive	활성
+Read	읽기
+Only	전용
+Main	메인
+Options	옵션
+Calculation	계산
+Controller	제어기
+Non-Volatile	비휘발성
+Restart	재시작
+Normal	정상
+Push-Pull	푸시풀
+Anticipate	예측
+Gears	기어
+Slipping	미끄러짐
+Cycling	반복 작동
+Period	주기
+Hybrid	하이브리드
+Date	날짜
+Exceeding	초과
+Learn	학습
+Documented	문서화됨
+Defined	정의됨
+Meaning	의미
+Unmetered	계량 안 된
+Stabilizer	스태빌라이저
+Alignment	정렬
+Values	값
+Root Cause	원인
+Unknown	불명
+Expansion	팽창
+Windshield	앞유리
+Ram	램
+Cutoff	차단
+Retained	유지
+Clock	시계
+Inlet Valve	입구 밸브
+Outlet Valve	출구 밸브
+Isolation Valve	차단 밸브
+Throttle/Fuel	스로틀·연료
+Ignition/Distributor	점화·배전기
+Distributor	배전기
+Engine Speed	엔진 회전수
+Key On	키 온
+EV	전기차
+Low Pressure	저압
+High Pressure	고압
+High Speed	고속
+Low Speed	저속
+Medium Speed	중속
+at Idle	공회전 시
+Over Advanced	너무 앞섬
+Over Retarded	너무 늦음
+Stage 1	1단계
+Stage 2	2단계
+Barometric	대기압
+Relays	릴레이
+In-Vehicle	차량 내
+Vibration	진동
+Classification	분류
+Powertrain	파워트레인
+Close	닫힘
+Yaw	요
+Long	긴

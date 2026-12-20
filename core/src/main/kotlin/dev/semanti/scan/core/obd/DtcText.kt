@@ -154,9 +154,24 @@ object DtcText {
     private val SYSTEM = mapOf('P' to "파워트레인", 'C' to "섀시", 'B' to "바디", 'U' to "통신")
 
     /** 코드 하나의 설명. code 는 "P0300" 또는 "P0300-1F" 형태 */
+    /** 앱이 채워 줘요: 이 기기에 쌓인 제조사 코드 설명(정비지침서에서 AI 가 찾은 것·직접 적은 것) */
+    @Volatile var notes: ((String) -> String?)? = null
+
+    /** 설명이 어디서 왔는지(화면 표시용) */
+    fun source(code: String): String {
+        val c = code.trim().uppercase().substringBefore('-')
+        return when {
+            EXACT.containsKey(c) -> "직접 쓴 설명"
+            notes?.invoke(c) != null -> "이 기기에 저장한 설명"
+            dev.semanti.scan.core.data.ObdEx.get(c) != null -> "OBDex 영문 제목 자동 번역"
+            else -> "코드 구조로 추정"
+        }
+    }
+
     fun describe(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
         EXACT[c]?.let { return it }
+        notes?.invoke(c)?.let { return it }
         if (c.length != 5) return "알 수 없는 형식의 코드"
         val n = c.substring(1).toIntOrNull(16) ?: return "알 수 없는 형식의 코드"
         // 번호에 실린더·코일 번호가 들어가는 묶음
@@ -172,6 +187,7 @@ object DtcText {
                 }
             }
         }
+        dev.semanti.scan.core.data.ObdEx.get(c)?.title?.takeIf { it.isNotBlank() }?.let { return DtcKo.translate(it) }
         val sys = SYSTEM[c[0]] ?: "?"
         val second = c[1]
         // 두 번째 자리: 0 = 표준, 1 = 제조사, 2 = 표준(P)/제조사, 3 = 혼합
