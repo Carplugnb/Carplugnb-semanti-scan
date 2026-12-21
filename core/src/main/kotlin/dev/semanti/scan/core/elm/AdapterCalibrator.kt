@@ -50,6 +50,7 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         val cra = supported("ATCRA 7E8").also { conn.command("ATCRA") }
         val fc = supported("ATFCSH 7E0") && supported("ATFCSD 300000") && supported("ATFCSM1")
         if (fc) conn.command("ATFCSM0")
+        conn.flowControlHeader = null
         val mask = supported("ATCF 7E8") && supported("ATCM 7F8")
         if (mask) conn.command("ATCRA")
         val st = supported("ATST 32")

@@ -54,6 +54,8 @@ class ElmConnection(
     var profile: AdapterProfile = AdapterProfile.DEFAULT
     /** 지금 설정돼 있는 송신 헤더(ATSH)와 수신 필터(ATCRA) — 같은 걸 또 보내지 않으려고 기억해요 */
     private var currentHeader: String? = null
+    /** 흐름 제어(ATFCSH…)를 맞춰 둔 요청 주소 — 같은 제어기에 연달아 물을 때 다시 보내지 않아요 */
+    var flowControlHeader: String? = null
     private var currentRxFilter: String? = null
     private var currentTimeoutHex: String? = null
 
@@ -110,7 +112,7 @@ class ElmConnection(
         version = z.lines.firstOrNull { it.uppercase().contains("ELM") } ?: z.lines.lastOrNull().orEmpty()
         listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
         command("ATSP0")
-        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null
+        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; flowControlHeader = null
         // 차와 통신해 봐야 프로토콜이 정해져요. 시동 꺼져 있으면 UNABLE TO CONNECT 가 날 수 있어요.
         val probe = command("0100", 12_000)
         refreshProtocol()
@@ -222,7 +224,7 @@ class ElmConnection(
     }
 
     /** 프로토콜을 직접 바꾼 뒤(예: J1939) 기억해 둔 헤더·필터·대기 시간을 잊어요 */
-    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null }
+    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; flowControlHeader = null }
 
     fun close() { runCatching { transport.close() } }
 }

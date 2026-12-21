@@ -63,8 +63,9 @@ class UdsService(private val elm: ElmConnection) {
     internal fun send(tx: String, rx: String, payload: ByteArray): UdsResponse = elm.exclusive {
         setHeader(tx)
         setRxFilter(rx)
-        if (profile.supportsFlowControl) {
+        if (profile.supportsFlowControl && flowControlHeader != tx) {
             command("ATFCSH $tx"); command("ATFCSD 300000"); command("ATFCSM1")
+            flowControlHeader = tx
         }
         setTimeout(maxOf(profile.obdTimeoutMs, 300))
         val hex = payload.toHex()
