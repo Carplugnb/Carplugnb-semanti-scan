@@ -28,6 +28,22 @@ enum class ObdProtocol(val code: Char, val label: String, val isCan: Boolean, va
     }
 }
 
+/**
+ * 수신 필터(ATCRA xxx)를 푸는 방법. 어댑터마다 되는 게 달라요.
+ * 실차에서 본 v1.5 클론은 인자 없는 ATCRA 에 "?" 를 돌려줘서, 전체 스캔 뒤 필터가 마지막 ECU 주소에 걸린 채
+ * 남아 센서데이터가 전부 NO DATA 였어요(현장 기록 2026-12-21). 그래서 되는 방법을 차례로 찾아 써요.
+ */
+enum class RxReset(val label: String) {
+    CRA("ATCRA"),          // 정품 v1.4b 이상
+    AR("ATAR"),            // 자동 수신으로 되돌리기(v1.2 이상)
+    MASK("ATCF/ATCM"),     // OBD 응답 주소 범위(7E8~7EF)만 받는 마스크로 덮어쓰기
+    PIN("ATCRA 7E8");      // 마지막 수단: 엔진 응답 주소만 받기
+
+    companion object {
+        fun of(name: String?): RxReset? = entries.firstOrNull { it.name == name }
+    }
+}
+
 /** 한 번의 명령 결과 */
 data class ElmReply(val command: String, val lines: List<String>, val raw: String, val elapsedMs: Long) {
     val error: String? get() = lines.firstOrNull { l -> ERRORS.any { l.uppercase().contains(it) } }
@@ -56,6 +72,22 @@ class ElmConnection(
     private var currentHeader: String? = null
     private var currentRxFilter: String? = null
     private var currentTimeoutHex: String? = null
+    private var currentAdaptive: Boolean? = null
+    /** 리셋(ATZ) 뒤로 수신 필터를 한 번도 안 건드렸으면 true — 풀 것도 없어요 */
+    private var rxPristine = false
+    /** 마지막 필터 설정 뒤에 '풀기'를 이미 보냈는지(같은 걸 또 보내지 않으려고) */
+    private var rxCleared = false
+    /** OBD 응답을 막는 필터를 방금 풀었고 아직 응답을 못 봤는지 — 응답이 오면 그 방법이 통한다는 증거, 안 오면 의심 */
+    private var rxProofPending = false
+    private var rxReset: RxReset? = null
+    private val rxResetRefused = mutableSetOf<RxReset>()   // "?" 를 돌려준 방법
+    private var noDataRun = 0
+    private var repairHoldUntil = 0L
+    /** 지금 쓰는 '필터 풀기' 방법이 실제 응답으로 확인됐는지 */
+    @Volatile var rxResetVerified = false
+        private set
+    /** 맞춤값이 연결 중에 바뀌면(필터 푸는 방법을 알아냈을 때) 앱이 저장하게 알려요 */
+    @Volatile var onProfileChanged: ((AdapterProfile) -> Unit)? = null
 
     val log: TrafficLog get() = trafficLog
 
@@ -89,8 +121,24 @@ class ElmConnection(
         val lines = clean(raw, cmd)
         val elapsed = (System.nanoTime() - start) / 1_000_000
         trafficLog.add("<< " + lines.joinToString(" | ") + "  (${elapsed}ms)")
+        track(cmd.replace(" ", "").uppercase())
         ElmReply(cmd, lines, raw, elapsed)
     }
+
+    /** 어댑터 상태를 바꾸는 명령을 누가 보내든(맞춤·도구 포함) 기억해 둔 상태가 어긋나지 않게 따라가요 */
+    private fun track(c: String) {
+        when {
+            c == "ATZ" || c == "ATD" || c == "ATWS" -> {
+                currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
+                rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0
+            }
+            c.startsWith("ATCRA") && c.length > 5 || c.startsWith("ATCF") || c.startsWith("ATCM") -> { rxPristine = false; rxCleared = false; rxProofPending = false }
+            c == "ATAT1" -> currentAdaptive = true
+            c.startsWith("ATAT") -> currentAdaptive = if (c == "ATAT0") false else null
+        }
+    }
+
+    private fun accepted(r: ElmReply) = r.lines.any { it.trim().uppercase() == "OK" }
 
     private fun clean(raw: String, cmd: String): List<String> {
         val compactCmd = cmd.replace(" ", "").uppercase()
@@ -110,7 +158,8 @@ class ElmConnection(
         version = z.lines.firstOrNull { it.uppercase().contains("ELM") } ?: z.lines.lastOrNull().orEmpty()
         listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
         command("ATSP0")
-        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null
+        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = true
+        rxPristine = true   // ATSP 는 필터를 건드리지 않아요
         // 차와 통신해 봐야 프로토콜이 정해져요. 시동 꺼져 있으면 UNABLE TO CONNECT 가 날 수 있어요.
         val probe = command("0100", 12_000)
         refreshProtocol()
@@ -146,11 +195,143 @@ class ElmConnection(
         currentRxFilter = key
     }
 
-    /** CAN 수신 필터. null 이면 기본(ATCRA)으로 되돌림 */
+    /** CAN 수신 필터. null 이면 기본(OBD 응답을 다 받는 상태)으로 되돌림 */
     fun setRxFilter(id: String?) {
+        if (id == null) {
+            if (currentRxFilter == null && (rxPristine || rxCleared)) return   // 이미 풀려 있어요
+            clearRxFilter()
+            return
+        }
         if (currentRxFilter == id) return
-        if (id == null) command("ATCRA") else command("ATCRA $id")
+        command("ATCRA $id")
         currentRxFilter = id
+    }
+
+    private fun functionalHeader() = if (protocol.is29bit) "18DB33F1" else "7DF"
+
+    /** 이 필터가 걸려 있으면 표준 OBD 응답(11bit 7E8~7EF, 29bit 18DAF1xx)이 안 들어오는지 */
+    private fun blocksObd(filter: String?): Boolean {
+        if (filter == null || filter.startsWith("mask:")) return false
+        val v = filter.toLongOrNull(16) ?: return false
+        return if (filter.length > 3) (v and 0x1FFFFF00L) != 0x18DAF100L else v !in 0x7E8L..0x7EFL
+    }
+
+    private fun resetOrder(): List<RxReset> =
+        (listOfNotNull(rxReset ?: RxReset.of(profile.rxReset)) + RxReset.entries).distinct().filter { it !in rxResetRefused }
+
+    /** 한 가지 방법으로 필터 풀기. 어댑터가 "?" 로 거절하면 false */
+    private fun applyRxReset(m: RxReset, all: Boolean = false): Boolean {
+        val x29 = protocol.is29bit
+        val ok = when (m) {
+            RxReset.CRA -> accepted(command("ATCRA"))
+            RxReset.AR -> accepted(command("ATAR"))
+            // 표준 OBD 응답 주소만(11bit 7E8~7EF, 29bit 18DAF1xx). 버스 엿보기(all)는 전부 받기
+            RxReset.MASK -> when {
+                all -> accepted(command(if (x29) "ATCF 00000000" else "ATCF 000")) && accepted(command(if (x29) "ATCM 00000000" else "ATCM 000"))
+                x29 -> accepted(command("ATCF 18DAF100")) && accepted(command("ATCM 1FFFFF00"))
+                else -> accepted(command("ATCF 7E8")) && accepted(command("ATCM 7F8"))
+            }
+            RxReset.PIN -> if (all) return false else accepted(command(if (x29) "ATCRA 18DAF110" else "ATCRA 7E8"))
+        }
+        if (!ok) rxResetRefused += m
+        return ok
+    }
+
+    /** 걸려 있는 수신 필터를 풀어요. 어댑터가 받아 주는 첫 방법을 쓰고, 실제로 풀렸는지는 다음 응답으로 확인해요 */
+    private fun clearRxFilter(all: Boolean = false) {
+        val blocked = blocksObd(currentRxFilter)
+        for (m in resetOrder()) {
+            if (!applyRxReset(m, all)) continue
+            if (rxReset != m) { rxReset = m; rxResetVerified = m.name == profile.rxReset }
+            break
+        }
+        currentRxFilter = null
+        rxCleared = !all            // 전부 받기(버스 엿보기)는 OBD 기본 상태가 아니라 다음에 다시 풀어요
+        rxProofPending = !all && blocked
+        if (rxProofPending) repairHoldUntil = 0
+    }
+
+    /**
+     * 기능 주소(7DF) 요청의 결과를 알려 주면, 응답이 없을 때 "필터가 안 풀려서"인지 확인하고 고쳐요.
+     * true 를 돌려주면 고쳤으니 같은 요청을 한 번 더 보내 보세요.
+     * - 아직 확인 안 된 방법으로 푼 직후 응답이 없으면: 0100(모든 OBD 차가 답함)으로 방법을 하나씩 시험
+     * - 그 밖에 5번 연속 응답이 없으면: 어댑터가 혼자 리셋됐을 수 있어 기본 설정부터 다시 걸고 시험
+     * - 어떤 방법으로도 0100 이 안 오면 차가 꺼진 것(IG OFF)으로 보고 잠깐 쉬어요
+     */
+    fun noteFunctionalReply(gotData: Boolean): Boolean = lock.withLock {
+        if (gotData) {
+            noDataRun = 0
+            if (rxProofPending) {
+                rxProofPending = false
+                if (!rxResetVerified) { rxResetVerified = true; rememberRxReset() }
+            }
+            return@withLock false
+        }
+        noDataRun++
+        if (!protocol.isCan || System.currentTimeMillis() < repairHoldUntil) return@withLock false
+        val suspect = rxProofPending && !rxResetVerified
+        if (!suspect && noDataRun < 5) return@withLock false
+        repairFunctional(reinit = !suspect)
+    }
+
+    private fun probe0100(): Boolean {
+        val r = runCatching { command("0100") }.getOrNull() ?: return false
+        return r.ok && ResponseParser.parse(r.lines, protocol).any { it.data.size >= 2 && (it.data[0].toInt() and 0xFF) == 0x41 }
+    }
+
+    private fun repairFunctional(reinit: Boolean): Boolean {
+        trafficLog.add("== [필터] 차가 답이 없어요 → 수신 필터를 다시 맞춰 봐요" + if (reinit) " (어댑터 기본 설정부터)" else "")
+        if (reinit) listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { runCatching { command(it) } }
+        currentHeader = null; currentTimeoutHex = null
+        runCatching { setHeader(functionalHeader()) }
+        setTimeout(profile.obdTimeoutMs)
+        val proofable = rxProofPending
+        var first = true
+        for (m in resetOrder()) {
+            if (!applyRxReset(m)) continue
+            if (!probe0100()) { first = false; continue }
+            rxReset = m; currentRxFilter = null; rxCleared = true; rxProofPending = false; noDataRun = 0
+            // 막힌 필터를 이 방법으로 풀자 응답이 왔거나, 앞 방법으로는 안 오다가 이 방법에서 왔으면 '통하는 방법'으로 기억해요
+            if (proofable || !first) { rxResetVerified = true; rememberRxReset() }
+            // 처음 방법 그대로 0100 이 온다면 필터 탓이 아니에요(그 항목을 차가 지원 안 함) — 한동안 다시 안 봐요
+            if (first) repairHoldUntil = System.currentTimeMillis() + 60_000
+            trafficLog.add("== [필터] ${m.label} 로 풀고 0100 응답 확인")
+            return !first || reinit
+        }
+        // 어느 방법으로도 차가 답하지 않음: 시동·IG 가 꺼졌을 가능성이 커요. 받아 주는 첫 방법으로 돌려놓고 잠깐 쉬어요
+        resetOrder().firstOrNull { applyRxReset(it) }?.let { rxReset = it }
+        noDataRun = 0; currentRxFilter = null; rxCleared = true; rxProofPending = proofable
+        repairHoldUntil = System.currentTimeMillis() + 15_000
+        trafficLog.add("== [필터] 어느 방법으로도 0100 응답이 없어요 (시동·IG 확인)")
+        return false
+    }
+
+    private fun rememberRxReset() {
+        val m = rxReset ?: return
+        if (profile.rxReset == m.name) return
+        profile = profile.copy(rxReset = m.name)
+        onProfileChanged?.let { cb -> runCatching { cb(profile) } }
+    }
+
+    /**
+     * 어댑터 맞춤용: 필터를 일부러 엉뚱한 주소에 걸었다가 방법마다 풀어 보고, 0100 이 실제로 오는 첫 방법을 골라요.
+     * 차와 CAN 으로 통신이 된 뒤에만 불러요. 못 찾으면 null(연결 중에 다시 찾아요).
+     */
+    fun detectRxReset(): RxReset? = lock.withLock {
+        if (!protocol.isCan) return@withLock null
+        runCatching { setHeader(functionalHeader()) }
+        setTimeout(profile.obdTimeoutMs)
+        val decoy = if (protocol.is29bit) "18DAF1FE" else "7C0"
+        var found: RxReset? = null
+        for (m in RxReset.entries) {
+            if (m in rxResetRefused) continue
+            if (!accepted(command("ATCRA $decoy"))) break
+            if (applyRxReset(m) && probe0100()) { found = m; break }
+        }
+        if (found == null) resetOrder().firstOrNull { applyRxReset(it) }?.let { rxReset = it }
+        else { rxReset = found; rxResetVerified = true; profile = profile.copy(rxReset = found.name) }
+        currentRxFilter = null; rxCleared = true; rxProofPending = false
+        found
     }
 
     /** 응답 대기 시간(ATST, 4ms 단위) */
@@ -162,12 +343,20 @@ class ElmConnection(
         currentTimeoutHex = hex
     }
 
+    /** 적응형 대기(ATAT1) 켜고 끄기. 끄면 ATST 만큼 꼬박 기다려서 '처리 중(78)' 뒤의 진짜 응답을 놓치지 않아요 */
+    fun setAdaptiveTiming(on: Boolean) {
+        if (currentAdaptive == on) return
+        command(if (on) "ATAT1" else "ATAT0")
+        currentAdaptive = on
+    }
+
     /** 일반 OBD 요청(기능 주소 7DF / 18DB33F1)로 되돌리기 */
     fun useFunctionalAddressing() {
         if (protocol.isCan) {
             setHeader(if (protocol.is29bit) "18DB33F1" else "7DF")
             setRxFilter(null)
         }
+        setAdaptiveTiming(true)
         setTimeout(profile.obdTimeoutMs)
     }
 
@@ -178,13 +367,18 @@ class ElmConnection(
         return r to ResponseParser.parse(r.lines, protocol)
     }
 
+    /** 오류로 끝난 응답(BUFFER FULL 등)에서도 받은 데까지는 풀어 봐요 */
+    fun parsePartial(r: ElmReply): List<EcuMessage> = ResponseParser.parse(r.lines, protocol)
+
+    /** 처음에 '처리 중(7F xx 78)'으로 답한 적 있는 ECU·서비스("7E0:19") — 다음부터는 처음부터 길게 기다려요 */
+    val slowReplies: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     /**
      * CAN 버스 엿보기(ATMA, 읽기 전용). seconds 동안 들어온 프레임을 ID별로 모아요.
      * 싼 클론은 버퍼가 금방 차서(BUFFER FULL) 일부만 보일 수 있어요.
      */
     fun monitor(seconds: Double, filterId: String? = null): Map<String, Any?> = lock.withLock {
-        if (filterId != null) command("ATCRA $filterId") else command("ATCRA")
-        currentRxFilter = filterId
+        if (filterId != null) { command("ATCRA $filterId"); currentRxFilter = filterId } else clearRxFilter(all = true)
         val (lines, full) = listenRaw("ATMA", seconds)
         val byId = linkedMapOf<String, MutableList<String>>()
         val hl = if (protocol.is29bit) 8 else 3
@@ -222,7 +416,7 @@ class ElmConnection(
     }
 
     /** 프로토콜을 직접 바꾼 뒤(예: J1939) 기억해 둔 헤더·필터·대기 시간을 잊어요 */
-    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null }
+    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false }
 
     fun close() { runCatching { transport.close() } }
 }

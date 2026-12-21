@@ -47,11 +47,14 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         // 4. 명령 지원 검사 (전부 설정 명령이고 바로 되돌려요)
         fun supported(cmd: String): Boolean = conn.command(cmd).lines.none { it.trim() == "?" }
         val headers = supported("ATSH 7DF")
-        val cra = supported("ATCRA 7E8").also { conn.command("ATCRA") }
+        val cra = supported("ATCRA 7E8")
+        val craReset = supported("ATCRA")   // 인자 없이 '필터 풀기' — 클론은 "?" 를 돌려주는 게 있어요
         val fc = supported("ATFCSH 7E0") && supported("ATFCSD 300000") && supported("ATFCSM1")
         if (fc) conn.command("ATFCSM0")
         val mask = supported("ATCF 7E8") && supported("ATCM 7F8")
-        if (mask) conn.command("ATCRA")
+        // 시험하느라 건 필터가 남으면 통신 방식 찾기부터 막혀요. 풀기 명령이 안 되는 어댑터는 리셋으로 확실히 되돌려요
+        if (craReset) conn.command("ATCRA")
+        else if (cra || mask) { conn.command("ATZ", 4000); listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) } }
         val st = supported("ATST 32")
         val al = supported("ATAL")
         if (!isStn && ver.startsWith("2.") && !fc) clone = true  // v2.x 인데 흐름 제어가 없으면 클론
@@ -86,6 +89,13 @@ class AdapterCalibrator(private val conn: ElmConnection) {
             if (protoOk) CalibrationStep.State.OK else CalibrationStep.State.FAIL))
         if (protoOk && !proto.isCan && profile.grade == 'A') profile = profile.copy(grade = 'B')
         conn.profile = profile
+        // 전체 스캔 뒤 센서데이터가 막히지 않게: 필터를 걸었다 풀어 보고 실제로 응답이 오는 방법을 맞춤값에 적어 둬요
+        if (protoOk && proto.isCan && cra) {
+            val how = runCatching { conn.detectRxReset() }.getOrNull()
+            profile = profile.copy(rxReset = how?.name ?: "")
+            conn.profile = profile
+            emit(CalibrationStep(6, "차량 통신 방식", proto.label + (how?.let { " · 필터 풀기 ${it.label}" } ?: ""), CalibrationStep.State.OK))
+        }
 
         // 7. VIN
         var vin: String? = null

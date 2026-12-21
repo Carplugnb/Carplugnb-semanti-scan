@@ -170,6 +170,9 @@ object AppGraph {
             val t = openTransport()
             val e = ElmConnection(t)
             val saved = settings.profileFor(adapterId())
+            // 연결 중에 알아낸 것(수신 필터 푸는 방법)도 어댑터별 맞춤값에 남겨서 다음 연결부터 바로 써요
+            val id = adapterId()
+            e.onProfileChanged = { p -> runCatching { settings.saveProfile(id, p) } }
             var report: CalibrationReport? = null
             if (saved == null || forceCalibrate) {
                 report = AdapterCalibrator(e).run(t.name) { step -> conn.update { c -> c.copy(steps = (c.steps.filter { it.index != step.index } + step).sortedBy { it.index }, busy = step.title + "…") } }
@@ -187,6 +190,13 @@ object AppGraph {
             val vi = vin?.let { Vin.decode(it) }
             // 다른 차를 꽂았으면(VIN 이 지금 차량 기록과 다르면) 예전에 고른 브랜드는 버려요
             if (vin != null && currentVehicle.value?.vin?.let { it.isNotBlank() && it != vin } == true) { settings.brandOverride = ""; settings.currentVehicle = ""; currentVehicle.value = null }
+            // 골라 둔 브랜드가 이 VIN 으로는 나올 수 없으면(기아로 골라 둔 채 현대 KMF 차를 꽂은 경우) 고른 걸 버리고 VIN 을 따라요
+            val picked = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() }
+            if (vin != null && picked != null && Vin.contradicts(vin, picked)) {
+                FieldLog.event("차대번호", "골라 둔 브랜드(${picked.label})가 VIN 과 안 맞아 VIN 제조사(${vi?.brand?.label})를 따라요")
+                settings.brandOverride = ""
+                if (currentVehicle.value?.vin.isNullOrBlank()) { settings.currentVehicle = ""; currentVehicle.value = null }
+            }
             val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi?.brand ?: Brand.OTHER
             conn.update {
                 it.copy(adapterLabel = t.name, connected = true, busy = null, protocol = e.protocol.label, grade = e.profile.grade,
@@ -196,8 +206,10 @@ object AppGraph {
             // 차량 기록: VIN 으로 예전에 본 차면 차종·엔진을 불러오고, 처음 본 차면 새로 등록해요
             if (vin != null) {
                 // 차대번호 없이 미리 골라 둔 차(차종 선택)가 있으면 그 기록에 VIN 을 붙여요
-                val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() }
-                var rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
+                val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() && !Vin.contradicts(vin, it.brand) }
+                // 예전에 브랜드가 잘못 붙은 채 저장된 기록(차종은 아직 안 고른 것)은 VIN 제조사로 바로잡아요
+                val oldBrand = old?.let { if (it.model.isBlank() && vi != null && Vin.contradicts(vin, it.brand)) vi.brand else it.brand }
+                var rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear, brand = oldBrand ?: old.brand) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))
                     .copy(updatedAt = System.currentTimeMillis())
                 // Auto VIN: 차종을 아직 모르면 배운 차대번호 → NHTSA → VIN 규칙 순서로 채워요
                 if (rec.model.isBlank()) {

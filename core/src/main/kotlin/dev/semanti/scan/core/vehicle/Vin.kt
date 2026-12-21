@@ -38,6 +38,28 @@ object Vin {
     )
     private const val YEAR_CODES = "ABCDEFGHJKLMNPRSTVWXY123456789"
 
+    /**
+     * 제조사가 분명한 앞자리(한국 생산분)와 그 앞자리로 나올 수 있는 브랜드.
+     * 5XY(조지아 공장)처럼 현대·기아가 같이 쓰는 앞자리는 넣지 않아요 — 그런 차는 손으로 고른 브랜드가 맞을 수 있어요.
+     */
+    private val SURE: List<Pair<String, Set<Brand>>> = listOf(
+        "KMH" to setOf(Brand.HYUNDAI, Brand.GENESIS), "KMF" to setOf(Brand.HYUNDAI), "KMJ" to setOf(Brand.HYUNDAI),
+        "KMT" to setOf(Brand.GENESIS, Brand.HYUNDAI), "KMU" to setOf(Brand.GENESIS, Brand.HYUNDAI),
+        "KNA" to setOf(Brand.KIA), "KNC" to setOf(Brand.KIA), "KND" to setOf(Brand.KIA), "KNE" to setOf(Brand.KIA),
+        "KPT" to setOf(Brand.KGM), "KPA" to setOf(Brand.KGM),
+    )
+
+    /**
+     * 미리 골라 둔 브랜드가 이 VIN 으로는 나올 수 없는지(예: 기아로 골라 뒀는데 VIN 은 현대 상용 KMF).
+     * true 면 다른 차를 꽂은 것이니 고른 브랜드를 버리고 VIN 을 따라야 해요. 애매하면 false(고른 걸 존중).
+     */
+    fun contradicts(vin: String, picked: Brand): Boolean {
+        if (picked == Brand.OTHER) return false
+        val v = vin.trim().uppercase()
+        val allowed = SURE.firstOrNull { v.startsWith(it.first) }?.second ?: return false
+        return picked !in allowed
+    }
+
     /** 앞 3글자(WMI) → 제조사 이름(공개된 WMI 배정). 앞에서부터 긴 것부터 맞춰요 */
     private val MAKER: List<Pair<String, String>> = listOf(
         "KMH" to "현대자동차 (승용·SUV)", "KMF" to "현대자동차 (승합·소형 상용)", "KMJ" to "현대자동차 (승합·버스)", "KMC" to "현대자동차 (상용)",

@@ -206,6 +206,7 @@ fun LiveScreen(activity: MainActivity) {
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
         var lastPub = 0L; var rowsPending = 0
+        var silentRounds = 0
         while (isActive) {
             val e = AppGraph.elm
             if (e == null) { err = "어댑터가 연결되지 않았어요"; delay(1000); continue }
@@ -218,7 +219,9 @@ fun LiveScreen(activity: MainActivity) {
             }
             // 읽는 동안 멈춤·저장데이터 열기가 눌렸으면 이번 값은 버려요(불러온 기록을 실시간 값이 덮어쓰지 않게)
             if (paused || !isActive) break
-            if (vals.isNotEmpty()) err = null
+            if (vals.isNotEmpty()) { err = null; silentRounds = 0 }
+            // 연결은 돼 있는데 값이 하나도 안 오면 빈 화면으로 두지 않고 알려요
+            else if ((defs.isNotEmpty() || cps.isNotEmpty()) && ++silentRounds == 3) err = "차가 값을 보내지 않아요 — 시동(IG ON)을 확인하고, 그대로면 설정에서 어댑터를 다시 연결해 주세요"
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
             // 화면 버퍼: 최근 5분 30초(가장 긴 보기 5분 + 여유)만 남겨요

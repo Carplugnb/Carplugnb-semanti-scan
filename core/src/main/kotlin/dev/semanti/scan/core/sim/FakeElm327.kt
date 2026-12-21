@@ -9,8 +9,28 @@ import kotlin.random.Random
  * 고장: P0300(실화, 3번 실린더 실화 많음), P0171(희박), 임시 P0420, ABS C1611.
  * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
  */
-class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0, private val noMode09Vin: Boolean = false) : ElmTransport {
+class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0, private val noMode09Vin: Boolean = false,
+                 private val quirks: Quirks = Quirks()) : ElmTransport {
+    /**
+     * 실차에서 본 어댑터·ECU 버릇(자체 검사용). 기본값은 전부 꺼짐이라 데모 차량은 그대로예요.
+     * 현장 기록 2026-12-21 의 v1.5 클론 = noCraReset + maskOk(true), 스타리아 엔진 ECU = manyDtcsOn + bufferFrames, 현대 KMF 상용차 엔진 ECU = pendingOn
+     */
+    data class Quirks(
+        val noCraReset: Boolean = false,      // 인자 없는 ATCRA(필터 풀기)에 "?"
+        val noAr: Boolean = false,            // ATAR 에 "?"
+        val arDoesNothing: Boolean = false,   // ATAR 에 OK 라고 하지만 필터는 그대로
+        val maskOk: Boolean? = null,          // ATCF/ATCM 지원. null 이면 clone 일 때 미지원(기존 동작)
+        val bufferFrames: Int = 0,            // 한 응답이 이 줄 수를 넘으면 거기서 끊고 BUFFER FULL
+        val manyDtcsOn: String? = null,       // 이 ECU(요청 주소)는 19 02 FF 에 '검사 안 끝난' 코드 108개 + 맨 끝에 진짜 고장 1개
+        val pendingOn: String? = null,        // 이 ECU 는 19·14 요청에 먼저 '처리 중'(7F xx 78)으로 답해요
+    )
     override val name = "데모 차량 (가상 ELM327)"
+    /** 자체 검사용: '처리 중' ECU 가 받은 지우기(14) 요청 수 — 다시 보내지 않는지 확인 */
+    var clearRequests = 0; private set
+    private var adaptive = true; private var stHex = 0x32
+    private var stuck = 0                         // 흐름 제어를 못 받아 멈춘 ECU 가 무시할 요청 수
+    private var owed: List<Int>? = null           // 78 뒤에 아직 못 준 진짜 응답
+    private fun longWindow() = !adaptive && stHex >= 0xC8
     private val out = ByteArrayOutputStream()
     private val inBuf = StringBuilder()
     private var echo = true; private var spaces = true; private var headers = false
@@ -122,16 +142,23 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             obd(req, "7E9", false)?.let { replies += "7E9" to it }
         } else {
             val rx = ecus[header]
-            if (rx != null) uds(header, req)?.let { replies += rx to it }
+            if (rx != null) {
+                if (header == quirks.pendingOn) pending(header, req).forEach { replies += rx to it }
+                else uds(header, req)?.let { replies += rx to it }
+            }
         }
-        val lines = replies.filter { (src, _) ->
-            if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else rxFilter == null || src == rxFilter }.flatMap { (src, d) -> frames(src, d) }
+        // 수신 필터: 마지막에 건 쪽이 이겨요(ATCRA xxx ↔ ATCF/ATCM)
+        val all = replies.filter { (src, _) ->
+            if (rxFilter != null) src == rxFilter
+            else if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else true }.flatMap { (src, d) -> frames(src, d) }
+        val lines = if (quirks.bufferFrames > 0 && all.size > quirks.bufferFrames) all.take(quirks.bufferFrames) + "BUFFER FULL" else all
         emit(lines.ifEmpty { listOf("NO DATA") }, raw)
     }
 
     private fun at(a: String, raw: String): String {
         when {
-            a == "Z" -> { echo = true; spaces = true; headers = false; header = "7DF"; rxFilter = null; return "\r\rELM327 v1.5" }
+            a == "Z" -> { echo = true; spaces = true; headers = false; header = "7DF"; rxFilter = null; maskF = null; maskM = null; adaptive = true; stHex = 0x32
+                return "\r\rELM327 v1.5" }
             a == "I" -> return "ELM327 v1.5"
             a == "E0" -> echo = false; a == "E1" -> echo = true
             a == "S0" -> spaces = false; a == "S1" -> spaces = true
@@ -142,10 +169,14 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
             a == "RV" -> return "%.1fV".format(12.4 + rnd.nextDouble() * 0.3)
             a.startsWith("SH") -> header = a.substring(2).trim()
-            a == "CRA" -> { rxFilter = null; maskF = null; maskM = null }
-            a.startsWith("CRA") -> rxFilter = a.substring(3)
-            a.startsWith("CF") -> { if (clone) return "?"; maskF = a.substring(2).trim().toIntOrNull(16) }
-            a.startsWith("CM") -> { if (clone) return "?"; maskM = a.substring(2).trim().toIntOrNull(16) }
+            a == "CRA" -> { if (quirks.noCraReset) return "?"; rxFilter = null; maskF = null; maskM = null }
+            a == "AR" -> { if (quirks.noAr) return "?"; if (!quirks.arDoesNothing) { rxFilter = null; maskF = null; maskM = null } }
+            a.startsWith("CRA") -> { rxFilter = a.substring(3); maskF = null; maskM = null }
+            a.startsWith("CF") -> { if (!(quirks.maskOk ?: !clone)) return "?"; maskF = a.substring(2).trim().toIntOrNull(16); rxFilter = null }
+            a.startsWith("CM") -> { if (!(quirks.maskOk ?: !clone)) return "?"; maskM = a.substring(2).trim().toIntOrNull(16); rxFilter = null }
+            a == "AT0" -> adaptive = false
+            a == "AT1" || a == "AT2" -> adaptive = true
+            a.startsWith("ST") -> stHex = a.substring(2).trim().toIntOrNull(16) ?: stHex
             a.startsWith("FCSH") || a.startsWith("FCSD") || a.startsWith("FCSM") -> {}
             else -> {}
         }
@@ -218,8 +249,37 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         }
     }
 
+    /**
+     * '처리 중'으로 먼저 답하는 ECU(실차: 현대 KMF 상용차 엔진 ECU). 어댑터가 길게 듣고 있으면(ATAT0 + ATST 길게) 78 과 진짜 응답이 한 번에 가요.
+     * 짧게 듣고 돌아가 버리면 진짜 응답의 첫 프레임이 흐름 제어를 못 받아 버려지고, ECU 는 한동안(다음 요청 한 번) 대답하지 않아요.
+     */
+    private fun pending(tx: String, r: List<Int>): List<List<Int>> {
+        val sid = r[0]
+        val late = owed
+        if (sid != 0x19 && sid != 0x14) {
+            val mine = uds(tx, r)
+            return if (late != null && longWindow()) { owed = null; listOfNotNull(mine, late) } else listOfNotNull(mine)
+        }
+        if (sid == 0x14) {   // 지우기: 78 을 먼저 보내고 결과는 다음 듣기 구간에
+            clearRequests++
+            if (late != null) return emptyList()   // 이미 처리 중 — 같은 요청은 무시
+            val done = uds(tx, r) ?: return emptyList()
+            return if (longWindow()) listOf(listOf(0x7F, sid, 0x78), done) else { owed = done; listOf(listOf(0x7F, sid, 0x78)) }
+        }
+        if (stuck > 0) { stuck--; return emptyList() }
+        val real = uds(tx, r) ?: return emptyList()
+        return if (longWindow()) listOf(listOf(0x7F, sid, 0x78), real) else { stuck = 1; listOf(listOf(0x7F, sid, 0x78)) }
+    }
+
+    /** 검사가 안 끝난 코드가 잔뜩 든 긴 목록(실차: 스타리아 엔진 ECU). 맨 끝의 P0301 만 진짜 고장(상태 09) */
+    private fun manyDtcs(mask: Int): List<Int> {
+        val recs = (0 until 108).map { i -> listOf(0x24 + i / 50, 0x10 + i % 50 * 3, 0x00, if (i % 3 == 0) 0x50 else 0x40) } + listOf(listOf(0x03, 0x01, 0x00, 0x09))
+        return listOf(0x59, 0x02, 0xFF) + recs.filter { it[3] and mask != 0 }.flatten()
+    }
+
     private fun uds(tx: String, r: List<Int>): List<Int>? {
         val sid = r[0]
+        if (sid == 0x19 && r.getOrNull(1) == 0x02 && tx == quirks.manyDtcsOn) return manyDtcs(r.getOrElse(2) { 0xFF })
         return when (sid) {
             0x3E -> listOf(0x7E, 0x00)
             0x10 -> listOf(0x50, r.getOrElse(1) { 1 }, 0x00, 0x32, 0x01, 0xF4)

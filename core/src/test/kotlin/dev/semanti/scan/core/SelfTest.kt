@@ -55,6 +55,7 @@ object SelfTest {
         check("CAN 11/500", rep.protocol == ObdProtocol.CAN_11_500, rep.protocol)
         check("VIN", rep.vin == sim.vin, rep.vin)
         check("마스크 미지원 감지", !rep.profile.supportsMask)
+        check("필터 풀기 방법 확인(ATCRA)", rep.profile.rxReset == "CRA", rep.profile.rxReset)
 
         println("== 표준 OBD")
         val obd = ObdService(elm)
@@ -530,6 +531,82 @@ object SelfTest {
         check("제어기 골라서 스캔(ABS만)", sel.systems.isNotEmpty() && sel.systems.all { it.tx == "7D1" } && sel.obdDtcs.isEmpty(), sel.systems.map { it.tx })
         check("시스템 하나만 재검색", one.protocol == "UDS" && one.state != dev.semanti.scan.core.obd.SystemResult.State.ERROR && one.dtcs.all { it.state() in setOf("현재", "과거", "대기", "기록") }, one)
         check("DTC 상태(현재·과거·대기)", Dtc("P0301", status = 0x09, kind = Dtc.Kind.UDS).state() == "현재" && Dtc("P0301", status = 0x08, kind = Dtc.Kind.UDS).state() == "과거" && Dtc("P0301", kind = Dtc.Kind.PENDING).state() == "대기")
+
+        // 2026-12-21 현장 기록(현대 KMF 상용차·스타리아, v1.5 클론)에서 나온 문제들을 가상 어댑터로 다시 만들어 확인해요
+        println("== 현장 기록 재현: 전체 스캔 뒤 센서데이터 (인자 없는 ATCRA 가 ? 인 클론)")
+        val livePids = listOf(Pids.find("rpm")!!, Pids.find("coolant")!!, Pids.find("stft1")!!, Pids.find("ltft1")!!, Pids.find("map")!!, Pids.find("ecu_voltage")!!)
+        val fieldClone = FakeElm327.Quirks(noCraReset = true, noAr = true, maskOk = true)
+        run {
+            val e = ElmConnection(FakeElm327(quirks = fieldClone))
+            val r = AdapterCalibrator(e).run("현장 클론")
+            check("맞춤: 되는 방법(마스크)을 찾아 적어 둠", r.profile.rxReset == "MASK" && r.vin != null, r.profile)
+            FullScan(e).run(r.vin)
+            val v = ObdService(e).readPids(livePids)
+            check("맞춤한 어댑터: 스캔 뒤에도 센서데이터가 옴", v.any { it.def.key == "rpm" } && v.size >= 5, v.map { it.def.key })
+            e.monitor(0.05)
+            check("버스 엿보기 뒤에도 센서데이터가 옴", ObdService(e).readPids(livePids).any { it.def.key == "rpm" })
+        }
+        run {
+            // 고치기 전에 저장된 맞춤값(푸는 방법 칸이 없음)으로 바로 연결한 경우 = 현장 태블릿 그대로
+            val e = ElmConnection(FakeElm327(quirks = fieldClone))
+            var saved: dev.semanti.scan.core.elm.AdapterProfile? = null
+            e.profile = dev.semanti.scan.core.elm.AdapterProfile(version = "ELM327 v1.5", cloneSuspected = true, supportsMask = true, obdTimeoutMs = 110)
+            e.onProfileChanged = { saved = it }
+            e.initialize()
+            FullScan(e).run(null, brandHint = Brand.KIA)
+            val v = ObdService(e).readPids(livePids)
+            check("저장된 옛 맞춤값: 스캔 뒤에도 센서데이터가 옴", v.any { it.def.key == "rpm" }, e.log.tail(12))
+            check("여러 PID 한 번에 묻기를 잘못 끄지 않음", e.multiPidOk == true, e.multiPidOk)
+            check("찾은 방법을 맞춤값에 저장", saved?.rxReset == "MASK", saved)
+        }
+        run {
+            // ATAR 에 OK 라고 하지만 실제로는 안 풀리는 어댑터: 응답이 없으면 0100 으로 방법을 하나씩 시험해 고쳐요
+            val e = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(noCraReset = true, arDoesNothing = true, maskOk = true)))
+            e.profile = dev.semanti.scan.core.elm.AdapterProfile(obdTimeoutMs = 110)
+            e.initialize()
+            FullScan(e).run(null, brandHint = Brand.KIA)
+            val v = ObdService(e).readPids(livePids)
+            check("말만 OK 인 ATAR: 스스로 다른 방법으로 고침", v.any { it.def.key == "rpm" } && e.profile.rxReset == "MASK" && e.rxResetVerified, e.profile.rxReset)
+        }
+        run {
+            // 풀기 명령이 하나도 없는 어댑터: 엔진 응답 주소로 다시 거는 걸로라도 값이 와야 해요
+            val e = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(noCraReset = true, noAr = true, maskOk = false)))
+            val r = AdapterCalibrator(e).run("풀기 없음")
+            FullScan(e).run(r.vin)
+            check("풀기 명령이 없는 어댑터: 엔진 값은 옴", r.profile.rxReset == "PIN" && ObdService(e).readPids(livePids).any { it.def.key == "rpm" }, r.profile.rxReset)
+        }
+
+        println("== 현장 기록 재현: 고장코드 읽기 실패 (긴 응답 · 처리 중)")
+        run {
+            val e = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(manyDtcsOn = "7E0", bufferFrames = 51)))
+            AdapterCalibrator(e).run("긴 응답")
+            val (p, list) = UdsService(e).readDtcs("7E0")
+            check("긴 목록(BUFFER FULL): 현재·임시·확정만 다시 읽음", p == UdsService.PROTO_ACTIVE_ONLY && list.map { it.code } == listOf("P0301"), "$p ${list.map { it.code }}")
+            val (p2, list2) = UdsService(e).readDtcs("7E0", 0x50)
+            check("더 좁힐 수 없으면 받은 데까지만", p2 == UdsService.PROTO_CUT && list2.size in 60..107, "$p2 ${list2.size}")
+            val sys = FullScan(e).run(null, brandHint = Brand.KIA).systems.first { it.tx == "7E0" }
+            check("전체 스캔: 읽기 실패가 아니라 고장으로 나옴", sys.state == dev.semanti.scan.core.obd.SystemResult.State.FAULT, sys)
+        }
+        run {
+            val f = FakeElm327(quirks = FakeElm327.Quirks(pendingOn = "7E0"))
+            val e = ElmConnection(f); AdapterCalibrator(e).run("처리 중")
+            val u = UdsService(e)
+            val (p, list) = u.readDtcs("7E0")
+            check("'처리 중'(78) 뒤의 진짜 응답을 받음", p == "UDS" && list.map { it.code } == listOf("P0300", "P0171"), "$p ${list.map { it.code }}")
+            val n0 = e.log.tail(400).count { it == ">> 1902FF" }
+            val again = u.readDtcs("7E0").second
+            check("같은 ECU 는 다음부터 한 번에", again.size == 2 && e.log.tail(400).count { it == ">> 1902FF" } - n0 == 1)
+            val cl = u.clearDtcs("7E0")
+            check("지우기는 '처리 중'에도 다시 보내지 않고 기다림", cl.positive && f.clearRequests == 1, "${cl.toMap()} ${f.clearRequests}")
+            check("기다린 뒤 일반 요청은 평소대로", ObdService(e).readPids(livePids).isNotEmpty())
+        }
+
+        println("== 현장 기록 재현: 골라 둔 브랜드와 VIN 이 다를 때")
+        check("KMF(현대 상용)는 현대", Vin.decode("KMFZBX7KCNU000000").brand == Brand.HYUNDAI)
+        check("기아로 골라 둔 채 현대 KMF 차 → VIN 을 따름", Vin.contradicts("KMFZBX7KCNU000000", Brand.KIA))
+        check("현대로 골라 둔 채 기아 KNA 차 → VIN 을 따름", Vin.contradicts("KNAGT41AXM5123456", Brand.HYUNDAI))
+        check("제네시스는 현대 앞자리(KMH)여도 고른 걸 존중", !Vin.contradicts("KMHGN41DXKU000000", Brand.GENESIS))
+        check("현대·기아가 같이 쓰는 5XY 는 고른 걸 존중", !Vin.contradicts("5XYZU3LB0DG000000", Brand.HYUNDAI) && !Vin.contradicts("KMFZBX7KCNU000000", Brand.OTHER))
 
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {

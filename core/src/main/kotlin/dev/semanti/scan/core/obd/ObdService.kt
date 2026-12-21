@@ -32,7 +32,15 @@ class ObdService(private val elm: ElmConnection) {
 
     private fun req(hex: String, timeout: Long = elm.profile.commandTimeoutMs): List<EcuMessage> = elm.exclusive {
         useFunctionalAddressing()
-        val (r, msgs) = request(hex, timeout)
+        var (r, msgs) = request(hex, timeout)
+        // 응답이 없으면 수신 필터가 안 풀린 건지 확인하고(클론 어댑터), 고쳤으면 한 번 더 물어요
+        val silent = msgs.isEmpty() && (r.ok || r.error?.uppercase()?.contains("NO DATA") == true)
+        val fixed = when { msgs.isNotEmpty() -> { noteFunctionalReply(true); false }; silent -> noteFunctionalReply(false); else -> false }
+        if (fixed) {
+            useFunctionalAddressing()
+            val again = request(hex, timeout); r = again.first; msgs = again.second
+            if (msgs.isNotEmpty()) noteFunctionalReply(true)
+        }
         val err = r.error
         if (err != null && !err.uppercase().contains("NO DATA")) throw ElmException("$hex: $err")
         msgs
