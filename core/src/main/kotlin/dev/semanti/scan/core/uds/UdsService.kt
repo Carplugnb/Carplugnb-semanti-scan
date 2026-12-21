@@ -6,8 +6,12 @@ import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.elm.toHex
 import dev.semanti.scan.core.obd.Dtc
 
-data class UdsResponse(val tx: String, val rx: String, val request: String, val data: ByteArray?, val nrc: Int?, val note: String? = null) {
+data class UdsResponse(val tx: String, val rx: String, val request: String, val data: ByteArray?, val nrc: Int?, val note: String? = null,
+                       /** 응답이 어댑터 버퍼보다 길어 잘렸을 때(BUFFER FULL) 받은 데까지의 데이터 */
+                       val partial: ByteArray? = null) {
     val positive: Boolean get() = data != null && nrc == null
+    /** 응답이 너무 길어서 못 받았는지(어댑터 버퍼 넘침, 또는 ECU 가 '응답이 너무 김'이라고 거절) */
+    val tooLong: Boolean get() = partial != null || nrc == 0x14 || note?.uppercase()?.contains("BUFFER FULL") == true
     fun toMap(): Map<String, Any?> = buildMap {
         put("ecu", tx); put("rx", rx); put("request", request)
         if (data != null) { put("response", data.toHex(" ")); put("ascii", ascii(data)) }
@@ -30,6 +34,19 @@ data class UdsResponse(val tx: String, val rx: String, val request: String, val 
  * 현대·기아 관례: 요청 주소 + 8 = 응답 주소 (예: 7D1 → 7D9)
  */
 class UdsService(private val elm: ElmConnection) {
+
+    companion object {
+        /** 지금 실패(01)·임시(04)·확정(08) — 전체 스캔이 '고장'으로 보는 상태 비트 */
+        const val ACTIVE_MASK = 0x0D
+        /** readDtcs 가 돌려주는 읽은 방식 이름: 응답이 길어 좁혀 읽었을 때 / 그래도 길어 앞부분만 풀었을 때 */
+        const val PROTO_ACTIVE_ONLY = "UDS · 현재·임시·확정 코드만"
+        const val PROTO_CUT = "UDS · 응답이 길어 앞부분만"
+        /** '처리 중' 뒤에 다시 물어도 되는 읽기 전용 서비스(19·22·1A·21·18·12·17). 나머지는 다시 보내지 않아요 */
+        internal val RESEND_OK = setOf(0x19, 0x22, 0x1A, 0x21, 0x18, 0x12, 0x17)
+        internal const val PENDING_WINDOW_MS = 1020     // ATST FF
+        internal const val PENDING_STEP_MS = 5_500L     // ISO 14229 P2* 5초 + 여유
+        internal const val PENDING_TOTAL_MS = 12_000L
+    }
 
     private fun requireCan() {
         if (!elm.protocol.isCan) throw ElmException("확장 진단은 CAN 차만 지원해요 (지금: ${elm.protocol.label})")
@@ -59,49 +76,95 @@ class UdsService(private val elm: ElmConnection) {
     /** 강제구동 전용: ActuatorSafety 를 통과한 요청만 core 안에서 보내요 */
     internal fun sendRaw(tx: String, rx: String, payload: ByteArray): UdsResponse { requireCan(); return send(tx.uppercase(), rx.uppercase(), payload) }
 
-    /** 안전 검사 없이 보내는 내부용(고장코드 지우기 전용 도구에서만 씀) */
+    /**
+     * 안전 검사 없이 보내는 내부용(고장코드 지우기 전용 도구에서만 씀).
+     *
+     * '처리 중'(7F xx 78) 다루기 — ECU 가 답을 준비하는 동안 먼저 보내는 응답이에요:
+     *  - ELM327 은 요청을 보낸 직후에만 듣기 때문에, 78 만 받고 돌아오면 바로 뒤에 온 진짜 응답을 놓쳐요
+     *    (실차: 현대 KMF 상용차 엔진 ECU 가 7F 19 78 뒤 조용해져 읽기 실패, 현장 기록 2026-12-21).
+     *  - 그래서 78 을 보면 적응형 대기를 끄고(ATAT0) 대기 시간을 가장 길게(ATST FF) 잡아, 78 과 진짜 응답을 한 번에 받아요.
+     *  - 읽기 요청은 답이 올 때까지 다시 물어요(ECU 는 처리 중에 온 같은 요청을 보통 무시해요). 그동안의 NO DATA 는 실패가 아니에요.
+     *  - 상태를 바꾸는 요청(지우기·구동·루틴)은 절대 다시 보내지 않고, 연결 유지(3E 00)만 보내며 결과를 기다려요.
+     *  - 한 번 78 로 답한 ECU·서비스는 기억해 뒀다가 다음부터 처음부터 길게 기다려요.
+     */
     internal fun send(tx: String, rx: String, payload: ByteArray): UdsResponse = elm.exclusive {
         setHeader(tx)
         setRxFilter(rx)
         if (profile.supportsFlowControl) {
             command("ATFCSH $tx"); command("ATFCSD 300000"); command("ATFCSM1")
         }
-        setTimeout(maxOf(profile.obdTimeoutMs, 300))
         val hex = payload.toHex()
-        var attempt = 0
-        while (true) {
-            val (r, msgs) = request(hex, profile.commandTimeoutMs + 2000)
-            val mine = msgs.filter { it.source.equals(rx.takeLast(if (protocol.is29bit) 2 else 3), true) || it.source.equals(rx, true) }
-            if (!r.ok && mine.isEmpty()) {
-                return@exclusive UdsResponse(tx, rx, hex, null, null, r.error ?: "응답 없음")
+        val sid = payload[0].toInt() and 0xFF
+        val slowKey = "$tx:%02X".format(sid)
+        var patient = slowKey in slowReplies
+        if (patient) { setAdaptiveTiming(false); setTimeout(PENDING_WINDOW_MS) } else setTimeout(maxOf(profile.obdTimeoutMs, 300))
+        val srcLen = if (protocol.is29bit) 2 else 3
+        var pendingUntil = 0L        // 0 = 아직 78 을 본 적 없음
+        var hardStop = 0L
+        var toSend = hex
+        try {
+            while (true) {
+                val (r, msgs0) = request(toSend, profile.commandTimeoutMs + 2000)
+                val overflow = r.error?.uppercase()?.contains("BUFFER FULL") == true
+                val msgs = if (overflow) parsePartial(r) else msgs0
+                val mine = msgs.filter { it.source.equals(rx.takeLast(srcLen), true) || it.source.equals(rx, true) }
+                val pos = mine.firstOrNull { (it.data.firstOrNull()?.toInt()?.and(0xFF)) == sid + 0x40 }
+                if (pos != null) {
+                    return@exclusive if (overflow) UdsResponse(tx, rx, hex, null, null, "BUFFER FULL", partial = pos.data)
+                        else UdsResponse(tx, rx, hex, pos.data, null)
+                }
+                val negs = mine.filter { it.data.size >= 3 && (it.data[0].toInt() and 0xFF) == 0x7F }
+                val own = negs.filter { (it.data[1].toInt() and 0xFF) == sid }
+                own.lastOrNull { (it.data[2].toInt() and 0xFF) != 0x78 }?.let { return@exclusive UdsResponse(tx, rx, hex, null, it.data[2].toInt() and 0xFF) }
+                val now = System.currentTimeMillis()
+                if (own.isNotEmpty()) {
+                    // 처리 중: 78 이 올 때마다 기다릴 시간을 늘려요(P2* 5초), 전체로는 12초까지만
+                    if (pendingUntil == 0L) { hardStop = now + PENDING_TOTAL_MS; slowReplies += slowKey }
+                    pendingUntil = minOf(now + PENDING_STEP_MS, hardStop)
+                    if (!patient) { patient = true; setAdaptiveTiming(false); setTimeout(PENDING_WINDOW_MS) }
+                } else if (pendingUntil == 0L) {
+                    // 78 없이 끝난 보통의 경우
+                    if (!r.ok && mine.isEmpty()) return@exclusive UdsResponse(tx, rx, hex, null, null, r.error ?: "응답 없음")
+                    negs.firstOrNull()?.let { return@exclusive UdsResponse(tx, rx, hex, null, it.data[2].toInt() and 0xFF) }
+                    return@exclusive UdsResponse(tx, rx, hex, null, null, "알아볼 수 없는 응답: " + msgs.joinToString { it.source + ":" + it.hex })
+                }
+                if (now >= pendingUntil) return@exclusive UdsResponse(tx, rx, hex, null, 0x78, "처리 중이라는 답만 오고 결과가 안 왔어요")
+                toSend = if (sid in RESEND_OK) hex else "3E00"
             }
-            val sid = payload[0].toInt() and 0xFF
-            val pos = mine.firstOrNull { (it.data.firstOrNull()?.toInt()?.and(0xFF)) == sid + 0x40 }
-            if (pos != null) return@exclusive UdsResponse(tx, rx, hex, pos.data, null)
-            val neg = mine.firstOrNull { it.data.size >= 3 && (it.data[0].toInt() and 0xFF) == 0x7F }
-            if (neg != null) {
-                val nrc = neg.data[2].toInt() and 0xFF
-                if (nrc == 0x78 && attempt < 1) { attempt++; setTimeout(1000); continue }  // 처리 중 → 한 번 더 기다림
-                return@exclusive UdsResponse(tx, rx, hex, null, nrc)
-            }
-            return@exclusive UdsResponse(tx, rx, hex, null, null, "알아볼 수 없는 응답: " + msgs.joinToString { it.source + ":" + it.hex })
+            @Suppress("UNREACHABLE_CODE") throw IllegalStateException()
+        } finally {
+            if (patient) runCatching { setAdaptiveTiming(true) }
         }
-        @Suppress("UNREACHABLE_CODE") throw IllegalStateException()
     }
 
-    /** ECU 고장코드 읽기. UDS 19 02 먼저, 안 되면 KWP 18 02 FF 00 */
+    private fun parseUdsDtcs(data: ByteArray, tx: String): List<Dtc> {
+        val d = data.map { it.toInt() and 0xFF }
+        val out = mutableListOf<Dtc>()
+        var i = 3  // 59 02 availabilityMask
+        while (i + 3 < d.size) {
+            val hi = d[i]; val mid = d[i + 1]; val ftb = d[i + 2]; val st = d[i + 3]; i += 4
+            if (hi == 0 && mid == 0 && ftb == 0) continue
+            out += Dtc(Dtc.decode(hi, mid), "%02X".format(ftb), st, Dtc.Kind.UDS, tx)
+        }
+        return out
+    }
+
+    /**
+     * ECU 고장코드 읽기. UDS 19 02 먼저, 안 되면 KWP 18 02 FF 00.
+     *
+     * 상태 마스크 FF 는 ECU 가 아는 코드를 전부(검사 안 끝난 것까지) 돌려줘서 수백 바이트가 되기도 해요.
+     * 클론 어댑터는 그 길이를 못 받아요(실차: 스타리아 엔진 ECU 435바이트 → BUFFER FULL, 현장 기록 2026-12-21).
+     * 그럴 땐 지금 실패·임시·확정(0D)만 다시 물어요 — 전체 스캔이 '고장'으로 보는 바로 그 코드들이에요.
+     * 그래도 길면 받은 데까지만 풀어서 돌려줘요. 돌려주는 이름 뒤에 어떻게 읽었는지 붙어요.
+     */
     fun readDtcs(tx: String, statusMask: Int = 0xFF): Pair<String, List<Dtc>> {
         val r = request(tx, "1902%02X".format(statusMask))
-        if (r.positive) {
-            val d = r.data!!.map { it.toInt() and 0xFF }
-            val out = mutableListOf<Dtc>()
-            var i = 3  // 59 02 availabilityMask
-            while (i + 3 < d.size) {
-                val hi = d[i]; val mid = d[i + 1]; val ftb = d[i + 2]; val st = d[i + 3]; i += 4
-                if (hi == 0 && mid == 0 && ftb == 0) continue
-                out += Dtc(Dtc.decode(hi, mid), "%02X".format(ftb), st, Dtc.Kind.UDS, tx)
-            }
-            return "UDS" to out
+        if (r.positive) return "UDS" to parseUdsDtcs(r.data!!, tx)
+        if (r.tooLong) {
+            val narrow = statusMask and ACTIVE_MASK
+            val r2 = if (narrow != 0 && narrow != statusMask) request(tx, "1902%02X".format(narrow)) else null
+            if (r2?.positive == true) return PROTO_ACTIVE_ONLY to parseUdsDtcs(r2.data!!, tx)
+            (r2?.partial ?: r.partial)?.let { return PROTO_CUT to parseUdsDtcs(it, tx) }
         }
         val k = request(tx, "1802FF00")
         if (k.positive) {

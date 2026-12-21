@@ -66,7 +66,7 @@ class FullScan(private val elm: ElmConnection) {
                 onProgress("$name 고장코드", 0.6f + 0.33f * (i + 1) / all.size)
                 systems += runCatching {
                     val (proto, list) = uds.readDtcs(h.tx)
-                    SystemResult(h.tx, name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, proto, list)
+                    udsResult(h.tx, name, proto, list)
                 }.getOrElse { SystemResult(h.tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) }
             }
             if (only == null && brand == dev.semanti.scan.core.vehicle.Brand.BMW && !elm.protocol.is29bit) {
@@ -109,8 +109,15 @@ class FullScan(private val elm: ElmConnection) {
         }
         return runCatching {
             val (proto, list) = UdsService(elm).readDtcs(tx)
-            SystemResult(tx, name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, proto, list)
+            udsResult(tx, name, proto, list)
         }.getOrElse { SystemResult(tx, name, if (it.message?.contains("응답") == true) SystemResult.State.NO_RESPONSE else SystemResult.State.ERROR, null, emptyList(), it.message) }
+    }
+
+    /** 읽은 코드로 시스템 상태 정하기. 응답이 잘려 앞부분만 본 경우 고장이 안 보여도 '정상'이라고 하지 않아요 */
+    private fun udsResult(tx: String, name: String, proto: String, list: List<Dtc>): SystemResult {
+        val cut = proto == UdsService.PROTO_CUT
+        val state = when { list.any { isActive(it) } -> SystemResult.State.FAULT; cut -> SystemResult.State.ERROR; else -> SystemResult.State.OK }
+        return SystemResult(tx, name, state, proto, list, if (cut) "뒤쪽 코드는 확인하지 못했어요" else null)
     }
 
     /** UDS 상태 바이트에서 확정(bit3)·지금 실패(bit0)·임시(bit2)면 고장으로 봐요. 기록만 남은 건 정상 쪽. */

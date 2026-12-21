@@ -13,6 +13,8 @@ data class AdapterProfile(
     val supportsRxFilter: Boolean = true,     // ATCRA
     val supportsFlowControl: Boolean = true,  // ATFCSH/ATFCSD/ATFCSM
     val supportsMask: Boolean = false,        // ATCF/ATCM
+    /** 수신 필터를 푸는 방법(RxReset 이름). 빈 값이면 아직 모름 — 연결 중에 찾아서 채워요 */
+    val rxReset: String = "",
     val avgLatencyMs: Int = 60,
     val commandTimeoutMs: Long = 5_000,
     val obdTimeoutMs: Int = 200,               // ATST 로 넣는 값
@@ -23,7 +25,7 @@ data class AdapterProfile(
     fun toMap(): Map<String, Any?> = mapOf(
         "version" to version, "chip" to chip, "cloneSuspected" to cloneSuspected,
         "supportsHeaders" to supportsHeaders, "supportsRxFilter" to supportsRxFilter,
-        "supportsFlowControl" to supportsFlowControl, "supportsMask" to supportsMask,
+        "supportsFlowControl" to supportsFlowControl, "supportsMask" to supportsMask, "rxReset" to rxReset,
         "avgLatencyMs" to avgLatencyMs, "commandTimeoutMs" to commandTimeoutMs,
         "obdTimeoutMs" to obdTimeoutMs, "grade" to grade.toString(),
     )
@@ -38,6 +40,7 @@ data class AdapterProfile(
             supportsRxFilter = m.bool("supportsRxFilter") ?: true,
             supportsFlowControl = m.bool("supportsFlowControl") ?: true,
             supportsMask = m.bool("supportsMask") ?: false,
+            rxReset = m.str("rxReset") ?: "",
             avgLatencyMs = m.int("avgLatencyMs") ?: 60,
             commandTimeoutMs = (m.int("commandTimeoutMs") ?: 5000).toLong(),
             obdTimeoutMs = m.int("obdTimeoutMs") ?: 200,
