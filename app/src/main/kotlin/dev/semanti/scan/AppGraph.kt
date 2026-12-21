@@ -108,7 +108,7 @@ object AppGraph {
         }
         override val history get() = AppGraph.history
         override val manual get() = AppGraph.manual
-        override fun actuators() = AppGraph.actuators.value
+        override fun actuators() = AppGraph.actuators.value + dev.semanti.scan.core.actuator.PublicActuators.forVehicle(currentVehicle.value)
         override fun specials() = AppGraph.specials.value
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
         override val vin: String? get() = conn.value.vin

@@ -288,11 +288,15 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("dtc_info", "고장코드 흔한 원인",
             "Offline reference for generic OBD-II codes from the CC0 OBDex database: common causes ranked by likelihood, symptoms, repair difficulty and related codes (English). " +
-            "Use it to ground your diagnosis, then verify with live data. Manufacturer-specific codes (P1xxx etc.) are mostly missing.",
+            "Use it to ground your diagnosis, then verify with live data. For Hyundai/Kia/Genesis it also returns manufacturer codes and `bulletins`: " +
+            "links to the manufacturer's own service bulletins published by NHTSA (US market) that mention the code — tell the user the number and link when one fits this car.",
             Schema.obj("codes" to Schema.strList("DTCs, e.g. P0301"), required = listOf("codes"))) { a ->
             @Suppress("UNCHECKED_CAST") val codes = (a["codes"] as? List<Any?>).orEmpty().map { it.toString() }.take(15)
-            codes.map { c -> dev.semanti.scan.core.data.ObdEx.get(c)?.toMap()?.plus("korean" to dev.semanti.scan.core.obd.DtcText.describe(c))
-                ?: mapOf("code" to c, "korean" to dev.semanti.scan.core.obd.DtcText.describe(c), "note" to "OBDex 에 없는 코드(제조사 전용일 수 있어요)") } })
+            codes.map { c ->
+                val b = dev.semanti.scan.core.data.HkDtc.bulletins(c, dev.semanti.scan.core.obd.DtcText.brand?.invoke()).take(5).map { it.toMap() }
+                (dev.semanti.scan.core.data.ObdEx.get(c)?.toMap()?.plus("korean" to dev.semanti.scan.core.obd.DtcText.describe(c))
+                    ?: mapOf("code" to c, "korean" to dev.semanti.scan.core.obd.DtcText.describe(c), "korean_source" to dev.semanti.scan.core.obd.DtcText.source(c),
+                        "note" to "OBDex 에 없는 코드(제조사 전용일 수 있어요)")) + (if (b.isEmpty()) emptyMap() else mapOf("bulletins" to b)) } })
 
         reg.add(ToolSpec("save_dtc_note", "고장코드 설명 저장",
             "Save a short Korean one-line description for a DTC on this tablet, typically a manufacturer code (P1xxx, B1xxx, C1xxx, U1xxx) whose meaning you just found " +

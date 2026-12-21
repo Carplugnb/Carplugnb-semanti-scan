@@ -78,7 +78,9 @@ npx wrangler dev --port 8799 & node test/smoke.mjs
 
 1. **App** — open the [latest test APK](../../releases/tag/latest) on the Android tablet/phone and install it (allow "unknown sources"). Every push to `main` replaces this build; updates install over the old one.
 2. **Try it without a car** — Settings › Adapter › *Demo vehicle* › Connect.
-3. **Your own bridge** (only for the Claude MCP mode) — fork this repo, then in *Settings › Secrets and variables › Actions* add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PHONE_TOKEN` and `MCP_SECRET` (two long random strings), and the variable `DEPLOY_BRIDGE=true`. Push or run the *Bridge* workflow; it deploys to `https://semanti-scan-bridge.<account>.workers.dev`.
+3. **Your own bridge** (only for the Claude MCP mode) — easiest: in the app open *Settings › AI bridge*, generate the two secrets, tap *Deploy* and paste them on the page that opens.
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Carplugnb/Carplugnb-semanti-scan/tree/main/worker)
+   Or with GitHub Actions — fork this repo, then in *Settings › Secrets and variables › Actions* add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PHONE_TOKEN` and `MCP_SECRET` (two long random strings), and the variable `DEPLOY_BRIDGE=true`. Push or run the *Bridge* workflow; it deploys to `https://semanti-scan-bridge.<account>.workers.dev`.
 4. In the app: Settings › AI bridge → enter the bridge URL, `PHONE_TOKEN`, `MCP_SECRET`; then switch the bridge on in the AI tab.
 5. In Claude: *Customize › Connectors › Add custom connector* → `https://semanti-scan-bridge.<account>.workers.dev/mcp/<MCP_SECRET>` (no auth; the URL is the secret).
 6. Split screen: Semanti Scan on one side, Claude on the other — "Scan the whole car and summarise the problems."

@@ -8,7 +8,7 @@ import java.util.zip.GZIPInputStream
 /**
  * 제조사 전용 고장코드(P1xxx·B1xxx·C1xxx·U1xxx 등) 영문 설명. 같은 번호라도 제조사마다 뜻이 달라서 제조사별로 찾아요.
  * 출처: Wal33D/dtc-database (MIT, github.com/Wal33D/dtc-database). 33개 제조사 9천여 개 + 제조사 표시가 없는 2,600여 개.
- * 국산차 자료는 기아 76개뿐이라, 현대·제네시스는 기아 자료를 '참고'로만 보여 줘요.
+ * 현대·기아 전용 코드는 [HkDtc] 를 먼저 보고, 없으면 여기 기아 76개를 봐요. 현대·제네시스는 기아 자료를 '참고'로만 보여 줘요.
  */
 object MakerDtc {
     const val SOURCE = "dtc-database (MIT) · github.com/Wal33D/dtc-database"
@@ -51,7 +51,8 @@ object MakerDtc {
         own.forEach { k -> (db[k]?.get(c) as? String)?.let { return Hit(it, true, k) } }
         (db["GENERIC"]?.get(c) as? String)?.let { return Hit(it, true, "GENERIC") }
         group.forEach { k -> (db[k]?.get(c) as? String)?.let { return Hit(it, false, k) } }
-        (db["OTHER"]?.get(c) as? String)?.let { return Hit(it, false, "OTHER") }
+        // 제조사 표시가 없는 자료는 포드 계열 뜻이 많이 섞여 있어요 → 현대·기아·제네시스에는 틀린 설명이 붙어서 쓰지 않아요
+        if (!HkDtc.isHk(brand)) (db["OTHER"]?.get(c) as? String)?.let { return Hit(it, false, "OTHER") }
         return null
     }
 }

@@ -166,6 +166,7 @@ object DtcText {
             EXACT.containsKey(c) -> "직접 쓴 설명"
             notes?.invoke(c) != null -> "이 기기에 저장한 설명"
             dev.semanti.scan.core.data.ObdEx.get(c) != null -> "OBDex 영문 제목 자동 번역"
+            dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke()) != null -> dev.semanti.scan.core.data.HkDtc.SOURCE
             dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke()) != null -> dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())!!.let { h ->
                 when { h.exact && h.from == "GENERIC" -> "공개 DB 자동 번역"; h.exact -> "제조사 공개 DB 자동 번역"; h.from == "OTHER" -> "공개 DB(제조사 표시 없음) · 이 차와 다를 수 있어요"
                     else -> "같은 계열 제조사(${h.from}) 자료 · 이 차와 다를 수 있어요" } }
@@ -179,6 +180,7 @@ object DtcText {
         if (EXACT.containsKey(c) || notes?.invoke(c) != null) return false
         if (c.length == 5 && c[0] == 'P') c.substring(1).toIntOrNull()?.let { n -> if (n in 301..312 || n in 201..212 || n in 351..362 || n in 261..296) return false }
         if (dev.semanti.scan.core.data.ObdEx.get(c)?.title?.isNotBlank() == true) return false
+        if (dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke()) != null) return false
         return dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.exact != true
     }
 
@@ -202,6 +204,7 @@ object DtcText {
             }
         }
         dev.semanti.scan.core.data.ObdEx.get(c)?.title?.takeIf { it.isNotBlank() }?.let { return DtcKo.translate(it) }
+        dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke())?.let { return it }
         dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.let { h -> return (if (h.exact) "" else "참고: ") + DtcKo.translate(h.title) }
         val sys = SYSTEM[c[0]] ?: "?"
         val second = c[1]

@@ -339,6 +339,29 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                         confirmButton = { Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, txt, "직접 적음"); editing = false }) { Text("저장") } },
                         dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("취소") } })
                 }
+                // 현대·기아: 이 코드를 다룬 제조사 기술회보(NHTSA 공개 원문)
+                run {
+                    val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+                    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+                    val b = conn.brand.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: veh?.brand
+                    val list = remember(d.code, b, veh) { dev.semanti.scan.core.data.HkDtc.bulletins(d.code, b, veh?.model, veh?.year) }
+                    if (list.isNotEmpty()) {
+                        var all by remember(d.code) { mutableStateOf(false) }
+                        val fit = list.count { it.fits(veh?.model, veh?.year) }
+                        Text("제조사 기술회보 ${list.size}건" + if (fit > 0) " · 이 차에 맞는 것 ${fit}건" else "", style = MaterialTheme.typography.titleSmall)
+                        Text("미국 NHTSA 에 공개된 북미용 원문(영문 PDF)이에요. 국내 차와 부품·절차가 다를 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        (if (all) list else list.take(3)).forEach { t ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text((if (t.fits(veh?.model, veh?.year)) "● " else "") + "${t.number} · ${t.date}", style = MaterialTheme.typography.bodyMedium)
+                                    Text(t.cars.joinToString { it.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                                }
+                                androidx.compose.material3.TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("원문") }
+                            }
+                        }
+                        if (list.size > 3) androidx.compose.material3.TextButton(onClick = { all = !all }) { Text(if (all) "접기" else "${list.size - 3}건 더 보기") }
+                    }
+                }
                 // 자료에 없는 코드: AI 가 아는 뜻을 '추정'으로 보여 주고, 맞다고 확인하면 이 기기에 저장해요
                 if (remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.unsure(d.code) }) {
                     var guess by remember(d.code) { mutableStateOf<String?>(null) }

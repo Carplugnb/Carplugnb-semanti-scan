@@ -12,5 +12,15 @@
     "typescript": "^5.6.0",
     "wrangler": "^4.0.0",
     "ws": "^8.18.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "PHONE_TOKEN": {
+        "description": "앱의 설정 › AI 다리 › 쉬운 연결에서 만든 \"폰 토큰\"을 붙여 넣으세요. (Paste the phone token generated in the app.)"
+      },
+      "MCP_SECRET": {
+        "description": "앱에서 만든 \"커넥터 비밀값\"을 붙여 넣으세요. (Paste the connector secret generated in the app.)"
+      }
+    }
   }
 }

@@ -82,6 +82,8 @@ private fun ScrollPage(content: @Composable () -> Unit) {
 @Composable
 fun ActuatorScreen() {
     val tests by AppGraph.actuators.collectAsStateWithLifecycle()
+    val vehicle by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    val builtIn = remember(vehicle) { dev.semanti.scan.core.actuator.PublicActuators.forVehicle(vehicle) }
     val scope = rememberCoroutineScope()
     var log by remember { mutableStateOf<List<String>>(emptyList()) }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -112,8 +114,9 @@ fun ActuatorScreen() {
             }
         }
         Panel("제조사 시험 (UDS 입출력 제어)") {
-            if (tests.isEmpty()) Text("불러온 정의가 없어요. 제조사마다 주소가 달라서 기본 정의는 비어 있어요. 직접 확인했거나 공개 라이선스로 공유된 정의(JSON)를 불러와 주세요.", style = MaterialTheme.typography.bodyMedium)
-            tests.forEach { t ->
+            if (builtIn.isNotEmpty()) Text("이 차종은 공개 정의(${dev.semanti.scan.core.actuator.PublicActuators.SOURCE})가 앱에 들어 있어요. 국내 사양에서는 아직 확인하지 못했으니 처음엔 짧게 눌러 보세요.", style = MaterialTheme.typography.bodyMedium)
+            else if (tests.isEmpty()) Text("이 차종에 맞는 정의가 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 직접 확인했거나 공개 라이선스로 공유된 정의(JSON)는 아래에서 불러올 수 있어요.", style = MaterialTheme.typography.bodyMedium)
+            (builtIn + tests).forEach { t ->
                 val v = ActuatorSafety.check(t)
                 var secs by remember(t.id) { mutableStateOf(t.maxSeconds.coerceAtMost(5).toFloat()) }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -124,7 +127,7 @@ fun ActuatorScreen() {
                     else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("${secs.toInt()}초"); Slider(secs, { secs = it }, valueRange = 1f..t.maxSeconds.toFloat(), modifier = Modifier.weight(1f))
                         HoldButton(if (busy == t.name) "실행 중" else "길게 눌러 실행") { if (busy == null) run(t.name) { it.run(t, secs.toInt()) } }
-                        TextButton(onClick = { AppGraph.saveActuators(tests.filter { it.id != t.id }) }) { Text("지우기") }
+                        if (tests.any { it.id == t.id }) TextButton(onClick = { AppGraph.saveActuators(tests.filter { it.id != t.id }) }) { Text("지우기") }
                     }
                     HorizontalDivider()
                 }

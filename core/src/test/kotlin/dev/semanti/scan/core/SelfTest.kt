@@ -132,6 +132,26 @@ object SelfTest {
         check("P0304 → 4번 실린더", dev.semanti.scan.core.obd.DtcText.describe("P0304").startsWith("4번 실린더"))
         check("P0263 → 1번 인젝터 기여도", dev.semanti.scan.core.obd.DtcText.describe("P0263").startsWith("1번 실린더 인젝터 기여도"))
         check("C1611 → 제조사 전용", dev.semanti.scan.core.obd.DtcText.describe("C1611").contains("제조사"))
+        run {
+            val T = dev.semanti.scan.core.obd.DtcText; val old = T.brand
+            val H = dev.semanti.scan.core.data.HkDtc; val B = dev.semanti.scan.core.vehicle.Brand.KIA
+            T.brand = { B }
+            check("현대·기아 전용 코드", H.size > 200 && T.describe("C1611").contains("EMS") && !T.unsure("C1611") && T.describe("P1326-00").contains("베어링") && T.source("C1611").contains("NHTSA"), T.describe("C1611"))
+            check("현대·기아에 제조사 모르는 자료를 안 붙임", T.describe("U1100-87").let { !it.contains("SCP") } && T.unsure("U1100"), T.describe("U1100-87"))
+            val bl = H.bulletins("P1326", B, "투싼", 2015)
+            check("기술회보 연결", bl.isNotEmpty() && bl.first().fits("투싼", 2015) && bl.all { it.url.startsWith("https://static.nhtsa.gov/odi/tsbs/20") && it.url.endsWith(".pdf") }, bl.firstOrNull())
+            check("다른 제조사엔 회보·전용 뜻 없음", H.bulletins("P1326", dev.semanti.scan.core.vehicle.Brand.BMW).isEmpty() && H.title("P1326", dev.semanti.scan.core.vehicle.Brand.BMW) == null)
+            T.brand = old
+            val P = dev.semanti.scan.core.actuator.PublicActuators
+            fun ev(b: dev.semanti.scan.core.vehicle.Brand, m: String, g: String, y: Int, f: String = "전기") = dev.semanti.scan.core.vehicle.VehicleRecord(id = "t", brand = b, model = m, generation = g, year = y, fuel = f)
+            val HY = dev.semanti.scan.core.vehicle.Brand.HYUNDAI
+            val niro = P.forVehicle(ev(B, "니로", "DE", 2020))
+            check("공개 강제구동 정의: 확인된 차종만", niro.size == 3 && niro.all { dev.semanti.scan.core.actuator.ActuatorSafety.check(it).ok && it.ecu == "770" } &&
+                P.forVehicle(ev(B, "쏘울", "PS", 2016)).all { it.ecu == "771" } && P.forVehicle(ev(HY, "아이오닉 5", "NE", 2022)).isEmpty() &&
+                P.forVehicle(ev(B, "니로", "DE", 2020, "하이브리드")).isEmpty() && P.forVehicle(ev(HY, "스타리아", "US4", 2025, "디젤")).isEmpty() && P.forVehicle(null).isEmpty(), niro.size)
+            val S = dev.semanti.scan.core.special.SelfGuide
+            check("진단기 없이 하는 방법", S.categories.all { id -> dev.semanti.scan.core.special.Special.CATALOG.any { it.id == id } } && S.of("epb")?.possible == false && S.of("oil_reset")?.possible == true)
+        }
         check("모르는 코드 가려내기", dev.semanti.scan.core.obd.DtcText.unsure("C1611") && !dev.semanti.scan.core.obd.DtcText.unsure("P0171-00") && !dev.semanti.scan.core.obd.DtcText.unsure("P0304"))
         check("UDS 형식 P0171-00", dev.semanti.scan.core.obd.DtcText.describe("P0171-00").contains("희박"))
 

@@ -176,9 +176,15 @@ fun SettingsScreen(activity: MainActivity) {
 
         // ── AI 다리
         Section("AI 다리 (Claude 앱 · MCP)") {
-            Field("다리 주소 (https://…workers.dev)", s.bridgeUrl) { s.bridgeUrl = it }
-            Field("폰 토큰 (PHONE_TOKEN)", s.phoneToken, secret = true) { s.phoneToken = it }
-            Field("커넥터 비밀값 (MCP_SECRET)", s.mcpSecret, secret = true) { s.mcpSecret = it }
+            BridgeSetupPanel()
+            var manual by remember { mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { manual = !manual }) { Text(if (manual) "직접 넣기 접기" else "이미 만든 값이 있으면 직접 넣기") }
+            if (manual) {
+                Field("다리 주소 (https://…workers.dev)", s.bridgeUrl) { s.bridgeUrl = it }
+                Field("폰 토큰 (PHONE_TOKEN)", s.phoneToken, secret = true) { s.phoneToken = it }
+                Field("커넥터 비밀값 (MCP_SECRET)", s.mcpSecret, secret = true) { s.mcpSecret = it }
+                Text("여기서 바꾼 값은 이 화면을 다시 열면 위 순서에도 반영돼요.", style = MaterialTheme.typography.bodySmall)
+            }
         }
 
         // ── 앱 안 AI

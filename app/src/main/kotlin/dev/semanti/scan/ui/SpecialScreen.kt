@@ -126,6 +126,33 @@ fun SpecialScreen() {
             }
         }
 
+        // 스캐너 명령 없이도 되는 일반 절차 — 정의가 없어도 쓸 수 있어요
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("진단기 명령 없이 하는 방법", style = MaterialTheme.typography.titleMedium)
+                Text("여러 차에 두루 통하는 일반 절차예요. 앱은 차에 아무것도 보내지 않아요. 정확한 조건은 취급설명서·정비지침서가 먼저예요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var pick by remember { mutableStateOf<String?>(null) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Special.CATALOG.filter { dev.semanti.scan.core.special.SelfGuide.of(it.id) != null }.sortedByDescending { dev.semanti.scan.core.special.SelfGuide.of(it.id)!!.possible }.forEach { c ->
+                        FilterChip(selected = pick == c.id, onClick = { pick = if (pick == c.id) null else c.id },
+                            label = { Text(c.name + if (dev.semanti.scan.core.special.SelfGuide.of(c.id)!!.possible) "" else " · 주의") })
+                    }
+                }
+                pick?.let { id -> dev.semanti.scan.core.special.SelfGuide.of(id)?.let { g ->
+                    if (!g.possible) Text("진단기 없이 끝낼 수 없는 작업이에요", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                    g.steps.forEachIndexed { i, s -> Text(if (g.possible) "${i + 1}. $s" else "· $s", style = MaterialTheme.typography.bodyMedium) }
+                    if (g.check.isNotBlank()) Text("확인: ${g.check}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    OutlinedButton(onClick = {
+                        val v = AppGraph.currentVehicle.value
+                        val car = listOfNotNull(v?.brand?.label, v?.model, v?.generation, v?.year?.toString(), v?.engineLabel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "내 차" }
+                        val name = Special.CATALOG.first { it.id == id }.name
+                        val q = "$car 의 '$name' 작업을 진단기 없이 할 수 있는지, 있으면 정확한 순서와 조건을 정비지침서에서 찾아 알려 줘. 확실하지 않은 건 그렇다고 말해 줘."
+                        if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else (ctx as? android.app.Activity)?.let { dev.semanti.scan.ClaudeLauncher.open(it, q) }
+                    }) { Text("이 차 방법을 AI에게 묻기") }
+                } }
+            }
+        }
+
         // 정의가 없는 기능은 한 묶음으로 작게 — 기능마다 큰 칸을 만들면 "정의 없음"만 줄줄이 보여요
         if (empty.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
