@@ -68,6 +68,7 @@ private val GROUPS = listOf(
         ToolEntry("recall", "리콜 · 결함 신고", "국내 리콜 조회 바로가기 · 미국 NHTSA 리콜과 소비자 신고", Icons.Outlined.Search),
         ToolEntry("ecuinfo", "시스템 사양", "ECU 부품 번호 · SW 버전 · 보정 ID", Icons.Outlined.Memory),
         ToolEntry("signals", "확장 센서 (제조사 항목)", "변속기 오일 온도 · 실화·노크 · 배터리 센서 · EV 배터리 · 타이어", Icons.Outlined.ElectricCar),
+        ToolEntry("didscan", "항목 찾기 (실험)", "공개 정의가 없는 차에서 제어기가 답하는 센서 항목 찾기 · 읽기만", Icons.Outlined.Search),
         ToolEntry("truck", "대형 상용차 (J1939)", "트럭 · 버스 · 건설기계", Icons.Outlined.LocalShipping),
         ToolEntry("can", "CAN 모니터", "버스 프레임 엿보기(읽기만)", Icons.Outlined.Lan),
     )),
@@ -117,6 +118,7 @@ fun ToolsScreen(activity: MainActivity) {
                     "history" -> HistoryScreen()
                     "dashboard" -> DashboardScreen()
                     "signals" -> SignalsScreen()
+                    "didscan" -> DidFinderScreen()
                     "nvh" -> NvhScreen(activity)
                     "can" -> CanMonitorScreen()
                     "manual" -> ManualScreen()

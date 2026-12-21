@@ -278,23 +278,56 @@ object AppGraph {
 
     /** 확장 센서 정의 상태(화면 표시용) */
     val signalStatus = MutableStateFlow("")
+    /** 지금 쓰는 정의가 어디서 왔는지(형제 차종이면 exact=false) */
+    val signalRef = MutableStateFlow<dev.semanti.scan.core.vehicle.ObdbMap.Ref?>(null)
+    /** '응답 확인'으로 이 차에서 답한 요청들(없으면 아직 확인 안 함) */
+    val signalAlive = MutableStateFlow<Set<String>?>(null)
 
-    /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 받아 둔 게 있으면 그걸, 없으면 인터넷에서 받아요 */
+    private fun aliveFile(repo: String, r: dev.semanti.scan.core.vehicle.VehicleRecord?) =
+        File(app.filesDir, "obdb").apply { mkdirs() }.resolve("alive_${repo}_${(r?.id ?: "none").filter { it.isLetterOrDigit() }.take(40)}.json")
+    private fun loadAlive(repo: String, r: dev.semanti.scan.core.vehicle.VehicleRecord?) {
+        signalAlive.value = runCatching { dev.semanti.scan.core.json.Json.parse(aliveFile(repo, r).readText()).arr().map { it.toString() }.toSet() }.getOrNull()
+    }
+    fun saveSignalAlive(alive: Set<String>?) {
+        val repo = signalSet.value?.name ?: return
+        val f = aliveFile(repo, currentVehicle.value)
+        if (alive == null) f.delete() else f.writeText(dev.semanti.scan.core.json.Json.stringify(alive.toList()))
+        signalAlive.value = alive
+        FieldLog.event("확장 센서", if (alive == null) "응답 확인 지움" else "응답 확인: ${alive.size}개 요청이 답함 ($repo)")
+    }
+
+    /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 정확한 정의 → 형제 차종 정의 순서로, 받아 둔 게 있으면 그걸 써요 */
     fun ensureSignalSet(r: dev.semanti.scan.core.vehicle.VehicleRecord?) {
-        val repo = dev.semanti.scan.core.vehicle.ObdbMap.repoFor(r)
-        if (repo == null) { signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 아직 없어요(표준 항목과 '내가 만든 PID'를 쓰세요)"; return }
-        if (settings.obdbRepo == repo && signalSet.value != null) { signalStatus.value = "$repo · ${signalSet.value?.signalCount}개 항목"; return }
+        val cands = dev.semanti.scan.core.vehicle.ObdbMap.candidates(r)
+        if (cands.isEmpty()) {
+            signalRef.value = null
+            signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 도구 › '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
+            return
+        }
+        fun label(ref: dev.semanti.scan.core.vehicle.ObdbMap.Ref) = if (ref.exact) "${ref.repo} · ${signalSet.value?.signalCount}개 항목"
+            else "${r?.model}: 형제 차종 정의(${ref.repo})를 참고로 쓰고 있어요 — ${ref.why}. '응답 확인'을 눌러 이 차에서 되는 것만 남기세요."
+        cands.firstOrNull { it.repo == settings.obdbRepo && signalSet.value != null }?.let { signalRef.value = it; loadAlive(it.repo, r); signalStatus.value = label(it); return }
         kotlin.concurrent.thread(name = "obdb") {
-            val cached = File(app.filesDir, "obdb/$repo.json")
-            val ok = runCatching {
-                if (cached.exists()) {
-                    val text = cached.readText(); signalSet.value = SignalSet.parse(repo, text); File(app.filesDir, "obdb.json").writeText(text); settings.obdbRepo = repo
-                } else { signalStatus.value = "$repo 확장 센서 정의 받는 중…"; downloadSignalSet(repo) }
+            var used: dev.semanti.scan.core.vehicle.ObdbMap.Ref? = null; var netFail = false
+            for (ref in cands) {
+                val cached = File(app.filesDir, "obdb/${ref.repo}.json")
+                val text = runCatching {
+                    if (cached.exists()) cached.readText() else { signalStatus.value = "${ref.repo} 확장 센서 정의 받는 중…"; Http.get(SignalSet.sourceUrl(ref.repo)) }
+                }.getOrElse { netFail = true; null } ?: continue
+                val ss = runCatching { SignalSet.parse(ref.repo, text) }.getOrNull() ?: continue
+                if (ss.signalCount < 5) continue      // 저장소는 있는데 아직 비어 있는 차종 → 다음 후보
+                runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("${ref.repo}.json").writeText(text); File(app.filesDir, "obdb.json").writeText(text) }
+                settings.obdbRepo = ref.repo; signalSet.value = ss; used = ref; break
             }
-            signalStatus.value = ok.fold({ "$repo · ${signalSet.value?.signalCount}개 항목" }, { "확장 센서 정의를 못 받았어요(인터넷 확인): $repo" })
+            signalRef.value = used
+            if (used != null) loadAlive(used.repo, r)
+            signalStatus.value = used?.let { label(it) } ?: if (netFail) "확장 센서 정의를 못 받았어요(인터넷 확인): ${cands.first().repo}" else "${r?.model}: 공개 정의가 아직 비어 있어요. 도구 › '항목 찾기'를 써 보세요."
             FieldLog.event("확장 센서", signalStatus.value)
         }
     }
+
+    // 항목 찾기 결과(차·제어기별 보관)
+    fun didFile(tx: String) = File(app.filesDir, "didscan").apply { mkdirs() }.resolve("${(currentVehicle.value?.id ?: "none").filter { it.isLetterOrDigit() }.take(40)}_${tx.uppercase()}.json")
 
     private fun loadCachedSignalSet() {
         val f = File(app.filesDir, "obdb.json")

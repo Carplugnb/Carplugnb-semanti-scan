@@ -173,6 +173,15 @@ object DtcText {
         }
     }
 
+    /** 뜻을 확실히 모르는 코드인지(자료에 없거나, 다른 제조사 자료를 참고로만 보여 주는 경우) */
+    fun unsure(code: String): Boolean {
+        val c = code.trim().uppercase().substringBefore('-')
+        if (EXACT.containsKey(c) || notes?.invoke(c) != null) return false
+        if (c.length == 5 && c[0] == 'P') c.substring(1).toIntOrNull()?.let { n -> if (n in 301..312 || n in 201..212 || n in 351..362 || n in 261..296) return false }
+        if (dev.semanti.scan.core.data.ObdEx.get(c)?.title?.isNotBlank() == true) return false
+        return dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.exact != true
+    }
+
     fun describe(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
         EXACT[c]?.let { return it }

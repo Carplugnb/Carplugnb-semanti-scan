@@ -339,6 +339,47 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                         confirmButton = { Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, txt, "직접 적음"); editing = false }) { Text("저장") } },
                         dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("취소") } })
                 }
+                // 자료에 없는 코드: AI 가 아는 뜻을 '추정'으로 보여 주고, 맞다고 확인하면 이 기기에 저장해요
+                if (remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.unsure(d.code) }) {
+                    var guess by remember(d.code) { mutableStateOf<String?>(null) }
+                    var asking by remember(d.code) { mutableStateOf(false) }
+                    var gmsg by remember(d.code) { mutableStateOf<String?>(null) }
+                    androidx.compose.material3.Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("이 코드의 정확한 뜻이 앱 자료에 없어요.", style = MaterialTheme.typography.titleSmall)
+                            guess?.let { g ->
+                                Text("AI 추정: $g", style = MaterialTheme.typography.titleMedium)
+                                Text("AI 가 기억하는 내용이라 틀릴 수 있어요. 정비지침서나 실제 점검으로 맞는지 확인한 뒤 저장하세요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            gmsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (guess == null) FilledTonalButton(enabled = !asking, onClick = {
+                                    if (AppGraph.settings.aiMode != "in_app") {
+                                        ClaudeLauncher.open(activity, "${AppGraph.conn.value.brand.label} 차에서 ${d.full} 코드가 떴는데 앱 자료에 뜻이 없어. 이 제조사에서 이 코드의 뜻을 아는 대로 알려 주고, 확실하지 않으면 그렇다고 말해 줘.")
+                                    } else {
+                                        asking = true; gmsg = "AI 에게 묻는 중…"
+                                        scope.launch {
+                                            val v = AppGraph.currentVehicle.value
+                                            val r = withContext(Dispatchers.IO) { runCatching { dev.semanti.scan.ai.AiQuick.dtcMeaning(activity.applicationContext, d.code.take(5), AppGraph.conn.value.brand.label, listOfNotNull(v?.model, v?.generation, v?.year?.toString()).filter { it.isNotBlank() }.joinToString(" ")) } }
+                                            asking = false
+                                            r.onSuccess { g -> guess = g; gmsg = if (g == null) "AI 도 이 코드의 뜻을 모른대요. 정비지침서에서 찾아보세요." else null }
+                                                .onFailure { gmsg = "AI 에게 묻지 못했어요: ${it.message}" }
+                                        }
+                                    }
+                                }) { Text("AI 추정 보기") }
+                                else {
+                                    Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, guess!!, "AI 추정 · 내가 확인함"); guess = null }) { Text("맞아요, 저장") }
+                                    androidx.compose.material3.TextButton(onClick = { guess = null }) { Text("버리기") }
+                                }
+                                OutlinedButton(onClick = {
+                                    val q = "정비지침서 사이트에서 ${d.full} 코드의 뜻을 manual_browser 로 직접 찾아 줘. 로그인은 내가 해 뒀어. " +
+                                        "찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장하고, 못 찾으면 못 찾았다고 말해 줘."
+                                    if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else ClaudeLauncher.open(activity, q)
+                                }) { Text("정비지침서에서 뜻 찾기") }
+                            }
+                        }
+                    }
+                }
                 // 상태정보(지스캔): 현재·과거, 경고등, 이번 주행 진단 완료 여부
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DtcStateChip(d)
