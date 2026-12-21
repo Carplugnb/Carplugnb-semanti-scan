@@ -136,7 +136,7 @@ fun TruckScreen() {
                 }
             }
             Text("지우면 현재 고장(DM1)이 사라져요. 원인이 남아 있으면 다시 떠요. 시동 끔(키 ON)·정차 상태에서 하세요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HoldButton("길게 눌러 고장코드 지우기 (DM11)") {
+            HoldButton("길게 눌러 고장코드 소거 (DM11)") {
                 scope.launch { err = withContext(Dispatchers.IO) { runCatching { J1939.clear(AppGraph.elm ?: error("연결 안 됨")) }.getOrElse { "실패: ${it.message}" } } }
             }
         }
