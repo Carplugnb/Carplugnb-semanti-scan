@@ -663,6 +663,38 @@ object SelfTest {
             EngineKind.current = EngineKind.UNKNOWN
         }
 
+        println("== 현장 차(클론 어댑터 + 디젤)로 기능 전체 돌려 보기")
+        run {
+            EngineKind.recordFuel = { null }
+            val e = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks.FIELD)); AdapterCalibrator(e).run("현장")
+            val host = object : VehicleHost { override val elm = e; override val signalSet: SignalSet? = null
+                override fun connect() = mapOf("ok" to true); override fun status() = mapOf("ok" to true); override val displacementL: Double? = 2.2 }
+            val tools = DiagnosticTools.build(host, ApprovalGate { _, _, _, _ -> false })
+            val scan = FullScan(e).run(null, brandHint = Brand.HYUNDAI)
+            fun st(tx: String) = scan.systems.first { it.tx == tx }
+            check("엔진: '처리 중' + 긴 응답 + 찌꺼기 프레임을 넘어 고장코드를 읽음", st("7E0").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT && st("7E0").dtcs.map { it.code } == listOf("P0301"), st("7E0"))
+            check("ABS(KWP2000): 18 02 가 안 되면 18 00 으로 읽음", st("7D1").protocol == "KWP2000" && st("7D1").dtcs.map { it.code } == listOf("C1611") && st("7D1").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT, st("7D1"))
+            check("KWP 상태 '지금 있음'(60·E0)을 현재 고장으로 봄", UdsService(e).kwpStatus(0x60) == 0x09 && UdsService(e).kwpStatus(0xE0) == 0x89 && UdsService(e).kwpStatus(0x20) == 0x08 && UdsService(e).kwpStatus(0x00) == 0 &&
+                st("7D1").dtcs.first().state() == "현재")
+            check("읽기를 거절하는 제어기는 '읽기 실패'로(정상으로 두지 않음)", st("7D2").state == dev.semanti.scan.core.obd.SystemResult.State.ERROR && st("7D2").note?.contains("지원 안 하는 서비스") == true, st("7D2"))
+            check("스캔 뒤 센서데이터가 옴", ObdService(e).readPids(Pids.preset("공회전 점검", EngineKind.DIESEL).mapNotNull { Pids.find(it) }).size >= 5)
+            val calls = listOf("vehicle_info" to mapOf(), "full_scan" to mapOf(), "obd_read_dtcs" to mapOf(), "obd_readiness" to mapOf(), "obd_vehicle_info" to mapOf(), "obd_supported_pids" to mapOf(),
+                "obd_read_pids" to mapOf("preset" to "공회전 점검"), "obd_read_pids" to mapOf("preset" to "연료 보정"), "obd_read_pids" to mapOf<String, Any?>(), "obd_freeze_frame" to mapOf(), "obd_mode06" to mapOf(), "emission_precheck" to mapOf(),
+                "sensor_diagnose" to mapOf("seconds" to 5), "data_capture" to mapOf("seconds" to 5), "vehicle_snapshot" to mapOf("seconds" to 5), "ecu_scan" to mapOf(), "ecu_info" to mapOf("ecu" to "7E0"),
+                "uds_read_dtcs" to mapOf("ecu" to "7E0"), "uds_read_dtcs" to mapOf("ecu" to "7D1"), "uds_read_did" to mapOf("ecu" to "7E0", "dids" to listOf("F190")), "battery_test" to mapOf("seconds" to 5), "can_monitor" to mapOf("seconds" to 1))
+            val bad = calls.mapNotNull { (n, a) -> runCatching { tools.call(n, a) }.fold({ r -> if (r.isError || r.text.trim() in setOf("[]", "{}", "")) "$n: ${r.text.take(80)}" else null }, { "$n: $it" }) }
+            check("읽기 전용 도구 22가지가 전부 값을 돌려줌", bad.isEmpty(), bad)
+            val fuelTrim = tools.call("obd_read_pids", mapOf("preset" to "연료 보정")).text
+            check("AI 도구의 묶음도 디젤 항목으로(레일 압력·공기량)", fuelTrim.contains("frp") && fuelTrim.contains("maf") && !fuelTrim.contains("stft1"), fuelTrim.take(120))
+            val scanIds = tools.call("ecu_scan", mapOf()).text
+            check("ECU 찾기: 같은 주소를 두 번 묻지 않음", Regex("\"ecu\": \"7E0\"").findAll(scanIds).count() == 1 && dev.semanti.scan.core.uds.EcuHints.forBrand(null).let { h -> h.map { it.tx }.distinct().size == h.size })
+            check("스캔·도구를 다 돌린 뒤에도 센서데이터가 옴", ObdService(e).readPids(listOf(Pids.find("rpm")!!)).isNotEmpty())
+            val tr = dev.semanti.scan.core.obd.Trip(dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
+            check("디젤 연비: 공기량으로 지어내지 않고, 연료 소비율이 있을 때만", tr.litersPerHour(null, 11.0) == null && tr.litersPerHour(1.2, 11.0) == 1.2 && dev.semanti.scan.core.obd.Trip().litersPerHour(null, 3.0) != null &&
+                dev.semanti.scan.core.obd.Trip.Fuel.forKind(EngineKind.DIESEL) == dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
+            EngineKind.current = EngineKind.UNKNOWN
+        }
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

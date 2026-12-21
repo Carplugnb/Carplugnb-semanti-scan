@@ -6,7 +6,12 @@ package dev.semanti.scan.core.obd
  */
 class Trip(val fuel: Fuel = Fuel.GASOLINE) {
     enum class Fuel(val label: String, val afr: Double, val densityGl: Double, val co2KgL: Double) {
-        GASOLINE("휘발유", 14.7, 745.0, 2.31), DIESEL("경유", 14.5, 832.0, 2.68), LPG("LPG", 15.5, 540.0, 1.61)
+        GASOLINE("휘발유", 14.7, 745.0, 2.31), DIESEL("경유", 14.5, 832.0, 2.68), LPG("LPG", 15.5, 540.0, 1.61);
+        /** 공기량(MAF)으로 연료량을 추정해도 되는지. 디젤은 공기를 남겨 태워서(희박 연소) 공기량으로는 연료량을 알 수 없어요 */
+        val airEstimate: Boolean get() = this != DIESEL
+        companion object {
+            fun forKind(k: EngineKind): Fuel = when (k) { EngineKind.DIESEL -> DIESEL; EngineKind.LPG -> LPG; else -> GASOLINE }
+        }
     }
     var distanceKm = 0.0; private set
     var fuelL = 0.0; private set
@@ -17,7 +22,8 @@ class Trip(val fuel: Fuel = Fuel.GASOLINE) {
     private var lastT: Long? = null
 
     /** 연료 사용량(L/h) 추정 */
-    fun litersPerHour(fuelRateLh: Double?, mafGs: Double?): Double? = fuelRateLh ?: mafGs?.let { it * 3600 / (fuel.afr * fuel.densityGl) }
+    fun litersPerHour(fuelRateLh: Double?, mafGs: Double?): Double? =
+        fuelRateLh ?: mafGs?.takeIf { fuel.airEstimate }?.let { it * 3600 / (fuel.afr * fuel.densityGl) }
 
     fun add(tMs: Long, speedKmh: Double, fuelRateLh: Double?, mafGs: Double?) {
         val lh = litersPerHour(fuelRateLh, mafGs)

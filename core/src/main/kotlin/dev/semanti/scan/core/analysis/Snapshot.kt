@@ -103,6 +103,7 @@ object Snapshot {
     const val GUIDE = "Cross-check signals rather than reading them one by one: fuel trims (STFT+LTFT) against MAF/MAP, load and O2 behaviour " +
         "(lean at idle but fine at load → vacuum leak; lean everywhere → fuel delivery/MAF); O2 B1S1 switching vs B1S2 steadiness for the catalyst; " +
         "coolant warm-up and thermostat; idle RPM stability and timing advance with misfire counters per cylinder; charging voltage; readiness that never completes. " +
-        "Compare freeze-frame conditions with live values. ruleChecks are generic gasoline thresholds — weigh them against the vehicle and manual specs. " +
+        "Diesel has no fuel trims or narrowband O2: use rail pressure, idle MAP against barometric, air flow, EGR and aftertreatment readiness instead; on a hybrid the engine being off is normal. " +
+        "Compare freeze-frame conditions with live values. ruleChecks are generic thresholds for the detected powertrain (the first item says which and why) — weigh them against the vehicle and manual specs. " +
         "Answer in Korean: most likely causes ranked with the evidence for each, what to measure next to confirm, and what is normal."
 }

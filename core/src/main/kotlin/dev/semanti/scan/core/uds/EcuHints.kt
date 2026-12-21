@@ -52,7 +52,8 @@ object EcuHints {
         Brand.AUDI, Brand.VOLKSWAGEN, Brand.PORSCHE -> VAG
         Brand.TOYOTA, Brand.LEXUS -> TOYOTA
         Brand.MERCEDES -> MERCEDES
-        else -> GENERIC + HKMC   // 모르면 기본 + 현대·기아 후보(정밀 스캔 권장)
+        // 모르면 기본 + 현대·기아 후보(정밀 스캔 권장). 같은 주소가 겹치면 한 번만 물어요(엔진·변속기를 두 번 읽지 않게)
+        else -> (GENERIC + HKMC).reversed().distinctBy { it.tx }.reversed()
     }
     /** 이 브랜드는 후보 목록만으로 부족해서 정밀 스캔(전체 훑기)을 권해요 */
     fun needsSweep(b: Brand?) = b !in setOf(Brand.KIA, Brand.HYUNDAI, Brand.GENESIS)
