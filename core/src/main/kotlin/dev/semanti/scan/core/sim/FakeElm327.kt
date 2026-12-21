@@ -23,6 +23,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         val bufferFrames: Int = 0,            // 한 응답이 이 줄 수를 넘으면 거기서 끊고 BUFFER FULL
         val manyDtcsOn: String? = null,       // 이 ECU(요청 주소)는 19 02 FF 에 '검사 안 끝난' 코드 108개 + 맨 끝에 진짜 고장 1개
         val pendingOn: String? = null,        // 이 ECU 는 19·14 요청에 먼저 '처리 중'(7F xx 78)으로 답해요
+        val diesel: Boolean = false,          // 디젤 엔진: 연료 보정·점화 시기·O2 없음, 공회전 흡기 압력 = 대기압, 레일 압력 있음
+        val railMpa: Int = 30,                // 디젤 공회전 레일 압력
     )
     override val name = "데모 차량 (가상 ELM327)"
     /** 자체 검사용: '처리 중' ECU 가 받은 지우기(14) 요청 수 — 다시 보내지 않는지 확인 */
@@ -207,6 +209,21 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         }
     }
 
+    /** 디젤 차에는 없는 항목(연료 보정·점화 시기·협대역 O2·퍼지·목표 람다)과 디젤 값 */
+    private val notOnDiesel = setOf(0x03, 0x06, 0x07, 0x0E, 0x13, 0x15, 0x2E, 0x44)
+    private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + 0x23 else ecmPids
+    private fun pv(pid: Int): List<Int>? {
+        if (!quirks.diesel) return pidValue(pid)
+        return when (pid) {
+            in notOnDiesel -> null
+            0x01 -> listOf(0x00, 0x0F, 0x6B, 0x00)                     // B 의 bit3 = 압축착화
+            0x0B -> listOf(100 + rnd.nextInt(-1, 2))                   // 공회전에 진공 없음
+            0x10 -> (1100 + rnd.nextInt(-30, 31)).let { listOf(it shr 8, it and 0xFF) }   // 11 g/s
+            0x23 -> (quirks.railMpa * 100 + rnd.nextInt(-20, 21)).let { listOf(it shr 8, it and 0xFF) }
+            else -> pidValue(pid)
+        }
+    }
+
     private fun obd(r: List<Int>, src: String, ecm: Boolean): List<Int>? {
         val mode = r[0]
         if (!ecm) { // 변속기는 PID 지원 표만 대답
@@ -215,10 +232,10 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         return when (mode) {
             0x01 -> { val p = r.getOrNull(1) ?: return null
                 if (r.size > 2) { // 여러 PID 한 번에(CAN, 최대 6개)
-                    val parts = r.drop(1).take(6).mapNotNull { q -> pidValue(q)?.let { listOf(q) + it } }
+                    val parts = r.drop(1).take(6).mapNotNull { q -> pv(q)?.let { listOf(q) + it } }
                     return if (parts.isEmpty()) null else listOf(0x41) + parts.flatten()
                 }
-                if (p % 0x20 == 0) listOf(0x41, p) + bitmap(ecmPids, p) else pidValue(p)?.let { listOf(0x41, p) + it } }
+                if (p % 0x20 == 0) listOf(0x41, p) + bitmap(pids(), p) else pv(p)?.let { listOf(0x41, p) + it } }
             0x02 -> { val p = r.getOrNull(1) ?: return null
                 when { p == 0x00 -> listOf(0x42, 0, 0) + bitmap(setOf(0x02, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0F), 0)
                        p == 0x02 -> if (cleared) listOf(0x42, 2, 0, 0, 0) else listOf(0x42, 2, 0, 0x03, 0x00)

@@ -98,11 +98,12 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("sensor_diagnose", "센서 데이터 진단",
-            "Sample the key engine sensors for N seconds (fuel trims, O2 sensors, coolant, MAP/MAF, idle stability, charging voltage, timing) and judge each against general gasoline-car norms: OK / warning / fault with evidence. Run it warm at idle for best results; tell the user to keep the car parked.",
+            "Sample the key engine sensors for N seconds and judge each against general norms for this car's powertrain: OK / warning / fault with evidence. Gasoline/LPG: fuel trims, O2 sensors, idle vacuum, timing. Diesel: rail pressure, idle MAP vs barometric, air flow (no fuel trims). Hybrid: engine-off time is not a fault. EV: 12 V system only. The first finding says which rule set was used and why. Run it warm at idle for best results; tell the user to keep the car parked.",
             Schema.obj("seconds" to Schema.int("Sampling time 5-30 s (default 10)", 5, 30))) { a ->
             val e = elm(); val o = ObdService(e)
             val sup = o.supportedPids(1).values.flatten().toSet()
-            val defs = dev.semanti.scan.core.obd.SensorDiagnosis.KEYS.mapNotNull { Pids.find(it) }.filter { sup.isEmpty() || it.pid in sup }
+            val guess = o.engineGuess()
+            val defs = dev.semanti.scan.core.obd.SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { sup.isEmpty() || it.pid in sup }
             val secs = (a.int("seconds") ?: 10).coerceIn(5, 30)
             val series = HashMap<String, MutableList<Double>>()
             val t0 = System.currentTimeMillis()
@@ -110,8 +111,8 @@ object DiagnosticTools {
                 o.readPids(defs).filter { it.ecu == "7E8" || it.ecu.endsWith("10") || defs.size < 3 }.forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
             }
             val real = (System.currentTimeMillis() - t0) / 1000.0
-            mapOf("seconds" to real, "samples" to series.mapValues { it.value.size },
-                "findings" to dev.semanti.scan.core.obd.SensorDiagnosis.analyze(series, real, host.displacementL).map { it.toMap() })
+            mapOf("seconds" to real, "engine" to guess.kind.label, "samples" to series.mapValues { it.value.size },
+                "findings" to dev.semanti.scan.core.obd.SensorDiagnosis.analyze(series, real, host.displacementL, guess).map { it.toMap() })
         })
 
         reg.add(ToolSpec("scan_history", "스캔 기록",

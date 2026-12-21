@@ -56,6 +56,31 @@ object Pids {
         return t.removePrefix("0x").toIntOrNull(16)?.let { byPid[it] }
     }
 
+    /** 디젤일 때 바꿔 보여 줄 묶음(연료 보정·점화 시기·협대역 O2 가 없어서) */
+    private val DIESEL_PRESETS: Map<String, List<String>> = mapOf(
+        "공회전 점검" to listOf("rpm", "coolant", "frp", "maf", "map", "ecu_voltage"),
+        "연료 보정" to listOf("frp", "maf", "map", "baro", "egr_cmd", "load"),
+        "주행 점검" to listOf("speed", "rpm", "load", "map", "frp", "fuel_rate"),
+    )
+    private val EV_PRESETS: Map<String, List<String>> = mapOf(
+        "공회전 점검" to listOf("ecu_voltage", "speed", "ambient"), "연료 보정" to listOf("ecu_voltage"), "주행 점검" to listOf("speed", "ecu_voltage", "ambient"),
+        "온도 · 냉각" to listOf("ambient", "coolant"), "충전 · 배터리" to listOf("ecu_voltage"),
+    )
+    private val FILL = listOf("rpm", "speed", "coolant", "load", "map", "maf", "iat", "ecu_voltage", "throttle", "baro")
+
+    /**
+     * 묶음을 이 차에 맞게: 엔진 종류에 맞는 항목으로 바꾸고, 차가 지원하지 않는 항목은 빼요(빈 줄 "–" 대신 볼 수 있는 값으로 채움).
+     * @param supported 차가 지원하는 PID. 아직 모르면 null(걸러내지 않음)
+     */
+    fun preset(name: String, kind: EngineKind = EngineKind.UNKNOWN, supported: Set<Int>? = null): List<String> {
+        val base = when (kind) { EngineKind.DIESEL -> DIESEL_PRESETS[name]; EngineKind.EV -> EV_PRESETS[name]; else -> null } ?: PRESETS[name] ?: return emptyList()
+        if (supported.isNullOrEmpty()) return base
+        fun ok(k: String) = byKey[k]?.pid?.let { it in supported } == true
+        val kept = base.filter { ok(it) }
+        if (kept.size >= 4 || kind == EngineKind.EV) return kept.ifEmpty { base }
+        return (kept + FILL.filter { it !in kept && ok(it) }).take(maxOf(4, kept.size)).ifEmpty { base }
+    }
+
     /** 미리 묶어 둔 세트(라이브 데이터 화면 프리셋과 같아요) */
     val PRESETS: Map<String, List<String>> = linkedMapOf(
         "공회전 점검" to listOf("rpm", "coolant", "stft1", "ltft1", "map", "ecu_voltage"),

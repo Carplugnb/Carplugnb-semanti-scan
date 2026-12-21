@@ -149,6 +149,24 @@ class ObdService(private val elm: ElmConnection) {
         Readiness(m.source, a and 0x80 != 0, a and 0x7F, diesel, mons)
     }
 
+    /**
+     * 이 차의 엔진 종류(가솔린·디젤·LPG·하이브리드·전기)와 그렇게 본 근거.
+     * 차량 기록의 연료에, 엔진 ECU 에 물어본 것(PID 01 의 압축착화 표시, PID 51 연료 종류)을 더해요. ECU 조회는 연결당 한 번이에요.
+     */
+    fun engineGuess(): EngineGuess {
+        if (!elm.engineProbed) {
+            val ready = runCatching { readiness() }.getOrElse { emptyList() }
+            val engine = ready.firstOrNull { it.ecu == "7E8" || it.ecu.endsWith("10") } ?: ready.firstOrNull()
+            if (engine != null) {
+                elm.compressionIgnition = engine.diesel
+                elm.obdFuelType = runCatching { req("0151") }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> body(m, 1, 0x51)?.firstOrNull() }
+                elm.engineProbed = true   // 엔진 ECU 가 답했을 때만 — 시동 전이라 답이 없었으면 다음에 다시 물어요
+            }
+        }
+        return EngineGuess.of(EngineKind.recordFuel(), elm.obdFuelType, elm.compressionIgnition).also { EngineKind.current = it.kind }
+    }
+    fun engineKind(): EngineKind = engineGuess().kind
+
     fun readVin(): String? {
         val msgs = req("0902", 8000)
         val can = elm.protocol.isCan

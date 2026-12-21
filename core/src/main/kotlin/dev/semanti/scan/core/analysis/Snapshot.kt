@@ -87,7 +87,7 @@ object Snapshot {
         val cap = capture(elm, defs, seconds)
         @Suppress("UNCHECKED_CAST") val raw = cap["_raw"] as Map<String, List<Double>>
         out["sensors"] = cap - "_raw"
-        out["ruleChecks"] = SensorDiagnosis.analyze(raw, (cap["seconds"] as Number).toDouble(), displacementL).map { it.toMap() }
+        out["ruleChecks"] = SensorDiagnosis.analyze(raw, (cap["seconds"] as Number).toDouble(), displacementL, runCatching { obd.engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN)).map { it.toMap() }
         signalSet?.let { set ->
             onStep("제조사 신호(OBDb)")
             out["manufacturerSignals"] = runCatching {

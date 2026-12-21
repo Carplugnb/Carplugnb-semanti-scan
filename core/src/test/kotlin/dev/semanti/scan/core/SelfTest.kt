@@ -14,6 +14,8 @@ import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.nvh.Dsp
 import dev.semanti.scan.core.nvh.NvhAnalyzer
 import dev.semanti.scan.core.obd.Dtc
+import dev.semanti.scan.core.obd.EngineGuess
+import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.FullScan
 import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.Pids
@@ -607,6 +609,59 @@ object SelfTest {
         check("현대로 골라 둔 채 기아 KNA 차 → VIN 을 따름", Vin.contradicts("KNAGT41AXM5123456", Brand.HYUNDAI))
         check("제네시스는 현대 앞자리(KMH)여도 고른 걸 존중", !Vin.contradicts("KMHGN41DXKU000000", Brand.GENESIS))
         check("현대·기아가 같이 쓰는 5XY 는 고른 걸 존중", !Vin.contradicts("5XYZU3LB0DG000000", Brand.HYUNDAI) && !Vin.contradicts("KMFZBX7KCNU000000", Brand.OTHER))
+
+        println("== 엔진 종류별 센서 진단 (디젤·LPG·하이브리드·전기)")
+        run {
+            fun items(l: List<SensorDiagnosis.Finding>) = l.map { it.item }
+            fun rep(n: Int, v: Double) = List(n) { v }
+            check("연료 이름·PID 51 → 엔진 종류", EngineKind.ofFuel("디젤") == EngineKind.DIESEL && EngineKind.ofFuel("수소") == EngineKind.EV && EngineKind.ofFuel("") == null &&
+                EngineKind.ofObdFuelType(4) == EngineKind.DIESEL && EngineKind.ofObdFuelType(5) == EngineKind.LPG && EngineKind.ofObdFuelType(17) == EngineKind.HYBRID && EngineKind.ofObdFuelType(8) == EngineKind.EV && EngineKind.ofObdFuelType(0) == null)
+            check("엔진 ECU 가 디젤이라 하면 기록(가솔린)보다 우선", EngineGuess.of("가솔린", null, true).kind == EngineKind.DIESEL && EngineGuess.of("디젤", null, false).kind == EngineKind.GASOLINE)
+            check("기록이 없으면 OBD 로, 그것도 없으면 모름", EngineGuess.of(null, 5, false).kind == EngineKind.LPG && EngineGuess.of("", null, false).kind == EngineKind.GASOLINE && EngineGuess.of(null).kind == EngineKind.UNKNOWN && EngineGuess.of("하이브리드", null, false).kind == EngineKind.HYBRID)
+
+            // 가상 디젤 차(연료 보정·점화 시기·O2 없음, 공회전 흡기 압력 100 kPa, 레일 30 MPa)를 끝까지 돌려 봐요
+            EngineKind.recordFuel = { null }
+            val e = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true))); AdapterCalibrator(e).run("디젤")
+            val o = ObdService(e)
+            val guess = o.engineGuess()
+            check("디젤 차: OBD 로 디젤임을 알아냄", guess.kind == EngineKind.DIESEL && e.compressionIgnition == true, guess)
+            val sup = o.supportedPids(1).values.flatten().toSet()
+            val idle = Pids.preset("공회전 점검", guess.kind, sup)
+            check("디젤 차: 기본 묶음에 없는 항목이 안 들어감", "stft1" !in idle && "frp" in idle && idle.size >= 4 && idle.all { Pids.find(it)!!.pid in sup }, idle)
+            check("가솔린 차: 기본 묶음 그대로", Pids.preset("공회전 점검", EngineKind.GASOLINE, null) == Pids.PRESETS.getValue("공회전 점검"))
+            val defs = SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { it.pid in sup }
+            val ser = HashMap<String, MutableList<Double>>()
+            repeat(12) { o.readPids(defs).filter { it.ecu == "7E8" }.forEach { ser.getOrPut(it.def.key) { mutableListOf() }.add(it.value) } }
+            val dz = SensorDiagnosis.analyze(ser, 10.0, 2.5, guess)
+            check("디젤 차: 가솔린 항목(연료 보정·점화·진공 약함)으로 판정하지 않음", items(dz).none { it.startsWith("연료 보정") || it == "점화 시기" || it == "앞 산소센서" } && dz.none { it.detail.contains("진공이 약해요") }, items(dz))
+            check("디젤 차: 레일 압력·흡기 압력·공기량 정상", listOf("연료 레일 압력", "공회전 흡기 압력", "공기 유량(MAF)", "공회전 안정").all { n -> dz.any { it.item == n && it.level == SensorDiagnosis.Level.OK } }, dz.map { it.item + ":" + it.level })
+            check("진단 결과 맨 위에 어떤 기준으로 봤는지", dz.first().item == "진단 기준" && dz.first().detail.contains("디젤"), dz.first())
+            val old = SensorDiagnosis.analyze(ser, 10.0, 2.5, EngineGuess(EngineKind.GASOLINE, "x"))
+            check("(같은 값을 가솔린 기준으로 보면 '진공이 약해요'가 나옴 — 고치기 전 동작)", old.any { it.detail.contains("진공이 약해요") })
+            check("종류를 몰라도 값 모양이 디젤이면 디젤 기준", SensorDiagnosis.analyze(ser, 10.0, 2.5).let { r -> r.first().detail.contains("디젤") && r.none { it.detail.contains("진공이 약해요") } })
+            check("실시간 기준값도 디젤 기준(흡기 압력 100 은 정상, 20~45 아님)", dev.semanti.scan.core.obd.RefRanges.current["map"]?.let { dev.semanti.scan.core.obd.RefRanges.status(100.0, it) } == 0 && dev.semanti.scan.core.obd.RefRanges.current["stft1"] == null)
+
+            val low = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true, railMpa = 15))); low.profile = dev.semanti.scan.core.elm.AdapterProfile(obdTimeoutMs = 110); low.initialize()
+            val lo = ObdService(low); val ser2 = HashMap<String, MutableList<Double>>()
+            repeat(8) { lo.readPids(defs).filter { it.ecu == "7E8" }.forEach { ser2.getOrPut(it.def.key) { mutableListOf() }.add(it.value) } }
+            check("디젤 차: 공회전 레일 압력 낮음 → 이상", SensorDiagnosis.analyze(ser2, 8.0, 2.5, lo.engineGuess()).any { it.item == "연료 레일 압력" && it.level == SensorDiagnosis.Level.BAD })
+            val tool = DiagnosticTools.build(object : VehicleHost { override val elm = e; override val signalSet: SignalSet? = null
+                override fun connect() = mapOf("ok" to true); override fun status() = mapOf("ok" to true) }, ApprovalGate { _, _, _, _ -> true }).call("sensor_diagnose", mapOf("seconds" to 5))
+            check("AI 도구도 디젤 기준으로 판정", !tool.isError && tool.text.contains("연료 레일 압력") && !tool.text.contains("연료 보정 B1"), tool.text.take(200))
+
+            // 하이브리드: READY 인데 엔진이 꺼져 있는 구간
+            val hv = SensorDiagnosis.analyze(mapOf("rpm" to rep(10, 0.0), "speed" to rep(10, 0.0), "ecu_voltage" to rep(10, 14.1), "coolant" to rep(10, 62.0)), 10.0, 1.6, EngineGuess(EngineKind.HYBRID, "차량 기록: 하이브리드"))
+            check("하이브리드: 엔진 꺼진 구간을 '시동 꺼짐'으로 보지 않음", hv.any { it.item == "보조배터리 전압" && it.level == SensorDiagnosis.Level.OK } && hv.none { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN } && hv.any { it.detail.contains("엔진이 꺼져") }, hv.map { it.item + ":" + it.level })
+            val hvOn = SensorDiagnosis.analyze(mapOf("rpm" to rep(10, 1250.0), "speed" to rep(10, 0.0), "ecu_voltage" to rep(10, 14.1), "coolant" to rep(10, 88.0), "stft1" to rep(10, 2.0), "ltft1" to rep(10, 14.0), "map" to rep(10, 70.0)), 10.0, 1.6, EngineGuess(EngineKind.HYBRID, "x"))
+            check("하이브리드: 엔진이 돌면 연료 보정은 보고, 충전 중 흡기 압력은 '진공 약함'으로 안 봄", hvOn.any { it.item == "연료 보정 B1" && it.level == SensorDiagnosis.Level.WARN } && hvOn.none { it.item == "공회전 흡기 압력" }, hvOn.map { it.item + ":" + it.level })
+            val evr = SensorDiagnosis.analyze(mapOf("ecu_voltage" to rep(10, 14.3), "speed" to rep(10, 0.0)), 10.0, null, EngineGuess(EngineKind.EV, "차량 기록: 전기"))
+            check("전기차: 12V 만 보고 나머지는 안내", evr.any { it.item == "보조배터리 전압" && it.level == SensorDiagnosis.Level.OK } && evr.none { it.item == "엔진 상태" } && evr.any { it.detail.contains("확장 센서") }, evr.map { it.item })
+            val ams = SensorDiagnosis.analyze(mapOf("rpm" to rep(10, 700.0), "speed" to rep(10, 0.0), "ecu_voltage" to rep(10, 12.7)), 10.0, null, EngineGuess(EngineKind.GASOLINE, "x"))
+            check("발전 제어 차: 시동 중 12.7V 는 바로 '이상'이 아니라 '주의'", ams.any { it.item == "충전 전압" && it.level == SensorDiagnosis.Level.WARN })
+            val lpg = SensorDiagnosis.analyze(mapOf("rpm" to rep(10, 720.0), "speed" to rep(10, 0.0), "throttle" to rep(10, 12.0), "coolant" to rep(10, 90.0), "stft1" to rep(10, 1.0), "ltft1" to rep(10, 3.0), "map" to rep(10, 33.0), "ecu_voltage" to rep(10, 14.0)), 10.0, 3.5, EngineGuess(EngineKind.LPG, "차량 기록: LPG"))
+            check("LPG: 가솔린과 같은 규칙으로 정상 판정", lpg.first().detail.contains("LPG") && lpg.any { it.item == "연료 보정 B1" && it.level == SensorDiagnosis.Level.OK } && lpg.any { it.item == "공회전 흡기 압력" && it.level == SensorDiagnosis.Level.OK })
+            EngineKind.current = EngineKind.UNKNOWN
+        }
 
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
