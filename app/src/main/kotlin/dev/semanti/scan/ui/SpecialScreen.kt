@@ -135,7 +135,7 @@ fun SpecialScreen() {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Special.CATALOG.filter { dev.semanti.scan.core.special.SelfGuide.of(it.id) != null }.sortedByDescending { dev.semanti.scan.core.special.SelfGuide.of(it.id)!!.possible }.forEach { c ->
                         FilterChip(selected = pick == c.id, onClick = { pick = if (pick == c.id) null else c.id },
-                            label = { Text(c.name + if (dev.semanti.scan.core.special.SelfGuide.of(c.id)!!.possible) "" else " · 주의") })
+                            label = { Text(dev.semanti.scan.core.special.SelfGuide.label(c.id, c.name) + if (dev.semanti.scan.core.special.SelfGuide.of(c.id)!!.possible) "" else " · 주의") })
                     }
                 }
                 pick?.let { id -> dev.semanti.scan.core.special.SelfGuide.of(id)?.let { g ->

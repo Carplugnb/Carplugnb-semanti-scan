@@ -67,5 +67,11 @@ object SelfGuide {
     )
 
     fun of(category: String): Guide? = MAP[category]
+    /** 진단기 기능 이름을 그대로 쓰면 오해할 수 있는 것들은 실제로 하는 일로 바꿔 불러요 */
+    fun label(category: String, name: String): String = when (category) {
+        "dpf" -> "DPF 주행 재생"; "tcu_reset" -> "변속기 주행 학습"; "bms" -> "배터리 교체 뒤 안정화"
+        "sas" -> "조향각 센서 다시 맞추기"; "throttle" -> "공회전 다시 학습"; "fuel_pump" -> "연료 압력 직접 보기"; "tpms" -> "공기압 경고 초기화·학습"
+        else -> name
+    }
     val categories get() = MAP.keys
 }
