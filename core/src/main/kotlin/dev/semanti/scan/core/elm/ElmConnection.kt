@@ -186,6 +186,10 @@ class ElmConnection(
     val rxMap: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     /** 여러 PID 한 번에 묻기가 되는 차인지(처음엔 모름) */
     @Volatile var multiPidOk: Boolean? = null
+    /** 엔진 ECU 에 물어본 엔진 형식(연결당 한 번): PID 51 연료 종류, PID 01 의 압축착화(디젤) 표시 */
+    @Volatile var engineProbed = false
+    @Volatile var obdFuelType: Int? = null
+    @Volatile var compressionIgnition: Boolean? = null
 
     /** CAN 수신 필터·마스크(ATCF/ATCM): 여러 응답 주소를 한꺼번에 받을 때 */
     fun setRxMask(filter: String, mask: String) {

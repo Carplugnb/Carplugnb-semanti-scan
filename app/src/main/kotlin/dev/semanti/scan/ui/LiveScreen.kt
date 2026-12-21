@@ -118,6 +118,8 @@ fun LiveScreen(activity: MainActivity) {
     val multi by Ui.liveMulti.collectAsStateWithLifecycle()
     val customs by AppGraph.customPids.collectAsStateWithLifecycle()
     var supported by remember { mutableStateOf<List<PidDef>>(Pids.ALL) }
+    // 엔진 종류(가솔린·디젤·LPG·하이브리드·전기): 기본 항목·기준값·진단 규칙이 이걸 따라요
+    var engine by remember { mutableStateOf(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
     var selected by remember { mutableStateOf(Pids.PRESETS.getValue("공회전 점검")) }
     var group by remember { mutableStateOf<String?>("공회전 점검") }
     var userGroups by remember { mutableStateOf(loadGroups()) }
@@ -195,6 +197,9 @@ fun LiveScreen(activity: MainActivity) {
         val e = AppGraph.elm ?: return@LaunchedEffect
         val sup = withContext(Dispatchers.IO) { runCatching { ObdService(e).supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() } }
         if (sup.isNotEmpty()) supported = Pids.ALL.filter { it.pid in sup }
+        engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
+        // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
+        group?.takeIf { it in Pids.PRESETS }?.let { g -> selected = Pids.preset(g, engine.kind, sup) }
     }
     // 멀티 데이터로 열면 사용자 PID 를 같이 넣어요
     LaunchedEffect(multi) { if (multi && customs.isNotEmpty()) { selected = (selected + customs.take(8).map { it.key }).distinct(); group = null } }
@@ -286,10 +291,11 @@ fun LiveScreen(activity: MainActivity) {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
                     val e = AppGraph.elm ?: error("어댑터가 연결되지 않았어요")
-                    val keys = SensorDiagnosis.KEYS.mapNotNull { Pids.find(it) }.filter { d -> supported.any { it.pid == d.pid } }
+                    val guess = runCatching { ObdService(e).engineGuess() }.getOrDefault(engine)
+                    val keys = SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { d -> supported.any { it.pid == d.pid } }
                     val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis()
                     while (System.currentTimeMillis() - t0 < 10_000) ObdService(e).readPids(keys).filter { it.ecu == "7E8" || keys.size < 3 }.forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
-                    SensorDiagnosis.analyze(s, (System.currentTimeMillis() - t0) / 1000.0, AppGraph.settings.displacementL.toDoubleOrNull())
+                    SensorDiagnosis.analyze(s, (System.currentTimeMillis() - t0) / 1000.0, AppGraph.settings.displacementL.toDoubleOrNull(), guess)
                 }.getOrElse { listOf(SensorDiagnosis.Finding("진단", SensorDiagnosis.Level.BAD, it.message ?: "실패", "")) }
             }
             diag = res; diagRunning = false
@@ -342,7 +348,7 @@ fun LiveScreen(activity: MainActivity) {
             if (!narrow) FilledTonalButton(enabled = !diagRunning, onClick = { runDiag() }) { Text(if (diagRunning) "진단 중…" else "센서 진단", maxLines = 1) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == group, onClick = { group = p; selected = Pids.PRESETS.getValue(p) }, label = { Text(p) }) }
+            Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == group, onClick = { group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }, label = { Text(p) }) }
             userGroups.forEach { (n, keys) -> FilterChip(selected = group == "u:$n", onClick = { group = "u:$n"; selected = keys }, label = { Text("★ $n") }) }
             if (group == null) FilterChip(selected = true, onClick = {}, label = { Text("직접 고른 항목") })
             Spacer(Modifier.width(8.dp))
@@ -513,7 +519,7 @@ private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, li
     val v = valueAt(s.points, t)
     val win = slice(s.points, t - windowMs, t).map { it.second }
     val st = Stats.of(win)
-    val ref = dev.semanti.scan.core.obd.RefRanges.DEFAULT[s.key]
+    val ref = dev.semanti.scan.core.obd.RefRanges.current[s.key]
     val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
     Row(Modifier.fillMaxWidth().background(if (pinned) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onPin)
         .padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -568,7 +574,7 @@ private fun ValueTile(s: ChartSeries, t: Long, windowMs: Long, compact: Boolean 
     OutlinedCard {
         Column(Modifier.padding(if (compact) 10.dp else 16.dp)) {
             ValueHeader(s, t, windowMs)
-            dev.semanti.scan.core.obd.RefRanges.DEFAULT[s.key]?.let { r ->
+            dev.semanti.scan.core.obd.RefRanges.current[s.key]?.let { r ->
                 val v = s.points.lastOrNull { it.first <= t }?.second
                 val st = v?.let { dev.semanti.scan.core.obd.RefRanges.status(it, r) } ?: 0
                 Text((if (st == 0) "기준 " else if (st < 0) "기준보다 낮음 · " else "기준보다 높음 · ") + "${fmt(r.min)}~${fmt(r.max)} (${r.note})",
@@ -587,7 +593,7 @@ fun DiagnosisCard(list: List<SensorDiagnosis.Finding>, onClose: () -> Unit) {
                 Text("센서 진단 결과", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text("닫기") }
             }
-            list.sortedBy { listOf(SensorDiagnosis.Level.BAD, SensorDiagnosis.Level.WARN, SensorDiagnosis.Level.INFO, SensorDiagnosis.Level.OK).indexOf(it.level) }.forEach { f ->
+            list.sortedBy { if (it.item == "진단 기준") -1 else listOf(SensorDiagnosis.Level.BAD, SensorDiagnosis.Level.WARN, SensorDiagnosis.Level.INFO, SensorDiagnosis.Level.OK).indexOf(it.level) }.forEach { f ->
                 Row(verticalAlignment = Alignment.Top) {
                     Text(f.level.label, color = when (f.level) { SensorDiagnosis.Level.BAD -> MaterialTheme.colorScheme.error; SensorDiagnosis.Level.WARN -> MaterialTheme.colorScheme.tertiary; SensorDiagnosis.Level.OK -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurfaceVariant },
                         fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
@@ -597,7 +603,7 @@ fun DiagnosisCard(list: List<SensorDiagnosis.Finding>, onClose: () -> Unit) {
                     }
                 }
             }
-            Text("일반 가솔린 기준이에요. 정비지침서 기준값이 있으면 그쪽이 우선이에요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("엔진 종류에 맞춘 일반 기준이에요. 정비지침서 기준값이 있으면 그쪽이 우선이에요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

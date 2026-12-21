@@ -364,6 +364,8 @@ object AppGraph {
         loadVinBook()
         DtcNotes.init(app.filesDir)
         dev.semanti.scan.core.obd.DtcText.brand = { conn.value.brand.takeIf { it != Brand.OTHER } ?: currentVehicle.value?.brand }
+        // 센서 진단·기준값이 엔진 종류(가솔린·디젤·LPG·하이브리드·전기)를 따르게, 고른 차의 연료를 알려 줘요
+        dev.semanti.scan.core.obd.EngineKind.recordFuel = { currentVehicle.value?.fuel?.ifBlank { null } ?: settings.fuel.ifBlank { null } }
         ensureSignalSet(currentVehicle.value)
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
