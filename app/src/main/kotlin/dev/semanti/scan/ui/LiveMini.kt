@@ -46,7 +46,7 @@ fun LiveMini(title: String = "센서데이터 같이 보기") {
     LaunchedEffect(on, preset) {
         values.clear()
         if (!on) return@LaunchedEffect
-        val defs = Pids.PRESETS.getValue(preset).mapNotNull { Pids.find(it) }
+        val defs = Pids.preset(preset, dev.semanti.scan.core.obd.EngineKind.current).mapNotNull { Pids.find(it) }
         while (isActive) {
             val e = AppGraph.elm
             if (e != null) withContext(Dispatchers.IO) { runCatching { ObdService(e).readPids(defs) }.getOrNull() }
@@ -69,7 +69,7 @@ fun LiveMini(title: String = "센서데이터 같이 보기") {
                 }
                 if (AppGraph.elm == null) Text("어댑터가 연결되지 않았어요", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pids.PRESETS.getValue(preset).mapNotNull { Pids.find(it) }.forEach { d ->
+                    Pids.preset(preset, dev.semanti.scan.core.obd.EngineKind.current).mapNotNull { Pids.find(it) }.forEach { d ->
                         val v = values[d.key]
                         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small, modifier = Modifier.widthIn(min = 150.dp)) {
                             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {

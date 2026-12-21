@@ -25,7 +25,19 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         val pendingOn: String? = null,        // 이 ECU 는 19·14 요청에 먼저 '처리 중'(7F xx 78)으로 답해요
         val diesel: Boolean = false,          // 디젤 엔진: 연료 보정·점화 시기·O2 없음, 공회전 흡기 압력 = 대기압, 레일 압력 있음
         val railMpa: Int = 30,                // 디젤 공회전 레일 압력
-    )
+        val pendingStuck: Boolean = true,     // true: 78 뒤 한 번은 무응답(KMF 상용차) · false: 다시 물으면 바로 답함(스타리아)
+        val staleAfterOverflow: Boolean = false, // BUFFER FULL 뒤 다음 응답 맨 앞에 못 받은 프레임 찌꺼기가 섞여 나옴(스타리아에서 봄)
+        val kwpOn: String? = null,            // 이 ECU 는 KWP2000: 19 는 11, 18 02 는 12(하위 기능 없음), 18 00 FF 00 에만 답함(KMF 상용차 ABS)
+        val deafOn: String? = null,           // 이 ECU 는 3E·19·18 을 전부 11 로 거절(두 차의 7D2)
+    ) {
+        companion object {
+            /** 2026-12-21 현장 기록의 어댑터 + 디젤 차를 한데 모은 것 — 기능 전체를 이 차로 돌려 봐요 */
+            val FIELD = Quirks(noCraReset = true, maskOk = true, diesel = true, manyDtcsOn = "7E0", bufferFrames = 51, pendingOn = "7E0",
+                pendingStuck = false, staleAfterOverflow = true, kwpOn = "7D1", deafOn = "7D2")
+        }
+    }
+    private var staleLine: String? = null
+    private var askedOnce = false
     override val name = "데모 차량 (가상 ELM327)"
     /** 자체 검사용: '처리 중' ECU 가 받은 지우기(14) 요청 수 — 다시 보내지 않는지 확인 */
     var clearRequests = 0; private set
@@ -145,15 +157,22 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         } else {
             val rx = ecus[header]
             if (rx != null) {
-                if (header == quirks.pendingOn) pending(header, req).forEach { replies += rx to it }
-                else uds(header, req)?.let { replies += rx to it }
+                when (header) {
+                    quirks.deafOn -> replies += rx to listOf(0x7F, req[0], 0x11)
+                    quirks.kwpOn -> replies += rx to kwp(req)
+                    quirks.pendingOn -> pending(header, req).forEach { replies += rx to it }
+                    else -> uds(header, req)?.let { replies += rx to it }
+                }
             }
         }
         // 수신 필터: 마지막에 건 쪽이 이겨요(ATCRA xxx ↔ ATCF/ATCM)
         val all = replies.filter { (src, _) ->
             if (rxFilter != null) src == rxFilter
             else if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else true }.flatMap { (src, d) -> frames(src, d) }
-        val lines = if (quirks.bufferFrames > 0 && all.size > quirks.bufferFrames) all.take(quirks.bufferFrames) + "BUFFER FULL" else all
+        val stale = staleLine?.also { staleLine = null }
+        val over = quirks.bufferFrames > 0 && all.size > quirks.bufferFrames
+        if (over && quirks.staleAfterOverflow) staleLine = all.last()
+        val lines = listOfNotNull(stale?.takeIf { all.isNotEmpty() }) + (if (over) all.take(quirks.bufferFrames) + "BUFFER FULL" else all)
         emit(lines.ifEmpty { listOf("NO DATA") }, raw)
     }
 
@@ -285,7 +304,17 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         }
         if (stuck > 0) { stuck--; return emptyList() }
         val real = uds(tx, r) ?: return emptyList()
-        return if (longWindow()) listOf(listOf(0x7F, sid, 0x78), real) else { stuck = 1; listOf(listOf(0x7F, sid, 0x78)) }
+        if (longWindow()) return listOf(listOf(0x7F, sid, 0x78), real)
+        if (!quirks.pendingStuck) { askedOnce = !askedOnce; return if (askedOnce) listOf(listOf(0x7F, sid, 0x78)) else listOf(real) }
+        stuck = 1; return listOf(listOf(0x7F, sid, 0x78))
+    }
+
+    /** KWP2000 on CAN 인 ECU: 고장코드는 18 00 FF 00(확인된 코드 + 상태)으로만 읽혀요. C1611 이 '지금 있음 + 경고등'(E0) */
+    private fun kwp(r: List<Int>): List<Int> = when {
+        r[0] == 0x18 && r.getOrNull(1) == 0x00 -> listOf(0x58, 0x01, 0x56, 0x11, 0xE0)
+        r[0] == 0x18 -> listOf(0x7F, 0x18, 0x12)
+        r[0] == 0x1A -> listOf(0x5A, r.getOrElse(1) { 0 }) + "KWP-ABS".map { it.code }
+        else -> listOf(0x7F, r[0], 0x11)
     }
 
     /** 검사가 안 끝난 코드가 잔뜩 든 긴 목록(실차: 스타리아 엔진 ECU). 맨 끝의 P0301 만 진짜 고장(상태 09) */

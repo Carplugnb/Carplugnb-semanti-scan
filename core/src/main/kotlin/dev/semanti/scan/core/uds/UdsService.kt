@@ -137,6 +137,15 @@ class UdsService(private val elm: ElmConnection) {
         }
     }
 
+    /**
+     * KWP2000 상태 바이트(ISO 14230-3: bit7 경고등, bit6~5 저장 상태 — 11 지금 있음 · 01 저장됨(지금은 없음) · 10 간헐 · 00 없음)를
+     * 앱이 쓰는 UDS 상태 비트로 옮겨요. 그대로 UDS 로 읽으면 '지금 있음'(60)이 '기록만'으로 보여 정상 처리돼요.
+     */
+    internal fun kwpStatus(k: Int): Int {
+        val s = when ((k shr 5) and 0x03) { 0b11 -> 0x09; 0b01 -> 0x08; 0b10 -> 0x04; else -> 0x00 }
+        return s or (k and 0x80)
+    }
+
     private fun parseUdsDtcs(data: ByteArray, tx: String): List<Dtc> {
         val d = data.map { it.toInt() and 0xFF }
         val out = mutableListOf<Dtc>()
@@ -166,13 +175,17 @@ class UdsService(private val elm: ElmConnection) {
             if (r2?.positive == true) return PROTO_ACTIVE_ONLY to parseUdsDtcs(r2.data!!, tx)
             (r2?.partial ?: r.partial)?.let { return PROTO_CUT to parseUdsDtcs(it, tx) }
         }
-        val k = request(tx, "1802FF00")
+        // KWP2000(ISO 14230-3) ReadDTCByStatus. ECU 마다 받는 요청 형식이 달라서, '하위 기능 없음'(12)이면 다른 형식으로 한 번 더 물어요
+        // (실차: 현대 KMF 상용차 ABS 가 18 02 FF 00 에 12 로 답함, 현장 기록 2026-12-21)
+        var k = request(tx, "1802FF00")
+        if (k.nrc == 0x12) request(tx, "1800FF00").let { if (it.positive) k = it }
         if (k.positive) {
             val d = k.data!!.map { it.toInt() and 0xFF }
             val out = mutableListOf<Dtc>()
             var i = 2  // 58 개수
             while (i + 2 < d.size) {
-                out += Dtc(Dtc.decode(d[i], d[i + 1]), null, d[i + 2], Dtc.Kind.UDS, tx); i += 3
+                if (d[i] != 0 || d[i + 1] != 0) out += Dtc(Dtc.decode(d[i], d[i + 1]), null, kwpStatus(d[i + 2]), Dtc.Kind.UDS, tx)
+                i += 3
             }
             return "KWP2000" to out
         }
@@ -195,6 +208,7 @@ class UdsService(private val elm: ElmConnection) {
         requireCan()
         if (elm.protocol.is29bit) return scan29(onProgress)
         val hits = mutableListOf<ScanHit>()
+        @Suppress("NAME_SHADOWING") val ids = ids.distinct()
         elm.exclusive {
             setTimeout(100)
             ids.forEachIndexed { idx, id ->

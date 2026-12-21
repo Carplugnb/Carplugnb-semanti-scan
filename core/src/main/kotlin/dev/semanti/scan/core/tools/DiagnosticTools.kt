@@ -382,10 +382,12 @@ object DiagnosticTools {
                 Pids.ALL.joinToString(", ") { it.key } + ". Presets: " + Pids.PRESETS.keys.joinToString(", "),
             Schema.obj("pids" to Schema.strList("PID keys or hex"), "preset" to Schema.str("Preset name", Pids.PRESETS.keys.toList()),
                 "samples" to Schema.int("How many polls (1-30)", 1, 30), "interval_ms" to Schema.int("Delay between polls", 0, 5000))) { a ->
-            val keys = a["pids"].arr().map { it.toString() } + (a.str("preset")?.let { Pids.PRESETS[it] } ?: emptyList())
-            val defs = keys.mapNotNull { Pids.find(it) }.distinct().ifEmpty { Pids.PRESETS.getValue("공회전 점검").mapNotNull { Pids.find(it) } }
-            val samples = (a.int("samples") ?: 1).coerceIn(1, 30); val wait = (a.int("interval_ms") ?: 250).toLong()
             val o = obd(); val all = mutableListOf<PidValue>()
+            // 묶음은 이 차의 엔진 종류에 맞는 항목으로(디젤에 연료 보정을 물으면 빈 결과만 와요)
+            val kind = runCatching { o.engineKind() }.getOrDefault(dev.semanti.scan.core.obd.EngineKind.UNKNOWN)
+            val keys = a["pids"].arr().map { it.toString() } + (a.str("preset")?.let { Pids.preset(it, kind) } ?: emptyList())
+            val defs = keys.mapNotNull { Pids.find(it) }.distinct().ifEmpty { Pids.preset("공회전 점검", kind).mapNotNull { Pids.find(it) } }
+            val samples = (a.int("samples") ?: 1).coerceIn(1, 30); val wait = (a.int("interval_ms") ?: 250).toLong()
             repeat(samples) { i -> all += o.readPids(defs); if (i < samples - 1 && wait > 0) Thread.sleep(wait) }
             if (samples == 1) all.map { it.toMap() } else all.groupBy { it.ecu + "/" + it.def.key }.map { (_, v) ->
                 val xs = v.map { it.value }

@@ -114,7 +114,7 @@ fun EmissionScreen() {
 @Composable
 fun TripScreen() {
     val scope = rememberCoroutineScope()
-    var fuel by remember { mutableStateOf(Trip.Fuel.GASOLINE) }
+    var fuel by remember { mutableStateOf(Trip.Fuel.forKind(dev.semanti.scan.core.obd.EngineKind.current)) }
     var trip by remember { mutableStateOf(Trip(fuel)) }
     var job by remember { mutableStateOf<Job?>(null) }
     var tick by remember { mutableStateOf(0) }
@@ -122,7 +122,7 @@ fun TripScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
     Page {
-        Hint("차속과 연료 사용량으로 연비를 계산해요. 차가 연료 소비율(PID 5E)을 주면 그대로, 아니면 공기량으로 추정해요(±10% 정도). 화면을 켜 둔 동안만 기록해요.")
+        Hint("차속과 연료 사용량으로 연비를 계산해요. 차가 연료 소비율(PID 5E)을 주면 그대로, 아니면 공기량으로 추정해요(±10% 정도). 경유는 공기량으로 추정할 수 없어서 연료 소비율을 주는 차만 연비가 나와요. 화면을 켜 둔 동안만 기록해요.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Trip.Fuel.values().forEach { f -> FilterChip(selected = fuel == f, enabled = job == null, onClick = { fuel = f; trip = Trip(f) }, label = { Text(f.label) }) }
         }
