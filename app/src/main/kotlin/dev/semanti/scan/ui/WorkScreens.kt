@@ -105,15 +105,25 @@ fun ActuatorScreen() {
         Text("정차한 상태에서만, 길게 눌러야 실행돼요. 정해진 시간이 지나면(오류가 나도) ECU에 제어권을 자동으로 돌려줘요. 에어백 계통은 막혀 있고, 보안 접근이 필요한 항목은 지원하지 않아요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LiveMini("센서데이터 같이 보기 (구동 중 값 변화 확인)")
-        Panel("표준 시험 (OBD Mode 08)") {
+        // 시스템 기능 메뉴에서 들어왔으면 그 제어기의 구동 항목만 보여요(스캐너처럼 시스템 안에서 고르기)
+        val focus by Ui.system.collectAsStateWithLifecycle()
+        val focusHex = focus?.first?.let { "%03X".format(it) }
+        var allSystems by remember { mutableStateOf(false) }
+        val shownTests = if (focusHex != null && !allSystems) tests.filter { it.ecu.equals(focusHex, true) } else tests
+        if (focusHex != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (allSystems) "모든 시스템의 구동 항목을 보는 중" else "${focus?.second} 구동 항목만 보는 중", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템 보기") }
+        }
+        if (focusHex == null || focusHex == "7E0" || allSystems) Panel("표준 시험 (OBD Mode 08)") {
             ActuatorSafety.MODE08.forEach { t ->
                 ListItem(headlineContent = { Text(t.name) }, supportingContent = { Text(t.note) },
                     trailingContent = { HoldButton(if (busy == t.name) "실행 중" else "길게 눌러 실행", danger = false) { if (busy == null) run(t.name) { it.runMode08(t.tid) } } })
             }
         }
         Panel("제조사 시험 (UDS 입출력 제어)") {
+            if (shownTests.isEmpty() && tests.isNotEmpty()) Text("이 시스템에 해당하는 구동 정의가 없어요. '전체 시스템 보기'로 다른 정의를 확인하거나 이 제어기용 정의를 불러와 주세요.", style = MaterialTheme.typography.bodyMedium)
             if (tests.isEmpty()) Text("불러온 정의가 없어요. 제조사마다 주소가 달라서 기본 정의는 비어 있어요. 직접 확인했거나 공개 라이선스로 공유된 정의(JSON)를 불러와 주세요.", style = MaterialTheme.typography.bodyMedium)
-            tests.forEach { t ->
+            shownTests.forEach { t ->
                 val v = ActuatorSafety.check(t)
                 var secs by remember(t.id) { mutableStateOf(t.maxSeconds.coerceAtMost(5).toFloat()) }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -153,7 +163,7 @@ fun HistoryScreen() {
     ScrollPage {
         Text("전체 스캔은 자동으로 저장돼요. 두 개를 고르면 수리 전후를 비교해요(오래된 쪽이 '전').", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Panel("저장된 스캔 ${entries.size}개") {
-            if (entries.isEmpty()) Text("아직 없어요. 진단 탭에서 전체 스캔을 해 보세요.")
+            if (entries.isEmpty()) Text("아직 없어요. 진단 탭에서 고장코드 검색을 해 보세요.")
             entries.forEach { e ->
                 Row(Modifier.fillMaxWidth().clickable { detail = if (detail == e.id) null else e.id }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = e.id in picked, onCheckedChange = { c -> if (c) { if (picked.size >= 2) picked.removeAt(0); picked += e.id } else picked.remove(e.id) })
@@ -215,7 +225,7 @@ fun RepairScreen() {
                         val r = withContext(Dispatchers.IO) { runCatching { AppGraph.communitySearch(q, conn.vin?.take(8)) } }
                         r.onSuccess { m ->
                             val mm = m.obj(); found = mm["result"].obj()["cases"].arr().map { it.obj() }; roots = mm["stats"].obj()["rootCauses"].arr().map { it.obj() }
-                            msg = if (m == null) "설정 › AI 다리 주소를 넣으면 커뮤니티를 쓸 수 있어요" else "${found.size}건"
+                            msg = if (m == null) "환경설정 › AI 다리 주소를 넣으면 커뮤니티를 쓸 수 있어요" else "${found.size}건"
                         }.onFailure { msg = "검색 실패: ${it.message}" }
                     }
                 }) { Text("찾기") }

@@ -135,7 +135,7 @@ object DiagnosticTools {
         if (host.communityEnabled) reg.add(ToolSpec("search_fixes", "커뮤니티 수리 사례",
             "Search the open community repair database (CC BY-SA 4.0) for cases with this trouble code, optionally the same manufacturer/model prefix (WMI or first 8-11 VIN chars). Results include what was checked, parts replaced, the confirmed root cause and whether the fix was verified by a later rescan. Treat as hints, not proof.",
             Schema.obj("code" to Schema.str("DTC, e.g. P0300"), "vin_prefix" to Schema.str("Optional VIN prefix (3-11 chars)"), required = listOf("code"))) { a ->
-            host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(설정 › AI 다리 주소)")
+            host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(환경설정 › AI 다리 주소)")
         })
 
         reg.add(ToolSpec("actuator_list", "강제구동 목록",

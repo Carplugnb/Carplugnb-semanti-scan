@@ -80,7 +80,7 @@ object SensorDiagnosis {
             }
         }
         if (ev) {
-            out += Finding("표준 항목", Level.INFO, "전기·수소차는 표준 OBD 센서 항목이 거의 없어요. 배터리·모터 값은 확장 센서(제조사 항목)와 전체 고장진단에서 보세요", "받은 항목 ${series.count { it.value.isNotEmpty() }}개")
+            out += Finding("표준 항목", Level.INFO, "전기·수소차는 표준 OBD 센서 항목이 거의 없어요. 배터리·모터 값은 확장 센서(제조사 항목)와 고장코드 검색에서 보세요", "받은 항목 ${series.count { it.value.isNotEmpty() }}개")
             return out
         }
         if (hybrid && engineOn < 0.5) {

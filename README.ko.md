@@ -63,7 +63,7 @@ ELM327(블루투스·BLE·와이파이·USB 유선)로 차를 진단하고, **Cl
 3. `main` 에 올리면
    - **Android APK** 작업이 `core` 자체 검사 후 APK를 만들어 **Releases › 최신 테스트 빌드**에 `semanti-scan.apk`로 올려요 → 태블릿 브라우저로 받아 설치(로그인 필요 없음)
    - **Bridge** 작업이 다리를 배포해요 → 주소: `https://semanti-scan-bridge.<계정>.workers.dev`
-4. 앱 **설정 › AI 다리**에 다리 주소·`PHONE_TOKEN`·`MCP_SECRET` 입력 → **AI 탭**에서 다리 켜기
+4. 앱 **환경설정 › AI 다리**에 다리 주소·`PHONE_TOKEN`·`MCP_SECRET` 입력 → **AI 탭**에서 다리 켜기
 5. Claude(웹·앱) **Customize › Connectors › Add custom connector** 에 `https://semanti-scan-bridge.<계정>.workers.dev/mcp/<MCP_SECRET>` 추가(인증 없음 — 주소 자체가 비밀이에요)
 6. 태블릿 분할 화면: 왼쪽 Semanti Scan, 오른쪽 Claude → "차 전체 스캔하고 문제 정리해 줘"
 

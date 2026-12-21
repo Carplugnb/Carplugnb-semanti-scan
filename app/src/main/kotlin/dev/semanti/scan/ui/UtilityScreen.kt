@@ -105,7 +105,7 @@ private fun Calculators() {
         OutlinedTextField(tire, { tire = it }, label = { Text("규격 (예: 225/45R17)") }, singleLine = true, modifier = Modifier.widthIn(max = 260.dp))
         val t = runCatching { ShopCalc.tire(tire) }
         Text(t.getOrNull()?.let { "지름 ${it.diameterMm} mm · 1회전 ${it.circumferenceM} m · km 당 ${it.revPerKm} 회전" } ?: (t.exceptionOrNull()?.message ?: ""), fontWeight = FontWeight.SemiBold)
-        Text("소리·진동 분석의 바퀴 차수 계산에 쓰는 값(설정 › 타이어 둘레)이에요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("소리·진동 분석의 바퀴 차수 계산에 쓰는 값(환경설정 › 타이어 둘레)이에요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

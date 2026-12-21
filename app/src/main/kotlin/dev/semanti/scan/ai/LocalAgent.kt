@@ -65,7 +65,7 @@ object LocalAgent {
                 .getOrElse { gpuErr = it; dev.semanti.scan.FieldLog.event("AI", "GPU 로 못 열어서 CPU 로: ${it.message?.lineSequence()?.firstOrNull()}"); cpu() }
         } catch (t: Throwable) {
             dev.semanti.scan.FieldLog.event("오류", "기기 안 모델 열기 실패 ${m.id}: GPU=${gpuErr?.message?.take(300)} / CPU=${t.message?.take(300)}")
-            throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 설정 › 앱 안 AI 에서 모델을 지우고 다시 받아 주세요. " +
+            throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 환경설정 › 앱 안 AI 에서 모델을 지우고 다시 받아 주세요. " +
                 "자세한 내용은 현장 기록에 남겼어요.", t)
         }
         engine = e; loadedId = m.id
@@ -98,7 +98,7 @@ object LocalAgent {
 
     fun ask(ctx: Context, question: String, onPartial: (String) -> Unit = {}): String {
         val m = LocalModels.byId(AppGraph.settings.localModel)?.takeIf { LocalModels.isReady(ctx, it) }
-            ?: error("기기 안 모델을 아직 받지 않았어요. 설정 › 앱 안 AI 에서 모델을 받아 주세요.")
+            ?: error("기기 안 모델을 아직 받지 않았어요. 환경설정 › 앱 안 AI 에서 모델을 받아 주세요.")
         if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
         load(ctx, m)
         onStatus?.invoke("질문 읽고 생각하는 중 (${backendLabel})")
