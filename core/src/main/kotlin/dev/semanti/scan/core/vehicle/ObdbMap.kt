@@ -49,7 +49,56 @@ object ObdbMap {
         Brand.BYD to mapOf("아토 3" to "BYD-ATTO-3"),
     )
 
-    fun repoFor(r: VehicleRecord?): String? {
+    /** 정의 후보 하나. exact=false 면 형제 차종(같은 엔진·플랫폼) 것을 빌려 쓰는 참고용이에요 */
+    data class Ref(val repo: String, val exact: Boolean, val why: String = "")
+
+    /** 같은 엔진·플랫폼을 쓰는 형제 차종(자기 정의가 없을 때 참고로 받아요). 이 차에서 응답하는 항목만 골라 쓰세요. */
+    private val SIBLING: Map<Brand, Map<String, List<Pair<String, String>>>> = mapOf(
+        Brand.HYUNDAI to mapOf(
+            "캐스퍼" to listOf("Kia-Picanto" to "같은 카파 1.0 엔진·경차 플랫폼(모닝)"),
+            "아슬란" to listOf("Hyundai-Azera" to "그랜저 HG 와 같은 플랫폼"),
+            "에쿠스" to listOf("Hyundai-Genesis" to "제네시스(BH·DH)와 같은 계열 엔진·제어기"),
+            "제네시스 쿠페" to listOf("Hyundai-Genesis" to "제네시스(BH)와 같은 계열 엔진"),
+        ),
+        Brand.KIA to mapOf(
+            "레이" to listOf("Kia-Picanto" to "모닝과 같은 카파 1.0 엔진·제어기"),
+            "K8" to listOf("Kia-Cadenza" to "K7 후속(같은 계열 엔진)", "Hyundai-Azera" to "그랜저와 같은 플랫폼"),
+            "K9" to listOf("Genesis-G80" to "같은 후륜 플랫폼·람다 엔진", "Hyundai-Genesis" to "제네시스 DH 와 같은 계열"),
+            "모하비" to listOf("Hyundai-Veracruz" to "같은 S 3.0 디젤 엔진"),
+            "로체" to listOf("Kia-Optima" to "로체의 수출 이름(연식 다름)"),
+            "EV4" to listOf("Kia-EV3" to "같은 E-GMP 400V 계열"),
+        ),
+        Brand.GENESIS to mapOf(
+            "G90" to listOf("Genesis-G80" to "같은 후륜 플랫폼·엔진 계열"),
+            "EQ900" to listOf("Genesis-G80" to "같은 후륜 플랫폼·엔진 계열", "Hyundai-Genesis" to "제네시스 DH 계열"),
+            "GV70" to listOf("Genesis-G70" to "같은 엔진 계열", "Genesis-GV80" to "같은 SUV 계열"),
+        ),
+        Brand.RENAULT_KOREA to mapOf(
+            "XM3 · 아르카나" to listOf("Renault-Captur" to "같은 CMF-B 플랫폼(캡처)"),
+            "QM3" to listOf("Renault-Captur" to "캡처의 국내 이름(세대 다를 수 있음)"),
+            "SM6" to listOf("Renault-Megane" to "같은 르노 계열 제어기(연식 다를 수 있음)"),
+            "QM6" to listOf("Renault-Megane" to "같은 르노 계열 제어기(연식 다를 수 있음)"),
+            "SM5" to listOf("Renault-Laguna" to "라구나 기반"),
+            "SM3" to listOf("Renault-Megane" to "메간 기반"),
+        ),
+    )
+
+    /** 이 차에 쓸 정의 후보(앞에서부터 시도). 정확한 것 → 형제 차종 순서 */
+    fun candidates(r: VehicleRecord?): List<Ref> {
+        if (r == null || r.model.isBlank()) return emptyList()
+        val p = Fit.power(r)
+        val out = mutableListOf<Ref>()
+        exactFor(r)?.let { out += Ref(it, true) }
+        if (r.brand == Brand.KIA && r.model == "스포티지" && (p == Fit.Power.HEV || p == Fit.Power.PHEV))
+            out.add(0, Ref(if (p == Fit.Power.PHEV) "Kia-Sportage-PHEV" else "Kia-Sportage-HEV", true))
+        if (r.brand == Brand.HYUNDAI && r.model == "아이오닉" && p == Fit.Power.PHEV) out.add(0, Ref("Hyundai-IONIQ-PlugIn-Hybrid", true))
+        if (p != Fit.Power.EV || r.model == "EV4") SIBLING[r.brand]?.get(r.model)?.forEach { (repo, why) -> out += Ref(repo, false, why) }
+        return out.distinctBy { it.repo }
+    }
+
+    fun repoFor(r: VehicleRecord?): String? = candidates(r).firstOrNull { it.exact }?.repo
+
+    private fun exactFor(r: VehicleRecord?): String? {
         if (r == null || r.model.isBlank()) return null
         val p = Fit.power(r)
         val ev = p == Fit.Power.EV; val hy = p == Fit.Power.HEV || p == Fit.Power.PHEV

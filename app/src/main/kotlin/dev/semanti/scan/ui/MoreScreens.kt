@@ -151,6 +151,9 @@ fun SignalsScreen() {
     var repo by remember { mutableStateOf(AppGraph.settings.obdbRepo) }
     var q by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
+    var probe by remember { mutableStateOf<String?>(null) }
+    val probeStop = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    var onlyAlive by remember { mutableStateOf(AppGraph.signalAlive.value != null) }
     val picked = remember { mutableStateListOf<String>() }
     val readings = remember { mutableStateMapOf<String, SignalSet.Reading>() }
     var live by remember { mutableStateOf(false) }
@@ -178,19 +181,49 @@ fun SignalsScreen() {
             Button(onClick = { scope.launch { msg = withContext(Dispatchers.IO) { runCatching { AppGraph.downloadSignalSet(repo); "받았어요" }.getOrElse { "실패: ${it.message}" } } } }) { Text("받기") }
         }
         msg?.let { Text(it) }
-        val set = ss ?: run { Text("아직 받은 차종 정의가 없어요."); return@Column }
+        val set = ss ?: run {
+            Text("아직 받은 차종 정의가 없어요.")
+            OutlinedButton(onClick = { Ui.tool.value = "didscan" }) { Text("항목 찾기로 직접 찾아보기") }
+            return@Column
+        }
+        // 응답 확인: 이 차에서 실제로 답하는 요청만 남겨요(국내 사양·형제 차종 정의에서 안 되는 항목 걸러 내기)
+        val alive by AppGraph.signalAlive.collectAsStateWithLifecycle()
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (probe == null) OutlinedButton(onClick = {
+                live = false; probeStop.set(false); probe = "준비 중…"
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching {
+                        val e = AppGraph.elm ?: error("어댑터가 연결되지 않았어요")
+                        dev.semanti.scan.core.vehicle.SignalProbe.run(UdsService(e), set, { d, t, a -> probe = "확인 중 $d/$t · 응답 ${a}개" }, { probeStop.get() })
+                    } }
+                    probe = null
+                    r.onSuccess { res ->
+                        if (res.stopped) msg = "응답 확인을 멈췄어요(저장하지 않았어요)."
+                        else if (res.alive.isEmpty()) msg = "답한 항목이 하나도 없어요. 시동 키 ON 인지 확인해 주세요(저장하지 않았어요)."
+                        else { AppGraph.saveSignalAlive(res.alive); onlyAlive = true
+                            msg = "요청 ${res.checked}개 중 ${res.alive.size}개가 답했어요." + if (res.silentEcus.isNotEmpty()) " 답 없는 제어기: ${res.silentEcus.joinToString()}" else "" }
+                    }.onFailure { msg = "응답 확인 실패: ${it.message}" }
+                }
+            }) { Text(if (alive == null) "응답 확인 (1~3분)" else "응답 다시 확인") }
+            else { Text(probe ?: ""); TextButton(onClick = { probeStop.set(true) }) { Text("멈추기") } }
+            if (alive != null && probe == null) {
+                FilterChip(selected = onlyAlive, onClick = { onlyAlive = !onlyAlive }, label = { Text("이 차에서 답하는 것만 (${set.commands.filter { it.key in alive!! }.sumOf { it.signals.size }}개)") })
+                TextButton(onClick = { AppGraph.saveSignalAlive(null); onlyAlive = false }) { Text("확인 결과 지우기") }
+            }
+            TextButton(onClick = { Ui.tool.value = "didscan" }) { Text("항목 찾기") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(q, { q = it }, label = { Text("신호 찾기 (${set.signalCount}개)") }, singleLine = true, modifier = Modifier.weight(1f))
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             dev.semanti.scan.core.vehicle.ObdbMap.GROUPS.forEach { (label, _) -> FilterChip(selected = group == label, onClick = { group = if (group == label) null else label }, label = { Text(label) }) }
         }
-        val shown = remember(set, q, group) {
+        val shown = remember(set, q, group, onlyAlive, alive) {
             val keys = dev.semanti.scan.core.vehicle.ObdbMap.GROUPS.firstOrNull { it.first == group }?.second
             val qq = q.trim().lowercase()
             set.find("").map { it to dev.semanti.scan.core.obd.DtcKo.translate(it.second.name) }.filter { (cs, ko) ->
                 val hay = (cs.second.name + " " + cs.second.path + " " + cs.second.id).lowercase()
-                (keys == null || keys.any { hay.contains(it) }) && (qq.isEmpty() || hay.contains(qq) || ko.lowercase().contains(qq))
+                (!onlyAlive || alive == null || cs.first.key in alive!!) && (keys == null || keys.any { hay.contains(it) }) && (qq.isEmpty() || hay.contains(qq) || ko.lowercase().contains(qq))
             }.take(300)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -129,6 +129,7 @@ object SelfTest {
         check("P0304 → 4번 실린더", dev.semanti.scan.core.obd.DtcText.describe("P0304").startsWith("4번 실린더"))
         check("P0263 → 1번 인젝터 기여도", dev.semanti.scan.core.obd.DtcText.describe("P0263").startsWith("1번 실린더 인젝터 기여도"))
         check("C1611 → 제조사 전용", dev.semanti.scan.core.obd.DtcText.describe("C1611").contains("제조사"))
+        check("모르는 코드 가려내기", dev.semanti.scan.core.obd.DtcText.unsure("C1611") && !dev.semanti.scan.core.obd.DtcText.unsure("P0171-00") && !dev.semanti.scan.core.obd.DtcText.unsure("P0304"))
         check("UDS 형식 P0171-00", dev.semanti.scan.core.obd.DtcText.describe("P0171-00").contains("희박"))
 
         println("== VIN · OBDb 신호")
@@ -141,6 +142,32 @@ object SelfTest {
         check("OBDb 신호 2개 읽음", readings.size == 2 && readings.all { it.value != null }, readings.map { it.toMap() })
         check("실내 온도 1.0°C (0x52/2-40)", abs((readings.first { it.signal.id == "T_IN" }.value ?: 0.0) - 1.0) < 1e-9, readings.map { it.value })
         check("외기 30°C (0x46-40)", readings.first { it.signal.id == "T_OUT" }.value == 30.0)
+        run {
+            val ps = SignalSet.parse("probe", """{"commands":[
+                {"hdr":"7B3","rax":"7BB","cmd":{"22":"0100"},"signals":[{"id":"A","path":"x","fmt":{"len":8},"name":"a"}]},
+                {"hdr":"7B3","rax":"7BB","cmd":{"22":"0199"},"signals":[{"id":"B","path":"x","fmt":{"len":8},"name":"b"}]},
+                {"hdr":"7A5","rax":"7AD","cmd":{"22":"0101"},"signals":[{"id":"C","path":"x","fmt":{"len":8},"name":"c"}]},
+                {"hdr":"7A5","rax":"7AD","cmd":{"22":"0102"},"signals":[{"id":"D","path":"x","fmt":{"len":8},"name":"d"}]},
+                {"hdr":"7A5","rax":"7AD","cmd":{"22":"0103"},"signals":[{"id":"E","path":"x","fmt":{"len":8},"name":"e"}]},
+                {"hdr":"7A5","rax":"7AD","cmd":{"22":"0104"},"signals":[{"id":"F","path":"x","fmt":{"len":8},"name":"f"}]}]}""")
+            val pr = dev.semanti.scan.core.vehicle.SignalProbe.run(uds, ps)
+            check("응답 확인: 되는 것만 남김", pr.alive == setOf("7B3.7BB.220100") && pr.dead.size == 5 && pr.silentEcus == setOf("7A5"), pr)
+            val D = dev.semanti.scan.core.uds.DidScan
+            val oc = D.run(uds, "7B3", listOf("2101", "2200FF", "220100", "220101"))
+            check("항목 찾기: 답한 항목만", oc.hits.map { it.request } == listOf("220100") && oc.hits[0].body.size == 4, oc.hits.map { it.toMap() } to oc.note)
+            val none = D.run(uds, "7A5", D.plan(Brand.KIA, dev.semanti.scan.core.uds.DidScan.Mode.QUICK))
+            check("항목 찾기: 답 없는 제어기는 바로 멈춤", none.hits.isEmpty() && none.sent <= 8 && none.note != null, none.sent to none.note)
+            check("항목 찾기: 계획 크기", D.plan(Brand.KIA, dev.semanti.scan.core.uds.DidScan.Mode.QUICK).size == 255 + 6 * 256 && D.plan(null, dev.semanti.scan.core.uds.DidScan.Mode.FULL).size == 255 + 65536 && D.plan(Brand.KIA, dev.semanti.scan.core.uds.DidScan.Mode.QUICK).all { it.startsWith("21") || it.startsWith("22") })
+            val blocked = runCatching { D.run(uds, "7B3", listOf("2E010000")) }.exceptionOrNull()
+            check("항목 찾기: 쓰기 요청은 막힘", blocked is SecurityException, blocked)
+            val G = dev.semanti.scan.core.uds.DidGuess
+            fun smp(rpm: Double, cool: Double) = dev.semanti.scan.core.uds.DidGuess.Sample(mapOf("rpm" to rpm, "coolant" to cool, "voltage" to 14.1),
+                mapOf("22E001" to byteArrayOf(0x11, ((rpm * 4).toInt() shr 8).toByte(), ((rpm * 4).toInt() and 0xFF).toByte(), (cool + 40).toInt().toByte(), 0x00, 141.toByte())))
+            val gs = G.guess(listOf(smp(700.0, 80.0), smp(1500.0, 81.0), smp(2200.0, 82.0)))
+            check("뜻 추정: 회전수(강함)·냉각수(약함)·전압(약함)", gs.any { it.refKey == "rpm" && it.byteIndex == 1 && it.strong && it.formula == "(B*256+C)/4" } &&
+                gs.any { it.refKey == "coolant" && it.byteIndex == 3 && !it.strong && it.formula == "D-40" } && gs.any { it.refKey == "voltage" && it.byteIndex == 5 && it.formula == "F*0.1" }, gs)
+            check("뜻 추정: 한 번만 읽으면 안 냄", G.guess(listOf(smp(700.0, 80.0))).isEmpty())
+        }
 
         println("== NVH")
         val sr = 48_000; val n = sr * 3
@@ -492,6 +519,10 @@ object SelfTest {
             fun rec(b: dev.semanti.scan.core.vehicle.Brand, m: String, f: String = "가솔린", g: String = "") = dev.semanti.scan.core.vehicle.VehicleRecord("x", brand = b, model = m, fuel = f, generation = g)
             check("확장 센서 정의 찾기", O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")) == "Kia-K5" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "JF")) == "Kia-Optima" &&
                 O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "코나", "전기")) == "Hyundai-Kona-Electric" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KGM, "토레스")) == null)
+            check("확장 센서: 형제 차종 빌려 쓰기", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이")).let { it.firstOrNull()?.repo == "Kia-Picanto" && !it.first().exact && it.first().why.isNotBlank() } &&
+                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이", "전기")).isEmpty() && O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")).first().exact &&
+                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")).first().repo == "Kia-Sportage-HEV" &&
+                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.RENAULT_KOREA, "XM3 · 아르카나")).first().repo == "Renault-Captur", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")))
             val cat2 = dev.semanti.scan.core.vehicle.Catalog
             check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> cat2.models(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> cat2.models(b).filter { O.repoFor(rec(b, it)) == null } })
         }
