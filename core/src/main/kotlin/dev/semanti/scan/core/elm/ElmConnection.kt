@@ -70,6 +70,8 @@ class ElmConnection(
     var profile: AdapterProfile = AdapterProfile.DEFAULT
     /** 지금 설정돼 있는 송신 헤더(ATSH)와 수신 필터(ATCRA) — 같은 걸 또 보내지 않으려고 기억해요 */
     private var currentHeader: String? = null
+    /** 흐름 제어(ATFCSH…)를 맞춰 둔 요청 주소 — 같은 제어기에 연달아 물을 때 다시 보내지 않아요 */
+    var flowControlHeader: String? = null
     private var currentRxFilter: String? = null
     private var currentTimeoutHex: String? = null
     private var currentAdaptive: Boolean? = null
@@ -96,6 +98,10 @@ class ElmConnection(
     /** 명령 하나 보내고 '>' 까지 받기 */
     fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs): ElmReply = lock.withLock {
         val start = System.nanoTime()
+        // 리셋·기본값·프로토콜 바꾸기·흐름 제어 명령 뒤에는 흐름 제어 설정을 다시 보내야 해요
+        cmd.uppercase().replace(" ", "").let { u ->
+            if (u == "ATZ" || u == "ATD" || u == "ATWS" || u == "ATPC" || u.startsWith("ATSP") || u.startsWith("ATTP") || u.startsWith("ATFC")) flowControlHeader = null
+        }
         trafficLog.add(">> $cmd")
         transport.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder()
@@ -158,7 +164,7 @@ class ElmConnection(
         version = z.lines.firstOrNull { it.uppercase().contains("ELM") } ?: z.lines.lastOrNull().orEmpty()
         listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
         command("ATSP0")
-        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = true
+        currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = true; flowControlHeader = null
         rxPristine = true   // ATSP 는 필터를 건드리지 않아요
         // 차와 통신해 봐야 프로토콜이 정해져요. 시동 꺼져 있으면 UNABLE TO CONNECT 가 날 수 있어요.
         val probe = command("0100", 12_000)
@@ -420,7 +426,7 @@ class ElmConnection(
     }
 
     /** 프로토콜을 직접 바꾼 뒤(예: J1939) 기억해 둔 헤더·필터·대기 시간을 잊어요 */
-    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false }
+    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false; flowControlHeader = null }
 
     fun close() { runCatching { transport.close() } }
 }

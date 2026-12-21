@@ -51,6 +51,7 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         val craReset = supported("ATCRA")   // 인자 없이 '필터 풀기' — 클론은 "?" 를 돌려주는 게 있어요
         val fc = supported("ATFCSH 7E0") && supported("ATFCSD 300000") && supported("ATFCSM1")
         if (fc) conn.command("ATFCSM0")
+        conn.flowControlHeader = null
         val mask = supported("ATCF 7E8") && supported("ATCM 7F8")
         // 시험하느라 건 필터가 남으면 통신 방식 찾기부터 막혀요. 풀기 명령이 안 되는 어댑터는 리셋으로 확실히 되돌려요
         if (craReset) conn.command("ATCRA")
