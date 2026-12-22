@@ -252,6 +252,8 @@ object SelfTest {
         val mon = reg2.call("can_monitor", mapOf("seconds" to 1))
         check("CAN 모니터 ID 모음", !mon.isError && mon.text.contains("\"316\""), mon.text.take(200))
         check("모니터 뒤 정상 명령", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
+        val sn = reg2.call("shop_notes", mapOf("query" to "P0171 공회전에서만 희박"))
+        check("정비 수첩 도구: 코드와 말로 찾기", !sn.isError && "흡기 누설 찾기" in sn.text && "trap" in sn.text, sn.text.take(200))
         val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
         check("내 지침서에서 근거 토막 찾기", man.passages("점화코일 저항이 얼마야?").firstOrNull()?.page == 1 && man.passages("P0300 어떻게 봐?").firstOrNull()?.page == 1 && man.passages("서모스탯 열림 온도는?").firstOrNull()?.page == 2)
         check("상관없는 질문엔 지침서를 붙이지 않기", man.passages("에어컨이 안 시원해").isEmpty() && man.passages("오늘 날씨 어때").isEmpty())
@@ -774,6 +776,38 @@ object SelfTest {
             val cs = dev.semanti.scan.core.diag.DiagSession(cf); val dv = cs.all().first { x -> x.problem.families.any { it.id == "dpf" } }; val rv = cs.all().first { x -> x.problem.families.any { it.id == "raillowd" } }
             check("디젤 근거: DPF 차압·재생 간격·레일 목표", dv.evidence.any { "DPF 차압" in it.text } && dv.evidence.any { "km 마다 재생" in it.text } && rv.evidence.any { "목표에 못 미쳐요" in it.text }, dv.evidence.map { it.text } + rv.evidence.map { it.text })
             check("디젤 시험: DPF 차압 재기 권하기", dv.tests.any { it.test.id == "dpf_2500" }, dv.tests.map { it.test.id })
+        }
+        println("== 정비 수첩")
+        run {
+            val craft = dev.semanti.scan.core.diag.Craft.default; val kb = dev.semanti.scan.core.diag.Kb.default; val adv = dev.semanti.scan.core.diag.Advisor
+            check("수첩에 빈 칸·없는 원인·대표 장 없는 원인 없음", craft.problems(kb).isEmpty(), craft.problems(kb).take(5))
+            check("수첩 장수와 분야", craft.notes.size >= 240 && craft.areas.size == 11, craft.notes.size to craft.areas)
+            // 말투가 다른 질문으로 찾기: 첫 장, 두 장 안, 상관없는 말
+            var pos = 0; var one = 0; var two = 0; val miss = mutableListOf<String>(); val noise = mutableListOf<String>()
+            SelfTest::class.java.getResourceAsStream("/craft_questions.tsv")!!.bufferedReader(Charsets.UTF_8).readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { l ->
+                val (q, want) = l.split('\t').let { it[0] to it[1].split(',') }
+                val got = craft.search(q, 2).map { it.note.title }
+                if (want[0] == "-") { if (craft.pick(q, 2).any { it.title !in want }) noise += q; return@forEach }
+                pos++; if (got.firstOrNull() in want) one++; if (got.any { it in want }) two++ else miss += "$q → $got"
+            }
+            check("수첩 찾기: 첫 장 95%·두 장 안 98% 이상", pos > 110 && one >= pos * 0.95 && two >= pos * 0.98, "$one/$two/$pos $miss")
+            check("상관없는 말에는 수첩을 안 붙임", noise.isEmpty(), noise)
+            check("디젤 장은 휘발유 차에 안 섞임(디젤을 물으면 나옴)", craft.search("인젝터 리턴량 어떻게 재", 3, EngineKind.GASOLINE).none { it.note.fuel == dev.semanti.scan.core.diag.FuelCond.DIESEL } && craft.search("디젤 인젝터 리턴량 어떻게 재", 1, EngineKind.GASOLINE).first().note.title == "인젝터 리턴량 시험")
+            check("코드로 찾기: P0171 → 흡기 누설, P0087 디젤 → 레일압", craft.forCode("P0171", kb, EngineKind.GASOLINE).first().title == "흡기 누설 찾기" && craft.forCode("P0087", kb, EngineKind.DIESEL).first().title == "레일압 목표와 실제", craft.forCode("P0171", kb, EngineKind.GASOLINE).map { it.title })
+            val q1 = adv.question(null, null, "촉매 코드 떴는데 촉매 갈면 돼?", null, "", 2)
+            check("AI 질문에 수첩과 현장 말투 지시가 붙음", "《촉매 판정》" in q1.user && "선배 정비사" in q1.system && q1.user.length < 2200, q1.user.length)
+            check("값만 물으면 수첩을 안 붙임", adv.notesFor("배터리 전압 얼마야?", null, dev.semanti.scan.core.diag.ReadOut("배터리·충전", "14.1V", listOf(dev.semanti.scan.core.diag.Row("전압", "14.1 V"))), 2).isEmpty())
+            val ds = dev.semanti.scan.core.diag.DiagSession(DiagCli.cases().getValue("demo")); val dv = ds.view(ds.problems.first { it.families.any { f -> f.id == "misfire" } }.id)
+            check("진단 중 '뭐부터 봐' → 1위 원인의 장", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).first().title == "코일 바꿔 끼우기", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).map { it.title })
+            // 방법을 묻는 말과 증상만 말한 것 가르기
+            val rt = dev.semanti.scan.core.diag.Router
+            val asks = listOf("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?", "베어링 소리인지 타이어 소리인지 어떻게 갈라", "디피에프 막혔대 강제재생하면 돼?", "실화 3번만 나서 코일 갈았는데 그대로야", "터보 갈았는데 석 달만에 또 나갔어", "발전기 전압이 12.8인데 불량이야?", "흡기 누설 어떻게 찾아", "하이브리드 배터리 만지기 전에 뭐부터 해", "헤드볼트 재사용해도 돼?", "인젝터 교환했는데 코딩해야 돼?", "릴레이 살아있는지 확인하는 법", "휠너트 몇 토크로 조여", "코드 지우면 돼?", "에어컨 가스만 넣으면 돼?", "시동 안 걸리는데 뭐부터 봐?")
+            val says = listOf("시동 걸 때 떨려", "배터리 괜찮아?", "냉각수 온도 정상이야?", "경고등 켜졌어 왜 그래?", "브레이크 밟으면 핸들이 떨려", "에어컨이 안 시원해", "차 상태 좀 봐줘", "코드 지워줘", "공회전에서 부조가 심해", "P0171이 뭐야?", "DPF 재생 해줘")
+            check("방법을 묻는 말은 수첩으로", asks.all { rt.how(it) }, asks.filter { !rt.how(it) })
+            check("증상·값 읽기는 그대로 차에서", says.none { rt.how(it) }, says.filter { rt.how(it) })
+            check("방법을 묻는 질문마다 수첩이 있음", asks.all { adv.notesFor(it, null, null, 2).isNotEmpty() }, asks.filter { adv.notesFor(it, null, null, 2).isEmpty() })
+            check("답한 뒤 이어 갈 단추: 증상은 진단, 재생은 부가기능", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?"))?.second?.startsWith("diag:s_") == true && rt.next(rt.route("DPF 강제 재생하면 돼?"))?.second == "tool:special", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?")))
+            check("코드 질문에는 그 코드의 장", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).first().title == "촉매 판정", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).map { it.title })
         }
         println("== 진단 흐름 (규칙 엔진)")
         run {

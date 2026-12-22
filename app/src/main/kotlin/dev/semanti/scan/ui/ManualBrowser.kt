@@ -91,14 +91,14 @@ internal val KO_HEADERS = mapOf("Accept-Language" to "ko-KR,ko;q=0.9,en;q=0.5")
 
 private fun saveSites(list: List<Site>) { AppGraph.settings.manualSites = Json.stringify(list.map { mapOf("name" to it.name, "url" to it.url) }) }
 
-private object ManTab { var tab by mutableIntStateOf(0) }
-private val MTABS = listOf("정비지침서 사이트", "내 PDF")
+internal object ManTab { var tab by mutableIntStateOf(0) }
+private val MTABS = listOf("지침서 사이트", "내 PDF", "정비 수첩")
 
-/** 정비지침서: 제조사 사이트를 앱 안에서 열기 · 내가 가진 PDF 를 기기 안에서 검색하기 */
+/** 정비지침서: 제조사 사이트를 앱 안에서 열기 · 내가 가진 PDF 를 기기 안에서 검색하기 · 앱에 든 정비 수첩 */
 @Composable
 fun ManualScreen(activity: MainActivity, start: Int? = null) {
     OpenTab(start) { ManTab.tab = it }
-    if (ManTab.tab == 0) SiteTab(activity) else PdfTab(activity)
+    when (ManTab.tab) { 0 -> SiteTab(activity); 1 -> PdfTab(activity); else -> NotesTab(activity, MTABS, 2) { ManTab.tab = it } }
 }
 
 @SuppressLint("SetJavaScriptEnabled")

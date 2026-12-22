@@ -319,6 +319,9 @@ private fun Why(c: Candidate) {
             Row { Text(if (r.weight > 0) "▲" else "▼", Modifier.width(20.dp), color = if (r.weight > 0) cs.error else cs.primary, style = MaterialTheme.typography.bodyMedium); Text(r.text, style = MaterialTheme.typography.bodyMedium) }
         }
         Labeled("확인", c.how, MaterialTheme.typography.bodyMedium); Labeled("조치", c.fix, MaterialTheme.typography.bodyMedium)
+        // 이 원인을 다룬 수첩: 헛교환하기 쉬운 것만 바로 보이고, 나머지는 눌러서 띄워요
+        val note = remember(c.id) { dev.semanti.scan.core.diag.Craft.default.byCause(c.id, dev.semanti.scan.core.obd.EngineKind.current).firstOrNull() }
+        if (note != null) { Labeled("주의", note.trap, MaterialTheme.typography.bodyMedium); NoteLinks(listOf(note.title), Modifier.padding(start = 60.dp)) }
     }
 }
 
@@ -450,10 +453,11 @@ private fun ChatLines(st: DiagRunner.State) {
                         if (x.note.isNotBlank()) Text(x.note, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }; LevelText(x.level.takeIf { it != Level.INFO }, Modifier.width(48.dp)) } }
                 } }
                 Markdown(l.text)
+                NoteLinks(l.notes)
                 if (l.odd.isNotEmpty()) Text("읽은 값에 없는 숫자예요: ${l.odd.take(4).joinToString()} — 믿기 전에 확인하세요", style = MaterialTheme.typography.bodySmall, color = cs.error)
                 if (l.model.isNotBlank()) Text("${l.model} · ${"%.0f".format(l.seconds)}초", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                 l.go?.let { (label, to) -> OutlinedButton(onClick = { when {
-                    to == "scan" -> Ui.openScan(); to.startsWith("tool:") -> Ui.openTool(to.removePrefix("tool:")); to == "connect" -> scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } } }) { Text(label) } }
+                    to == "scan" -> Ui.openScan(); to.startsWith("diag:") -> DiagRunner.start(symptom = to.removePrefix("diag:")); to.startsWith("tool:") -> Ui.openTool(to.removePrefix("tool:")); to == "connect" -> scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } } }) { Text(label) } }
             }
         }
         st.aiBusy?.let { b ->

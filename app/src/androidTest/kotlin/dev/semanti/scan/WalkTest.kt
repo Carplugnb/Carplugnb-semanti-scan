@@ -228,6 +228,22 @@ class WalkTest {
 
     @Test fun f06_manualSite() { tool("manualweb:0"); see("현대 GSW"); tap("기아 GSW"); Thread.sleep(1500); key("새로 고침"); key("사이트 추가"); see("정비지침서 사이트 추가"); tap("취소") }
 
+    @Test fun f07_shopNotes() {
+        tool("manualweb:2"); see("정비 수첩 2", 25_000); type("공회전에서만 연료 보정이 높아"); tap("연료 보정 읽는 법"); see("현장에서 보는 순서"); see("헛교환·주의"); see("왜 그런가")
+        // 좁은 화면은 글이 화면을 다 써서 '목록' 으로 돌아가요
+        if (d.hasObject(By.pkg(pkg).text("목록"))) key("목록")
+        type("브레이크 떨림"); tap("브레이크 저더(제동 떨림)"); see("판정 기준"); type(""); key("AI 에게 묻기")
+        until("수첩으로 답하기", 60_000) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.let { !it.mine && "브레이크 저더(제동 떨림)" in it.notes } == true }
+        tapHas("정비 수첩 · 브레이크 저더"); see("왜 그런가"); tap("닫기")
+    }
+
+    /** 방법을 묻는 말에는 진단을 새로 시작하지 않고 답한 뒤, 진단 단추를 붙여요 */
+    @Test fun b06_howToQuestion() {
+        freshCar(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); type("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?"); desc("보내기")
+        until("수첩으로 답하기", 60_000) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.let { !it.mine && it.notes.isNotEmpty() } == true }
+        assertEquals("진단이 저절로 시작되면 안 돼요", DiagRunner.Phase.IDLE, DiagRunner.state.value.phase); tapHas("로 진단하기"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue(DiagRunner.state.value.session?.facts?.symptom != null)
+    }
+
     // ── 환경설정 ──
 
     @Test fun g01_settings() {
@@ -251,7 +267,7 @@ class WalkTest {
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */
     @Test fun h01_openEverything() {
         scanned()
-        listOf("obd", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+        listOf("obd", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
         d.pressBack(); assertTrue(d.hasObject(By.pkg(pkg)))
         // 끊긴 상태에서도 열리는지
         AppGraph.disconnect(); listOf("obd", "battery", "nvh", "actuator", "special", "signals:0", "ecuinfo", "truck").forEach { tool(it); assertTrue("끊긴 채 $it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }; ui { Ui.openLive() }; Thread.sleep(1500); ui { Ui.openAi() }; Thread.sleep(500)

@@ -8,6 +8,8 @@ import dev.semanti.scan.core.community.RepairCase
 import dev.semanti.scan.core.diag.Advisor
 import dev.semanti.scan.core.diag.Answer
 import dev.semanti.scan.core.diag.Collector
+import dev.semanti.scan.core.diag.Craft
+import dev.semanti.scan.core.diag.CraftNote
 import dev.semanti.scan.core.diag.DiagSession
 import dev.semanti.scan.core.diag.DiagTest
 import dev.semanti.scan.core.diag.Kb
@@ -43,8 +45,8 @@ import java.io.File
 object DiagRunner {
     enum class Phase { IDLE, READING, RESULT }
 
-    /** 질문·답 한 줄. read = 답하려고 방금 차에서 읽은 값, go = 눌러서 갈 화면 */
-    data class Line(val mine: Boolean, val text: String, val read: ReadOut? = null, val go: Pair<String, String>? = null, val model: String = "", val odd: List<String> = emptyList(), val seconds: Double = 0.0)
+    /** 질문·답 한 줄. read = 답하려고 방금 차에서 읽은 값, go = 눌러서 갈 화면, notes = 답에 쓴 정비 수첩 제목 */
+    data class Line(val mine: Boolean, val text: String, val read: ReadOut? = null, val go: Pair<String, String>? = null, val model: String = "", val odd: List<String> = emptyList(), val seconds: Double = 0.0, val notes: List<String> = emptyList())
     data class Measuring(val problem: String, val test: DiagTest, val title: String, val live: Measure.Live? = null, val fail: String? = null)
 
     data class State(
@@ -65,7 +67,8 @@ object DiagRunner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var agent: AgentLoop? = null; private var agentKey = ""
 
-    fun init() { log.value = runCatching { Json.parse(logFile().readText()).arr().map { it.obj() } }.getOrElse { emptyList() } }
+    fun init() { scope.launch(Dispatchers.Default) { Kb.default; Craft.default }   // 처음 물을 때 기다리지 않게 미리 열어 둬요
+        log.value = runCatching { Json.parse(logFile().readText()).arr().map { it.obj() } }.getOrElse { emptyList() } }
     private fun logFile() = File(AppGraph.app.filesDir, "diaglog.json")
 
     // ── 시작 ──
@@ -236,11 +239,14 @@ object DiagRunner {
         withAi("질문 살펴보는 중") {
             val t0 = System.currentTimeMillis(); val ai = AiEngine.current(AppGraph.app); val st = state.value
             var route = Router.route(q)
+            // 방법을 묻는 말이면 진단을 새로 시작하거나 화면만 열어 주지 않고 수첩으로 답한 뒤, 그 일은 단추로 붙여요
+            val next = Router.next(route)?.takeIf { Router.how(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty() }
+            if (next != null) route = null
             val going = go(route, q)
             if (going != null) { reply(going); return@withAi }
             if (ai != null && ai.backend != null) { reply(cloud(ai, q, t0)); return@withAi }
             // 낱말로 못 갈랐고 진단 중도 아니면, 무엇을 읽어야 하는지 AI 에게 고르게 해요(정해진 말 가운데서만)
-            if (route == null && st.session == null && ai != null && ai.smart >= 2) {
+            if (route == null && next == null && st.session == null && ai != null && ai.smart >= 2 && !Router.how(q)) {
                 val pick = runCatching { Json.parse(ai.complete(Router.classify(q))).obj()["need"]?.toString() }.getOrNull()
                 Router.CHOICES[pick]?.takeIf { it != Need.NONE && it != Need.DIAGNOSE }?.let { route = Route(it) }
             }
@@ -253,15 +259,21 @@ object DiagRunner {
             if (r != null && r.need != Need.DIAGNOSE && read == null) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }
             // 규칙이 이미 답을 아는 질문은 작은 모델에게 다시 쓰게 하지 않아요(값을 틀리게 옮길 수 있어서)
             if (ai == null || (read != null && ai.smart < 2)) {
-                reply(if (read != null) Line(false, read.verdict, read) else ruleAnswer(q, st)); return@withAi
+                reply(if (read != null) ruleRead(q, read, st) else ruleAnswer(q, st).copy(go = next)); return@withAi
             }
             val before = state.value.chat.dropLast(1).zipWithNext().filter { (a, b) -> a.mine && !b.mine }.map { (a, b) -> a.text to b.text }
             val man = if (read == null || r?.need == Need.CODE) AppGraph.manual.passages(q).map { "${it.doc} ${it.page}쪽" to it.text } else emptyList()
-            val ask = Advisor.question(st.session.takeIf { read == null || r?.need == Need.CODE }, st.view.takeIf { read == null || r?.need == Need.CODE }, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man)
+            val ses = st.session.takeIf { read == null || r?.need == Need.CODE }; val vw = st.view.takeIf { read == null || r?.need == Need.CODE }
+            state.update { it.copy(aiBusy = "정비 수첩 찾는 중") }
+            val notes = Advisor.notesFor(q, vw, read, ai.smart, ses)
+            val ask = Advisor.question(ses, vw, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man, notes = notes)
             val txt = Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900)
-            reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0))
+            reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0, notes = notes.map { it.title }, go = next))
         }
     }
+    /** AI 없이 읽은 값으로 답하기. 방법까지 물었으면 수첩의 헛교환 주의를 덧붙여요 */
+    private fun ruleRead(q: String, read: ReadOut, st: State): Line { val n = Advisor.notesFor(q, st.view, read, 1, st.session).firstOrNull()
+        return Line(false, read.verdict + (n?.let { "\n\n**${it.title}** ${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: ""), read, notes = listOfNotNull(n?.title)) }
     /** 정비지침서 화면(사용자가 '보여 주기'를 누른 것)을 앱 안 AI 로 정리해요 */
     fun readPage() {
         val p = AppGraph.manualPage.value ?: return; val ai = AiEngine.current(AppGraph.app) ?: return
@@ -301,6 +313,8 @@ object DiagRunner {
             if (listOf("타도", "운행", "몰아도", "괜찮").any { it in t }) s.kb.drive(v.problem.families.map { it.id })?.let { return Line(false, "${it.label} · ${it.text}") }
             if (listOf("뭐부터", "먼저", "다음", "어떻게확인", "확인").any { it in t }) v.tests.firstOrNull()?.let { return Line(false, "'${it.title}' 부터 하세요. ${it.test.how}") }
         }
+        // 수첩에 맞는 장이 있으면 그 장을 그대로 보여 줘요
+        Advisor.notesFor(q, v, null, 1, s).firstOrNull()?.let { n -> return Line(false, "**${n.title}**\n${n.shop}\n\n**헛교환·주의** ${n.trap}\n\n**기준** ${n.spec}", notes = listOf(n.title)) }
         val k = Kb.default.search(q, 2, s?.facts?.kind ?: EngineKind.current)
         if (k.isNotEmpty()) return Line(false, k.joinToString("\n") { "${it.name}: " + if (Advisor.asksRepair(q)) "${it.fix}. 고친 뒤 ${it.after}" else "${it.why}. ${it.how}" })
         return Line(false, (if (v != null) Advisor.plain(s!!, v) + "\n" else "") + "자유롭게 묻고 답하려면 아래 'AI 바꾸기'에서 AI 를 골라 주세요. 코드(P0171)·증상·센서 이름은 AI 없이도 물어볼 수 있어요.")
