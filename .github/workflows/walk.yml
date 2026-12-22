@@ -23,7 +23,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
       - name: APK 와 검사 APK 빌드
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+        # 라이브러리 저장소가 잠깐 막힐 때(429)가 있어서 세 번까지 다시 해요
+        run: for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
       - name: KVM 켜기
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
