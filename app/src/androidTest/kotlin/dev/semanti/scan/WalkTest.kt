@@ -233,7 +233,7 @@ class WalkTest {
     }
 
     @Test fun g02_aiPane() {
-        ui { Ui.openSettings("ai") }; tap("태블릿 안 AI"); see("모델"); see("받기"); tap("Claude API"); see("API 키"); tap("집 컴퓨터 AI"); see("서버 주소"); tap("Claude 앱"); see("비밀값 만들기"); tap("AI 안 쓰기"); assertEquals("", AppGraph.settings.aiMode)
+        ui { Ui.openSettings("ai") }; tap("기기 안 AI"); see("모델"); see("받기"); tap("Claude API"); see("API 키"); tap("집 컴퓨터 AI"); see("서버 주소"); tap("Claude 앱"); see("비밀값 만들기"); tap("AI 안 쓰기"); assertEquals("", AppGraph.settings.aiMode)
     }
 
     @Test fun g03_rotateKeepsPlace() {

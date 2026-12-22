@@ -843,12 +843,12 @@ dpf_2500 | 회전수를 올려 DPF 차압 보기 | 1 | dpf,dpfs,s_lowpower,s_fue
 > zero = 회전수를 올려도 0 근처예요 | dpfs:2.2 dpfclog:-1 dpfash:-1
 sensor_again | 센서 다시 재기(10초) | 1 | thermo,ect,lean,rich,s_idleshake,s_fuel,raillowd | - special=resample | 공회전으로 두면 앱이 센서를 다시 재고 근거를 새로 계산해요
 > done = 새 값으로 다시 계산했어요 |
-listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 태블릿 안내대로 두고 시동을 걸면 소리·떨림·회전수를 같이 재요
+listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 화면 안내대로 두고 시동을 걸면 소리·떨림·회전수를 같이 재요
 > long = 크랭킹이 길어요 | batt:0.8 lpump:0.8 injleak:0.6 glow:0.8 fair:0.5 mount:-0.6
 > swing = 걸린 뒤 회전수가 출렁여요 | plug:0.8 coil:0.7 inj:0.7 injleak:0.7 thr:0.5 mount:-0.8
 > body = 회전수는 고른데 떨림만 커요 | mount:2.4 coil:-0.8 plug:-0.8 inj:-0.8
 > ok = 회전수·떨림이 모두 괜찮아요 | mount:-1 plug:-0.6 coil:-0.6
-listen_idle | 공회전 소리·떨림 녹음 | 1 | s_idleshake,s_enginenoise,misfire | - special=capture:idle | 태블릿을 안내된 곳에 두면 공회전 소리·떨림을 회전수에 맞춰 분석해요
+listen_idle | 공회전 소리·떨림 녹음 | 1 | s_idleshake,s_enginenoise,misfire | - special=capture:idle | 기기를 안내된 곳에 두면 공회전 소리·떨림을 회전수에 맞춰 분석해요
 > half = 실화 떨림(0.5차)이 보여요 | coil:1.2 plug:1.2 inj:0.8 comp:0.6 mount:-0.8
 > firing = 폭발 떨림만 크게 전달돼요 | mount:2.2 coil:-0.8 plug:-0.8
 > ok = 특별한 떨림이 없어요 | coil:-0.4 plug:-0.4

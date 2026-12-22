@@ -31,7 +31,7 @@ interface ChatBackend {
     fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant
 }
 
-class AnthropicBackend(private val http: HttpPost, private val apiKey: String, private val model: String = "claude-sonnet-5-5",
+class AnthropicBackend(private val http: HttpPost, private val apiKey: String, private val model: String = "claude-sonnet-5-6",
                        private val baseUrl: String = "https://api.anthropic.com") : ChatBackend {
     override val label = "Claude API ($model)"
     override val modelId = model

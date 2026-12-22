@@ -180,7 +180,7 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
                 if (list.isEmpty()) EmptyBody(if (scanning) "찾는 중이에요" else "아래 '진단기 찾기'를 눌러 주세요", "차에 꽂고 키 ON 상태에서 찾으면 잘 보여요")
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
-            AdapterType.WIFI -> Block { Text("태블릿을 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
+            AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
                 Line { Field("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; Field("포트", s.wifiPort, Modifier.width(120.dp), number = true) { s.wifiPort = it } } }
             AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); Field("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
             AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요(기아 · 고장 P0300 · P0171 · C1611). 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")

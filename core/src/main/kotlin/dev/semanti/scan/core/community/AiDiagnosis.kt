@@ -13,7 +13,7 @@ import dev.semanti.scan.core.json.str
 data class AiDiagnosis(
     val id: String,
     val at: Long,
-    val model: String,               // 예: claude-sonnet-5-5, gemma4-e2b, qwen2.5:7b
+    val model: String,               // 예: claude-sonnet-5-6, gemma4-e2b, qwen2.5:7b
     val via: String,                 // claude_app | api | openai | local | manual
     val selfReported: Boolean,       // 모델 이름을 모델이 스스로 말했는지
     val vin11: String,

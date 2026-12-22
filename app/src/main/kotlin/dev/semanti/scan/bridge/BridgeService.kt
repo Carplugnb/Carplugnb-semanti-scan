@@ -82,7 +82,7 @@ class BridgeService : Service() {
                 p.status(AppGraph.host.status())
                 pinger?.cancel(false)
                 pinger = sched.scheduleWithFixedDelay({ runCatching { p.ping(); p.status(AppGraph.host.status()) } }, 30, 30, TimeUnit.SECONDS)
-                update(true, "Claude 가 이 태블릿을 쓸 수 있어요")
+                update(true, "Claude 가 이 기기의 진단기를 쓸 수 있어요")
             }
             override fun onMessage(webSocket: WebSocket, text: String) { proto?.onMessage(text) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { retry("끊김: ${t.message ?: response?.code}") }

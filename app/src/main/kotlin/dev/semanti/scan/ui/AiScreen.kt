@@ -88,7 +88,7 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
     class C(val m: String, val b: String?, val title: String, val body: String, val on: Boolean = true)
     val list = listOf(
         C("claude_app", null, "Claude 앱", "가장 똑똑해요. 평소 쓰는 Claude 앱이 이 기기의 진단기를 직접 써요 · 인터넷과 처음 한 번 연결 설정이 필요해요"),
-        C("in_app", "local", "태블릿 안 AI", if (rec != null) "인터넷 없이 돼요 · 이 기기(램 %.0fGB)에는 %s · 처음 한 번 %.1fGB 를 받아요".format(ram, rec.name, rec.sizeMb / 1024.0) else "이 기기는 램이 %.0fGB 라 돌리기 어려워요".format(ram), rec != null),
+        C("in_app", "local", "기기 안 AI", if (rec != null) "인터넷 없이 돼요 · 이 기기(램 %.0fGB)에는 %s · 처음 한 번 %.1fGB 를 받아요".format(ram, rec.name, rec.sizeMb / 1024.0) else "이 기기는 램이 %.0fGB 라 돌리기 어려워요".format(ram), rec != null),
         C("in_app", "anthropic", "Claude API", "API 키를 넣으면 앱 안에서 Claude 가 바로 답해요 · 키 사용료가 따로 나가요"),
         C("in_app", "openai", "집 컴퓨터 AI", "같은 와이파이의 컴퓨터에서 도는 큰 공개 모델(Qwen4 35B 등)에 붙어요 · 컴퓨터 램 24GB 이상"),
         C("", null, "AI 안 쓰기", "정비 규칙만으로 진단해요"),
@@ -148,7 +148,7 @@ private fun HomeServer(onSaved: () -> Unit) {
 
 @Composable
 private fun ApiKey(has: Boolean, onSaved: () -> Unit) {
-    val s = AppGraph.settings; var key by remember { mutableStateOf("") }; var model by remember { mutableStateOf(s.aiModel.takeIf { it.startsWith("claude") } ?: "claude-sonnet-5-5") }
+    val s = AppGraph.settings; var key by remember { mutableStateOf("") }; var model by remember { mutableStateOf(s.aiModel.takeIf { it.startsWith("claude") } ?: "claude-sonnet-5-6") }
     PaneTitle("Claude API")
     Block {
         Text(if (has) "키가 저장돼 있어요. 바꾸려면 새 키를 넣으세요." else "console.anthropic.com 에서 만든 키를 붙여 넣으세요. 키는 이 기기에만 저장돼요.", style = MaterialTheme.typography.bodyMedium)

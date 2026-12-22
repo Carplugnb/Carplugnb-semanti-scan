@@ -227,7 +227,7 @@ object DiagnosticTools {
             if (!gate.request("상용차 고장코드 소거 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             mapOf("result" to dev.semanti.scan.core.j1939.J1939.clear(elm())) })
 
-        reg.add(ToolSpec("special_list", "특수 기능 목록",
+        reg.add(ToolSpec("special_list", "부가기능 목록",
             "List service functions (oil service reset, steering angle zero, throttle relearn, EPB service mode, DPF regeneration, injector coding, battery registration, TPMS, ABS bleed, transmission adaptations, …): the catalogue and which ones have a loaded vehicle-specific definition (with safety check). Nothing runs.",
             Schema.obj()) { _ ->
             val defs = host.specials()
@@ -237,17 +237,17 @@ object DiagnosticTools {
                 "note" to "No definitions ship with the app; the user loads verified ones. Functions needing security access (27) are not supported.")
         })
 
-        reg.add(ToolSpec("special_run", "특수 기능 실행",
+        reg.add(ToolSpec("special_run", "부가기능 실행",
             "Run one loaded special function by id. Needs on-device press-and-hold approval, vehicle stopped, correct engine state and battery voltage; any step that needs a human action (e.g. turn the wheel) asks for another on-device approval. Explain what will happen and what the user must do before calling.",
             Schema.obj("id" to Schema.str("Definition id from special_list"), "reason" to Schema.str("Why (shown on the approval card)"), required = listOf("id")), risky = true) { a ->
-            val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 특수 기능 id: ${a.str("id")}")
+            val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 부가기능 id: ${a.str("id")}")
             val v = dev.semanti.scan.core.special.Special.check(f); if (!v.ok) throw SecurityException(v.reason)
-            if (!gate.request("특수 기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
+            if (!gate.request("부가기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
                 throw SecurityException("사람이 허용하지 않았어요")
             dev.semanti.scan.core.special.SpecialRunner(elm()).run(f, { p -> gate.request("${f.name}: 사람 확인", p, listOf(p), 120_000) }).toMap()
         })
 
-        reg.add(ToolSpec("vehicle_snapshot", "AI 종합 분석용 데이터",
+        reg.add(ToolSpec("vehicle_snapshot", "차 전체 값 모으기",
             "Collect everything readable in one go (read-only) for a whole-vehicle analysis: VIN/make, battery voltage, all DTCs, readiness (since clear and this drive), freeze frame, Mode 06 failures/near-limit tests and per-cylinder misfire counts, Mode 09 calibration IDs, every supported sensor sampled for N seconds (stats + time series), generic rule checks and OBDb manufacturer signals if loaded. Works even when the manufacturer blocks service functions. Use this as the main input when the user asks for a diagnosis; then reason across the signals as analysisGuide describes. Ask the user for the driving condition (idle, warm/cold, revving) before calling.",
             Schema.obj("seconds" to Schema.int("Sensor recording length 5-60 (default 10)", 5, 60))) { a ->
             dev.semanti.scan.core.analysis.Snapshot.collect(elm(), (a.int("seconds") ?: 10).toDouble(), host.displacementL, host.signalSet) })
@@ -367,7 +367,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +
             "Give the DTCs you diagnosed, a one-paragraph summary, and likely causes ranked most-likely first. " +
-            "Put your own exact model name in `model` (e.g. claude-opus-5-5); if you do not know it, say so. Stored on the tablet only.",
+            "Put your own exact model name in `model` (e.g. claude-opus-5-6); if you do not know it, say so. Stored on the tablet only.",
             Schema.obj("codes" to Schema.strList("DTCs this diagnosis covers, e.g. P0301"), "summary" to Schema.str("Diagnosis summary in Korean"),
                 "likely_causes" to Schema.strList("Likely causes, most likely first (Korean)"), "model" to Schema.str("Your exact model name"),
                 required = listOf("summary", "likely_causes"))) { a ->

@@ -56,7 +56,7 @@ object BridgeSetup {
         if (code("/phone", phoneToken).first == 401) return "다리는 살아 있는데 폰 토큰이 달라요. Cloudflare 의 PHONE_TOKEN 을 앱 값과 같게 맞춰 주세요."
         // GET 은 안 받아서 맞는 비밀값이면 405, 틀리면 404
         if (code("/mcp/$mcpSecret").first == 404) return "다리는 살아 있는데 커넥터 비밀값이 달라요. Cloudflare 의 MCP_SECRET 을 앱 값과 같게 맞춰 주세요."
-        return "연결 확인 끝 — 주소와 비밀값 두 개가 모두 맞아요. AI 정비사 화면에서 다리를 켜고, Claude 앱에 커넥터 주소를 등록하면 돼요."
+        return "연결 확인 끝 — 주소와 비밀값 두 개가 모두 맞아요. 위쪽 'Claude 앱 연결' 스위치를 켜고, Claude 앱에 커넥터 주소를 등록하면 돼요."
     }
 }
 
@@ -79,7 +79,7 @@ internal fun BridgeSetupPanel() {
     var busy by remember { mutableStateOf(false) }
     val ready = token.length >= 16 && secret.length >= 16
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Claude 앱이 이 태블릿의 스캐너를 쓰려면 중간 다리가 하나 필요해요. 본인 Cloudflare 계정(무료 요금제로 가능)에 올려요. GitHub·Cloudflare 로그인이 필요해요.",
+        Text("Claude 앱이 이 기기의 진단기를 쓰려면 중간 다리가 하나 필요해요. 본인 Cloudflare 계정(무료 요금제로 가능)에 올려요. GitHub·Cloudflare 로그인이 필요해요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("1. 비밀값 두 개 만들기", style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

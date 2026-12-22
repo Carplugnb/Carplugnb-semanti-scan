@@ -283,7 +283,7 @@ object DiagRunner {
         Need.ACTUATOR -> Line(false, "부품을 움직이는 시험은 강제구동 화면에서 직접 길게 눌러야 시작돼요.", go = "강제구동" to "tool:actuator")
         Need.SPECIAL -> Line(false, "학습·영점·재생 같은 작업은 부가기능에 있어요.", go = "부가기능" to "tool:special")
         Need.RECALL -> Line(false, "리콜·무상수리는 차대번호로 조회해요.", go = "리콜 조회" to "tool:recall")
-        Need.SOUND -> Line(false, "태블릿을 어디에 두고 언제 무엇을 할지 화면이 안내해 줘요.", go = "소리·진동" to "tool:nvh")
+        Need.SOUND -> Line(false, "기기를 어디에 두고 언제 무엇을 할지 화면이 안내해 줘요.", go = "소리·진동" to "tool:nvh")
         Need.DIAGNOSE -> { val sym = r.symptom
             // 이미 같은 증상을 보고 있으면 이어서 답해요
             if (state.value.session != null && (sym == null || sym.id == state.value.session?.facts?.symptom)) null
@@ -340,8 +340,8 @@ object DiagRunner {
     fun handoff(): String {
         val s = state.value.session ?: return "차 전체를 진단해 줘. Semanti Scan 의 diagnose 도구(action=start)로 시작해."
         val on = AppGraph.bridge.value.connected
-        return "태블릿의 Semanti Scan 이 이 차를 읽고 원인 순서를 정리했어. 근거를 검토해서 순위가 맞는지, 빠진 원인이 있는지 말해 주고 다음 확인을 하나씩 안내해 줘." +
-            (if (on) " diagnose 도구(action=state / answer / measure)로 태블릿 화면과 같은 진단을 이어서 쓸 수 있어." else "") + "\n" + Json.stringify(s.toMap())
+        return "내 기기의 Semanti Scan 이 이 차를 읽고 원인 순서를 정리했어. 근거를 검토해서 순위가 맞는지, 빠진 원인이 있는지 말해 주고 다음 확인을 하나씩 안내해 줘." +
+            (if (on) " diagnose 도구(action=state / answer / measure)로 기기 화면과 같은 진단을 이어서 쓸 수 있어." else "") + "\n" + Json.stringify(s.toMap())
     }
 
     // ── AI 도구(MCP)에서 부를 때 ──

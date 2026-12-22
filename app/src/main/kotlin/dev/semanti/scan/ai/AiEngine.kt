@@ -29,7 +29,7 @@ class AiEngine(val label: String, val modelId: String, val via: String, val smar
             return when (s.aiBackend) {
                 "local" -> LocalAgent.model(ctx)?.let { m -> AiEngine(m.name, m.id, "local", m.smart, null) { q, part -> LocalAgent.complete(ctx, q, part) } }
                 "openai" -> if (s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")) cloud(OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey), s.aiModel) else null
-                else -> if (s.apiKey.isNotBlank()) (s.aiModel.ifEmpty { "claude-sonnet-5-5" }).let { cloud(AnthropicBackend(Http.post, s.apiKey, it), it) } else null
+                else -> if (s.apiKey.isNotBlank()) (s.aiModel.ifEmpty { "claude-sonnet-5-6" }).let { cloud(AnthropicBackend(Http.post, s.apiKey, it), it) } else null
             }
         }
 
