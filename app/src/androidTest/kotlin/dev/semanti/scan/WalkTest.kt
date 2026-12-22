@@ -255,7 +255,7 @@ class WalkTest {
         key("어댑터 맞춤"); until("어댑터 맞춤", 40_000) { AppGraph.conn.value.steps.size >= 7 && AppGraph.conn.value.busy == null }; see("등급")
         pane("car", "제조사"); pane("view", "화면 밝기"); tapHas("어둡게"); assertEquals("dark", Ui.dark.value); tap("밝게"); tap("현장용어 덧붙이기"); assertTrue(Ui.shopTerms.value); tap("현장용어 덧붙이기"); assertTrue(!Ui.shopTerms.value)
         pane("update", "지금 버전"); key("업데이트 확인"); until("업데이트 확인", 40_000) { has("최신이에요") || has("새 버전") || has("못") }
-        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기"); pane("about", "OBDb")
+        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기"); pane("about", "알아 두세요"); key("오픈소스"); see("OkHttp"); see("OBDb")
     }
 
     @Test fun g02_aiPane() {
