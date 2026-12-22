@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
         val d = dev.semanti.scan.DiagRunner
         when (opt) {
             "start" -> d.reset()
+            "howto" -> { d.reset(); d.ask("촉매 코드 떴는데 촉매 갈면 돼?") }
             "symptom" -> d.start(symptom = "s_startshake", note = "아침 첫 시동 때 덜덜 떨려요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }

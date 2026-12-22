@@ -119,6 +119,8 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             For any "what is wrong" question call diagnose(action=start) first. It returns the problems, ranked causes with evidence and the
             next check that best separates them. Check its ranking against the values, say where you agree or disagree, then guide ONE check
             at a time and report the result with diagnose(action=answer) or let the app measure it with action=measure.
+            Before explaining how to check or repair something, read shop_notes and answer the way a senior mechanic talks to a junior at the car:
+            what to check first, how to check it by hand and what each result means, then the usual wrong replacement. No textbook definitions first.
             Use the other tools for details (sensors, freeze frame, on-board tests, battery, bulletins, manual). Cite actual values you read.
             Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device approval; explain that
             readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.

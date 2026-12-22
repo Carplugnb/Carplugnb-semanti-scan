@@ -155,11 +155,36 @@ object Advisor {
     /** 고치는 법을 묻는 말인지 */
     fun asksRepair(q: String): Boolean { val t = q.replace(" ", ""); return listOf("고쳐", "고치", "수리", "교환", "교체", "바꿔", "바꾸", "조치", "해결", "고칠").any { it in t } && "언제" !in t }
 
-    private fun asksWhy(q: String): Boolean { val t = q.replace(" ", ""); return listOf("어떻게돼", "어떻게되", "어떻게알", "왜", "원리", "이유", "역할", "차이", "증상", "으면", "나가면", "지면", "나갔는지", "아니야?", "뭐부터").any { it in t } }
+    private fun asksWhy(q: String): Boolean { val t = q.replace(" ", ""); return listOf("어떻게돼", "어떻게되", "어떻게알", "왜", "원리", "이유", "역할", "차이", "증상", "으면", "나가면", "지면", "나갔는지", "아니야?", "뭐부터").any { it in t } || Router.how(q) }
 
-    /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값 */
-    fun question(s: DiagSession?, v: ProblemView?, q: String, reading: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default, manual: List<Pair<String, String>> = emptyList()): AiAsk {
-        val sys = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
+    /** 이 질문에 읽힐 정비 수첩. 값만 물은 질문(전압 얼마야)에는 붙이지 않아요 */
+    fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default): List<CraftNote> {
+        val read = reading?.takeUnless { it.nothing && asksWhy(q) }; val kind = kindOf(q, s)
+        // 코드 질문은 그 코드의 장(첫 확인과 함정)을 꼭 넣어요
+        CODE.find(q)?.value?.uppercase()?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
+        // "이대로 타도 돼?" 는 운행 안내로 답해요
+        if (v != null && listOf("타도", "몰아도", "운행", "달려도").any { it in q }) return emptyList()
+        val room = when { read != null && !asksWhy(q) -> 0; read != null -> 1; smart >= 3 -> 3; smart == 2 -> 2; else -> 1 }
+        return if (room == 0) emptyList() else craft.pick(q, room, kind, v?.shown?.take(2)?.map { it.id }.orEmpty())
+    }
+
+    private val CODE = Regex("(?<![A-Za-z0-9])[PCBU][0-3][0-9A-F]{3}(?![0-9A-Za-z])", RegexOption.IGNORE_CASE)
+
+    /** "코일 갈았는데 그대로야" 의 코일 */
+    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|갈아도|바꿨는데|바꿔도|교환했는데|교환해도|교체했는데|교체해도)")
+    private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
+
+    /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */
+    private const val SHOP = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
+        "첫 문장은 물어본 것에 대한 결론이야. 수첩의 '핵심'에서 이 질문에 맞는 부분을 답으로 써. " +
+        "그다음은 어떻게 확인하고 어떤 결과면 무엇인지. 마지막 문장은 수첩의 '조심할 것'에 적힌 내용 하나.\n" +
+        "수첩 가운데 질문과 상관있는 부분만 써. '핵심은', '수첩에 따르면' 같은 말은 쓰지 말고, 뜻풀이 없이 옆 사람에게 말하듯 네 문장 안에 써. 문장 끝은 꼭 '~해요, ~예요, ~세요' 같은 존댓말로 써. " +
+        "적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
+    private const val PLAIN = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
+
+    /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값, notes = 읽힐 정비 수첩 */
+    fun question(s: DiagSession?, v: ProblemView?, q: String, reading: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default, manual: List<Pair<String, String>> = emptyList(),
+                 notes: List<CraftNote> = notesFor(q, v, reading, smart, s)): AiAsk {
         // 이치를 묻는 말인데 이 차가 그 값을 안 보내면 '못 읽음'은 빼고 지식으로만 답해요
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }
         // 고치는 법은 물어봤거나 원인이 정해졌을 때만 넣어요(작은 모델은 글이 짧아야 덜 헷갈려요)
@@ -171,13 +196,15 @@ object Advisor {
                 if (repair || v.settled) appendLine("[1위를 고치는 법] ${v.top.fix}. 고친 뒤에는 ${v.top.after}")
                 v.tests.take(2).forEachIndexed { i, t -> appendLine(if (i == 0) "[다음 확인] ${t.title}: ${t.test.how}" else "[그다음 확인] ${t.title}") }
                 kb.drive(v.problem.families.map { it.id })?.let { appendLine("[계속 타도 되나] ${it.label}: ${it.text}") }
-            } else if (("디젤" in q || "경유" in q) && EngineKind.current.spark) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
+            } else if (EngineKind.current.spark && Craft.kindIn(q, EngineKind.current) == EngineKind.DIESEL) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
             else if (car.isNotBlank()) appendLine("차: $car")
             if (read != null) { appendLine("[방금 읽은 값]"); appendLine(read.text(if (smart >= 2) 12 else 7)) }
             // 값을 읽은 질문이라도 "낮으면 어떻게 돼", "나갔는지 어떻게 알아"처럼 이치를 묻는 말이면 지식도 같이 줘요
-            val room = if (read == null) (if (smart >= 2) 3 else 2) else if (asksWhy(q) && read.title != Need.CODE.label) (if (smart >= 2) 2 else 1) else 0
-            val kind = if ("디젤" in q || "경유" in q) EngineKind.DIESEL else s?.facts?.kind ?: EngineKind.current
+            // 수첩이 있으면 그쪽이 더 자세하니 부품 지식은 하나만 보태요
+            val room = if (read == null) (if (notes.isNotEmpty()) (if (repair || smart >= 3) 1 else 0) else if (smart >= 2) 3 else 2) else if (asksWhy(q) && !CODE.matches(read.title)) (if (notes.isNotEmpty() || smart < 2) 1 else 2) else 0
+            val kind = kindOf(q, s)
             val topic = if (room == 0) null else kb.topic(q, kind)?.takeIf { f -> v?.problem?.families?.none { it.id == f.id } ?: true }
+            if (notes.isNotEmpty()) { appendLine("[정비 수첩]"); notes.forEach { appendLine(it.text(smart >= 2)) } }
             val know = (if (room == 0) emptyList() else kb.search(q, if (topic != null) room - 1 else room, kind)).filter { c -> v?.shown?.take(3)?.none { it.id == c.id } ?: true }
             if (know.isNotEmpty() || topic != null) { appendLine("[정비 지식]"); topic?.let { appendLine("- " + kb.gist(it)) }; know.forEach { appendLine("- ${it.name}: ${it.why} 확인: ${it.how}" + if (repair) ". 고치는 법: ${it.fix}. 고친 뒤에는 ${it.after}" else "") } }
             if (manual.isNotEmpty()) { appendLine("[정비지침서에서 찾은 글 — 답에 쓰면 몇 쪽인지 말해]"); manual.take(if (smart >= 2) 3 else 1).forEach { (src, t) -> appendLine("- ($src) ${t.replace(Regex("\\s+"), " ").take(if (smart >= 2) 600 else 350)}") } }
@@ -185,10 +212,15 @@ object Advisor {
             // 확정 전에 부품부터 사게 하지 않아요
             if (repair && v != null && !v.settled) v.tests.firstOrNull()?.let { appendLine("[지켜야 할 것] 아직 원인이 확정되지 않았어. 답의 첫 문장에서 부품을 바꾸기 전에 '${it.title}'부터 하라고 말하고, 그 결과 1위가 맞으면 어떻게 고치는지 이어서 말해.") }
             Jargon.glossary(q).takeIf { it.isNotEmpty() }?.let { appendLine("[질문에 나온 현장용어] ${it.take(5).joinToString(", ")}") }
+            // "실화 3번만 나" 를 세 번으로 읽는 일이 있어서 실린더 번호라고 짚어 줘요
+            CYL.find(q)?.takeIf { listOf("실화", "코일", "플러그", "인젝터", "실린더", "부조").any { w -> w in q } }?.let { appendLine("(질문의 '${it.value}' 은 ${it.value} 실린더를 말해)") }
             appendLine(); append("질문: ${q.trim().take(300)}")
+            // 작은 모델은 맨 끝에 적힌 말을 제일 잘 지켜요
+            DONE.find(q)?.groupValues?.get(1)?.let { append("\n(${josa(it, "은", "는")} 이미 새것으로 갈았어. $it 말고 그다음에 볼 것을 순서대로 말해)") }
         }
-        return AiAsk(sys, user, null, 280)
+        return AiAsk(if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
     }
+    private fun kindOf(q: String, s: DiagSession?): EngineKind = Craft.kindIn(q, s?.facts?.kind ?: EngineKind.current)
 
     /** 정비지침서 화면을 읽고 필요한 절차·규정값만 뽑아 달라는 부탁. 긴 쪽은 찾는 말이 많이 나온 토막만 넣어요 */
     fun page(title: String, text: String, want: List<String>, room: Int = 3000): AiAsk {

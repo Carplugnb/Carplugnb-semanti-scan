@@ -448,6 +448,7 @@ fun CodeKnowledge(code: String) {
             }
         }
     }
+    NoteLinks(remember(code, kind) { dev.semanti.scan.core.diag.Craft.default.forCode(code, kb, kind).map { it.title } })
     dev.semanti.scan.core.data.ObdEx.get(code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
         var open by remember(code) { mutableStateOf(false) }
         androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "영문 참고자료 접기" else "영문 참고자료 ${info.causes.size}개 (OBDex)") }

@@ -74,6 +74,18 @@ P0300 고장 진단 절차
                 val idx = dev.semanti.scan.core.manual.ManualIndex(java.io.File.createTempFile("manual", ".json").apply { delete() }); idx.addDocument("AD 정비지침서", listOf("냉각 계통. 서모스탯 열림 온도 82℃, 완전 열림 95℃. 라디에이터 캡 개방 압력 1.1 kgf/cm²", doc))
                 listOf("점화코일 저항 규정값이 얼마야?", "점화플러그 토크 얼마로 조여?", "서모스탯은 몇 도에 열려?", "타이밍 체인 교환 주기 알려줘").forEach { q -> val a2 = Advisor.question(null, null, q, null, car, 2, manual = idx.passages(q).map { "${it.doc} ${it.page}쪽" to it.text }); out[q] = mapOf("system" to a2.system, "user" to a2.user, "max" to a2.maxTokens) }
                 println("@@JSON" + Json.stringify(out)) }
+            // 실무 질문에 수첩을 붙인 글(작은 모델 말투·정확도 시험용). craftask <질문 파일> [모델 수준]
+            "craftask" -> { val out = linkedMapOf<String, Any?>(); val sm = a.getOrNull(2)?.toInt() ?: 2
+                java.io.File(a[1]).readLines().filter { it.isNotBlank() }.forEach { q -> val x = Advisor.question(null, null, q, null, "", sm); out[q] = mapOf("system" to x.system, "user" to x.user, "max" to x.maxTokens, "notes" to Advisor.notesFor(q, null, null, sm).map { it.title }) }
+                val s = DiagSession(c.getValue("demo")); val v = s.view(s.problems.first { it.families.any { f -> f.id == "misfire" } }.id)
+                listOf("그래서 뭐부터 봐?", "코일만 갈면 돼?", "손님한테 뭐라고 해?").forEach { q -> val x = Advisor.question(s, v, q, null, "기아 K5 (DL3) 2.0 가솔린", sm); out["[진단 중] $q"] = mapOf("system" to x.system, "user" to x.user, "max" to x.maxTokens, "notes" to Advisor.notesFor(q, v, null, sm, s).map { it.title }) }
+                println("@@JSON" + Json.stringify(out)) }
+            // 정비 수첩 찾기 시험: craft <질문 파일(한 줄에 하나)> [json] · 무엇이 걸리는지 보거나, 모델 시험에 쓸 글을 뽑아요
+            "craft" -> { val qs = java.io.File(a[1]).readLines().filter { it.isNotBlank() }; val out = linkedMapOf<String, Any?>()
+                Craft.default.problems(Kb.default).forEach { println("수첩: $it") }
+                qs.forEachIndexed { i, q -> val h = Craft.default.search(q, 3); if (a.getOrNull(2) == "json") out["$i"] = Craft.default.pick(q, 2).joinToString("\n\n") { it.text() }
+                    else println("$i\t$q\t" + h.joinToString(" | ") { "%.1f%s %s".format(it.score, if (it.named) "*" else "", it.note.title) }) }
+                if (out.isNotEmpty()) println("@@JSON" + Json.stringify(out)) }
             else -> c.filter { a.size < 2 || it.key in a.drop(1) }.forEach { (n, f) -> show(n, DiagSession(f)) }
         }
     }

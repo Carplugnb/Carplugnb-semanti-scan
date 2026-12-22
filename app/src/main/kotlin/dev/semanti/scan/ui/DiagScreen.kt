@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -319,6 +320,9 @@ private fun Why(c: Candidate) {
             Row { Text(if (r.weight > 0) "▲" else "▼", Modifier.width(20.dp), color = if (r.weight > 0) cs.error else cs.primary, style = MaterialTheme.typography.bodyMedium); Text(r.text, style = MaterialTheme.typography.bodyMedium) }
         }
         Labeled("확인", c.how, MaterialTheme.typography.bodyMedium); Labeled("조치", c.fix, MaterialTheme.typography.bodyMedium)
+        // 이 원인을 다룬 수첩: 헛교환하기 쉬운 것만 바로 보이고, 나머지는 눌러서 띄워요
+        val note = remember(c.id) { dev.semanti.scan.core.diag.Craft.default.byCause(c.id, dev.semanti.scan.core.obd.EngineKind.current).firstOrNull() }
+        if (note != null) { Labeled("주의", note.trap, MaterialTheme.typography.bodyMedium); NoteLinks(listOf(note.title), Modifier.padding(start = 60.dp)) }
     }
 }
 
@@ -436,32 +440,47 @@ private fun Judge(st: DiagRunner.State, v: ProblemView) {
 
 // ─────────── 묻고 답하기 ───────────
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ChatLines(st: DiagRunner.State) {
-    val cs = MaterialTheme.colorScheme; val scope = rememberCoroutineScope()
     if (st.chat.isEmpty() && st.aiBusy == null) return
+    val lines = st.chat.takeLast(16); val from = lines.indexOfLast { it.mine }.coerceAtLeast(0)
+    // 묻는 칸은 아래에 있는데 답은 긴 화면 맨 끝에 붙어서, 새로 묻거나 답이 오면 마지막 문답이 보이게 옮겨 줘요
+    val last = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(st.chat.lastOrNull(), st.aiBusy != null, st.aiPartial.length / 160) {
+        val now = st.chat.lastOrNull()
+        if (now !== DiagRunner.shownLine || (st.aiBusy != null && now?.mine == true)) { repeat(2) { androidx.compose.runtime.withFrameNanos { } }; last.bringIntoView(); DiagRunner.shownLine = now }
+    }
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        st.chat.takeLast(16).forEach { l ->
-            if (l.mine) Surface(color = cs.primaryContainer, contentColor = cs.onPrimaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.End)) { Text(l.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
-            else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                l.read?.let { r -> if (r.rows.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
-                    TableHead { HeadCell(r.title, Modifier.weight(0.8f)); HeadCell("방금 읽은 값", Modifier.weight(1.1f)); HeadCell("판정", Modifier.width(48.dp)) }
-                    r.rows.take(12).forEachIndexed { i, x -> TableRow(i, minHeight = 38.dp) { Text(x.name, Modifier.weight(0.8f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Column(Modifier.weight(1.1f)) { if (x.value.isNotBlank()) Text(x.value, style = MaterialTheme.typography.bodyMedium)
-                        if (x.note.isNotBlank()) Text(x.note, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }; LevelText(x.level.takeIf { it != Level.INFO }, Modifier.width(48.dp)) } }
-                } }
-                Markdown(l.text)
-                if (l.odd.isNotEmpty()) Text("읽은 값에 없는 숫자예요: ${l.odd.take(4).joinToString()} — 믿기 전에 확인하세요", style = MaterialTheme.typography.bodySmall, color = cs.error)
-                if (l.model.isNotBlank()) Text("${l.model} · ${"%.0f".format(l.seconds)}초", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-                l.go?.let { (label, to) -> OutlinedButton(onClick = { when {
-                    to == "scan" -> Ui.openScan(); to.startsWith("tool:") -> Ui.openTool(to.removePrefix("tool:")); to == "connect" -> scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } } }) { Text(label) } }
+        lines.take(from).forEach { ChatLine(it) }
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(last).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            lines.drop(from).forEach { ChatLine(it) }
+            st.aiBusy?.let { b ->
+                var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(st.aiSince) { while (true) { now = System.currentTimeMillis(); delay(500) } }
+                Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("$b · ${(now - st.aiSince).coerceAtLeast(0) / 1000}초", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); TextButton(onClick = { DiagRunner.stopAi() }) { Text("멈추기") } }
+                if (st.aiPartial.isNotBlank() && !st.aiPartial.trimStart().startsWith("{")) Markdown(st.aiPartial)
             }
         }
-        st.aiBusy?.let { b ->
-            var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-            LaunchedEffect(st.aiSince) { while (true) { now = System.currentTimeMillis(); delay(500) } }
-            Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("$b · ${(now - st.aiSince).coerceAtLeast(0) / 1000}초", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); TextButton(onClick = { DiagRunner.stopAi() }) { Text("멈추기") } }
-            if (st.aiPartial.isNotBlank() && !st.aiPartial.trimStart().startsWith("{")) Markdown(st.aiPartial)
-        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ChatLine(l: DiagRunner.Line) {
+    val cs = MaterialTheme.colorScheme; val scope = rememberCoroutineScope()
+    if (l.mine) Surface(color = cs.primaryContainer, contentColor = cs.onPrimaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.End)) { Text(l.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) }
+    else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        l.read?.let { r -> if (r.rows.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
+            TableHead { HeadCell(r.title, Modifier.weight(0.8f)); HeadCell("방금 읽은 값", Modifier.weight(1.1f)); HeadCell("판정", Modifier.width(48.dp)) }
+            r.rows.take(12).forEachIndexed { i, x -> TableRow(i, minHeight = 38.dp) { Text(x.name, Modifier.weight(0.8f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Column(Modifier.weight(1.1f)) { if (x.value.isNotBlank()) Text(x.value, style = MaterialTheme.typography.bodyMedium)
+                if (x.note.isNotBlank()) Text(x.note, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }; LevelText(x.level.takeIf { it != Level.INFO }, Modifier.width(48.dp)) } }
+        } }
+        Markdown(l.text)
+        NoteLinks(l.notes)
+        if (l.odd.isNotEmpty()) Text("읽은 값에 없는 숫자예요: ${l.odd.take(4).joinToString()} — 믿기 전에 확인하세요", style = MaterialTheme.typography.bodySmall, color = cs.error)
+        if (l.model.isNotBlank()) Text("${l.model} · ${"%.0f".format(l.seconds)}초", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        l.go?.let { (label, to) -> OutlinedButton(onClick = { when {
+            to == "scan" -> Ui.openScan(); to.startsWith("diag:") -> DiagRunner.start(symptom = to.removePrefix("diag:")); to.startsWith("tool:") -> Ui.openTool(to.removePrefix("tool:")); to == "connect" -> scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } } }) { Text(label) } }
     }
 }
 

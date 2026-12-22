@@ -33,6 +33,17 @@ object Router {
         return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + (parts.size - 1) * 3 else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
 
+    private val HOW = Regex("어떻게\\s?(확인|봐|보|재|찾|알|갈라|가르|구분|구별|해|하|고쳐|고치|풀|빼|조여|조이|끼|맞춰|읽)|(확인|점검|측정|구분|교환|푸|빼|재|찾|보|읽)(하)?(는)?\\s?(법|방법|순서|요령)|뭐\\s?부터|뭘?\\s?먼저|무엇부터|어디부터|" +
+        "(갈|바꾸|교환하|고치|넣|닦|재생하|지우|때우|채우|쓰|하)(으|기만 하)?면\\s?(돼|되|끝|될|낫|괜찮)|(해|써|타|섞어|갈아|넣어|달아|만져|지워|빼|재사용해)도\\s?(돼|되|괜찮)|차이|원리|몇\\s?(도|토크|볼트|옴|퍼센트|%|v|bar|mm|키로|년)|얼마로\\s?조|언제\\s?(갈|교환|바꿔)|주기|불량(이야|인가|이에요|일까)|고장(이야|인가|이에요|일까)|" +
+        "왜\\s?(또|자꾸)|또\\s?(나갔|나가|떴|왔|고장|터)|그대로(야|예요|네|인데|임)|(갈|바꿨|교환했|고쳤|지웠|갈아 봤)(았)?는데", RegexOption.IGNORE_CASE)
+    /** 차를 새로 읽기보다 정비 방법을 묻는 말인지("디스크 갈면 끝나?", "베어링 소리인지 어떻게 갈라?"). 증상만 말한 것("시동 걸 때 떨려")은 아니에요 */
+    fun how(text: String): Boolean = HOW.containsMatchIn(text)
+    /** 수첩으로 답한 뒤 이어서 할 만한 일(단추) */
+    fun next(r: Route?): Pair<String, String>? = when (r?.need) {
+        Need.DIAGNOSE -> r.symptom?.let { "'${it.title}' 로 진단하기" to "diag:${it.id}" }; Need.SPECIAL -> "부가기능" to "tool:special"; Need.ACTUATOR -> "강제구동" to "tool:actuator"
+        Need.CLEAR -> "고장코드 화면" to "scan"; Need.SOUND -> "소리·진동" to "tool:nvh"; Need.RECALL -> "리콜 조회" to "tool:recall"; else -> null
+    }
+
     fun route(text: String, kb: Kb = Kb.default): Route? {
         val t = Jargon.hear(text).lowercase().trim(); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList()
         val pids = WORDS.filter { (_, w) -> w.any { it in t } }.mapNotNull { Pids.find(it.first) }

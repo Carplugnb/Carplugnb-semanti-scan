@@ -52,6 +52,7 @@ t29-truck tool:truck
 t30-lookup tool:lookup
 t31-manualweb tool:manualweb:0 12
 t32-manual-pdf tool:manualweb:1
+t32b-notes tool:manualweb:2#note 5
 t33-recall tool:recall
 t34-utility tool:utility:0
 t35-calc tool:utility:1
@@ -118,6 +119,7 @@ p11-pick home#pick
 p12-ai-start ai#start
 p13-ai ai 20
 p14-ai-answered ai#answered 6
+p14b-ai-howto ai#howto 6
 p15-obd tool:obd:0 5
 p16-obd-tests tool:obd:3 5
 p17-battery tool:battery
@@ -129,6 +131,8 @@ p22-special tool:special
 p23-truck tool:truck
 p24-lookup tool:lookup
 p25-manual-pdf tool:manualweb:1
+p25b-notes tool:manualweb:2 5
+p25c-note tool:manualweb:2#note 5
 p26-recall tool:recall
 p27-utility tool:utility:1
 p28-history tool:history:0

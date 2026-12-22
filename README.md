@@ -25,10 +25,21 @@ The AI sits on top of that evidence. How much it is trusted with depends on the 
 |---|---|
 | None | Ranking, next checks, measured tests and the customer note all come from the built-in rules |
 | On device — Qwen2.5 1.5B | Short questions |
-| On device — Gemma 4 E2B | Questions answered from values just read, understanding the customer's wording, the customer note, summarising a manual page |
+| On device — Gemma 4 E2B | Questions answered from values just read and the shop notebook, understanding the customer's wording, the customer note, summarising a manual page |
 | On device — Gemma 4 E4B, Qwen3.5 4B | The above, plus a second opinion on the ranking |
 | Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
 | Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
+
+**Shop notebook.** The app ships 253 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
+
+Scores on multiple-choice questions written for this project (not the official exam; questions and runner in [`scripts/ai_exam`](scripts/ai_exam)):
+
+| Gemma 4 E2B | Without notes | With notes |
+|---|---|---|
+| 121 shop-judgement questions | 79% | 95% |
+| 45 basic-theory questions (written after the notebook, scored after filling the gaps they exposed) | 71% | 93% |
+
+Before those gaps were filled the theory score did not move at all (71%): the notebook only helps with what is in it, so corrections and missing topics are the most useful contributions.
 
 On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run offline through Google's LiteRT-LM; the app suggests one that fits the RAM. The limits used by the rules are general rules of thumb, not manufacturer specifications.
 
@@ -71,7 +82,7 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 
 | Path | Contents |
 |---|---|
-| `core/` | Pure-Kotlin engine: ELM327 I/O, response parsing + ISO-TP, OBD services, UDS/KWP reads, safety whitelist, calibration, full scan, **diagnosis engine** (`core/diag`, knowledge base in `diag_kb.txt`), OBDb decoder, NVH DSP, tool registry, agent loop, simulator. No Android or third-party dependencies. |
+| `core/` | Pure-Kotlin engine: ELM327 I/O, response parsing + ISO-TP, OBD services, UDS/KWP reads, safety whitelist, calibration, full scan, **diagnosis engine** (`core/diag`, knowledge base in `diag_kb.txt`), shop notebook (`craft.txt`), OBDb decoder, NVH DSP, tool registry, agent loop, simulator. No Android or third-party dependencies. |
 | `app/` | Android app (Jetpack Compose, Material 3). Bluetooth SPP, BLE UART, USB serial and Wi-Fi transports, on-device models, bridge foreground service, approval prompts. |
 | `worker/` | Cloudflare Worker + Durable Object implementing the MCP server and the tablet relay. |
 
