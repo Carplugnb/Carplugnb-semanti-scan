@@ -4,7 +4,7 @@ name: Walk
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, diag-flow]
     paths: ["app/**", "core/**", "scripts/walk*", ".github/workflows/walk.yml"]
 
 permissions:
