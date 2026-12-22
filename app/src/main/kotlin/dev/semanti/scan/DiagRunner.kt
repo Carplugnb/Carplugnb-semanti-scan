@@ -308,7 +308,7 @@ object DiagRunner {
 
     /** API·집 컴퓨터의 큰 모델: 도구를 직접 쓰게 하고, 지금 진단을 함께 넘겨요 */
     private fun cloud(ai: AiEngine, q: String, t0: Long): Line {
-        val ctx = listOf(if (Ui.shop) Jargon.AI_STYLE else "", AppGraph.vehicleContext(), state.value.session?.let { "The tablet is showing this diagnosis right now (same object as the diagnose tool, action=state). Build on it:\n" + Json.stringify(it.toMap()).take(9000) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
+        val ctx = listOf(if (Ui.shop) Jargon.AI_STYLE else "", AppGraph.vehicleContext(), state.value.session?.let { "The tablet is showing this diagnosis right now (same object as the diagnose tool, action=state). Build on it:\n" + Json.stringify(it.toMap()).take(14000) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
         val key = "${ai.modelId}|${state.value.id}|${state.value.session?.answers?.size}"
         if (agent == null || agentKey != key) { agent = AgentLoop(ai.backend!!, AppGraph.tools, extraSystem = ctx).also { n -> agent?.history?.takeLast(8)?.dropWhile { it !is dev.semanti.scan.core.agent.Turn.User }?.let { h -> n.history += h } }; agentKey = key }
         val txt = agent!!.ask(q) { ev -> state.update { it.copy(aiBusy = if (ev.startsWith("도구: ")) ev.replace("도구: ", "확인 중 · ") else "답 쓰는 중", aiPartial = if (ev.startsWith("도구: ")) it.aiPartial else ev) } }

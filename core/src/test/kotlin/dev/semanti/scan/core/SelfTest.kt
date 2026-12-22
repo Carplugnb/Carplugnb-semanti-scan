@@ -802,6 +802,7 @@ object SelfTest {
             check("과거 통신 코드 + 저전압 → 저전압 때 생긴 기록", s("comm").all().last().top.id == "lowv")
             check("증상만으로도 진단(시동 떨림 → 마운트)", s("shake").all().first().top.id == "mount")
             check("서모스탯", s("thermo").all().first().top.id == "thermo")
+            check("AI 에게 넘기는 진단: 고치는 법까지, 너무 길지 않게", Json.stringify(demo.toMap()).let { "\"repair\"" in it && it.length < 14000 }, Json.stringify(demo.toMap()).length)
             check("모르는 코드도 배선·부품 순서로 볼 수 있음", s("odd").all().any { v -> v.problem.codes.any { it.code == "B2616" } && v.tests.isNotEmpty() })
             val wet = dev.semanti.scan.core.diag.DiagSession(c.getValue("demo").copy(note = "비 오는 날 유독 심해요"))
             check("손님 말이 근거로 들어감", wet.view(mis.problem.id).let { v -> v.evidence.any { it.text.startsWith("손님 말") } && v.candidates.first { it.id == "coil" }.p > mis.candidates.first { it.id == "coil" }.p })
