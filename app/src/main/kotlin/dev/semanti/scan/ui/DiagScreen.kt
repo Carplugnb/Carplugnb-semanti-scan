@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -244,7 +245,8 @@ private fun ResultPane(activity: MainActivity, st: DiagRunner.State) {
             s.problems.forEachIndexed { i, p -> FilterChip(selected = p.id == v.problem.id, onClick = { DiagRunner.pick(p.id) }, label = { Text("${i + 1}. ${p.title}", maxLines = 1) }) }
         }
         st.error?.let { Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { Warn(it) } }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        // 다른 문제를 고르면 맨 위부터 보여요
+        androidx.compose.runtime.key(v.problem.id) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             if (maxWidth > 840.dp) Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { Head(st, v); Causes(v); Evidence(v) }
                 VerticalDivider()
@@ -252,7 +254,7 @@ private fun ResultPane(activity: MainActivity, st: DiagRunner.State) {
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Head(st, v); Check(activity, st, v); Causes(v); Judge(st, v); Evidence(v); Column(Modifier.padding(horizontal = 12.dp)) { ChatLines(st) }
             }
-        }
+        } }
         AskBar(st)
     }
 }
@@ -330,12 +332,17 @@ private fun Evidence(v: ProblemView) {
 
 // ─────────── 다음 확인 ───────────
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) {
     var pick by remember(v.problem.id, v.done.size) { mutableStateOf<String?>(null) }
     var others by remember(v.problem.id, v.done.size) { mutableStateOf(false) }
     val m = st.measuring
-    PaneTitle(if (m != null) "재는 중" else if (v.settled) "결론" else "다음 확인")
+    // 다른 확인을 고르거나 답하면 내용이 바뀌는 자리가 화면 밖일 수 있어서 그쪽으로 옮겨 줘요
+    val here = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val seen = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(v.done.size, pick, m == null) { if (seen[0]) here.bringIntoView() else seen[0] = true }
+    Box(Modifier.bringIntoViewRequester(here)) { PaneTitle(if (m != null) "재는 중" else if (v.settled) "결론" else "다음 확인") }
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (m != null) { Measuring(m, st); return@Column }
         val cur = v.tests.firstOrNull { it.test.id == pick } ?: v.tests.firstOrNull()
