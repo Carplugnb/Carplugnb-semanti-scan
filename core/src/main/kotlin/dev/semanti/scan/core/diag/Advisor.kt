@@ -164,6 +164,8 @@ object Advisor {
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }; val kind = kindOf(q, s)
         // 코드 질문은 그 코드의 장(첫 확인과 함정)을 꼭 넣어요
         CODE.find(q)?.value?.uppercase()?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
+        // "이대로 타도 돼?" 는 운행 안내로 답해요
+        if (v != null && listOf("타도", "몰아도", "운행", "달려도").any { it in q }) return emptyList()
         val room = when { read != null && !asksWhy(q) -> 0; read != null -> 1; smart >= 3 -> 3; smart == 2 -> 2; else -> 1 }
         return if (room == 0) emptyList() else craft.pick(q, room, kind, v?.shown?.take(2)?.map { it.id }.orEmpty())
     }
@@ -172,9 +174,13 @@ object Advisor {
 
     private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
 
+    private val OPEN = Regex("뭐|뭘|무엇|무슨|어떤|어떻게|언제|몇|얼마|어디|왜|누구")
+    private val YESNO = Regex("(돼|되나|되나요|될까|돼요|괜찮아|끝나|맞아)\\s?[?？]?\\s*$")
+
     /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */
-    private const val SHOP = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
-        "첫 문장에서 물어본 것에 바로 답해(된다·안 된다, 제일 의심되는 것, 제일 먼저 볼 것). 그다음은 어떻게 확인하고 어떤 결과면 무엇인지. 마지막은 헛수고나 사고를 막는 말 하나.\n" +
+    private fun shop(q: String) = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
+        (if (YESNO.containsMatchIn(q) && !OPEN.containsMatchIn(q)) "첫 문장에서 그래도 되는지, 그래야 하는지부터 분명히 말해. " else "첫 문장에서 제일 의심되는 것이나 제일 먼저 할 일을 말해. ") +
+        "그다음은 어떻게 확인하고 어떤 결과면 무엇인지. 마지막 문장은 수첩의 '조심할 것'에 적힌 내용 하나.\n" +
         "수첩 가운데 질문과 상관있는 부분만 써. '핵심은', '조심할 것은', '수첩에 따르면' 같은 말은 쓰지 말고, 뜻풀이 없이 옆 사람에게 말하듯 네 문장 안에 써. 문장 끝은 꼭 '~해요, ~예요, ~세요' 같은 존댓말로 써. " +
         "적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
     private const val PLAIN = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
@@ -213,7 +219,7 @@ object Advisor {
             CYL.find(q)?.takeIf { listOf("실화", "코일", "플러그", "인젝터", "실린더", "부조").any { w -> w in q } }?.let { appendLine("(질문의 '${it.value}' 은 ${it.value} 실린더를 말해)") }
             appendLine(); append("질문: ${q.trim().take(300)}")
         }
-        return AiAsk(if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
+        return AiAsk(if (notes.isNotEmpty()) shop(q) else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
     }
     private fun kindOf(q: String, s: DiagSession?): EngineKind = Craft.kindIn(q, s?.facts?.kind ?: EngineKind.current)
 
