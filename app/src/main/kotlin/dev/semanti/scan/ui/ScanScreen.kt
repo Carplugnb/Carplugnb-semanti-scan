@@ -380,7 +380,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                             gmsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (guess == null) FilledTonalButton(enabled = !asking, onClick = {
-                                    if (AppGraph.settings.aiMode != "in_app") {
+                                    if (!dev.semanti.scan.ai.AiQuick.available(activity)) {
                                         ClaudeLauncher.open(activity, "${AppGraph.conn.value.brand.label} 차에서 ${d.full} 코드가 떴는데 앱 자료에 뜻이 없어. 이 제조사에서 이 코드의 뜻을 아는 대로 알려 주고, 확실하지 않으면 그렇다고 말해 줘.")
                                     } else {
                                         asking = true; gmsg = "AI 에게 묻는 중…"
@@ -400,7 +400,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                                 OutlinedButton(onClick = {
                                     val q = "정비지침서 사이트에서 ${d.full} 코드의 뜻을 manual_browser 로 직접 찾아 줘. 로그인은 내가 해 뒀어. " +
                                         "찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장하고, 못 찾으면 못 찾았다고 말해 줘."
-                                    if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else ClaudeLauncher.open(activity, q)
+                                    askBigAi(activity, q)
                                 }) { Text("정비지침서에서 뜻 찾기") }
                             }
                         }
@@ -417,46 +417,33 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                     d.statusFlags().forEach { f -> SuggestionChip(onClick = {}, label = { Text(f) }) }
                     if (d.ecu.isNotEmpty() && isObd) SuggestionChip(onClick = {}, label = { Text("ECU ${d.ecu}") })
                 }
-                dev.semanti.scan.core.data.ObdEx.get(d.code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
-                    var open by remember(d.code) { mutableStateOf(false) }
-                    androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "흔한 원인 접기" else "흔한 원인 ${info.causes.size}개 보기 (영문 참고자료)") }
-                    if (open) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        info.causes.forEach { (lk, c) -> Text("· $c" + if (lk.isNotEmpty()) "  — 가능성 $lk" else "", style = MaterialTheme.typography.bodyMedium) }
-                        if (info.symptoms.isNotEmpty()) Text("증상: " + info.symptoms.joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("일반적인 경향이에요. 이 차에서 맞는지는 실시간 데이터로 확인하세요. 출처: OBDex (CC0)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                CodeKnowledge(d.code)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        val brand = AppGraph.conn.value.brand.label
-                        ClaudeLauncher.open(activity, "$brand 차에서 ${d.full} [${d.description}] (${d.kind.label}${d.statusFlags().takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") ?: ""}) 코드가 떴어. " + (if (Ui.shopTerms.value) "표준어로 답하되 현장용어를 괄호로 덧붙여 줘(shop_terms 참고). " else "") +
-                            "연결된 Semanti Scan 도구로 프리즈 프레임과 관련 데이터를 더 읽고 원인 후보와 점검 순서를 알려 줘.")
-                    }) { Text("Claude에게 묻기") }
-                    FilledTonalButton(onClick = {
-                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}"))))
-                    }) { Text("웹에서 찾기") }
-                    OutlinedButton(onClick = {
-                        val q = "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. " +
-                            "이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘."
-                        if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else ClaudeLauncher.open(activity, q)
-                    }) { Text("정비지침서에서 AI가 찾기") }
+                    Button(onClick = { dev.semanti.scan.DiagRunner.start(report = AppGraph.lastReport.value); Ui.openAi() }) { Text("AI 진단") }
                     if (!isObd) OutlinedButton(onClick = {
                         scope.launch {
                             extra = withContext(Dispatchers.IO) {
                                 runCatching {
-                                    val u = UdsService(AppGraph.elm ?: error("연결 안 됨"))
+                                    val u = UdsService(AppGraph.elm ?: error("진단기가 연결되지 않았어요"))
                                     val snap = dev.semanti.scan.core.uds.UdsExtras.snapshot(u, sys!!.tx, d.code, d.ftb)
                                     val ext = dev.semanti.scan.core.uds.UdsExtras.extended(u, sys.tx, d.code, d.ftb)
-                                    "${d.full} 상세\n· 스냅샷: " + (if (snap["ok"] == true) (snap["records"] as List<*>).joinToString("; ") { r -> (r as Map<*, *>).let { m -> "레코드 ${m["record"]}" + (m["did"]?.let { " · DID $it = ${m["data"]}" } ?: " · ${m["raw"]}") } }.ifEmpty { "저장된 스냅샷 없음" } else "읽기 거부 (${snap["reason"]})") +
-                                        "\n· 확장 데이터: " + (if (ext["ok"] == true) (ext["records"] as List<*>).joinToString { r -> (r as Map<*, *>).let { "레코드 ${it["record"]} = ${it["value"]}" } }.ifEmpty { ext["raw"].toString() } else "읽기 거부 (${ext["reason"]})") +
+                                    "${d.full} 고장상황\n· 스냅샷: " + (if (snap["ok"] == true) (snap["records"] as List<*>).joinToString("; ") { r -> (r as Map<*, *>).let { m -> "레코드 ${m["record"]}" + (m["did"]?.let { " · DID $it = ${m["data"]}" } ?: " · ${m["raw"]}") } }.ifEmpty { "저장된 스냅샷 없음" } else "이 제어기는 스냅샷을 주지 않아요 (${snap["reason"]})") +
+                                        "\n· 확장 데이터: " + (if (ext["ok"] == true) (ext["records"] as List<*>).joinToString { r -> (r as Map<*, *>).let { "레코드 ${it["record"]} = ${it["value"]}" } }.ifEmpty { ext["raw"].toString() } else "이 제어기는 확장 데이터를 주지 않아요 (${ext["reason"]})") +
                                         "\n레코드 01 은 많은 차에서 발생 횟수예요. 뜻은 제조사마다 달라요."
-                                }.getOrElse { "실패: ${it.message}" }
+                                }.getOrElse { "읽지 못했어요: ${it.message}" }
                             }
                         }
                     }) { Text("고장상황 데이터 · 발생 횟수") }
                     if (d.code.startsWith("P030")) OutlinedButton(onClick = {
                         scope.launch { mode06 = withContext(Dispatchers.IO) { runCatching { AppGraph.elm?.let { ObdService(it).mode06((0xA1..0xAD).toList()) } ?: emptyList() }.getOrElse { extra = it.message; emptyList() } } }
                     }) { Text("실린더별 실화") }
+                    OutlinedButton(onClick = {
+                        askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. " +
+                            "이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.")
+                    }) { Text("지침서에서 찾기") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}"))))
+                    }) { Text("웹에서 찾기") }
                 }
             }
         }
@@ -487,16 +474,44 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
         extra?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (dtcs.isNotEmpty()) {
             Text("소거 전에: 차속 0 · 시동 끔(IG ON) · 소거하면 레디니스도 초기화돼요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HoldButton("길게 눌러 소거") {
-                scope.launch {
-                    extra = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val e = AppGraph.elm ?: error("연결 안 됨")
-                            if (isObd) "지움: " + ObdService(e).clearDtcs() else UdsService(e).clearDtcs(sys!!.tx).toMap().toString()
-                        }.getOrElse { "실패: ${it.message}" }
-                    }
-                }
+            HoldButton("길게 눌러 이 시스템 소거") {
+                val tx = if (isObd) 0x7E0 else sys!!.tx.toIntOrNull(16)
+                if (tx == null) ScanRunner.say("이 시스템은 앱에서 소거할 수 없어요") else ScanRunner.clear(tx to sysName)
             }
         }
     }
+}
+
+/** 이 코드에 대한 정비 지식: 계속 타도 되는지, 흔한 원인과 그 까닭 */
+@Composable
+fun CodeKnowledge(code: String) {
+    val kb = dev.semanti.scan.core.diag.Kb.default
+    val kind = dev.semanti.scan.core.obd.EngineKind.current
+    val fam = remember(code, kind) { kb.familiesOf(code, kind).firstOrNull() }
+    val cs = MaterialTheme.colorScheme
+    if (fam != null) {
+        Text(fam.desc, style = MaterialTheme.typography.bodyLarge)
+        kb.drive(listOf(fam.id))?.let { Text("${it.label} · ${it.text}", style = MaterialTheme.typography.bodyMedium, color = if (it.level == "stop") cs.error else cs.onSurfaceVariant) }
+        Column {
+            TableHead { HeadCell("흔한 원인", Modifier.weight(0.9f)); HeadCell("왜 이런 코드가 뜨나", Modifier.weight(1.4f)) }
+            fam.causes.entries.sortedByDescending { it.value }.take(4).forEachIndexed { i, (id, _) ->
+                val c = kb.causes.getValue(id)
+                TableRow(i, minHeight = 40.dp) { Text(term(c.name.replace("{t}", fam.target)), Modifier.weight(0.9f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(c.why, Modifier.weight(1.4f), style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+    dev.semanti.scan.core.data.ObdEx.get(code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
+        var open by remember(code) { mutableStateOf(false) }
+        androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "영문 참고자료 접기" else "영문 참고자료 ${info.causes.size}개 (OBDex)") }
+        if (open) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            info.causes.forEach { (lk, c) -> Text("· $c" + if (lk.isNotEmpty()) "  — 가능성 $lk" else "", style = MaterialTheme.typography.bodyMedium) }
+            if (info.symptoms.isNotEmpty()) Text("증상: " + info.symptoms.joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Text("일반적인 경향이에요. 출처: OBDex (CC0)", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        }
+    }
+}
+
+/** 도구를 직접 쓰는 큰 AI 에게 맡길 일(지침서 탐색 등): 앱 안 큰 모델이면 그쪽, 아니면 Claude 앱 */
+fun askBigAi(activity: MainActivity, q: String) {
+    if (dev.semanti.scan.ai.AiEngine.current(activity)?.backend != null) { dev.semanti.scan.DiagRunner.ask(q); Ui.openAi() } else ClaudeLauncher.open(activity, q)
 }

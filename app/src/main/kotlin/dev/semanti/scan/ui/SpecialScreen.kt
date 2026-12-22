@@ -166,7 +166,7 @@ fun SpecialScreen() {
                 if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else (ctx as? android.app.Activity)?.let { dev.semanti.scan.ClaudeLauncher.open(it, q) }
             },
             FKey("정의 넣기", Icons.Outlined.FileOpen) { importing = true },
-            FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.tool.value = "actuator" },
+            FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.openTool("actuator") },
         ))
     }
     msg?.let { m -> AlertDialog(onDismissRequest = { msg = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { msg = null }) { Text("확인") } }) }

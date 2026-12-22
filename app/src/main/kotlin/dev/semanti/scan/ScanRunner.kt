@@ -115,7 +115,7 @@ object ScanRunner {
             runCatching {
                 val e = AppGraph.elm ?: error("진단기가 연결되지 않았어요")
                 val targets = before.systems.filter { hex == null || it.tx.equals(hex, true) }
-                val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) && !isAirbag(it) }
+                val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) }
                 val bad = mutableListOf<String>()
                 todo.forEachIndexed { i, s -> state.update { it.copy(step = "${s.name} 소거", frac = 0.1f + 0.4f * i / todo.size) }
                     if (!runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) bad += s.name }
@@ -134,9 +134,9 @@ object ScanRunner {
                 val now = before.copy(startedAt = System.currentTimeMillis(), systems = before.systems.map { after[it.tx] ?: it }, obdDtcs = obdNow)
                 AppGraph.lastReport.value = now; runCatching { AppGraph.history.save(now.toMap()) }
                 val back = after.values.filter { it.dtcs.isNotEmpty() }
-                val air = targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
+                val air = hex == null && targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
                 state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
-                    (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()}" else "") + (if (air) " · 에어백은 소거하지 않아요" else ""))
+                    (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()}" else "") + (if (air) " · 에어백은 건너뛰었어요(시스템 상세에서 따로 소거하세요)" else ""))
                 onDone(before, now)
             }.onFailure { state.value = State(error = "소거 실패: ${it.message}") }
         }

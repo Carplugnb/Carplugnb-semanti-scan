@@ -7,10 +7,10 @@ import dev.semanti.scan.core.elm.ElmConnection
  * 시동 끈 상태에서 시작 → 안내가 나오면 시동 → 공회전까지 기록해요.
  */
 object BatteryTest {
-    fun record(elm: ElmConnection, seconds: Double, onSample: (Long, Double) -> Unit = { _, _ -> }): List<Pair<Long, Double>> {
+    fun record(elm: ElmConnection, seconds: Double, stop: () -> Boolean = { false }, onSample: (Long, Double) -> Unit = { _, _ -> }): List<Pair<Long, Double>> {
         val out = mutableListOf<Pair<Long, Double>>()
         val t0 = System.currentTimeMillis()
-        while (System.currentTimeMillis() - t0 < seconds * 1000) {
+        while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
             val v = elm.batteryVoltage() ?: continue
             val t = System.currentTimeMillis() - t0
             out += t to v; onSample(t, v)

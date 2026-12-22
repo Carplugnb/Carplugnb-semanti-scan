@@ -43,6 +43,7 @@ object HkDtc {
     val size get() = names.size
 
     private fun key(code: String) = code.trim().uppercase().substringBefore('-').take(5)
+    fun codes(brand: Brand?): Map<String, String> = if (isHk(brand)) names else emptyMap()
     fun title(code: String, brand: Brand?): String? = if (isHk(brand)) names[key(code)] else null
 
     /** 이 코드를 다룬 회보. 지금 차에 맞는 것이 먼저, 그다음 최신순 */

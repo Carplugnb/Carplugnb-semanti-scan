@@ -234,10 +234,6 @@ private fun NothingPane(st: DiagRunner.State) {
     }
 }
 
-@Composable
-private fun LevelText(l: Level?, modifier: Modifier = Modifier) = Text(l?.label ?: "", modifier, style = MaterialTheme.typography.labelLarge, color = when (l) {
-    Level.BAD -> MaterialTheme.colorScheme.error; Level.WARN -> MaterialTheme.colorScheme.tertiary; Level.OK -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurfaceVariant })
-
 // ─────────── 결과 ───────────
 
 @Composable

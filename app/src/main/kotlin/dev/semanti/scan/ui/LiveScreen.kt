@@ -446,7 +446,7 @@ fun LiveScreen(activity: MainActivity) {
         }
         }
         // 바닥 기능키
-        val jump: (String) -> Unit = { id -> Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = id }
+        val jump: (String) -> Unit = { id -> Ui.openTool(id) }
         FunctionKeys(
             listOf(
                 FKey(if (paused) "시작" else "정지", if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, selected = paused) { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } },
@@ -463,7 +463,7 @@ fun LiveScreen(activity: MainActivity) {
                 FKey("A·B 커서(두 지점 비교)", null, selected = abMode) { abMode = !abMode; cursorB = null },
                 FKey("위글 테스트", null, selected = wiggle) { wiggleDlg = true },
                 FKey("그래프 시간 30초", null, selected = windowS == 30) { windowS = 30 }, FKey("그래프 시간 1분", null, selected = windowS == 60) { windowS = 60 }, FKey("그래프 시간 5분", null, selected = windowS == 300) { windowS = 300 },
-                FKey(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)", null, selected = multi) { Ui.liveMulti.value = !multi },
+                FKey(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)", null, selected = multi) { Ui.setMulti(!multi) },
                 FKey("강제구동", Icons.Outlined.PowerSettingsNew) { jump("actuator") }, FKey("부가기능", Icons.Outlined.Build) { jump("special") },
             ),
         )

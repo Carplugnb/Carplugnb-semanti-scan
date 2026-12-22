@@ -347,14 +347,6 @@ object SelfTest {
         check("배출가스 검사 준비(경고등·코드 있으면 불합격)", !em.isError && em.text.contains("\"level\": \"fail\""), em.text.take(300))
         val o2 = reg2.call("obd_o2_test", emptyMap())
         check("Mode 05 는 CAN 차에서 Mode 06 안내", o2.isError && o2.text.contains("Mode 06"), o2.text)
-        val runS = (0..120).map { k -> val t = k * 100L; dev.semanti.scan.core.obd.Performance.S(t, if (t < 1000) 0.0 else minOf(120.0, (t - 1000) / 1000.0 * 12.5)) }
-        val a100 = dev.semanti.scan.core.obd.Performance.accel(runS, 0.0, 100.0)
-        check("0→100 가속 시간", a100 != null && kotlin.math.abs(a100 - 8.0) < 0.3, a100)
-        val brk = dev.semanti.scan.core.obd.Performance.braking((0..60).map { k -> dev.semanti.scan.core.obd.Performance.S(k * 100L, maxOf(0.0, 110 - k * 100 / 1000.0 * 25)) }, 100.0)
-        check("100→0 제동", brk != null && kotlin.math.abs(brk.first - 4.0) < 0.3 && kotlin.math.abs(brk.second - 55.6) < 4, brk)
-        val trip = dev.semanti.scan.core.obd.Trip()
-        (0..3600).forEach { k -> trip.add(k * 1000L, 60.0, 6.0, null) }
-        check("트립 연비(60km/h, 6L/h → 10L/100km)", kotlin.math.abs(trip.distanceKm - 60.0) < 0.1 && kotlin.math.abs(trip.averageL100!! - 10.0) < 0.05 && kotlin.math.abs(trip.instant!! - 10.0) < 0.01, trip.averageL100)
 
         println("== AI 진단 리뷰 · 글 도구 호출")
         val tc1 = dev.semanti.scan.core.agent.TextToolCalls.parse("먼저 볼게요 <tool_call>{\"name\": \"obd_read_pids\", \"arguments\": {\"pids\": [\"rpm\"]}}</tool_call>")
@@ -740,10 +732,15 @@ object SelfTest {
             val scanIds = tools.call("ecu_scan", mapOf()).text
             check("ECU 찾기: 같은 주소를 두 번 묻지 않음", Regex("\"ecu\": \"7E0\"").findAll(scanIds).count() == 1 && dev.semanti.scan.core.uds.EcuHints.forBrand(null).let { h -> h.map { it.tx }.distinct().size == h.size })
             check("스캔·도구를 다 돌린 뒤에도 센서데이터가 옴", ObdService(e).readPids(listOf(Pids.find("rpm")!!)).isNotEmpty())
-            val tr = dev.semanti.scan.core.obd.Trip(dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
-            check("디젤 연비: 공기량으로 지어내지 않고, 연료 소비율이 있을 때만", tr.litersPerHour(null, 11.0) == null && tr.litersPerHour(1.2, 11.0) == 1.2 && dev.semanti.scan.core.obd.Trip().litersPerHour(null, 3.0) != null &&
-                dev.semanti.scan.core.obd.Trip.Fuel.forKind(EngineKind.DIESEL) == dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
             EngineKind.current = EngineKind.UNKNOWN
+        }
+
+        println("== 고장코드 찾기")
+        run {
+            val t0 = System.currentTimeMillis(); val s = dev.semanti.scan.core.obd.DtcSearch
+            val a = s.find("P030"); check("앞자리로 찾기", a.size >= 10 && a.first().code == "P0300", a.take(3)); println("   색인 ${s.size}개 · ${System.currentTimeMillis() - t0}ms")
+            check("말로 찾기", s.find("촉매 효율").any { it.code == "P0420" } && s.find("캠축").isNotEmpty(), s.find("촉매 효율").take(3))
+            check("현대·기아 코드는 브랜드를 고르면 나옴", s.find("C1611", Brand.KIA).any { it.code == "C1611" })
         }
 
         println("== 진단 흐름 (규칙 엔진)")

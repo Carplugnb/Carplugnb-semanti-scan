@@ -183,7 +183,7 @@ fun SignalsScreen() {
         msg?.let { Text(it) }
         val set = ss ?: run {
             Text("아직 받은 차종 정의가 없어요.")
-            OutlinedButton(onClick = { Ui.tool.value = "didscan" }) { Text("항목 찾기로 직접 찾아보기") }
+            OutlinedButton(onClick = { Ui.openTool("didscan") }) { Text("항목 찾기로 직접 찾아보기") }
             return@Column
         }
         // 응답 확인: 이 차에서 실제로 답하는 요청만 남겨요(국내 사양·형제 차종 정의에서 안 되는 항목 걸러 내기)
@@ -210,7 +210,7 @@ fun SignalsScreen() {
                 FilterChip(selected = onlyAlive, onClick = { onlyAlive = !onlyAlive }, label = { Text("이 차에서 답하는 것만 (${set.commands.filter { it.key in alive!! }.sumOf { it.signals.size }}개)") })
                 TextButton(onClick = { AppGraph.saveSignalAlive(null); onlyAlive = false }) { Text("확인 결과 지우기") }
             }
-            TextButton(onClick = { Ui.tool.value = "didscan" }) { Text("항목 찾기") }
+            TextButton(onClick = { Ui.openTool("didscan") }) { Text("항목 찾기") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(q, { q = it }, label = { Text("신호 찾기 (${set.signalCount}개)") }, singleLine = true, modifier = Modifier.weight(1f))
