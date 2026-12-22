@@ -45,7 +45,7 @@ object Fit {
         if (HYBRID.containsMatchIn(name) && p == Power.ICE) return Verdict(Level.NO, "내연기관 차엔 없어요")
         if (CHARGE.containsMatchIn(name) && p == Power.HEV) return Verdict(Level.NO, "일반 하이브리드는 충전기가 없어요")
         if (GLOW.containsMatchIn(name) && p != Power.UNKNOWN && r?.fuel != "디젤") return Verdict(Level.NO, "디젤 차에만 있어요")
-        if (r != null && r.ecusCheckedAt > 0 && r.ecus.isNotEmpty()) return Verdict(Level.MAYBE, "지난 전체 스캔에서 응답 없음")
+        if (r != null && r.ecusCheckedAt > 0 && r.ecus.isNotEmpty()) return Verdict(Level.MAYBE, "지난 고장코드 검색에서 응답 없음")
         return Verdict(Level.MAYBE)
     }
 

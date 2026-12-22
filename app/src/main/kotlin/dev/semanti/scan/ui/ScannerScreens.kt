@@ -78,7 +78,8 @@ fun EcuInfoScreen() {
     val scope = rememberCoroutineScope()
     var m09 by remember { mutableStateOf<List<Map<String, Any?>>?>(null) }
     val ident = remember { mutableStateListOf<Pair<String, List<Map<String, Any?>>>>() }
-    var tx by remember { mutableStateOf("7E0") }
+    // 시스템 기능 메뉴에서 들어왔으면 그 제어기가 미리 골라져 있어요
+    var tx by remember { mutableStateOf(Ui.system.value?.first?.let { "%03X".format(it) } ?: "7E0") }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     val systems = report?.systems?.filter { it.state != SystemResult.State.NO_RESPONSE }.orEmpty()
@@ -241,8 +242,8 @@ fun ReportScreen(activity: MainActivity) {
     }
     fun uri(f: File) = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
     Page {
-        Hint("저장된 전체 스캔을 인쇄용 리포트(HTML)로 만들어요. 브라우저에서 열고 \"PDF로 저장\"하면 고객용 진단서가 돼요.")
-        if (entries.isEmpty()) { Text("저장된 스캔이 없어요. 진단 탭에서 전체 스캔을 먼저 해 주세요."); return@Page }
+        Hint("저장된 고장코드 검색 결과를 인쇄용 리포트(HTML)로 만들어요. 브라우저에서 열고 \"PDF로 저장\"하면 고객용 진단서가 돼요.")
+        if (entries.isEmpty()) { Text("저장된 스캔이 없어요. 진단 탭에서 고장코드 검색을 먼저 해 주세요."); return@Page }
         entries.take(8).forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(picked == e.id, { picked = e.id })

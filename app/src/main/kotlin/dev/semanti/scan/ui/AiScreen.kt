@@ -174,7 +174,7 @@ private fun BridgeCard(activity: MainActivity) {
                 OutlinedButton(onClick = {
                     activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MCP", mcpUrl))
                 }) { Text("주소 복사") }
-            } else Text("설정 › AI 다리에서 주소·토큰을 넣어 주세요", style = MaterialTheme.typography.bodyMedium)
+            } else Text("환경설정 › AI 다리에서 주소·토큰을 넣어 주세요", style = MaterialTheme.typography.bodyMedium)
             Button(onClick = { ClaudeLauncher.open(activity) }) { Icon(Icons.Outlined.Splitscreen, null); Spacer(Modifier.width(8.dp)); Text("Claude 옆에 띄우기") }
         }
     }

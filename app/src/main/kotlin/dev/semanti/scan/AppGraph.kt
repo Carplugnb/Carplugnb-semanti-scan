@@ -460,7 +460,7 @@ object AppGraph {
     }
     fun communityUpload(c: dev.semanti.scan.core.community.RepairCase): String {
         if (!COMMUNITY_OPEN) throw IllegalStateException("커뮤니티는 아직 열리지 않았어요")
-        val base = communityBase() ?: throw IllegalStateException("설정 › AI 다리 주소를 넣어 주세요(커뮤니티 서버도 같은 주소예요)")
+        val base = communityBase() ?: throw IllegalStateException("환경설정 › AI 다리 주소를 넣어 주세요(커뮤니티 서버도 같은 주소예요)")
         val body = c.toPublic() + mapOf("consent" to true)
         val (code, text) = Http.postJson("$base/api/cases", dev.semanti.scan.core.json.Json.stringify(body))
         if (code !in 200..299) throw IllegalStateException("업로드 실패 $code: ${text.take(200)}")

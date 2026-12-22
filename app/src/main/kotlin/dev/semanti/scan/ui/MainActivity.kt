@@ -37,8 +37,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("진단", Icons.Outlined.Search), LIVE("데이터", Icons.AutoMirrored.Outlined.ShowChart),
-    TOOLS("도구", Icons.Outlined.Build), AI("AI", Icons.Outlined.SmartToy), SETTINGS("설정", Icons.Outlined.Settings)
+    HOME("진단", Icons.Outlined.Search), LIVE("센서데이터", Icons.AutoMirrored.Outlined.ShowChart),
+    TOOLS("도구", Icons.Outlined.Build), AI("AI", Icons.Outlined.SmartToy), SETTINGS("환경설정", Icons.Outlined.Settings)
 }
 
 /** 화면 상태(탭·하위 화면·다크 모드). 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
@@ -49,6 +49,8 @@ object Ui {
     val quick = MutableStateFlow(false)
     val deep = MutableStateFlow(false)               // 정밀 스캔(모든 주소 훑기)
     val only = MutableStateFlow<Set<Int>?>(null)     // 고른 시스템만 스캔(요청 주소). null 이면 전체
+    /** 시스템 선택에서 고른 제어기(요청 주소, 이름). 스캐너처럼 이 시스템의 기능 메뉴로 들어가 있는 상태 */
+    val system = MutableStateFlow<Pair<Int, String>?>(null)
     val dark = MutableStateFlow("system")
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
     val shopTerms = MutableStateFlow(false)           // 현장용어 부가설명 붙이기
@@ -93,6 +95,7 @@ class MainActivity : ComponentActivity() {
                 val s = shot.removePrefix("dark:").substringBefore('#')
                 Ui.shotOpt.value = shot.substringAfter('#', "")
                 Ui.tool.value = null; Ui.scanOpen.value = null
+                Ui.system.value = if (Ui.shotOpt.value == "system") 0x7E0 to "엔진 ECM" else null
                 when {
                     s == "home" -> Ui.tab.value = Tab.HOME
                     s == "scan" -> { Ui.tab.value = Tab.HOME; Ui.scanOpen.value = false }
@@ -123,8 +126,10 @@ fun Root(activity: MainActivity) {
     val tab by Ui.tab.collectAsStateWithLifecycle()
     val scan by Ui.scanOpen.collectAsStateWithLifecycle()
     val toolNow by Ui.tool.collectAsStateWithLifecycle()
+    val sys by Ui.system.collectAsStateWithLifecycle()
     GuideOverlay()   // AI 안내 녹음 창(어느 화면에서든)
-    androidx.compose.runtime.LaunchedEffect(tab, toolNow, scan) { dev.semanti.scan.FieldLog.event("화면", tab.label + (toolNow?.let { " › $it" } ?: "") + if (scan != null && tab == Tab.HOME) " › 전체 고장진단" else "") }
+    androidx.compose.runtime.LaunchedEffect(tab, toolNow, scan, sys) { dev.semanti.scan.FieldLog.event("화면", tab.label + (toolNow?.let { " › $it" } ?: "") +
+        (if (tab == Tab.HOME && sys != null) " › ${sys?.second}" else "") + if (scan != null && tab == Tab.HOME) " › 고장코드 검색" else "") }
     // 탭 영역은 본문과 다른 바탕색(surfaceContainer)으로 나누고, 고른 탭은 브랜드색으로 확실히 보이게
     val cs = MaterialTheme.colorScheme
     val itemColors = androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.itemColors(
@@ -140,7 +145,8 @@ fun Root(activity: MainActivity) {
             navigationBarContainerColor = cs.surfaceContainer, navigationRailContainerColor = cs.surfaceContainer),
         navigationSuiteItems = {
         Tab.entries.forEach { t ->
-            item(selected = t == tab, onClick = { Ui.tab.value = t; if (t == Tab.HOME) Ui.scanOpen.value = null; if (t == Tab.TOOLS) Ui.tool.value = null },
+            // 진단 탭을 한 번 더 누르면 시스템 기능 메뉴에서 나와 첫 화면으로
+            item(selected = t == tab, onClick = { if (t == Tab.HOME) { Ui.scanOpen.value = null; if (tab == Tab.HOME) Ui.system.value = null }; Ui.tab.value = t; if (t == Tab.TOOLS) Ui.tool.value = null },
                 icon = { Icon(t.icon, contentDescription = null) },
                 label = { Text(t.label, fontWeight = if (t == tab) androidx.compose.ui.text.font.FontWeight.Bold else null) },
                 colors = itemColors)
@@ -150,7 +156,10 @@ fun Root(activity: MainActivity) {
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 androidx.compose.animation.AnimatedContent(tab, transitionSpec = { Motion.tab() }, label = "tab") { t ->
                     when (t) {
-                        Tab.HOME -> PushContent(scan != null, { if (it) 1 else 0 }) { open -> if (!open) HomeScreen(activity) else ScanScreen(activity) }
+                        // 차종 선택 → 시스템 선택 → 기능 메뉴 → 고장코드 화면 순서로 깊어져요
+                        Tab.HOME -> PushContent(if (scan != null) 2 else if (sys != null) 1 else 0, { it }) { depth ->
+                            when (depth) { 2 -> ScanScreen(activity); 1 -> SystemMenuScreen(activity); else -> HomeScreen(activity) }
+                        }
                         Tab.LIVE -> LiveScreen(activity)
                         Tab.TOOLS -> ToolsScreen(activity)
                         Tab.AI -> AiScreen(activity)

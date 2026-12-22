@@ -118,10 +118,10 @@ fun HomeScreen(activity: MainActivity) {
                         }
                     }
                     Vehicle(onConnect = { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } }, onSelect = { selecting = true })
-                    // 전체 고장진단(지스캔 FCS): 가장 많이 쓰는 기능이라 맨 위에 크게
+                    // 고장코드 검색(지스캔 FCS): 가장 많이 쓰는 기능이라 맨 위에 크게
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("전체 고장진단", style = MaterialTheme.typography.titleLarge)
+                            Text("고장코드 검색", style = MaterialTheme.typography.titleLarge)
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                 MODES.forEachIndexed { i, (label, _, _) ->
                                     SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, MODES.size), icon = {}) { Text(label, maxLines = 1) }
@@ -143,6 +143,15 @@ fun HomeScreen(activity: MainActivity) {
                             }
                         }
                     }
+                    // 시스템 선택(지스캔): 제어기를 고르면 그 시스템의 기능 메뉴로 들어가요
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                            Text("시스템 선택", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                            Text("제어기를 고르면 고장코드 진단 · 센서데이터 진단 · 강제구동 · 부가기능으로 들어가요", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 6.dp))
+                            SystemList(scanBrand, curVeh, report) { tx, name -> Ui.system.value = tx to name }
+                        }
+                    }
                     MenuGrid(activity, cols)
                     if (!wide) LastScan(report)
                 }
@@ -162,12 +171,12 @@ private fun MenuGrid(activity: MainActivity, cols: Int) {
     data class M(val title: String, val desc: String, val icon: ImageVector, val go: () -> Unit)
     fun tool(id: String): () -> Unit = { Ui.tab.value = Tab.TOOLS; Ui.tool.value = id }
     val items = listOf(
-        M("센서데이터", "실시간 값 · 그래프 · 녹화", Icons.AutoMirrored.Outlined.ShowChart) { Ui.liveMulti.value = false; Ui.tab.value = Tab.LIVE },
-        M("멀티 데이터", "여러 제어기 값을 한 화면에", Icons.Outlined.StackedLineChart) { Ui.liveMulti.value = true; Ui.tab.value = Tab.LIVE },
+        M("센서데이터 진단", "실시간 값 · 그래프 · 고정출력 · 기록", Icons.AutoMirrored.Outlined.ShowChart) { Ui.liveMulti.value = false; Ui.tab.value = Tab.LIVE },
         M("강제구동", "부품을 직접 움직여 확인", Icons.Outlined.PowerSettingsNew, tool("actuator")),
         M("부가기능", "리셋 · 학습 · 영점 · 정비 모드", Icons.Outlined.Build, tool("special")),
         M("시스템 사양", "제어기 부품번호 · 소프트웨어", Icons.Outlined.Memory, tool("ecuinfo")),
         M("OBD-II · 정기검사", "레디니스 · 배출가스 미리 보기", Icons.Outlined.Checklist, tool("emission")),
+        M("멀티 데이터", "여러 제어기 값을 한 화면에", Icons.Outlined.StackedLineChart) { Ui.liveMulti.value = true; Ui.tab.value = Tab.LIVE },
         M("AI 종합 분석", "센서 값으로 원인 찾기", Icons.Outlined.Insights, tool("snapshot")),
         M("소리 · 진동", "소음 차수 · 떨림 분석", Icons.Outlined.GraphicEq, tool("nvh")),
         M("차량 기록", "차량번호 · 고객 메모 · 지난 진단", Icons.Outlined.DirectionsCar, tool("vehicles")),
@@ -177,18 +186,56 @@ private fun MenuGrid(activity: MainActivity, cols: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(cols).forEach { row ->
             Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { m ->
-                    Surface(onClick = m.go, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp)) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(m.icon, null, tint = MaterialTheme.colorScheme.primary)
-                            Text(m.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(m.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
-                        }
-                    }
-                }
+                row.forEach { m -> MenuTile(m.title, m.desc, m.icon, Modifier.weight(1f).fillMaxHeight(), m.go) }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/** 기능 한 칸(첫 화면 메뉴와 시스템 기능 메뉴가 같이 써요) */
+@Composable
+fun MenuTile(title: String, desc: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = modifier.heightIn(min = 108.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+        }
+    }
+}
+
+/**
+ * 시스템 선택 목록: 이 차(제조사)의 제어기를 파워트레인·샤시·바디 묶음 순서로 보여 주고, 지난 검색 결과가 있으면 상태를 옆에 붙여요.
+ * 구조상 이 차에 없는 시스템(전기차의 엔진 등)은 빼요.
+ */
+@Composable
+private fun SystemList(brand: dev.semanti.scan.core.vehicle.Brand, vehicle: dev.semanti.scan.core.vehicle.VehicleRecord?, report: ScanReport?, onOpen: (Int, String) -> Unit) {
+    val shown = remember(brand, vehicle) {
+        dev.semanti.scan.core.obd.FullScan.candidates(brand)
+            .filter { (tx, n) -> dev.semanti.scan.core.vehicle.Fit.system(tx, n, vehicle).level != dev.semanti.scan.core.vehicle.Fit.Level.NO }
+            .sortedBy { (tx, n) -> dev.semanti.scan.core.obd.SystemGroup.of(n, "%03X".format(tx)).ordinal }
+    }
+    fun stateOf(tx: Int) = report?.systems?.firstOrNull { it.tx.equals("%03X".format(tx), true) }
+    // 지난 검색에서 응답이 없던 제어기는 접어 둬요(이 차에 없는 경우가 많아 목록만 길어져요)
+    val (answering, silent) = shown.partition { stateOf(it.first)?.state != SystemResult.State.NO_RESPONSE }
+    var showSilent by remember { mutableStateOf(false) }
+    @Composable fun row(tx: Int, name: String) {
+        val hex = "%03X".format(tx)
+        val st = stateOf(tx)
+        Row(Modifier.fillMaxWidth().clickable { onOpen(tx, name) }.heightIn(min = 52.dp).padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GroupPill(dev.semanti.scan.core.obd.SystemGroup.of(name, hex))
+            Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (st != null) Text(systemStateText(st), color = systemStateColor(st), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Column {
+        answering.forEach { (tx, name) -> row(tx, name) }
+        if (silent.isNotEmpty()) {
+            TextButton(onClick = { showSilent = !showSilent }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(if (showSilent) "응답 없던 시스템 접기" else "지난 검색에서 응답 없던 시스템 ${silent.size}개 보기") }
+            if (showSilent) silent.forEach { (tx, name) -> row(tx, name) }
         }
     }
 }

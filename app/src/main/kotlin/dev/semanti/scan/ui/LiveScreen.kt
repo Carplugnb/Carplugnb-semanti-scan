@@ -312,40 +312,25 @@ fun LiveScreen(activity: MainActivity) {
         var menu by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (multi) "멀티 데이터" else "센서데이터", style = if (narrow) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
+                Text(if (multi) "멀티 데이터" else "센서데이터 진단", style = if (narrow) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
                 Text("%.1f회/초 · %d개 항목%s%s%s".format(rate, items.size, if (paused) " · 멈춤" else "", if (recording) " · 녹화 중 ${recRows}줄" else "", if (wiggle) " · 위글 테스트" else ""),
                     style = MaterialTheme.typography.bodySmall, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } }) { Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "다시 읽기" else "멈춤") }
-            if (!narrow) IconButton(onClick = { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") }) { Icon(Icons.Outlined.Flag, "마커") }
-            IconButton(onClick = { if (!recording) startRecording() else stopRecording() }) {
-                Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, if (recording) "녹화 멈추고 저장" else "녹화",
-                    tint = if (recording) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current)
-            }
-            if (!narrow) IconButton(onClick = { Capture.shoot(activity, "sensor") { toast = it } }) { Icon(Icons.Outlined.PhotoCamera, "화면 캡처") }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "더보기") }
                 DropdownMenu(menu, { menu = false }) {
-                    if (narrow) DropdownMenuItem(text = { Text("마커 찍기") }, onClick = { menu = false; markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") })
-                    if (narrow) DropdownMenuItem(text = { Text("화면 캡처") }, onClick = { menu = false; Capture.shoot(activity, "sensor") { toast = it } })
-                    if (narrow) DropdownMenuItem(text = { Text(if (diagRunning) "센서 진단 중…" else "센서 진단(10초)") }, enabled = !diagRunning, onClick = { menu = false; runDiag() })
-                    DropdownMenuItem(text = { Text("항목 고르기 · 검색") }, onClick = { menu = false; picker = true })
                     DropdownMenuItem(text = { Text("지금 항목을 사용자 그룹으로 저장") }, onClick = { menu = false; saveGroup = true })
                     DropdownMenuItem(text = { Text("사용자 그룹 관리") }, onClick = { menu = false; manageGroups = true })
-                    DropdownMenuItem(text = { Text(if (fixedOnly) "고정출력 해제(전체 보기)" else "고정출력(고정한 항목만)") }, onClick = { menu = false; fixedOnly = !fixedOnly })
-                    DropdownMenuItem(text = { Text("초기화(최소·최대 다시)") }, onClick = { menu = false; resetAt = System.currentTimeMillis(); markers.clear(); cursor = null; cursorB = null })
                     DropdownMenuItem(text = { Text("위글 테스트 설정") }, onClick = { menu = false; wiggleDlg = true })
                     DropdownMenuItem(text = { Text(if (abMode) "A·B 커서 끄기" else "A·B 커서(두 지점 비교)") }, onClick = { menu = false; abMode = !abMode; cursorB = null })
-                    DropdownMenuItem(text = { Text("저장데이터 분석(녹화 다시 보기)") }, onClick = { menu = false; recDlg = true })
                     DropdownMenuItem(text = { Text(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)") }, onClick = { menu = false; Ui.liveMulti.value = !multi })
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.weight(1f).widthIn(max = 520.dp)) {
-                listOf("목록", "바", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 4), icon = {}) { Text(l, maxLines = 1, softWrap = false) } }
+                listOf("텍스트", "바 그래프", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 4), icon = {}) { Text(l, maxLines = 1, softWrap = false) } }
             }
-            if (!narrow) FilledTonalButton(enabled = !diagRunning, onClick = { runDiag() }) { Text(if (diagRunning) "진단 중…" else "센서 진단", maxLines = 1) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == group, onClick = { group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }, label = { Text(p) }) }
@@ -385,6 +370,7 @@ fun LiveScreen(activity: MainActivity) {
 
         val togglePin: (String) -> Unit = { k -> if (k in pinned) pinned.remove(k) else pinned.add(0, k) }
         val cycleUnit: (String) -> Unit = { k -> itemOf(k)?.let { it0 -> val opts = Units.options(it0.unit); val cur = units[k] ?: it0.unit; units[k] = opts[(opts.indexOf(cur) + 1) % opts.size] } }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         when (view) {
             0 -> LazyColumn(Modifier.fillMaxSize()) {
                 items(series, key = { it.key }) { s -> ListRow(s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, { togglePin(s.key) }, { cycleUnit(s.key) }); HorizontalDivider() }
@@ -422,6 +408,19 @@ fun LiveScreen(activity: MainActivity) {
                 if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { chart(Modifier.weight(1f).fillMaxSize()); legend(Modifier.width(260.dp)) }
                 else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) { chart(Modifier.fillMaxWidth().height(260.dp)); legend(Modifier.weight(1f)) }
             }
+        }
+        }
+        // 하단 기능 버튼(스캐너와 같은 자리·같은 말): 정지/시작 · 고정출력/전체출력 · 초기화 · 기록 · 시점 기록 · 항목선택 · 저장데이터 · 센서 진단 · 캡처
+        FunctionBar {
+            FunctionButton(if (paused) "시작" else "정지", if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, selected = paused) { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } }
+            FunctionButton(if (fixedOnly) "전체출력" else "고정출력", selected = fixedOnly) { fixedOnly = !fixedOnly; if (fixedOnly && pinned.isEmpty()) toast = "항목을 눌러 고정한 뒤 고정출력을 누르면 그 항목만 보여요" }
+            FunctionButton("초기화") { resetAt = System.currentTimeMillis(); markers.clear(); cursor = null; cursorB = null }
+            FunctionButton(if (recording) "기록 정지" else "기록", if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, selected = recording) { if (!recording) startRecording() else stopRecording() }
+            FunctionButton("시점 기록", Icons.Outlined.Flag) { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") }
+            FunctionButton("항목선택") { picker = true }
+            FunctionButton("저장데이터") { recDlg = true }
+            FunctionButton(if (diagRunning) "진단 중…" else "센서 진단", enabled = !diagRunning) { runDiag() }
+            FunctionButton("캡처", Icons.Outlined.PhotoCamera) { Capture.shoot(activity, "sensor") { toast = it } }
         }
     }
 

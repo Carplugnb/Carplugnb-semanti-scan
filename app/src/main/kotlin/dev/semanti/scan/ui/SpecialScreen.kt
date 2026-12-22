@@ -87,10 +87,20 @@ fun SpecialScreen() {
         Text("정차·시동 조건·배터리 전압을 먼저 확인하고, 길게 눌러야 시작해요. 핸들 돌리기처럼 사람이 할 일은 단계마다 확인을 받아요. 보안 접근이 필요한 기능(키 등록 등)과 소프트웨어 업데이트는 지원하지 않아요.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        val withDefs = Special.CATALOG.filter { c -> defs.any { it.category == c.id } }
-        val empty = Special.CATALOG.filter { c -> defs.none { it.category == c.id } }
+        // 시스템 기능 메뉴에서 들어왔으면 그 제어기의 부가기능만 보여요
+        val focus by Ui.system.collectAsStateWithLifecycle()
+        val focusHex = focus?.first?.let { "%03X".format(it) }
+        var allSystems by remember { mutableStateOf(false) }
+        val shown = if (focusHex != null && !allSystems) defs.filter { it.ecu.equals(focusHex, true) } else defs
+        if (focusHex != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (allSystems) "모든 시스템의 부가기능을 보는 중" else "${focus?.second} 부가기능만 보는 중" + if (shown.isEmpty() && defs.isNotEmpty()) " · 이 시스템용 정의가 없어요" else "",
+                style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템 보기") }
+        }
+        val withDefs = Special.CATALOG.filter { c -> shown.any { it.category == c.id } }
+        val empty = Special.CATALOG.filter { c -> shown.none { it.category == c.id } }
         withDefs.forEach { c ->
-            val mine = defs.filter { it.category == c.id }
+            val mine = shown.filter { it.category == c.id }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -52,7 +52,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                     else "${brand.label} 제어기 목록이에요. 엔진을 고르면 표준 OBD 고장코드·레디니스도 같이 봐요.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (vehicle != null && (absent.isNotEmpty() || vehicle.ecus.isNotEmpty())) Text(
-                    listOfNotNull(vehicle.title, vehicle.ecus.takeIf { it.isNotEmpty() }?.let { "지난 전체 스캔에서 ${it.size}개 응답" }, absent.takeIf { it.isNotEmpty() }?.let { "이 차에 없는 ${it.size}개는 뺐어요" }).joinToString(" · "),
+                    listOfNotNull(vehicle.title, vehicle.ecus.takeIf { it.isNotEmpty() }?.let { "지난 고장코드 검색에서 ${it.size}개 응답" }, absent.takeIf { it.isNotEmpty() }?.let { "이 차에 없는 ${it.size}개는 뺐어요" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (all.any { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }) TextButton(onClick = { sel = all.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }.map { it.first }.toSet() }) { Text("이 차에 있는 것") }

@@ -135,7 +135,7 @@ object DiagnosticTools {
         if (host.communityEnabled) reg.add(ToolSpec("search_fixes", "커뮤니티 수리 사례",
             "Search the open community repair database (CC BY-SA 4.0) for cases with this trouble code, optionally the same manufacturer/model prefix (WMI or first 8-11 VIN chars). Results include what was checked, parts replaced, the confirmed root cause and whether the fix was verified by a later rescan. Treat as hints, not proof.",
             Schema.obj("code" to Schema.str("DTC, e.g. P0300"), "vin_prefix" to Schema.str("Optional VIN prefix (3-11 chars)"), required = listOf("code"))) { a ->
-            host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(설정 › AI 다리 주소)")
+            host.communitySearch(a.str("code")!!.uppercase(), a.str("vin_prefix")) ?: throw ElmException("커뮤니티 서버가 설정돼 있지 않아요(환경설정 › AI 다리 주소)")
         })
 
         reg.add(ToolSpec("actuator_list", "강제구동 목록",
@@ -219,10 +219,10 @@ object DiagnosticTools {
             "Read current broadcast values from a J1939 vehicle for about 1.5 s: rpm, speed, coolant/oil temperatures, oil and boost pressure, battery voltage, fuel rate and level, DEF level, engine hours, odometer.",
             Schema.obj()) { _ -> dev.semanti.scan.core.j1939.J1939.live(elm()) })
 
-        reg.add(ToolSpec("j1939_clear", "대형 상용차 고장코드 지우기 (DM11)",
+        reg.add(ToolSpec("j1939_clear", "대형 상용차 고장코드 소거 (DM11)",
             "Clear active J1939 diagnostic codes (DM11 global request). Needs on-device press-and-hold approval within 60 s. Only after the user confirms the repair is done; emissions/derate faults return if the cause remains.",
             Schema.obj("reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
-            if (!gate.request("상용차 고장코드 지우기 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+            if (!gate.request("상용차 고장코드 소거 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             mapOf("result" to dev.semanti.scan.core.j1939.J1939.clear(elm())) })
 
         reg.add(ToolSpec("special_list", "특수 기능 목록",
@@ -440,7 +440,7 @@ object DiagnosticTools {
             Schema.obj("ecu" to Schema.str("Request CAN id, hex"), "payload" to Schema.str("Hex bytes, e.g. 2101 or 220101"), "rx" to Schema.str("Optional response id"),
                 required = listOf("ecu", "payload"))) { a -> uds().request(a.str("ecu")!!, a.str("payload")!!, a.str("rx")).toMap() })
 
-        reg.add(ToolSpec("obd_clear_dtcs", "고장코드 지우기 (표준)", 
+        reg.add(ToolSpec("obd_clear_dtcs", "고장코드 소거 (표준)", 
             "Clear generic OBD codes, freeze frames and readiness (mode 04). The person must approve on the device screen within 60 s; vehicle speed must be 0. Ask the user first and explain readiness will reset.",
             Schema.obj("reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
             val o = obd()
@@ -448,18 +448,18 @@ object DiagnosticTools {
             val rpm = o.readPids(listOfNotNull(Pids.find("rpm"))).firstOrNull()?.value
             if (speed != null && speed > 0) throw SecurityException("차가 움직이는 중이라(차속 ${speed.toInt()}) 지울 수 없어요")
             val checks = listOf("차속 ${speed?.toInt() ?: "?"} km/h", if ((rpm ?: 0.0) > 0) "시동 켜짐 (끄고 IG ON 권장)" else "시동 꺼짐 · IG ON")
-            if (!gate.request("표준 고장코드 지우기", a.str("reason") ?: "AI 요청", checks, 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+            if (!gate.request("표준 고장코드 소거", a.str("reason") ?: "AI 요청", checks, 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             mapOf("cleared" to o.clearDtcs())
         })
 
-        reg.add(ToolSpec("uds_clear_dtcs", "ECU 고장코드 지우기",
+        reg.add(ToolSpec("uds_clear_dtcs", "ECU 고장코드 소거",
             "Clear DTCs in one ECU (UDS 14 FFFFFF / KWP 14 FF00). Requires on-screen approval within 60 s and speed 0.",
             Schema.obj("ecu" to Schema.str("Request CAN id, hex"), "reason" to Schema.str("Why"), required = listOf("ecu")), risky = true) { a ->
             val speed = obd().readPids(listOfNotNull(Pids.find("speed"))).firstOrNull()?.value
             if (speed != null && speed > 0) throw SecurityException("차가 움직이는 중이라 지울 수 없어요")
             val ecu = a.str("ecu")!!
             val name = EcuHints.nameFor(ecu.toInt(16)) ?: "ECU $ecu"
-            if (!gate.request("$name 고장코드 지우기", a.str("reason") ?: "AI 요청", listOf("차속 ${speed?.toInt() ?: "?"} km/h"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
+            if (!gate.request("$name 고장코드 소거", a.str("reason") ?: "AI 요청", listOf("차속 ${speed?.toInt() ?: "?"} km/h"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             uds().clearDtcs(ecu).toMap()
         })
 

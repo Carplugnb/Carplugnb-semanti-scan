@@ -26,7 +26,7 @@ object LocalAgent {
 
     private const val SYSTEM = "너는 숙련된 자동차 정비사야. 태블릿에 연결된 진단기(ELM327) 도구로 실제 차량 데이터를 읽을 수 있어. " +
         "추측하기 전에 도구로 확인하고, 읽은 값을 근거로 한국어로 짧고 실용적으로 답해. 가능성 높은 원인부터 순서대로, 다음에 확인할 점검을 알려 줘. " +
-        "도구 결과에 없는 내용을 지어내지 마. 고장코드 지우기는 사용자의 확인과 태블릿 승인이 필요해. " +
+        "도구 결과에 없는 내용을 지어내지 마. 고장코드 소거는 사용자의 확인과 태블릿 승인이 필요해. " +
         "진단을 내렸으면 record_diagnosis 로 고장코드·요약·원인 후보(가능성 순)를 한 번 남겨. " +
         "소리·떨림·진동 증상(예: 시동 걸 때 떨림, 공회전 떨림, 주행 소음)은 guided_capture 를 써. 상황(start·idle·rev·drive·brake·steering)을 골라 부르면 " +
         "태블릿 화면에 어디에 두고 언제 무엇을 할지 안내가 뜨고, 사용자가 시작하면 소리·진동·회전수를 같이 기록해 돌려줘. 이 차에 맞는 주의점이 있으면 extra_steps 로 짧게 덧붙여. " +
@@ -65,7 +65,7 @@ object LocalAgent {
                 .getOrElse { gpuErr = it; dev.semanti.scan.FieldLog.event("AI", "GPU 로 못 열어서 CPU 로: ${it.message?.lineSequence()?.firstOrNull()}"); cpu() }
         } catch (t: Throwable) {
             dev.semanti.scan.FieldLog.event("오류", "기기 안 모델 열기 실패 ${m.id}: GPU=${gpuErr?.message?.take(300)} / CPU=${t.message?.take(300)}")
-            throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 설정 › 앱 안 AI 에서 모델을 지우고 다시 받아 주세요. " +
+            throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 환경설정 › 앱 안 AI 에서 모델을 지우고 다시 받아 주세요. " +
                 "자세한 내용은 현장 기록에 남겼어요.", t)
         }
         engine = e; loadedId = m.id
@@ -98,7 +98,7 @@ object LocalAgent {
 
     fun ask(ctx: Context, question: String, onPartial: (String) -> Unit = {}): String {
         val m = LocalModels.byId(AppGraph.settings.localModel)?.takeIf { LocalModels.isReady(ctx, it) }
-            ?: error("기기 안 모델을 아직 받지 않았어요. 설정 › 앱 안 AI 에서 모델을 받아 주세요.")
+            ?: error("기기 안 모델을 아직 받지 않았어요. 환경설정 › 앱 안 AI 에서 모델을 받아 주세요.")
         if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
         load(ctx, m)
         onStatus?.invoke("질문 읽고 생각하는 중 (${backendLabel})")

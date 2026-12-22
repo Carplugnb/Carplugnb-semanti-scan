@@ -146,7 +146,7 @@ fun DidFinderScreen() {
         }
         if (busy != null) LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth())
         msg?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-        if (hits.isEmpty() && busy == null) Text("아직 찾은 항목이 없어요. 엔진은 보통 7E0, 변속기는 7E1 이에요. 전체 스캔을 한 번 하면 이 차에 있는 제어기 주소가 위에 나와요.",
+        if (hits.isEmpty() && busy == null) Text("아직 찾은 항목이 없어요. 엔진은 보통 7E0, 변속기는 7E1 이에요. 고장코드 검색을 한 번 하면 이 차에 있는 제어기 주소가 위에 나와요.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val pids by AppGraph.customPids.collectAsStateWithLifecycle()
         LazyColumn(Modifier.weight(1f)) {
