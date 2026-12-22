@@ -93,7 +93,7 @@ fun HomeScreen(activity: MainActivity) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
             // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
             val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 32.dp - 8.dp * rows) / (rows + 1f)).coerceIn(88.dp, 184.dp)   // 88dp: 아이콘과 이름 두 줄이 들어가는 높이
+            val unit = ((maxHeight - 32.dp - 8.dp * rows) / (rows + 1f)).coerceIn(if (maxWidth < 400.dp) 88.dp else 84.dp, 184.dp)   // 좁은 폰은 이름이 두 줄이 돼서 88dp 는 있어야 해요
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 제일 많이 누르는 고장코드 검색만 브랜드색으로
                 TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
