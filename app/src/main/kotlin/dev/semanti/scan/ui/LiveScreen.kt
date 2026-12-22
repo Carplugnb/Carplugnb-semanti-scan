@@ -353,7 +353,7 @@ fun LiveScreen(activity: MainActivity) {
         }
         err?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.error) }
         toast?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-        if (multi && customs.isEmpty()) Text("멀티 데이터: 엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 도구 › '내가 만든 PID'로 정의하면 여기 같이 나와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (multi && customs.isEmpty()) Text("멀티 데이터: 엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 전체 도구 › '내가 만든 PID'로 정의하면 여기 같이 나와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // A·B 커서 비교
         if (cursor != null && (abMode || cursorB != null)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
@@ -502,7 +502,7 @@ fun LiveScreen(activity: MainActivity) {
     if (manageGroups) AlertDialog(onDismissRequest = { manageGroups = false }, title = { Text("사용자 그룹 관리") },
         text = {
             Column {
-                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. 더보기 › '지금 항목을 사용자 그룹으로 저장'")
+                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. '기능' › '지금 항목을 사용자 그룹으로 저장'")
                 userGroups.forEachIndexed { i, (n, keys) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("$n (${keys.size}개)", Modifier.weight(1f))

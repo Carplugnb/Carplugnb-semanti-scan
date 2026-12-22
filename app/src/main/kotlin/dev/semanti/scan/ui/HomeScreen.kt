@@ -80,14 +80,17 @@ fun HomeScreen(activity: MainActivity) {
     Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
+            // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
+            val rows = (menu.size + cols - 1) / cols
+            val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 168.dp)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.tab.value = Tab.SETTINGS }
                 val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
                 (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.tab.value = Tab.SETTINGS } }
                 if (!c.connected && c.busy == null) c.error?.let { Notice(it, "환경설정", true) { Ui.tab.value = Tab.SETTINGS } }
                 dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { Notice(it, "", true) {} }
-                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, onClick = m.go) }
-                TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, onClick = m.go) }
+                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, height = unit * 1.3f, onClick = m.go) }
+                TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }
             }
         }
         FunctionKeys(listOf(

@@ -243,7 +243,7 @@ fun ReportScreen(activity: MainActivity) {
     fun uri(f: File) = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
     Page {
         Hint("저장된 고장코드 검색 결과를 인쇄용 리포트(HTML)로 만들어요. 브라우저에서 열고 \"PDF로 저장\"하면 고객용 진단서가 돼요.")
-        if (entries.isEmpty()) { Text("저장된 스캔이 없어요. 진단 탭에서 고장코드 검색을 먼저 해 주세요."); return@Page }
+        if (entries.isEmpty()) { Text("저장된 스캔이 없어요. 첫 화면에서 고장코드 검색을 먼저 해 주세요."); return@Page }
         entries.take(8).forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(picked == e.id, { picked = e.id })

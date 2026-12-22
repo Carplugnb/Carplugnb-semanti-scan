@@ -301,7 +301,7 @@ object AppGraph {
         val cands = dev.semanti.scan.core.vehicle.ObdbMap.candidates(r)
         if (cands.isEmpty()) {
             signalRef.value = null
-            signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 도구 › '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
+            signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 전체 도구 › '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
             return
         }
         fun label(ref: dev.semanti.scan.core.vehicle.ObdbMap.Ref) = if (ref.exact) "${ref.repo} · ${signalSet.value?.signalCount}개 항목"

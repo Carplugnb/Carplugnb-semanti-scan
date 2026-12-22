@@ -112,7 +112,7 @@ fun SpecialScreen() {
             items(list.size) { i ->
                 val c = list[i]; val k = kind(c.id)
                 TableRow(i, selected = pick == c.id, minHeight = 48.dp, onClick = { pick = if (pick == c.id) null else c.id }) {
-                    Text(c.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(if (k == 1) G.label(c.id, c.name) else c.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(when (k) { 0 -> "실행 가능 ${shown.count { it.category == c.id }}"; 1 -> "직접 하는 절차"; 2 -> "진단기 필요"; 3 -> "정의 필요"; else -> "미지원" }, Modifier.width(110.dp), style = MaterialTheme.typography.labelLarge,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End, color = when (k) { 0 -> cs.primary; 1 -> cs.tertiary; else -> cs.onSurfaceVariant })
                 }

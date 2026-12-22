@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.core.vehicle.Brand
@@ -138,7 +139,7 @@ fun FunctionKeys(keys: List<FKey>, more: List<FKey> = emptyList()) {
             val needMenu = more.isNotEmpty() || keys.size > slots
             val shown = if (needMenu) keys.take(slots - 1) else keys
             val hidden = keys.drop(shown.size) + more
-            Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(66.dp), verticalAlignment = Alignment.CenterVertically) {
                 shown.forEachIndexed { i, k -> if (i > 0) VerticalDivider(Modifier.padding(vertical = 10.dp), color = cs.outlineVariant); Key(k) }
                 if (needMenu) {
                     VerticalDivider(Modifier.padding(vertical = 10.dp), color = cs.outlineVariant)
@@ -177,9 +178,9 @@ private fun RowScope.Key(k: FKey) {
     Column(Modifier.weight(1f).fillMaxHeight().background(if (k.selected) base else Color.Transparent)
         .drawBehind { drawRect(base, size = Size(size.width * progress.value, size.height)) }.then(touch).alpha(if (k.enabled) 1f else 0.38f).padding(horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        k.icon?.let { Icon(it, null, Modifier.size(22.dp), tint = fg); Spacer(Modifier.height(3.dp)) }
+        k.icon?.let { Icon(it, null, Modifier.size(if (k.hold) 20.dp else 24.dp), tint = fg); Spacer(Modifier.height(if (k.hold) 0.dp else 3.dp)) }
         Text(k.label, color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        if (k.hold) Text("길게", color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        if (k.hold) Text("길게 누르기", color = fg, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp), maxLines = 1)
     }
 }
 
@@ -217,14 +218,14 @@ fun PaneTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) {
 
 /** 첫 화면·도구 모음의 아이콘 칸 */
 @Composable
-fun IconTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, big: Boolean = false, dim: Boolean = false, onClick: () -> Unit) {
+fun IconTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, big: Boolean = false, dim: Boolean = false, height: Dp = if (big) 116.dp else 92.dp, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Surface(onClick = onClick, color = if (big) cs.primary else cs.surfaceContainer, contentColor = if (big) cs.onPrimary else cs.onSurface, shape = MaterialTheme.shapes.small,
-        modifier = modifier.height(if (big) 116.dp else 92.dp).alpha(if (dim) 0.45f else 1f)) {
+        modifier = modifier.height(height).alpha(if (dim) 0.45f else 1f)) {
         Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(icon, null, Modifier.size(if (big) 40.dp else 30.dp), tint = if (big) cs.onPrimary else cs.primary)
+            Icon(icon, null, Modifier.size(if (big) 44.dp else if (height > 104.dp) 36.dp else 30.dp), tint = if (big) cs.onPrimary else cs.primary)
             Spacer(Modifier.height(if (big) 8.dp else 6.dp))
-            Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = if (big) MaterialTheme.typography.titleMedium else if (height > 104.dp) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

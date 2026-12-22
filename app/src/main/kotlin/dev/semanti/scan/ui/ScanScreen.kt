@@ -271,13 +271,14 @@ fun ScanScreen(activity: MainActivity) {
                                 leadingIcon = { androidx.compose.foundation.layout.Box(Modifier.width(5.dp).height(18.dp).background(groupBar(g))) }) }
                         }
                         if (finding) androidx.compose.material3.OutlinedTextField(query, { query = it }, placeholder = { Text("시스템·코드 찾기") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp))
-                        if (!codeView) androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(210.dp), Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
+                        if (!codeView) androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (obdOk && filter < 2 && query.isBlank()) item { SystemCard(obdSys.name, "OBD", obdSys, selected == "OBD") { selected = "OBD"; selCode = null } }
                             items(shown.size) { i -> shown[i].let { s -> SystemCard(s.name, s.tx, s, selected == s.tx) { selected = s.tx; selCode = null } } }
                         } else {
                             val codes = shown.flatMap { s -> s.dtcs.filter { d -> query.isBlank() || d.full.contains(query, true) || d.description.contains(query) || s.name.contains(query, true) }.map { s to it } } +
-                                (if (obdOk) r.obdDtcs.map { obdSys to it } else emptyList())
+                                // 같은 코드가 엔진 줄에 이미 있으면 표준 OBD 쪽은 겹쳐 보여주지 않아요
+                                (if (obdOk) r.obdDtcs.filter { o -> shown.none { s -> s.dtcs.any { it.full == o.full } } }.map { obdSys to it } else emptyList())
                             TableHead {
                                 if (focusHex == null && !narrow) HeadCell("시스템", Modifier.width(130.dp))
                                 HeadCell("고장코드", Modifier.width(96.dp)); HeadCell("고장코드명", Modifier.weight(1f)); HeadCell("상태", Modifier.width(56.dp), androidx.compose.ui.text.style.TextAlign.Center)

@@ -112,7 +112,7 @@ fun SystemSelectScreen() {
     fun search(q: Boolean, deep: Boolean, only: Set<Int>?) { Ui.quick.value = q; Ui.deep.value = deep; Ui.only.value = only; Ui.scanOpen.value = true }
 
     Column(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(GridCells.Adaptive(210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp),
+        LazyVerticalGrid(GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { (g, list) ->
                 item(key = "h${g.name}", span = { GridItemSpan(maxLineSpan) }) {

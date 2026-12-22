@@ -116,6 +116,7 @@ fun ActuatorScreen() {
     // 시스템 안에서 들어왔으면 그 제어기의 구동 항목만 보여요
     val focus by Ui.system.collectAsStateWithLifecycle()
     val focusHex = focus?.first?.let { "%03X".format(it) }
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     var allSystems by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
@@ -139,7 +140,7 @@ fun ActuatorScreen() {
             if (focusHex != null) TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템") }
         }
         TableHead {
-            HeadCell("구동 항목", Modifier.weight(1f)); HeadCell("작동조건", Modifier.width(104.dp)); HeadCell("작동시간", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center); HeadCell("작동상태", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center)
+            HeadCell("구동 항목", Modifier.weight(1f)); if (!narrow) HeadCell("작동조건", Modifier.width(104.dp)); HeadCell("작동시간", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center); HeadCell("작동상태", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center)
         }
         androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(0.58f).fillMaxWidth()) {
             items(acts.size) { i ->
@@ -147,9 +148,9 @@ fun ActuatorScreen() {
                 TableRow(i, selected = pick == a.id, minHeight = 48.dp, onClick = { if (busy == null) pick = a.id }) {
                     Column(Modifier.weight(1f)) {
                         Text(a.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(a.blocked?.let { "실행 불가: $it" } ?: a.sub, style = MaterialTheme.typography.bodySmall, color = if (a.blocked != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                        Text(a.blocked?.let { "실행 불가: $it" } ?: ((if (narrow) a.cond + " · " else "") + a.sub), style = MaterialTheme.typography.bodySmall, color = if (a.blocked != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (narrow) 4 else 2)
                     }
-                    Text(a.cond, Modifier.width(104.dp), style = MaterialTheme.typography.bodySmall)
+                    if (!narrow) Text(a.cond, Modifier.width(104.dp), style = MaterialTheme.typography.bodySmall)
                     Text(if (a.max > 0) "${secs[a.id] ?: a.max.coerceAtMost(5)}초" else "–", Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text(lastState[a.id] ?: "–", Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = when (lastState[a.id]) { "안 됨" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.primary })
                 }
@@ -199,7 +200,7 @@ fun HistoryScreen() {
     ScrollPage {
         Text("고장코드 검색 결과는 자동으로 저장돼요. 두 개를 고르면 수리 전후를 비교해요(오래된 쪽이 '전').", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Panel("저장된 스캔 ${entries.size}개") {
-            if (entries.isEmpty()) Text("아직 없어요. 진단 탭에서 고장코드 검색을 해 보세요.")
+            if (entries.isEmpty()) Text("아직 없어요. 첫 화면에서 고장코드 검색을 해 보세요.")
             entries.forEach { e ->
                 Row(Modifier.fillMaxWidth().clickable { detail = if (detail == e.id) null else e.id }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = e.id in picked, onCheckedChange = { c -> if (c) { if (picked.size >= 2) picked.removeAt(0); picked += e.id } else picked.remove(e.id) })
