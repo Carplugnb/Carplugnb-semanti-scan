@@ -105,9 +105,10 @@ private val SHAPES = Shapes(extraSmall = RoundedCornerShape(8.dp), small = Round
 /** 상태 표시줄·아래 줄 글자색을 바탕 밝기에 맞추기 */
 private fun bars(w: android.view.Window?, v: android.view.View, dark: Boolean) { w?.let { WindowCompat.getInsetsController(it, v).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } }
 
-/** 화면을 가득 채우는 창에서도 상태 표시줄 글자가 보이게 */
+/** 화면을 가득 채우는 창: 상태 표시줄 자리가 어둡게 깔리지 않게 하고 글자색도 바탕에 맞춰요 */
 @Composable
-fun DialogBars() { val v = LocalView.current; val dark = MaterialTheme.colorScheme.isDark; SideEffect { bars((v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window, v, dark) } }
+fun DialogBars() { val v = LocalView.current; val dark = MaterialTheme.colorScheme.isDark
+    SideEffect { (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND); bars(it, v, dark) } } }
 
 @Composable
 fun ScanTheme(brand: Brand, darkMode: String, content: @Composable () -> Unit) {

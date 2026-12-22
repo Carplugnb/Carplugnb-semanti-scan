@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +46,7 @@ private fun Num(label: String, v: String, set: (String) -> Unit) =
     Field(v, { set(it.filter { c -> c.isDigit() || c == '.' || c == '-' }) }, label = { Text(label) }, singleLine = true, modifier = Modifier.width(150.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 
 @Composable
-private fun Result(t: String?) = Text(t ?: "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+private fun Result(t: String?) = Text(t ?: "", Modifier.padding(start = 14.dp, top = 2.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
 private fun f(v: Double) = if (v.isInfinite() || v.isNaN()) "—" else if (kotlin.math.abs(v) >= 1000) "%,.1f".format(v) else "%.4g".format(v)
 
@@ -68,7 +67,7 @@ private fun ColumnScope.UnitConverter() {
 private fun ColumnScope.Calculators() {
     var vv by remember { mutableStateOf("12") }; var ii by remember { mutableStateOf("") }; var rr by remember { mutableStateOf("4") }
     Section("옴의 법칙 · 두 칸만 채우기") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("전압 V", vv) { vv = it }; Num("전류 A", ii) { ii = it }; Num("저항 Ω", rr) { rr = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("전압 V", vv) { vv = it }; Num("전류 A", ii) { ii = it }; Num("저항 Ω", rr) { rr = it } }
         val res = runCatching { ShopCalc.ohm(vv.toDoubleOrNull(), ii.toDoubleOrNull(), rr.toDoubleOrNull()) }
         Result(res.getOrNull()?.entries?.joinToString("   ") { "${f(it.value)} ${it.key}" } ?: res.exceptionOrNull()?.message)
     }
@@ -80,12 +79,12 @@ private fun ColumnScope.Calculators() {
     }
     var hz by remember { mutableStateOf("50") }; var on by remember { mutableStateOf("") }
     Section("주파수 · 주기 · 듀티") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("주파수 Hz", hz) { hz = it }; Num("켜진 시간 ms", on) { on = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("주파수 Hz", hz) { hz = it }; Num("켜진 시간 ms", on) { on = it } }
         hz.toDoubleOrNull()?.takeIf { it > 0 }?.let { h -> val p = ShopCalc.periodMs(h); Result("주기 ${f(p)} ms" + (on.toDoubleOrNull()?.let { "   ·   듀티 ${f(ShopCalc.duty(it, p))} %" } ?: "")) }
     }
     var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }
     Section("퍼센트") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("A", a) { a = it }; Num("B", b) { b = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("A", a) { a = it }; Num("B", b) { b = it } }
         val x = a.toDoubleOrNull(); val y = b.toDoubleOrNull()
         if (x != null && y != null && y != 0.0 && x != 0.0) Result("A 는 B 의 ${f(ShopCalc.percent(x, y))} %   ·   A→B 변화 ${f(ShopCalc.change(x, y))} %")
     }

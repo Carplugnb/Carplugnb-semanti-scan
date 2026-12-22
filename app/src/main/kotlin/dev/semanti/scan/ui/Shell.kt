@@ -35,14 +35,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,11 +51,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -228,14 +223,10 @@ fun IconTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, bi
                 if (big && !soft) Icon(icon, null, Modifier.size(if (roomy) 44.dp else 34.dp)) else IconBox(icon, if (big) (if (roomy) 52 else 40) else if (roomy) 46 else 36)
                 if (note.isNotBlank()) Text(note, Modifier.padding(start = 6.dp), style = ty.labelSmall, maxLines = 1)
             }
-            WordText(title, if (big) (if (roomy) ty.titleLarge else ty.titleMedium) else if (roomy) ty.titleSmall else ty.labelLarge)
+            Text(title, style = if (big) (if (roomy) ty.titleLarge else ty.titleMedium) else if (roomy) ty.titleSmall else ty.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
-
-/** 짧은 이름. 줄을 바꿔야 하면 낱말 사이에서만 바꿔요("고장코드 / 검색"). 안드로이드 12 까지는 한글을 아무 데서나 끊어서, 글자 사이에 안 보이는 이음표(U+2060)를 넣어요 */
-@Composable
-private fun WordText(s: String, style: TextStyle) = Text(remember(s) { s.split(' ').joinToString(" ") { it.toList().joinToString("\u2060") } }, Modifier.clearAndSetSemantics { text = AnnotatedString(s) }, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 /** 칸 수를 맞춘 격자(스크롤 안에서 쓰는 작은 목록용) */
 @Composable

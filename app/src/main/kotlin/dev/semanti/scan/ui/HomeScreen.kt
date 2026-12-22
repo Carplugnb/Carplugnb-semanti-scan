@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.StackedLineChart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,7 +91,7 @@ fun HomeScreen(activity: MainActivity) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
             // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
             val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 8.dp * rows) / (rows + 1.2f)).coerceIn(92.dp, 190.dp)
+            val unit = ((maxHeight - 8.dp * rows) / (rows + 1.2f)).coerceIn(92.dp, 232.dp)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 제일 많이 누르는 고장코드 검색만 진하게
                 TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, soft = m !== main[1], height = unit * 1.2f, onClick = m.go) }
