@@ -1,5 +1,16 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.foundation.background
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -136,6 +147,7 @@ fun ScanScreen(activity: MainActivity) {
     var byCode by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<String?>(null) }
+    var selCode by remember { mutableStateOf<String?>(null) }   // 표에서 고른 코드(상세에서 이것만 보여요)
     var toast by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // 시스템 기능 메뉴에서 '고장코드 진단'으로 들어왔으면 그 시스템만 다뤄요(검색·목록·소거 모두)
@@ -168,7 +180,7 @@ fun ScanScreen(activity: MainActivity) {
                 systems = prev.systems.map { o -> fresh.systems.firstOrNull { n -> n.tx == o.tx } ?: o } + fresh.systems.filter { n -> prev.systems.none { o -> o.tx == n.tx } }) else fresh
             AppGraph.lastReport.value = it; runCatching { AppGraph.history.save(it.toMap()) }
             dev.semanti.scan.FieldLog.event("스캔 끝", "%.1f초 · 고장 %d · 정상 %d · 무응답 %d · 오류 %d".format(it.seconds, it.faultCount, it.okCount, it.silentCount, it.systems.count { s -> s.state == SystemResult.State.ERROR }))
-            selected = focusHex ?: it.systems.firstOrNull { s -> s.state == SystemResult.State.FAULT }?.tx; Ui.scanOpen.value = false
+            selected = null; selCode = null; Ui.scanOpen.value = false
             // 지금 차량 기록에 이번 결과 한 줄 남기기
             AppGraph.currentVehicle.value?.let { v ->
                 val codes = it.systems.flatMap { s -> s.dtcs.map { d -> d.full } } + it.obdDtcs.map { d -> d.full }
@@ -199,130 +211,139 @@ fun ScanScreen(activity: MainActivity) {
                 val targets = r.systems.filter { focusHex == null || it.tx.equals(focusHex, true) }
                 targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && !isAirbag(it) }.forEach { s -> if (runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) ok++ else fail++ }
                 if (r.obdDtcs.isNotEmpty() && (focusHex == null || focusHex == "7E0")) runCatching { ObdService(e).clearDtcs() }
-                "소거한 시스템 $ok 개" + (if (fail > 0) " · 못 지움 $fail 개" else "") + (if (targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }) " · 에어백은 건너뜀(오른쪽 상세에서 따로 소거하세요)" else "")
+                "소거한 시스템 $ok 개" + (if (fail > 0) " · 못 지움 $fail 개" else "") + (if (targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }) " · 에어백은 건너뜀(시스템 상세에서 따로 소거하세요)" else "")
             }.getOrElse { "실패: ${it.message}" }
         }
         toast = "$msg · 재검색해서 확인하세요"
     }
     LaunchedEffect(open) { if (open == true) run(quick) }
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
-    LaunchedEffect(shotOpt) { byCode = shotOpt == "codes" }
-    androidx.activity.compose.BackHandler { Ui.scanOpen.value = null }
+    LaunchedEffect(shotOpt) { byCode = shotOpt == "codes" || shotOpt == "detail"; if (shotOpt == "detail") AppGraph.lastReport.value?.systems?.firstOrNull { it.state == SystemResult.State.FAULT }?.let { selected = it.tx; selCode = it.dtcs.firstOrNull()?.full } }
+
+    var full by remember { mutableStateOf(false) }      // 상세를 화면 가득
+    var finding by remember { mutableStateOf(false) }   // 찾기 줄
+    val aiAsk: () -> Unit = {
+        AppGraph.lastReport.value?.let { r ->
+            val one = focusHex?.let { h -> r.systems.firstOrNull { it.tx.equals(h, true) } }
+            ClaudeLauncher.open(activity, if (one != null) "${one.name} 고장코드 진단 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(one.toMap())
+                else "차량 전체 고장코드 검색 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap()))
+        }
+    }
+    // 한 시스템만 볼 때는 바로 고장코드 표로
+    val codeView = byCode || focusHex != null
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 840.dp
         val narrow = maxWidth < 600.dp
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { Ui.scanOpen.value = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "뒤로") }
-                Column(Modifier.weight(1f)) {
-                    Text(focus?.let { "고장코드 진단 · ${it.second}" } ?: "고장코드 검색", style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    report?.let { r -> Text("검색 시간 ${"%.1f".format(r.seconds)}초 · ${java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt))}" + if (narrow) "" else " · ${r.protocol}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+            val r = report
+            if (focusHex != null) PaneTitle("${focus?.second}  ·  $focusHex")
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
+                    listOf("시스템", "고장코드").forEachIndexed { i, l -> SegmentedButton(selected = byCode == (i == 1), onClick = { byCode = i == 1 }, shape = SegmentedButtonDefaults.itemShape(i, 2), icon = {}) { Text(l, maxLines = 1) } }
+                }
+                if (r != null) Column(Modifier.padding(start = 12.dp), horizontalAlignment = Alignment.End) {
+                    Text("검색 시간 ${"%.1f".format(r.seconds)}초", style = MaterialTheme.typography.labelMedium)
+                    Text(java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             progress?.let { (t, f) ->
-                Column(Modifier.padding(24.dp)) {
-                    Text(t, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("통신 중 · $t", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1); Text("${(f * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
                 }
+                LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp)) }
-            toast?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp)) }
-            val r = report ?: return@Column
-            val counts = listOf(r.systems.size, r.faultCount, r.okCount, r.silentCount)
-            val labels = listOf("전체", "고장", "정상", "무응답")
-            fun matchQ(s: SystemResult) = query.isBlank() || s.name.contains(query, true) || s.tx.contains(query, true) || s.dtcs.any { it.full.contains(query, true) || it.description.contains(query) }
-            val shown = r.systems.filter { s ->
-                (when (filter) { 1 -> s.state == SystemResult.State.FAULT || s.state == SystemResult.State.ERROR; 2 -> s.state == SystemResult.State.OK; 3 -> s.state == SystemResult.State.NO_RESPONSE; else -> true }) &&
-                    (group == null || SystemGroup.of(s.name, s.tx) == group) && matchQ(s) && (focusHex == null || s.tx.equals(focusHex, true))
-            }.sortedBy { SystemGroup.of(it.name, it.tx).ordinal }
-            val list: @Composable (Modifier) -> Unit = { m ->
-                Column(m) {
-                    // 한 시스템만 볼 때는 전체 개수·묶음·찾기 줄을 숨겨요
-                    if (focusHex == null) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-                        labels.forEachIndexed { i, l -> SegmentedButton(selected = filter == i, onClick = { filter = i }, shape = SegmentedButtonDefaults.itemShape(i, labels.size)) { Text("$l ${counts[i]}", maxLines = 1) } }
-                    }
-                    if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        androidx.compose.material3.FilterChip(selected = byCode, onClick = { byCode = !byCode }, label = { Text(if (byCode) "고장코드별" else "시스템별", maxLines = 1) },
-                            leadingIcon = { Icon(Icons.Outlined.Splitscreen, null) })
-                        androidx.compose.material3.FilterChip(selected = group == null, onClick = { group = null }, label = { Text("전체 묶음") })
-                        SystemGroup.entries.forEach { g ->
-                            val n = r.systems.count { SystemGroup.of(it.name, it.tx) == g && it.state == SystemResult.State.FAULT }
-                            androidx.compose.material3.FilterChip(selected = group == g, onClick = { group = if (group == g) null else g }, leadingIcon = { GroupPill(g) },
-                                label = { Text(g.label + if (n > 0) " · 고장 $n" else "") })
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp)) }
+            toast?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
+            if (r == null) Spacer(Modifier.weight(1f)) else {
+                fun matchQ(s: SystemResult) = query.isBlank() || s.name.contains(query, true) || s.tx.contains(query, true) || s.dtcs.any { it.full.contains(query, true) || it.description.contains(query) }
+                val shown = r.systems.filter { s ->
+                    (codeView || when (filter) { 1 -> s.state == SystemResult.State.FAULT || s.state == SystemResult.State.ERROR; 2 -> s.state == SystemResult.State.OK; 3 -> s.state == SystemResult.State.NO_RESPONSE; else -> true }) &&
+                        (group == null || SystemGroup.of(s.name, s.tx) == group) && matchQ(s) && (focusHex == null || s.tx.equals(focusHex, true))
+                }.sortedBy { SystemGroup.of(it.name, it.tx).ordinal }
+                val obdSys = SystemResult("OBD", "표준 OBD (배출가스)", if (r.obdDtcs.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", r.obdDtcs)
+                val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty()) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || focusHex == "7E0")
+                val list: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!codeView) listOf("전체 ${r.systems.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "응답 없음 ${r.silentCount}").forEachIndexed { i, l -> androidx.compose.material3.FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
+                            SystemGroup.entries.forEach { g -> androidx.compose.material3.FilterChip(selected = group == g, onClick = { group = if (group == g) null else g }, label = { Text(g.label) },
+                                leadingIcon = { androidx.compose.foundation.layout.Box(Modifier.width(5.dp).height(18.dp).background(groupBar(g))) }) }
                         }
-                    }
-                    if (focusHex == null) androidx.compose.material3.OutlinedTextField(query, { query = it }, placeholder = { Text("시스템·코드 찾기") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-                    LazyColumn(Modifier.weight(1f)) {
-                        if ((r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty()) && (group == null || group == SystemGroup.POWERTRAIN) && query.isBlank() && (focusHex == null || focusHex == "7E0")) item {
-                            ListItem(headlineContent = { Text("표준 OBD (배출가스)") }, leadingContent = { GroupPill(SystemGroup.POWERTRAIN) },
-                                supportingContent = { Text("코드 ${r.obdDtcs.size}개 · 경고등 " + if (r.readiness.any { it.mil }) "켜짐" else "꺼짐") },
-                                modifier = Modifier.clickable { selected = "OBD" },
-                                colors = ListItemDefaults.colors(containerColor = if (selected == "OBD") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface))
-                        }
-                        if (!byCode) items(shown, key = { it.tx }) { s ->
-                            ListItem(
-                                headlineContent = { Text(s.name, fontWeight = FontWeight.Medium) },
-                                supportingContent = { Text((s.dtcs.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.full }?.let { "$it\n" } ?: "") + s.tx + (s.protocol?.let { " · $it" } ?: "") + (s.note?.let { " · $it" } ?: "")) },
-                                leadingContent = { GroupPill(SystemGroup.of(s.name, s.tx)) },
-                                trailingContent = {
-                                    Text(systemStateText(s), color = systemStateColor(s), fontWeight = FontWeight.SemiBold)
-                                },
-                                colors = ListItemDefaults.colors(containerColor = if (selected == s.tx) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
-                                modifier = Modifier.clickable { selected = s.tx },
-                            )
+                        if (finding) androidx.compose.material3.OutlinedTextField(query, { query = it }, placeholder = { Text("시스템·코드 찾기") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp))
+                        if (!codeView) androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (obdOk && filter < 2 && query.isBlank()) item { SystemCard(obdSys.name, "OBD", obdSys, selected == "OBD") { selected = "OBD"; selCode = null } }
+                            items(shown.size) { i -> shown[i].let { s -> SystemCard(s.name, s.tx, s, selected == s.tx) { selected = s.tx; selCode = null } } }
                         } else {
                             val codes = shown.flatMap { s -> s.dtcs.filter { d -> query.isBlank() || d.full.contains(query, true) || d.description.contains(query) || s.name.contains(query, true) }.map { s to it } } +
-                                (if ((group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || focusHex == "7E0")) r.obdDtcs.map { SystemResult("OBD", "표준 OBD", SystemResult.State.FAULT, "OBD-II", r.obdDtcs) to it } else emptyList())
-                            if (codes.isEmpty()) item { Text("고장코드 없음", Modifier.padding(24.dp)) }
-                            items(codes, key = { (s, d) -> s.tx + d.full + d.kind }) { (s, d) ->
-                                ListItem(overlineContent = { Text(s.name) },
-                                    headlineContent = { Row(verticalAlignment = Alignment.CenterVertically) { Text(d.full, fontWeight = FontWeight.SemiBold); Spacer(Modifier.width(8.dp)); DtcStateChip(d) } },
-                                    supportingContent = { Text(d.description) }, leadingContent = { GroupPill(SystemGroup.ofCode(d.code)) },
-                                    modifier = Modifier.clickable { selected = s.tx },
-                                    colors = ListItemDefaults.colors(containerColor = if (selected == s.tx) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface))
+                                // 같은 코드가 엔진 줄에 이미 있으면 표준 OBD 쪽은 겹쳐 보여주지 않아요
+                                (if (obdOk) r.obdDtcs.filter { o -> shown.none { s -> s.dtcs.any { it.full == o.full } } }.map { obdSys to it } else emptyList())
+                            TableHead {
+                                if (focusHex == null && !narrow) HeadCell("시스템", Modifier.width(130.dp))
+                                HeadCell("고장코드", Modifier.width(96.dp)); HeadCell("고장코드명", Modifier.weight(1f)); HeadCell("상태", Modifier.width(56.dp), androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                            LazyColumn(Modifier.weight(1f)) {
+                                if (codes.isEmpty()) item { Text(if (progress != null) "" else "고장코드가 없습니다", Modifier.fillMaxWidth().padding(28.dp), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                                items(codes.size) { i ->
+                                    val (s, d) = codes[i]
+                                    TableRow(i, selected = selected == s.tx && selCode == d.full, onClick = { selected = s.tx; selCode = d.full }) {
+                                        if (focusHex == null && !narrow) Text(s.name, Modifier.width(130.dp).padding(end = 6.dp), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                        Column(Modifier.width(96.dp)) {
+                                            Text(d.full, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                                            if (focusHex == null && narrow) Text(s.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                        }
+                                        Text(d.description, Modifier.weight(1f).padding(end = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                                        androidx.compose.foundation.layout.Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) { DtcStateChip(d) }
+                                    }
+                                }
                             }
                         }
-                        if (r.systems.any { it.dtcs.isNotEmpty() } || r.obdDtcs.isNotEmpty()) item {
-                            Text("소거 전에: 시동 끔(IG ON) · 차속 0. 에어백 코드는 원인 확인 없이 지우면 안 돼서 전체 소거에서는 건너뛰어요. 아래 기능 버튼의 소거는 길게 눌러야 실행돼요.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    }
+                }
+                val pane: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        val sr = if (selected == "OBD") obdSys else r.systems.firstOrNull { it.tx == selected }
+                        PaneTitle((sr?.name ?: "") + " 상세" + (sr?.dtcs?.size?.takeIf { it > 0 }?.let { " · 고장코드 $it" } ?: "")) {
+                            IconButton(onClick = { full = !full }) { Icon(if (full) Icons.Outlined.UnfoldLess else Icons.Outlined.UnfoldMore, if (full) "작게" else "크게") }
+                            IconButton(onClick = { selected = null; full = false }) { Icon(Icons.Outlined.Close, "닫기") }
                         }
+                        Detail(activity, selected, Modifier.weight(1f).fillMaxWidth(), onRescan = { tx, name -> rescan(tx, name) }, only = selCode)
                     }
                 }
-            }
-            if (wide) {
-                Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
-                    list(Modifier.width(420.dp))
-                    Card(Modifier.weight(1f).padding(start = 16.dp, bottom = 16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                        Detail(activity, selected, Modifier.fillMaxSize(), onRescan = { tx, name -> rescan(tx, name) })
-                    }
-                }
-            } else {
-                list(Modifier.weight(1f).fillMaxWidth())
-                if (selected != null) ModalBottomSheet(onDismissRequest = { selected = null }) { Detail(activity, selected, Modifier.fillMaxWidth(), onRescan = { tx, name -> rescan(tx, name) }) }
-            }
-            // 하단 기능 버튼(스캐너와 같은 자리): 재검색 · 소거 · 보기 전환 · 캡처 · AI
-            FunctionBar(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                FunctionButton("재검색", Icons.Outlined.Refresh, enabled = progress == null) { run(false) }
-                if (targetsHaveCodes(r, focusHex)) HoldButton(if (focusHex != null) "길게 눌러 소거" else "길게 눌러 전체 소거", Modifier.height(48.dp)) { clearAll() }
-                if (focusHex == null) FunctionButton(if (byCode) "시스템별 보기" else "고장코드별 보기", Icons.Outlined.Splitscreen) { byCode = !byCode }
-                FunctionButton("캡처", Icons.Outlined.PhotoCamera) { Capture.shoot(activity, "scan") { toast = it } }
-                FunctionButton("Claude에게 묻기") {
-                    val one = focusHex?.let { h -> r.systems.firstOrNull { it.tx.equals(h, true) } }
-                    ClaudeLauncher.open(activity, if (one != null) "${one.name} 고장코드 진단 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(one.toMap())
-                        else "차량 전체 스캔 결과야. 원인 후보와 점검 순서를 정리해 줘.\n" + Json.stringify(r.toMap()))
+                val open = selected != null
+                if (open && full) pane(Modifier.weight(1f).fillMaxWidth())
+                else if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
+                    list(Modifier.weight(1f))
+                    if (open) { androidx.compose.material3.VerticalDivider(); pane(Modifier.weight(0.9f)) }
+                } else {
+                    list(Modifier.weight(1f).fillMaxWidth())
+                    if (open) pane(Modifier.weight(1f).fillMaxWidth())
                 }
             }
+            // 바닥 기능키(스캐너와 같은 자리)
+            val busy = progress != null
+            FunctionKeys(
+                listOfNotNull(
+                    FKey("재검색", Icons.Outlined.Refresh, enabled = !busy) { run(false) },
+                    FKey(if (focusHex != null) "소거" else "전체 소거", Icons.Outlined.DeleteOutline, enabled = !busy && r != null && targetsHaveCodes(r, focusHex), hold = true, danger = true) { clearAll() },
+                    FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.liveMulti.value = false; Ui.tab.value = Tab.LIVE },
+                    FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = "actuator" },
+                    FKey("부가기능", Icons.Outlined.Build) { Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = "special" },
+                    FKey("AI 분석", Icons.Outlined.SmartToy, enabled = r != null, onClick = aiAsk),
+                ),
+                listOf(
+                    FKey("찾기", Icons.Outlined.Search, selected = finding) { finding = !finding; if (!finding) query = "" },
+                    FKey("진단 리포트", Icons.Outlined.Description) { Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = "report" },
+                ),
+            )
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRescan: (String, String) -> Unit) {
+private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRescan: (String, String) -> Unit, only: String? = null) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var extra by remember(tx) { mutableStateOf<String?>(null) }
@@ -330,9 +351,10 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     val r = report ?: return
     val isObd = tx == "OBD"
     val sys = r.systems.firstOrNull { it.tx == tx }
-    if (!isObd && sys == null) { Text("왼쪽에서 시스템을 골라 주세요", modifier = modifier.padding(24.dp)); return }
-    val dtcs: List<Dtc> = if (isObd) r.obdDtcs else sys!!.dtcs
-    Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    if (!isObd && sys == null) { Text("시스템을 골라 주세요", modifier = modifier.padding(24.dp)); return }
+    val allDtcs: List<Dtc> = if (isObd) r.obdDtcs else sys!!.dtcs
+    val dtcs = allDtcs.filter { it.full == only }.ifEmpty { allDtcs }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val sysName = if (isObd) "표준 OBD" else sys!!.name
         val grp = if (isObd) SystemGroup.POWERTRAIN else SystemGroup.of(sys!!.name, sys.tx)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,10 +372,10 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
         if (dtcs.isEmpty()) Text("고장코드 없음", style = MaterialTheme.typography.headlineSmall)
         dtcs.forEach { d ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(d.full, style = MaterialTheme.typography.displaySmall)
+                Text(d.full, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 val shop by Ui.shopTerms.collectAsStateWithLifecycle()
                 val notes by dev.semanti.scan.DtcNotes.notes.collectAsStateWithLifecycle()
-                Text(term(remember(d.code, notes) { d.description }, shop), style = MaterialTheme.typography.titleLarge)
+                Text(term(remember(d.code, notes) { d.description }, shop), style = MaterialTheme.typography.titleMedium)
                 var editing by remember(d.code) { mutableStateOf(false) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.source(d.code) } + (notes[d.code.take(5)]?.source?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),

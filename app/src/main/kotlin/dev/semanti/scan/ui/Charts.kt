@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 class ChartSeries(val key: String, val name: String, val unit: String, val color: Color, val points: List<Pair<Long, Double>>)
 
 /** 여러 항목을 구분하기 쉬운 색(밝기도 서로 다르게) */
-val SeriesColors = listOf(Color(0xFFD81B60), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFF4511E), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFFFDD835), Color(0xFF6D4C41))
+val SeriesColors = listOf(Color(0xFFD81B60), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFF4511E), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFFD99A00), Color(0xFF6D4C41))
 
 /** 시간순 목록에서 t 이하 마지막 칸 번호(이분 탐색). 매 화면마다 전체를 훑지 않게 해요 */
 fun idxAtOrBefore(points: List<Pair<Long, Double>>, t: Long): Int {

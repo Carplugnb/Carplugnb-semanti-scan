@@ -7,9 +7,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
@@ -22,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -55,6 +56,21 @@ object Ui {
     val tool = MutableStateFlow<String?>(null)        // 도구 탭 안에서 연 화면
     val shopTerms = MutableStateFlow(false)           // 현장용어 부가설명 붙이기
     val aiDraft = MutableStateFlow<String?>(null)
+    val systems = MutableStateFlow(false)            // 시스템 선택 화면이 열려 있는지
+    val selectVehicle = MutableStateFlow(false)      // 차종 선택 화면
+    val toolFromList = MutableStateFlow(false)       // 전체 도구에서 골라 들어왔는지(뒤로 가면 목록으로)
+
+    fun goHome() { scanOpen.value = null; system.value = null; systems.value = false; tool.value = null; toolFromList.value = false; tab.value = Tab.HOME }
+    /** 스캐너의 '뒤로': 지금 화면에서 한 단계 위로 */
+    fun back() {
+        when {
+            tab.value == Tab.TOOLS && tool.value != null && toolFromList.value -> { tool.value = null; toolFromList.value = false }
+            tab.value != Tab.HOME -> { tool.value = null; toolFromList.value = false; tab.value = Tab.HOME }
+            scanOpen.value != null -> scanOpen.value = null
+            system.value != null -> system.value = null
+            else -> systems.value = false
+        }
+    }
     val liveMulti = MutableStateFlow(false)          // 센서데이터를 멀티 데이터(여러 제어기)로 열기     // 다른 화면에서 앱 안 AI 에게 바로 보낼 질문
 }
 
@@ -64,7 +80,8 @@ fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop) dev.seman
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // 위쪽 띠가 늘 짙은 색이라 상태 표시줄 글자는 밝게
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
         handle(intent)
@@ -94,7 +111,8 @@ class MainActivity : ComponentActivity() {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
                 val s = shot.removePrefix("dark:").substringBefore('#')
                 Ui.shotOpt.value = shot.substringAfter('#', "")
-                Ui.tool.value = null; Ui.scanOpen.value = null
+                Ui.tool.value = null; Ui.scanOpen.value = null; Ui.toolFromList.value = false
+                Ui.selectVehicle.value = Ui.shotOpt.value == "select"; Ui.systems.value = Ui.shotOpt.value in setOf("systems", "pick")
                 Ui.system.value = if (Ui.shotOpt.value == "system") 0x7E0 to "엔진 ECM" else null
                 when {
                     s == "home" -> Ui.tab.value = Tab.HOME
@@ -121,52 +139,50 @@ class MainActivity : ComponentActivity() {
     fun askMic() = ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 2)
 }
 
+/** 지금 화면 제목 */
+private fun titleOf(tab: Tab, scan: Boolean?, sys: Pair<Int, String>?, systems: Boolean, tool: String?, multi: Boolean): String = when (tab) {
+    Tab.HOME -> when { scan != null -> if (sys != null) "고장코드 진단" else "고장코드 검색"; sys != null -> "진단 기능 선택"; systems -> "시스템 선택"; else -> "Semanti Scan" }
+    Tab.LIVE -> if (multi) "센서데이터 진단 · 멀티" else "센서데이터 진단"
+    Tab.TOOLS -> tool?.let { toolTitle(it) } ?: "전체 도구"
+    Tab.AI -> "AI 정비사"
+    Tab.SETTINGS -> "환경설정"
+}
+
 @Composable
 fun Root(activity: MainActivity) {
     val tab by Ui.tab.collectAsStateWithLifecycle()
     val scan by Ui.scanOpen.collectAsStateWithLifecycle()
     val toolNow by Ui.tool.collectAsStateWithLifecycle()
     val sys by Ui.system.collectAsStateWithLifecycle()
+    val systems by Ui.systems.collectAsStateWithLifecycle()
+    val multi by Ui.liveMulti.collectAsStateWithLifecycle()
+    val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
     GuideOverlay()   // AI 안내 녹음 창(어느 화면에서든)
     androidx.compose.runtime.LaunchedEffect(tab, toolNow, scan, sys) { dev.semanti.scan.FieldLog.event("화면", tab.label + (toolNow?.let { " › $it" } ?: "") +
         (if (tab == Tab.HOME && sys != null) " › ${sys?.second}" else "") + if (scan != null && tab == Tab.HOME) " › 고장코드 검색" else "") }
-    // 탭 영역은 본문과 다른 바탕색(surfaceContainer)으로 나누고, 고른 탭은 브랜드색으로 확실히 보이게
-    val cs = MaterialTheme.colorScheme
-    val itemColors = androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.itemColors(
-        navigationBarItemColors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-            selectedIconColor = cs.onPrimary, indicatorColor = cs.primary, selectedTextColor = cs.primary,
-            unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant),
-        navigationRailItemColors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-            selectedIconColor = cs.onPrimary, indicatorColor = cs.primary, selectedTextColor = cs.primary,
-            unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant),
-    )
-    NavigationSuiteScaffold(
-        navigationSuiteColors = androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults.colors(
-            navigationBarContainerColor = cs.surfaceContainer, navigationRailContainerColor = cs.surfaceContainer),
-        navigationSuiteItems = {
-        Tab.entries.forEach { t ->
-            // 진단 탭을 한 번 더 누르면 시스템 기능 메뉴에서 나와 첫 화면으로
-            item(selected = t == tab, onClick = { if (t == Tab.HOME) { Ui.scanOpen.value = null; if (tab == Tab.HOME) Ui.system.value = null }; Ui.tab.value = t; if (t == Tab.TOOLS) Ui.tool.value = null },
-                icon = { Icon(t.icon, contentDescription = null) },
-                label = { Text(t.label, fontWeight = if (t == tab) androidx.compose.ui.text.font.FontWeight.Bold else null) },
-                colors = itemColors)
-        }
-    }) {
-        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
-            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                androidx.compose.animation.AnimatedContent(tab, transitionSpec = { Motion.tab() }, label = "tab") { t ->
-                    when (t) {
-                        // 차종 선택 → 시스템 선택 → 기능 메뉴 → 고장코드 화면 순서로 깊어져요
-                        Tab.HOME -> PushContent(if (scan != null) 2 else if (sys != null) 1 else 0, { it }) { depth ->
-                            when (depth) { 2 -> ScanScreen(activity); 1 -> SystemMenuScreen(activity); else -> HomeScreen(activity) }
-                        }
-                        Tab.LIVE -> LiveScreen(activity)
-                        Tab.TOOLS -> ToolsScreen(activity)
-                        Tab.AI -> AiScreen(activity)
-                        Tab.SETTINGS -> SettingsScreen(activity)
+    val atRoot = tab == Tab.HOME && scan == null && sys == null && !systems
+    androidx.activity.compose.BackHandler(enabled = !atRoot) { Ui.back() }
+    val (barBg, _) = barColors()
+    // 스캐너처럼 위쪽 상태줄 → 차량 줄 → 본문(아래쪽 기능키는 화면마다) 순서로 쌓아요
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        val side = WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
+        ScanTopBar(titleOf(tab, scan, sys, systems, toolNow, multi), !atRoot, { Ui.back() }, { Ui.goHome() }, { Capture.shoot(activity, "screen") },
+            Modifier.background(barBg).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)))
+        Box(Modifier.windowInsetsPadding(side)) { VehicleStrip(sys?.second?.takeIf { tab != Tab.AI && tab != Tab.SETTINGS }) }
+        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
+            androidx.compose.animation.AnimatedContent(tab, transitionSpec = { Motion.tab() }, label = "tab") { t ->
+                when (t) {
+                    // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
+                    Tab.HOME -> PushContent(if (scan != null) 3 else if (sys != null) 2 else if (systems) 1 else 0, { it }) { depth ->
+                        when (depth) { 3 -> ScanScreen(activity); 2 -> SystemMenuScreen(activity); 1 -> SystemSelectScreen(); else -> HomeScreen(activity) }
                     }
+                    Tab.LIVE -> LiveScreen(activity)
+                    Tab.TOOLS -> ToolsScreen(activity)
+                    Tab.AI -> AiScreen(activity)
+                    Tab.SETTINGS -> SettingsScreen(activity)
                 }
             }
         }
     }
+    if (picking) VehicleSelectScreen(AppGraph.currentVehicle.value) { Ui.selectVehicle.value = false }
 }

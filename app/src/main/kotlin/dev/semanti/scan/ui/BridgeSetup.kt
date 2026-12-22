@@ -56,7 +56,7 @@ object BridgeSetup {
         if (code("/phone", phoneToken).first == 401) return "다리는 살아 있는데 폰 토큰이 달라요. Cloudflare 의 PHONE_TOKEN 을 앱 값과 같게 맞춰 주세요."
         // GET 은 안 받아서 맞는 비밀값이면 405, 틀리면 404
         if (code("/mcp/$mcpSecret").first == 404) return "다리는 살아 있는데 커넥터 비밀값이 달라요. Cloudflare 의 MCP_SECRET 을 앱 값과 같게 맞춰 주세요."
-        return "연결 확인 끝 — 주소와 비밀값 두 개가 모두 맞아요. AI 탭에서 다리를 켜고, Claude 앱에 커넥터 주소를 등록하면 돼요."
+        return "연결 확인 끝 — 주소와 비밀값 두 개가 모두 맞아요. AI 정비사 화면에서 다리를 켜고, Claude 앱에 커넥터 주소를 등록하면 돼요."
     }
 }
 

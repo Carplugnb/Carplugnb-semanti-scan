@@ -1,5 +1,15 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -103,57 +113,81 @@ fun ActuatorScreen() {
             dev.semanti.scan.FieldLog.event("강제구동 끝", "$label: " + log.lastOrNull())
         }
     }
-    ScrollPage {
-        Text("정차한 상태에서만, 길게 눌러야 실행돼요. 정해진 시간이 지나면(오류가 나도) ECU에 제어권을 자동으로 돌려줘요. 에어백 계통은 막혀 있고, 보안 접근이 필요한 항목은 지원하지 않아요.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LiveMini("센서데이터 같이 보기 (구동 중 값 변화 확인)")
-        // 시스템 기능 메뉴에서 들어왔으면 그 제어기의 구동 항목만 보여요(스캐너처럼 시스템 안에서 고르기)
-        val focus by Ui.system.collectAsStateWithLifecycle()
-        val focusHex = focus?.first?.let { "%03X".format(it) }
-        var allSystems by remember { mutableStateOf(false) }
-        val shownTests = (builtIn + tests).let { l -> if (focusHex != null && !allSystems) l.filter { it.ecu.equals(focusHex, true) } else l }
-        if (focusHex != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (allSystems) "모든 시스템의 구동 항목을 보는 중" else "${focus?.second} 구동 항목만 보는 중", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템 보기") }
+    // 시스템 안에서 들어왔으면 그 제어기의 구동 항목만 보여요
+    val focus by Ui.system.collectAsStateWithLifecycle()
+    val focusHex = focus?.first?.let { "%03X".format(it) }
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    var allSystems by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
+    val secs = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    var pick by remember { mutableStateOf<String?>(null) }
+    val lastState = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+
+    class Act(val id: String, val name: String, val sub: String, val cond: String, val max: Int, val blocked: String?, val go: (Int) -> Unit)
+    val acts = (if (focusHex == null || focusHex == "7E0" || allSystems) ActuatorSafety.MODE08.map { t -> Act("m08_${t.tid}", t.name, "표준 시험 · ${t.note}", "정차 · IG ON", 0, null) { run(t.name) { it.runMode08(t.tid) } } } else emptyList()) +
+        (builtIn + tests).filter { focusHex == null || allSystems || it.ecu.equals(focusHex, true) }.map { t ->
+            val v = ActuatorSafety.check(t)
+            Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n) } }
         }
-        if (focusHex == null || focusHex == "7E0" || allSystems) Panel("표준 시험 (OBD Mode 08)") {
-            ActuatorSafety.MODE08.forEach { t ->
-                ListItem(headlineContent = { Text(t.name) }, supportingContent = { Text(t.note) },
-                    trailingContent = { HoldButton(if (busy == t.name) "실행 중" else "길게 눌러 실행", danger = false) { if (busy == null) run(t.name) { it.runMode08(t.tid) } } })
-            }
+    val cur = acts.firstOrNull { it.id == pick }
+    // 끝나면 표의 작동상태 칸에 결과를 남겨요
+    androidx.compose.runtime.LaunchedEffect(busy, log) { if (busy == null) acts.firstOrNull { lastState[it.id] == "작동 중" }?.let { lastState[it.id] = if (log.lastOrNull() == "완료") "완료" else "안 됨" } }
+
+    Column(Modifier.fillMaxSize()) {
+        LiveMiniTable(Modifier.weight(0.42f).fillMaxWidth())
+        PaneTitle("강제구동 (${acts.size})" + (if (focusHex != null && !allSystems) " · ${focus?.second}" else "")) {
+            if (focusHex != null) TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템") }
         }
-        Panel("제조사 시험 (UDS 입출력 제어)") {
-            if (builtIn.isNotEmpty()) Text("이 차종은 공개 정의(${dev.semanti.scan.core.actuator.PublicActuators.SOURCE})가 앱에 들어 있어요. 국내 사양에서는 아직 확인하지 못했으니 처음엔 짧게 눌러 보세요.", style = MaterialTheme.typography.bodyMedium)
-            else if (tests.isEmpty()) Text("이 차종에 맞는 정의가 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 직접 확인했거나 공개 라이선스로 공유된 정의(JSON)는 아래에서 불러올 수 있어요.", style = MaterialTheme.typography.bodyMedium)
-            if (shownTests.isEmpty() && (builtIn + tests).isNotEmpty()) Text("이 시스템에 해당하는 구동 정의가 없어요. '전체 시스템 보기'로 다른 정의를 확인하거나 이 제어기용 정의를 불러와 주세요.", style = MaterialTheme.typography.bodyMedium)
-            shownTests.forEach { t ->
-                val v = ActuatorSafety.check(t)
-                var secs by remember(t.id) { mutableStateOf(t.maxSeconds.coerceAtMost(5).toFloat()) }
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${t.name} · ${t.group}", style = MaterialTheme.typography.titleSmall)
-                    Text("${t.ecu} · ${t.control} → ${t.release} · ${if (t.engine == "on") "시동 켠 상태" else if (t.engine == "off") "시동 끈 상태(IG ON)" else "시동 무관"}" + (t.source.takeIf { it.isNotBlank() }?.let { " · 출처 $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
-                    if (t.note.isNotBlank()) Text(t.note, style = MaterialTheme.typography.bodySmall)
-                    if (!v.ok) Text("실행 불가: ${v.reason}", color = MaterialTheme.colorScheme.error)
-                    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("${secs.toInt()}초"); Slider(secs, { secs = it }, valueRange = 1f..t.maxSeconds.toFloat(), modifier = Modifier.weight(1f))
-                        HoldButton(if (busy == t.name) "실행 중" else "길게 눌러 실행") { if (busy == null) run(t.name) { it.run(t, secs.toInt()) } }
-                        if (tests.any { it.id == t.id }) TextButton(onClick = { AppGraph.saveActuators(tests.filter { it.id != t.id }) }) { Text("지우기") }
+        TableHead {
+            HeadCell("구동 항목", Modifier.weight(1f)); if (!narrow) HeadCell("작동조건", Modifier.width(104.dp)); HeadCell("작동시간", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center); HeadCell("작동상태", Modifier.width(64.dp), androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(0.58f).fillMaxWidth()) {
+            items(acts.size) { i ->
+                val a = acts[i]
+                TableRow(i, selected = pick == a.id, minHeight = 48.dp, onClick = { if (busy == null) pick = a.id }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(a.blocked?.let { "실행 불가: $it" } ?: ((if (narrow) a.cond + " · " else "") + a.sub), style = MaterialTheme.typography.bodySmall, color = if (a.blocked != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (narrow) 4 else 2)
                     }
-                    HorizontalDivider()
+                    if (!narrow) Text(a.cond, Modifier.width(104.dp), style = MaterialTheme.typography.bodySmall)
+                    Text(if (a.max > 0) "${secs[a.id] ?: a.max.coerceAtMost(5)}초" else "–", Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(lastState[a.id] ?: "–", Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = when (lastState[a.id]) { "안 됨" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.primary })
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
+            item {
+                if (builtIn.isEmpty() && tests.isEmpty()) Text("이 차종에 맞는 제조사 구동 정의가 아직 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 확인된 정의(JSON)는 '정의 넣기'로 추가할 수 있어요.",
+                    Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                log.forEach { Text("· $it", Modifier.padding(horizontal = 12.dp, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
             }
-            OutlinedTextField(paste, { paste = it }, label = { Text("또는 정의 JSON 붙여넣기") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-            Text("형식: {\"tests\":[{\"id\":\"fan_low\",\"name\":\"냉각팬 저속\",\"group\":\"냉각\",\"ecu\":\"7E0\",\"control\":\"2F<DID>03<값>\",\"release\":\"2F<DID>00\",\"maxSeconds\":5,\"engine\":\"off\",\"source\":\"출처\"}]}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(enabled = paste.isNotBlank(), onClick = {
-                log = listOf(runCatching { val list = ActuatorTest.listFrom(Json.parse(paste)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); paste = ""; "정의 ${list.size}개 추가" }.getOrElse { "형식 오류: ${it.message}" })
-            }) { Text("추가") }
         }
-        if (log.isNotEmpty()) Panel("실행 기록") { log.forEach { Text("· $it", style = MaterialTheme.typography.bodyMedium) } }
+        val n = cur?.let { secs[it.id] ?: it.max.coerceAtMost(5) } ?: 0
+        FunctionKeys(listOf(
+            FKey(if (busy != null) "작동 중" else "시작", Icons.Outlined.PlayArrow, enabled = cur != null && cur.blocked == null && busy == null, hold = true) { cur?.let { lastState[it.id] = "작동 중"; it.go(n) } },
+            FKey("시간 −", Icons.Outlined.Remove, enabled = cur != null && cur.max > 0 && n > 1 && busy == null) { cur?.let { secs[it.id] = n - 1 } },
+            FKey("시간 +", Icons.Outlined.Add, enabled = cur != null && n < cur.max && busy == null) { cur?.let { secs[it.id] = n + 1 } },
+            FKey("정의 넣기", Icons.Outlined.FileOpen) { importing = true },
+            FKey("주의사항", Icons.Outlined.Info) { info = true },
+        ), listOfNotNull(
+            cur?.takeIf { c -> tests.any { it.id == c.id } }?.let { c -> FKey("고른 정의 지우기", Icons.Outlined.DeleteOutline) { AppGraph.saveActuators(tests.filter { it.id != c.id }); pick = null } },
+        ))
     }
+    if (info) AlertDialog(onDismissRequest = { info = false }, title = { Text("강제구동 주의사항") }, confirmButton = { TextButton(onClick = { info = false }) { Text("확인") } },
+        text = { Text("정차한 상태에서만 실행돼요. '시작'은 길게 눌러야 하고, 정해진 시간이 지나면(오류가 나도) ECU 에 제어권을 자동으로 돌려줘요. 에어백 계통은 막혀 있고, 보안 접근이 필요한 항목은 지원하지 않아요." +
+            if (builtIn.isNotEmpty()) "\n\n앱에 든 정의(${dev.semanti.scan.core.actuator.PublicActuators.SOURCE})는 국내 사양에서 아직 확인하지 못했어요. 처음엔 짧게 눌러 보세요." else "") })
+    if (importing) AlertDialog(onDismissRequest = { importing = false }, title = { Text("구동 정의 넣기") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("직접 확인했거나 공개 라이선스로 공유된 정의만 쓰세요.", style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { importing = false; importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
+                OutlinedTextField(paste, { paste = it }, label = { Text("또는 정의 JSON 붙여넣기") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Text("형식: {\"tests\":[{\"id\":\"fan_low\",\"name\":\"냉각팬 저속\",\"group\":\"냉각\",\"ecu\":\"7E0\",\"control\":\"2F<DID>03<값>\",\"release\":\"2F<DID>00\",\"maxSeconds\":5,\"engine\":\"off\",\"source\":\"출처\"}]}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = {
+            log = listOf(runCatching { val list = ActuatorTest.listFrom(Json.parse(paste)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); paste = ""; "정의 ${list.size}개 추가" }.getOrElse { "형식 오류: ${it.message}" }); importing = false
+        }) { Text("추가") } }, dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 }
 
 // ─────────────────────────── 스캔 기록 · 비교 ───────────────────────────
@@ -166,7 +200,7 @@ fun HistoryScreen() {
     ScrollPage {
         Text("고장코드 검색 결과는 자동으로 저장돼요. 두 개를 고르면 수리 전후를 비교해요(오래된 쪽이 '전').", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Panel("저장된 스캔 ${entries.size}개") {
-            if (entries.isEmpty()) Text("아직 없어요. 진단 탭에서 고장코드 검색을 해 보세요.")
+            if (entries.isEmpty()) Text("아직 없어요. 첫 화면에서 고장코드 검색을 해 보세요.")
             entries.forEach { e ->
                 Row(Modifier.fillMaxWidth().clickable { detail = if (detail == e.id) null else e.id }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = e.id in picked, onCheckedChange = { c -> if (c) { if (picked.size >= 2) picked.removeAt(0); picked += e.id } else picked.remove(e.id) })

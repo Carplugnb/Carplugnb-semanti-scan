@@ -70,7 +70,6 @@ fun SettingsScreen(activity: MainActivity) {
     var msg by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("설정", style = MaterialTheme.typography.headlineSmall)
 
         // ── 어댑터
         Section("어댑터") {

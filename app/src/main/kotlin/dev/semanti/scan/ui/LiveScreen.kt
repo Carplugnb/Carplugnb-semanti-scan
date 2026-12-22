@@ -1,5 +1,20 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Splitscreen
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.StackedLineChart
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.foundation.verticalScroll
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -127,6 +142,8 @@ fun LiveScreen(activity: MainActivity) {
     var view by remember { mutableStateOf(0) }              // 0 목록, 1 바, 2 그래프, 3 겹쳐 보기
     val pinned = remember { mutableStateListOf<String>() }
     var fixedOnly by remember { mutableStateOf(false) }
+    var twoCol by remember { mutableStateOf(false) }          // 전체보기(좌우 두 단)
+    var touched by remember { mutableStateOf(false) }
     val units = remember { mutableStateMapOf<String, String>() }
     var resetAt by remember { mutableStateOf(0L) }
     var paused by remember { mutableStateOf(false) }
@@ -199,15 +216,17 @@ fun LiveScreen(activity: MainActivity) {
         if (sup.isNotEmpty()) supported = Pids.ALL.filter { it.pid in sup }
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
         // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
-        group?.takeIf { it in Pids.PRESETS }?.let { g -> selected = Pids.preset(g, engine.kind, sup) }
+        if (group == ALL_ITEMS || !touched) { if (sup.isNotEmpty()) { group = ALL_ITEMS; selected = supported.map { it.key } }; touched = true }
+        else group?.takeIf { it in Pids.PRESETS }?.let { g -> selected = Pids.preset(g, engine.kind, sup) }
     }
     // 멀티 데이터로 열면 사용자 PID 를 같이 넣어요
     LaunchedEffect(multi) { if (multi && customs.isNotEmpty()) { selected = (selected + customs.take(8).map { it.key }).distinct(); group = null } }
     // 읽기 루프
-    LaunchedEffect(selected, paused, diagRunning) {
+    val reading = if (fixedOnly && pinned.isNotEmpty()) selected.filter { it in pinned } else selected
+    LaunchedEffect(reading, paused, diagRunning) {
         if (paused || diagRunning) return@LaunchedEffect
-        val defs = selected.mapNotNull { k -> if (k.startsWith("c:")) null else Pids.find(k) }
-        val cps = selected.mapNotNull { k -> if (k.startsWith("c:")) AppGraph.customPids.value.firstOrNull { it.key == k } else null }
+        val defs = reading.mapNotNull { k -> if (k.startsWith("c:")) null else Pids.find(k) }
+        val cps = reading.mapNotNull { k -> if (k.startsWith("c:")) AppGraph.customPids.value.firstOrNull { it.key == k } else null }
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
         var lastPub = 0L; var rowsPending = 0
@@ -226,7 +245,7 @@ fun LiveScreen(activity: MainActivity) {
             if (paused || !isActive) break
             if (vals.isNotEmpty()) { err = null; silentRounds = 0 }
             // 연결은 돼 있는데 값이 하나도 안 오면 빈 화면으로 두지 않고 알려요
-            else if ((defs.isNotEmpty() || cps.isNotEmpty()) && ++silentRounds == 3) err = "차가 값을 보내지 않아요 — 시동(IG ON)을 확인하고, 그대로면 설정에서 어댑터를 다시 연결해 주세요"
+            else if ((defs.isNotEmpty() || cps.isNotEmpty()) && ++silentRounds == 3) err = "차가 값을 보내지 않아요 — 시동(IG ON)을 확인하고, 그대로면 첫 화면에서 통신을 다시 연결해 주세요"
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
             // 화면 버퍼: 최근 5분 30초(가장 긴 보기 5분 + 여유)만 남겨요
@@ -274,7 +293,7 @@ fun LiveScreen(activity: MainActivity) {
         val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.label) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
         val f = File(recDir, "$name.csv").apply { writeText(recBuf.toString()) }
         dev.semanti.scan.FieldLog.event("녹화 저장", "$name · ${recRows}줄" + if (share) "" else " (화면을 떠나서 자동 저장)")
-        toast = "저장데이터 '$name' 저장(${recRows}줄) · 더보기 › 저장데이터 분석에서 다시 볼 수 있어요"
+        toast = "저장데이터 '$name' 저장(${recRows}줄) · 저장데이터 키로 다시 볼 수 있어요"
         if (!share) return
         // 공유는 내보내기 폴더(cache/exports)의 복사본으로 — 앱 안 녹화 폴더는 밖에 열지 않아요. 공유가 실패해도 녹화는 이미 저장됐어요
         runCatching {
@@ -308,40 +327,33 @@ fun LiveScreen(activity: MainActivity) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val narrow = maxWidth < 600.dp
-    Column(Modifier.fillMaxSize().padding(horizontal = if (narrow) 16.dp else 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        var menu by remember { mutableStateOf(false) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (multi) "멀티 데이터" else "센서데이터 진단", style = if (narrow) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
-                Text("%.1f회/초 · %d개 항목%s%s%s".format(rate, items.size, if (paused) " · 멈춤" else "", if (recording) " · 녹화 중 ${recRows}줄" else "", if (wiggle) " · 위글 테스트" else ""),
-                    style = MaterialTheme.typography.bodySmall, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val twoColOk = maxWidth > 840.dp
+    Column(Modifier.fillMaxSize()) {
+        // 도구 줄: 그룹 고르기 · 항목 수/속도 · 보기 방식(텍스트/바/그래프/겹침)
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            var gm by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "더보기") }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("지금 항목을 사용자 그룹으로 저장") }, onClick = { menu = false; saveGroup = true })
-                    DropdownMenuItem(text = { Text("사용자 그룹 관리") }, onClick = { menu = false; manageGroups = true })
-                    DropdownMenuItem(text = { Text("위글 테스트 설정") }, onClick = { menu = false; wiggleDlg = true })
-                    DropdownMenuItem(text = { Text(if (abMode) "A·B 커서 끄기" else "A·B 커서(두 지점 비교)") }, onClick = { menu = false; abMode = !abMode; cursorB = null })
-                    DropdownMenuItem(text = { Text(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)") }, onClick = { menu = false; Ui.liveMulti.value = !multi })
+                TextButton(onClick = { gm = true }) { Text((group?.removePrefix("u:") ?: "직접 고른 항목") + " ▾", maxLines = 1, fontWeight = FontWeight.SemiBold) }
+                DropdownMenu(gm, { gm = false }) {
+                    DropdownMenuItem(text = { Text("전체 항목") }, onClick = { gm = false; group = ALL_ITEMS; selected = supported.map { it.key }; fixedOnly = false })
+                    Pids.PRESETS.keys.forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { gm = false; group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }) }
+                    userGroups.forEach { (n, keys) -> DropdownMenuItem(text = { Text("★ $n") }, onClick = { gm = false; group = "u:$n"; selected = keys }) }
+                    HorizontalDivider()
+                    DropdownMenuItem(text = { Text("항목 직접 고르기") }, onClick = { gm = false; picker = true })
+                    DropdownMenuItem(text = { Text("지금 항목을 사용자 그룹으로 저장") }, onClick = { gm = false; saveGroup = true })
+                    DropdownMenuItem(text = { Text("사용자 그룹 관리") }, onClick = { gm = false; manageGroups = true })
                 }
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f).widthIn(max = 520.dp)) {
-                listOf("텍스트", "바 그래프", "그래프", "겹침").forEachIndexed { i, l -> SegmentedButton(selected = view == i, onClick = { view = i }, shape = SegmentedButtonDefaults.itemShape(i, 4), icon = {}) { Text(l, maxLines = 1, softWrap = false) } }
+            Text("(%d)  %.1f회/초%s%s%s".format(items.size, rate, if (paused) " · 정지" else "", if (recording) " · 기록 ${recRows}줄" else "", if (wiggle) " · 위글" else ""), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium, maxLines = 1, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            listOf(Icons.AutoMirrored.Outlined.FormatListBulleted to "텍스트", Icons.AutoMirrored.Outlined.Notes to "바 그래프", Icons.AutoMirrored.Outlined.ShowChart to "그래프", Icons.Outlined.StackedLineChart to "겹침").forEachIndexed { i, (ic, d) ->
+                IconButton(onClick = { view = i }, colors = if (view == i) androidx.compose.material3.IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                    else androidx.compose.material3.IconButtonDefaults.iconButtonColors(), modifier = Modifier.size(40.dp)) { Icon(ic, d) }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pids.PRESETS.keys.forEach { p -> FilterChip(selected = p == group, onClick = { group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }, label = { Text(p) }) }
-            userGroups.forEach { (n, keys) -> FilterChip(selected = group == "u:$n", onClick = { group = "u:$n"; selected = keys }, label = { Text("★ $n") }) }
-            if (group == null) FilterChip(selected = true, onClick = {}, label = { Text("직접 고른 항목") })
-            Spacer(Modifier.width(8.dp))
-            listOf(30, 60, 300).forEach { w -> FilterChip(selected = windowS == w, onClick = { windowS = w }, label = { Text(if (w < 60) "${w}초" else "${w / 60}분") }) }
-        }
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        toast?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-        if (multi && customs.isEmpty()) Text("멀티 데이터: 엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 도구 › '내가 만든 PID'로 정의하면 여기 같이 나와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        err?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.error) }
+        toast?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        if (multi && customs.isEmpty()) Text("멀티 데이터: 엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 전체 도구 › '내가 만든 PID'로 정의하면 여기 같이 나와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // A·B 커서 비교
         if (cursor != null && (abMode || cursorB != null)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
@@ -372,23 +384,46 @@ fun LiveScreen(activity: MainActivity) {
         val cycleUnit: (String) -> Unit = { k -> itemOf(k)?.let { it0 -> val opts = Units.options(it0.unit); val cur = units[k] ?: it0.unit; units[k] = opts[(opts.indexOf(cur) + 1) % opts.size] } }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         when (view) {
-            0 -> LazyColumn(Modifier.fillMaxSize()) {
-                items(series, key = { it.key }) { s -> ListRow(s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, { togglePin(s.key) }, { cycleUnit(s.key) }); HorizontalDivider() }
-                item { Text("항목을 누르면 맨 위에 고정돼요 · 단위를 누르면 바뀌어요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
-            }
-            1 -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(series, key = { it.key }) { s -> BarRow(s, tNow, windowMs, s.key in pinned) { togglePin(s.key) } }
-            }
-            2 -> LazyVerticalGrid(GridCells.Adaptive(320.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(series, key = { it.key }) { s ->
-                    OutlinedCard {
-                        Column(Modifier.padding(12.dp)) {
-                            ValueHeader(s, tNow, windowMs)
-                            val lim = limits[s.key]?.takeIf { wiggle }
-                            MultiChart(listOf(s), endT, windowMs, Modifier.fillMaxWidth().height(110.dp), normalized = false, markers = markers, cursorT = cursor, onCursor = onCursor,
-                                cursorB = cursorB, limits = lim?.let { l -> val u = itemOf(s.key)?.unit ?: s.unit; l.min?.let { Units.convert(it, u, s.unit) } to l.max?.let { Units.convert(it, u, s.unit) } })
+            0, 1 -> {
+                val row: @Composable (Int, ChartSeries, Boolean) -> Unit = { i, s, compact ->
+                    DataRow(i, s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, bar = view == 1, compact = compact, { togglePin(s.key) }, { cycleUnit(s.key) })
+                }
+                if (twoCol && twoColOk) {
+                    // 전체보기: 좌우 두 단
+                    val half = (series.size + 1) / 2
+                    val st = androidx.compose.foundation.rememberScrollState()
+                    Column(Modifier.fillMaxSize()) {
+                        Row { repeat(2) { Box(Modifier.weight(1f)) { DataHead(true) } } }
+                        Row(Modifier.weight(1f).verticalScroll(st)) {
+                            Column(Modifier.weight(1f)) { series.take(half).forEachIndexed { i, s -> row(i, s, true) } }
+                            androidx.compose.material3.VerticalDivider(Modifier.height((half * 44).dp))
+                            Column(Modifier.weight(1f)) { series.drop(half).forEachIndexed { i, s -> row(i, s, true) } }
                         }
                     }
+                } else Column(Modifier.fillMaxSize()) {
+                    DataHead(narrow)
+                    LazyColumn(Modifier.weight(1f)) { items(series.size, key = { series[it].key }) { i -> row(i, series[i], narrow) } }
+                }
+            }
+            2 -> LazyColumn(Modifier.fillMaxSize()) {
+                // 고른 항목이 있으면 그것만 크게, 없으면 모두
+                val gs = series.filter { it.key in pinned }.ifEmpty { series }
+                items(gs, key = { it.key }) { s ->
+                    val lim = limits[s.key]?.takeIf { wiggle }
+                    Row(Modifier.fillMaxWidth().height(if (gs.size <= 3) 170.dp else 116.dp)) {
+                        Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 4.dp)) {
+                            Text(s.name, style = MaterialTheme.typography.labelLarge, color = s.color, maxLines = 1)
+                            MultiChart(listOf(s), endT, windowMs, Modifier.fillMaxWidth().weight(1f), normalized = false, markers = markers, cursorT = cursor, onCursor = onCursor,
+                                cursorB = cursorB, limits = lim?.let { l -> val u = itemOf(s.key)?.unit ?: s.unit; l.min?.let { Units.convert(it, u, s.unit) } to l.max?.let { Units.convert(it, u, s.unit) } })
+                        }
+                        val st = Stats.of(slice(s.points, tNow - windowMs, tNow).map { it.second })
+                        Column(Modifier.width(112.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+                            Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                            Text((valueAt(s.points, tNow)?.let { fmt(it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    HorizontalDivider()
                 }
             }
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -410,18 +445,28 @@ fun LiveScreen(activity: MainActivity) {
             }
         }
         }
-        // 하단 기능 버튼(스캐너와 같은 자리·같은 말): 정지/시작 · 고정출력/전체출력 · 초기화 · 기록 · 시점 기록 · 항목선택 · 저장데이터 · 센서 진단 · 캡처
-        FunctionBar {
-            FunctionButton(if (paused) "시작" else "정지", if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, selected = paused) { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } }
-            FunctionButton(if (fixedOnly) "전체출력" else "고정출력", selected = fixedOnly) { fixedOnly = !fixedOnly; if (fixedOnly && pinned.isEmpty()) toast = "항목을 눌러 고정한 뒤 고정출력을 누르면 그 항목만 보여요" }
-            FunctionButton("초기화") { resetAt = System.currentTimeMillis(); markers.clear(); cursor = null; cursorB = null }
-            FunctionButton(if (recording) "기록 정지" else "기록", if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, selected = recording) { if (!recording) startRecording() else stopRecording() }
-            FunctionButton("시점 기록", Icons.Outlined.Flag) { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") }
-            FunctionButton("항목선택") { picker = true }
-            FunctionButton("저장데이터") { recDlg = true }
-            FunctionButton(if (diagRunning) "진단 중…" else "센서 진단", enabled = !diagRunning) { runDiag() }
-            FunctionButton("캡처", Icons.Outlined.PhotoCamera) { Capture.shoot(activity, "sensor") { toast = it } }
-        }
+        // 바닥 기능키
+        val jump: (String) -> Unit = { id -> Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = id }
+        FunctionKeys(
+            listOf(
+                FKey(if (paused) "시작" else "정지", if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, selected = paused) { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } },
+                FKey(if (fixedOnly) "고정 해제" else "고정출력", Icons.Outlined.PushPin, selected = fixedOnly) { if (!fixedOnly && pinned.isEmpty()) toast = "왼쪽 칸을 눌러 항목을 고른 뒤 고정출력을 누르세요. 고른 항목만 읽어서 더 빨라져요" else { fixedOnly = !fixedOnly; toast = null } },
+                FKey(if (recording) "기록 정지" else "기록", if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, selected = recording) { if (!recording) startRecording() else stopRecording() },
+                FKey("초기화", Icons.Outlined.RestartAlt) { resetAt = System.currentTimeMillis(); markers.clear(); cursor = null; cursorB = null },
+                FKey("항목선택", Icons.Outlined.Checklist) { picker = true },
+                FKey("저장데이터", Icons.Outlined.FolderOpen) { recDlg = true },
+            ),
+            listOfNotNull(
+                if (twoColOk) FKey(if (twoCol) "한 단으로" else "전체보기(두 단)", Icons.Outlined.Splitscreen, selected = twoCol) { twoCol = !twoCol } else null,
+                FKey(if (diagRunning) "센서 진단 중…" else "센서 진단(10초)", Icons.Outlined.Insights, enabled = !diagRunning) { runDiag() },
+                FKey("시점 표시", Icons.Outlined.Flag) { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") },
+                FKey("A·B 커서(두 지점 비교)", null, selected = abMode) { abMode = !abMode; cursorB = null },
+                FKey("위글 테스트", null, selected = wiggle) { wiggleDlg = true },
+                FKey("그래프 시간 30초", null, selected = windowS == 30) { windowS = 30 }, FKey("그래프 시간 1분", null, selected = windowS == 60) { windowS = 60 }, FKey("그래프 시간 5분", null, selected = windowS == 300) { windowS = 300 },
+                FKey(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)", null, selected = multi) { Ui.liveMulti.value = !multi },
+                FKey("강제구동", Icons.Outlined.PowerSettingsNew) { jump("actuator") }, FKey("부가기능", Icons.Outlined.Build) { jump("special") },
+            ),
+        )
     }
 
     }
@@ -429,15 +474,15 @@ fun LiveScreen(activity: MainActivity) {
         val tmp = remember { mutableStateListOf<String>().apply { addAll(selected) } }
         var q by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = { picker = false },
-            title = { Text("항목 고르기 (${tmp.size}/20)") },
+            title = { Text("항목 고르기 (${tmp.size})") },
             text = {
                 Column {
                     OutlinedTextField(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소, rpm)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyColumn(Modifier.heightIn(max = 440.dp)) {
                         val all = supported.map { Item(it.key, it.name, it.unit, "엔진(OBD)") } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) }
                         items(all.filter { q.isBlank() || it.name.contains(q, true) || it.key.contains(q, true) || it.unit.contains(q, true) }, key = { it.key }) { d ->
-                            Row(Modifier.fillMaxWidth().clickable { if (d.key in tmp) tmp.remove(d.key) else if (tmp.size < 20) tmp.add(d.key) }, verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = d.key in tmp, onCheckedChange = { c -> if (c && tmp.size < 20) tmp.add(d.key) else tmp.remove(d.key) })
+                            Row(Modifier.fillMaxWidth().clickable { if (d.key in tmp) tmp.remove(d.key) else tmp.add(d.key) }, verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = d.key in tmp, onCheckedChange = { c -> if (c) tmp.add(d.key) else tmp.remove(d.key) })
                                 Text("${d.name} (${d.unit})" + if (d.key.startsWith("c:")) " · ${d.system}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -457,7 +502,7 @@ fun LiveScreen(activity: MainActivity) {
     if (manageGroups) AlertDialog(onDismissRequest = { manageGroups = false }, title = { Text("사용자 그룹 관리") },
         text = {
             Column {
-                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. 더보기 › '지금 항목을 사용자 그룹으로 저장'")
+                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. '기능' › '지금 항목을 사용자 그룹으로 저장'")
                 userGroups.forEachIndexed { i, (n, keys) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("$n (${keys.size}개)", Modifier.weight(1f))
@@ -512,45 +557,43 @@ fun LiveScreen(activity: MainActivity) {
     }
 }
 
-/** 목록(텍스트) 모드 한 줄: 이름 · 값 · 단위(누르면 변경) · 최소/최대 */
+private const val ALL_ITEMS = "전체 항목"
+
+/** 표 머리글. compact(폰·두 단)면 최소·최대 칸은 빼요 */
 @Composable
-private fun ListRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, onPin: () -> Unit, onUnit: () -> Unit) {
-    val v = valueAt(s.points, t)
-    val win = slice(s.points, t - windowMs, t).map { it.second }
-    val st = Stats.of(win)
-    val ref = dev.semanti.scan.core.obd.RefRanges.current[s.key]
-    val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
-    Row(Modifier.fillMaxWidth().background(if (pinned) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onPin)
-        .padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(s.color)); Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(s.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.SemiBold else null)
-            st?.let { Text("최소 ${fmt(it.min)} · 최대 ${fmt(it.max)}" + (ref?.takeIf { baseUnit == s.unit }?.let { r -> " · 기준 ${fmt(r.min)}~${fmt(r.max)}" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        Text(v?.let { fmt(it) } ?: "–", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = if (out) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
-        if (Units.options(baseUnit).size > 1) TextButton(onClick = onUnit) { Text(s.unit, maxLines = 1) }
-        else Text(s.unit, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 56.dp).padding(start = 12.dp))
-    }
+private fun DataHead(compact: Boolean) = TableHead {
+    HeadCell("", Modifier.width(34.dp)); HeadCell("센서명", Modifier.weight(1f)); HeadCell("센서값", Modifier.width(84.dp), androidx.compose.ui.text.style.TextAlign.End); HeadCell("단위", Modifier.width(60.dp).padding(start = 8.dp))
+    if (!compact) { HeadCell("최소", Modifier.width(72.dp), androidx.compose.ui.text.style.TextAlign.End); HeadCell("최대", Modifier.width(72.dp), androidx.compose.ui.text.style.TextAlign.End); HeadCell("기준", Modifier.width(96.dp), androidx.compose.ui.text.style.TextAlign.End) }
 }
 
-/** 바 그래프 모드: 기준값이 있으면 기준 범위, 없으면 지금까지 최소~최대 안에서 위치 */
+/** 센서데이터 한 줄: 고르기 칸 · 센서명 · 값 · 단위(누르면 변경) · 최소 · 최대 · 기준. bar 면 이름 칸 뒤에 막대 */
 @Composable
-private fun BarRow(s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, onPin: () -> Unit) {
+private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, bar: Boolean, compact: Boolean, onPin: () -> Unit, onUnit: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     val v = valueAt(s.points, t)
-    val win = slice(s.points, t - windowMs, t).map { it.second }
-    val st = Stats.of(win)
-    val lo = st?.min ?: 0.0; val hi = st?.max ?: 1.0
-    val span = (hi - lo).takeIf { it > 1e-9 } ?: 1.0
-    val frac = v?.let { ((it - lo) / span).toFloat().coerceIn(0.02f, 1f) } ?: 0f
-    Column(Modifier.fillMaxWidth().clickable(onClick = onPin)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (pinned) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text((v?.let { fmt(it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    val st = Stats.of(slice(s.points, t - windowMs, t).map { it.second })
+    val ref = dev.semanti.scan.core.obd.RefRanges.current[s.key]
+    val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
+    val end = androidx.compose.ui.text.style.TextAlign.End
+    TableRow(i, selected = pinned, onClick = onPin) {
+        Icon(if (pinned) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank, if (pinned) "고름" else "고르기", Modifier.width(34.dp).padding(end = 10.dp), tint = if (pinned) cs.primary else cs.outline)
+        Box(Modifier.weight(1f).heightIn(min = 30.dp), contentAlignment = Alignment.CenterStart) {
+            if (bar) {
+                val lo = ref?.min ?: st?.min ?: 0.0; val hi = ref?.max ?: st?.max ?: 1.0
+                val pad = (hi - lo).takeIf { it > 1e-9 }?.times(if (ref != null) 0.5 else 0.0) ?: 0.5
+                val frac = v?.let { ((it - lo + pad) / (hi - lo + 2 * pad).coerceAtLeast(1e-9)).toFloat().coerceIn(0.01f, 1f) } ?: 0f
+                Box(Modifier.fillMaxWidth(frac).height(28.dp).background((if (out) cs.error else cs.primary).copy(alpha = 0.28f)))
+            }
+            Text(s.name, Modifier.padding(start = if (bar) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.SemiBold else null)
         }
-        Box(Modifier.fillMaxWidth().height(18.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(s.color))
+        Text(v?.let { fmt(it) } ?: "–", Modifier.width(84.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, textAlign = end, maxLines = 1)
+        val many = Units.options(baseUnit).size > 1
+        Text(s.unit, Modifier.width(60.dp).then(if (many) Modifier.clickable(onClick = onUnit) else Modifier).padding(start = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = if (many) cs.primary else cs.onSurfaceVariant, maxLines = 1)
+        if (!compact) {
+            Text(st?.let { fmt(it.min) } ?: "–", Modifier.width(72.dp), style = MaterialTheme.typography.bodySmall, textAlign = end, maxLines = 1)
+            Text(st?.let { fmt(it.max) } ?: "–", Modifier.width(72.dp), style = MaterialTheme.typography.bodySmall, textAlign = end, maxLines = 1)
+            Text(ref?.takeIf { baseUnit == s.unit }?.let { "${fmt(it.min)}~${fmt(it.max)}" } ?: "", Modifier.width(96.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = end, maxLines = 1)
         }
-        Text("${fmt(lo)} ~ ${fmt(hi)} (지금까지)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

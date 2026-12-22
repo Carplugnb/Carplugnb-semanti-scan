@@ -69,7 +69,7 @@ fun TruckScreen() {
     }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("대형 트럭·버스·건설기계용(SAE J1939)이에요. 포터·봉고·스타리아 같은 소형 상용차는 일반 진단 탭으로 하면 돼요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("대형 트럭·버스·건설기계용(SAE J1939)이에요. 포터·봉고·스타리아 같은 소형 상용차는 첫 화면의 차량 진단으로 하면 돼요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("24V 차량 주의 — 어댑터가 고장 날 수 있어요", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)

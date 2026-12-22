@@ -172,8 +172,8 @@ object DiagnosticTools {
         reg.add(ToolSpec("search_manual", "정비지침서 검색",
             "Search the service documents the user imported on this device (their own PDFs/notes) and return matching pages with snippets. Cite document and page when you use them.",
             Schema.obj("query" to Schema.str("Words to look for, e.g. 'P0300 점화코일 점검' or a component name"), "k" to Schema.int("Max hits", 1, 20), required = listOf("query"))) { a ->
-            val m = host.manual ?: throw ElmException("지침서를 넣지 않았어요(도구 › 정비지침서)")
-            if (m.size == 0) throw ElmException("지침서를 넣지 않았어요(도구 › 정비지침서)")
+            val m = host.manual ?: throw ElmException("지침서를 넣지 않았어요(첫 화면 › 정비지침서)")
+            if (m.size == 0) throw ElmException("지침서를 넣지 않았어요(첫 화면 › 정비지침서)")
             m.search(a.str("query")!!, a.int("k") ?: 6).map { it.toMap() }
         })
 
@@ -261,7 +261,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("manual_page", "보여 준 정비지침서 화면",
             "The single service-manual page the user explicitly chose to show you from the app's manual browser (text only, their own login). " +
             "Use it to answer about that procedure/spec, quote only the few lines that matter, and do not reproduce the page at length. Empty if they have not shared one.",
-            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 › 도구 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
+            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 첫 화면 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
 
         val guard = ManualGuard()
         reg.add(ToolSpec("manual_browser", "정비지침서 탐색",
@@ -272,7 +272,7 @@ object DiagnosticTools {
             Schema.obj("action" to Schema.str("read | open | click | type | back", listOf("read", "open", "click", "type", "back")),
                 "url" to Schema.str("for open"), "id" to Schema.int("element id for click/type", 0, 100000), "text" to Schema.str("for type"),
                 "submit" to Schema.bool("for type: press enter/search"), required = listOf("action"))) { a ->
-            val b = host.manualBrowser() ?: throw IllegalStateException("정비지침서 브라우저를 쓸 수 없어요(앱 › 도구 › 정비지침서)")
+            val b = host.manualBrowser() ?: throw IllegalStateException("정비지침서 브라우저를 쓸 수 없어요(앱 첫 화면 › 정비지침서)")
             guard.tick()?.let { throw IllegalStateException(it) }
             val action = a.str("action") ?: "read"
             val res: Map<String, Any?> = when (action) {

@@ -98,11 +98,6 @@ fun ToolsScreen(activity: MainActivity) {
     val open by Ui.tool.collectAsStateWithLifecycle()
     PushContent(open, { if (it == null) 0 else 1 }) { id ->
         if (id == null) ToolList() else Column(Modifier.fillMaxSize()) {
-            BackHandler { Ui.tool.value = null }
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { Ui.tool.value = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "도구 목록") }
-                Text(ALL.firstOrNull { it.id == id }?.title ?: "", style = MaterialTheme.typography.titleLarge)
-            }
             Box(Modifier.weight(1f)) {
                 when (id) {
                     "snapshot" -> SnapshotScreen(activity)
@@ -138,45 +133,21 @@ fun ToolsScreen(activity: MainActivity) {
     }
 }
 
+fun toolTitle(id: String): String = ALL.firstOrNull { it.id == id }?.title ?: "도구"
+
+/** 전체 도구: 묶음별 아이콘 격자. 이 차에 해당 없는 기능은 흐리게 */
 @Composable
 private fun ToolList() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val twoCol = maxWidth > 900.dp
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text("도구", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 8.dp))
-            if (twoCol) Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1f)) { GROUPS.filterIndexed { i, _ -> i % 2 == 0 }.forEach { Group(it) } }
-                Column(Modifier.weight(1f)) { GROUPS.filterIndexed { i, _ -> i % 2 == 1 }.forEach { Group(it) } }
-            } else GROUPS.forEach { Group(it) }
-        }
-    }
-}
-
-@Composable
-private fun Group(g: ToolGroup) {
     val veh by dev.semanti.scan.AppGraph.currentVehicle.collectAsStateWithLifecycle()
-    val F = dev.semanti.scan.core.vehicle.Fit
-    Text(g.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp))
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
-        Column {
-            g.items.forEachIndexed { i, t ->
-                val v = remember(t.id, veh) { F.tool(t.id, veh) }
-                val no = v.level == dev.semanti.scan.core.vehicle.Fit.Level.NO
-                ListItem(
-                    modifier = Modifier.clickable { Ui.tool.value = t.id },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    leadingContent = { Icon(t.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    headlineContent = { Text(t.title, color = if (no) MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.Unspecified) },
-                    supportingContent = {
-                        Column {
-                            Text(t.desc, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            if (v.reason.isNotBlank()) Text((if (no) "이 차엔 해당 없음 · " else "이 차에선 ") + v.reason, style = MaterialTheme.typography.bodySmall,
-                                color = if (no) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
-                        }
-                    },
-                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline) },
-                )
-                if (i < g.items.lastIndex) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val cols = if (maxWidth > 900.dp) 7 else if (maxWidth > 560.dp) 5 else 3
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            GROUPS.forEach { g ->
+                Text(g.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+                TileGrid(g.items, cols) { t, m ->
+                    val no = remember(t.id, veh) { dev.semanti.scan.core.vehicle.Fit.tool(t.id, veh) }.level == dev.semanti.scan.core.vehicle.Fit.Level.NO
+                    IconTile(t.title.substringBefore(" (") + if (no) "\n해당 없음" else "", t.icon, m, dim = no) { Ui.toolFromList.value = true; Ui.tool.value = t.id }
+                }
             }
         }
     }

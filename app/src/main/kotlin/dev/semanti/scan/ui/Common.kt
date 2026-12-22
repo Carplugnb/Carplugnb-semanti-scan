@@ -77,31 +77,6 @@ fun HoldButton(text: String, modifier: Modifier = Modifier, danger: Boolean = tr
     }
 }
 
-/**
- * 화면 아래에 두는 기능 버튼 줄(스캐너의 하단 기능 버튼). 아이콘만 있는 작은 버튼 대신 글자가 있는 큰 버튼이라
- * 손에 익은 자리에서 바로 누를 수 있어요. 버튼이 많으면 옆으로 밀어서 봐요.
- */
-@Composable
-fun FunctionBar(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = content)
-    }
-}
-
-/** 기능 버튼 하나. selected 면 켜져 있는 상태(고정출력·기록 중 등)를 색으로 보여 줘요 */
-@Composable
-fun FunctionButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    androidx.compose.material3.FilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.height(48.dp),
-        colors = if (selected) androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary)
-                 else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) {
-        if (icon != null) { androidx.compose.material3.Icon(icon, null, Modifier.size(20.dp)); androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp)) }
-        Text(text, maxLines = 1)
-    }
-}
-
 /** 작은 꺾은선 */
 @Composable
 fun Sparkline(values: List<Double>, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
