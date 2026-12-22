@@ -69,7 +69,7 @@ fun ObdScreen(start: Int? = null) {
             }
         }) { r -> busy = null; r.onSuccess { it() }.onFailure { err = it.message } }
     }
-    LaunchedEffect(start) { start?.let { s.tab = it } }
+    OpenTab(start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
     LaunchedEffect(s.tab) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 

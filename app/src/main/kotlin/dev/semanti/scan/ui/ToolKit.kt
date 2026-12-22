@@ -22,6 +22,11 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -108,4 +113,11 @@ fun <T> CoroutineScope.readCar(block: (ElmConnection) -> T, onDone: (Result<T>) 
         block(AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요"))
     } }
     onDone(r)
+}
+
+/** 열 때 지정한 탭은 새로 열었을 때 한 번만 적용해요('뒤로' 왔을 때는 보던 탭 그대로) */
+@Composable
+fun OpenTab(start: Int?, set: (Int) -> Unit) {
+    var done by rememberSaveable(start) { mutableStateOf(false) }
+    LaunchedEffect(start) { if (!done) { start?.let(set); done = true } }
 }

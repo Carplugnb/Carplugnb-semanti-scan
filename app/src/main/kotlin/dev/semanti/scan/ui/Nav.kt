@@ -27,22 +27,32 @@ data class Place(
     val system: Pair<Int, String>? = null,
     /** 도구 탭에서 연 화면(null 이면 전체 도구), 환경설정에서 연 칸 */
     val tool: String? = null, val multi: Boolean = false,
-)
+) {
+    /** 같은 화면으로 볼 열쇠: 이게 바뀔 때만 화면이 넘어가고, 화면마다 스크롤·고른 줄을 따로 기억해요 */
+    val screen get() = when (tab) {
+        Tab.HOME -> "home:$step" + (if (step == Step.SYSTEM || step == Step.SCAN) ":${system?.first ?: ""}" else "")
+        Tab.TOOLS -> "tool:" + (tool?.substringBefore(':') ?: "")
+        Tab.SETTINGS -> if (tool == null) "settings" else "settings:pane"
+        else -> tab.name
+    }
+}
 
 /** 화면 상태. 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
 object Ui {
     private val now = MutableStateFlow(Place())
     val place: StateFlow<Place> = now
     private val trail = ArrayDeque<Place>()
+    /** 방금 앞으로 갔는지(화면이 밀려 들어오는 방향, 새로 연 화면은 맨 위부터) */
+    var forward = true; private set
 
     fun go(p: Place) {
         if (p == now.value) return
         trail.addLast(now.value); while (trail.size > 40) trail.removeFirst()
-        now.value = p
+        forward = true; now.value = p
     }
     /** 스캐너의 '뒤로' */
-    fun back() { now.value = trail.removeLastOrNull() ?: Place() }
-    fun goHome() { trail.clear(); now.value = Place() }
+    fun back() { forward = false; now.value = trail.removeLastOrNull() ?: Place() }
+    fun goHome() { trail.clear(); forward = false; now.value = Place() }
     val atRoot get() = now.value == Place()
 
     fun openTool(id: String) = go(now.value.copy(tab = Tab.TOOLS, tool = id))
@@ -66,7 +76,7 @@ object Ui {
     val shotOpt = MutableStateFlow("")               // 화면 촬영(CI)용 보기 옵션
 
     /** 화면 촬영·검사용: 지나온 길 없이 바로 그 자리로 */
-    fun jump(p: Place) { trail.clear(); now.value = p }
+    fun jump(p: Place) { trail.clear(); forward = true; now.value = p }
 }
 
 /** 정비사 화면 글: 켜져 있으면 표준어 옆에 현장용어를 괄호로 붙여요(고객 리포트에는 안 붙여요) */

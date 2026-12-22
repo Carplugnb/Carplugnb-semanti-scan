@@ -97,7 +97,7 @@ private val MTABS = listOf("정비지침서 사이트", "내 PDF")
 /** 정비지침서: 제조사 사이트를 앱 안에서 열기 · 내가 가진 PDF 를 기기 안에서 검색하기 */
 @Composable
 fun ManualScreen(activity: MainActivity, start: Int? = null) {
-    LaunchedEffect(start) { start?.let { ManTab.tab = it } }
+    OpenTab(start) { ManTab.tab = it }
     if (ManTab.tab == 0) SiteTab(activity) else PdfTab(activity)
 }
 

@@ -62,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,18 +154,17 @@ private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ScanScreen(activity: MainActivity) {
+fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val run by ScanRunner.state.collectAsStateWithLifecycle()
-    val place by Ui.place.collectAsStateWithLifecycle()
-    var filter by remember { mutableStateOf(0) }
-    var group by remember { mutableStateOf<SystemGroup?>(null) }
-    var byCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<String?>(null) }
-    var selCode by remember { mutableStateOf<String?>(null) }   // 표에서 고른 코드(상세에서 이것만 보여요)
+    // 강제구동 같은 화면에 다녀와도 보던 표·고른 코드가 그대로 남아요
+    var filter by rememberSaveable { mutableStateOf(0) }
+    var group by rememberSaveable { mutableStateOf<SystemGroup?>(null) }
+    var byCode by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var selCode by rememberSaveable { mutableStateOf<String?>(null) }   // 표에서 고른 코드(상세에서 이것만 보여요)
     // 시스템 기능 메뉴에서 '고장코드 진단'으로 들어왔으면 그 시스템만 다뤄요(검색·목록·소거 모두)
-    val focus = place.system
     val focusHex = focus?.first?.let { "%03X".format(it) }
     // 검색 중에는 끝난 시스템부터 보여 줘요
     val r = if (run.running && run.live.isNotEmpty() && focusHex == null) dev.semanti.scan.core.obd.ScanReport(System.currentTimeMillis(), 0.0, null, "", emptyList(), emptyList(), run.live) else report
@@ -175,8 +175,8 @@ fun ScanScreen(activity: MainActivity) {
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
     LaunchedEffect(shotOpt) { if (shotOpt.isNotEmpty()) { byCode = shotOpt == "codes" || shotOpt == "detail"; if (shotOpt == "detail") AppGraph.lastReport.value?.systems?.firstOrNull { it.state == SystemResult.State.FAULT }?.let { selected = it.tx; selCode = it.dtcs.firstOrNull()?.full } else selected = null } }
 
-    var full by remember { mutableStateOf(false) }      // 상세를 화면 가득
-    var finding by remember { mutableStateOf(false) }   // 찾기 줄
+    var full by rememberSaveable { mutableStateOf(false) }      // 상세를 화면 가득
+    var finding by rememberSaveable { mutableStateOf(false) }   // 찾기 줄
     val codeView = byCode || focusHex != null           // 한 시스템만 볼 때는 바로 고장코드 표로
 
     BoxWithConstraints(Modifier.fillMaxSize()) {

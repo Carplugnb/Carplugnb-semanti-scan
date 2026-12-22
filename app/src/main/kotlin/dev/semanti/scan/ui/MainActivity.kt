@@ -138,16 +138,20 @@ fun Root(activity: MainActivity) {
             Modifier.background(barBg).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)))
         Box(Modifier.windowInsetsPadding(side)) { VehicleStrip(place.system?.second?.takeIf { place.tab != Tab.AI && place.tab != Tab.SETTINGS }) }
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
-            androidx.compose.animation.AnimatedContent(place.tab, transitionSpec = { Motion.tab() }, label = "tab") { t ->
-                when (t) {
-                    // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
-                    Tab.HOME -> PushContent(place.step.takeIf { place.tab == Tab.HOME } ?: Step.MENU, { it.ordinal }) { step ->
-                        when (step) { Step.SCAN -> ScanScreen(activity); Step.SYSTEM -> SystemMenuScreen(activity); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
+            // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            val shown = androidx.compose.runtime.remember { arrayOf(place.screen) }
+            if (shown[0] != place.screen) { if (Ui.forward) holder.removeState(place.screen); shown[0] = place.screen }
+            androidx.compose.animation.AnimatedContent(place, contentKey = { it.screen }, transitionSpec = { if (Ui.forward) Motion.push() else Motion.pop() }, label = "screen") { p ->
+                holder.SaveableStateProvider(p.screen) {
+                    when (p.tab) {
+                        // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
+                        Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
+                        Tab.LIVE -> LiveScreen(activity)
+                        Tab.TOOLS -> ToolsScreen(activity, p.tool)
+                        Tab.AI -> DiagScreen(activity)
+                        Tab.SETTINGS -> SettingsScreen(activity, p.tool)
                     }
-                    Tab.LIVE -> LiveScreen(activity)
-                    Tab.TOOLS -> ToolsScreen(activity)
-                    Tab.AI -> DiagScreen(activity)
-                    Tab.SETTINGS -> SettingsScreen(activity)
                 }
             }
         }

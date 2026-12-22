@@ -144,8 +144,7 @@ fun SystemSelectScreen() {
 
 /** 진단 기능 선택: 고른 시스템에서 할 일을 스캐너와 같은 순서의 목록으로 */
 @Composable
-fun SystemMenuScreen(activity: MainActivity) {
-    val place by Ui.place.collectAsStateWithLifecycle(); val sys = place.system
+fun SystemMenuScreen(sys: Pair<Int, String>?) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val cur = sys ?: return

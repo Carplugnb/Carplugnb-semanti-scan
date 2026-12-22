@@ -109,11 +109,10 @@ fun settingsTitle(pane: String?): String = PANES.firstOrNull { it.id == pane }?.
 
 /** 환경설정: 넓은 화면은 위쪽 탭, 폰은 목록에서 골라 들어가요 */
 @Composable
-fun SettingsScreen(activity: MainActivity) {
-    val place by Ui.place.collectAsStateWithLifecycle()
+fun SettingsScreen(activity: MainActivity, pane: String?) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 760.dp
-        val id = place.tool.takeIf { place.tab == Tab.SETTINGS } ?: if (wide) "link" else null
+        val id = pane ?: if (wide) "link" else null
         if (id == null) PaneList() else {
             val tabs = if (wide) PANES.map { it.title } else emptyList(); val tab = PANES.indexOfFirst { it.id == id }; val on: (Int) -> Unit = { Ui.setPane(PANES[it].id) }
             when (id) {
