@@ -88,6 +88,19 @@ object Rules {
                 else if (d < -15) out += Ev("공회전 흡기 압력이 대기압보다 ${f0(-d)}kPa 낮아요", w("acv" to 0.8, "afilter" to 0.5, "boosts" to 0.5)) }
         }
 
+        if (diesel) diesel(f, idleNow, out)
+
+        // 공연비 제어 상태 · 실제 공연비(광역 산소센서가 있는 차)
+        if (spark && f.running && f.warm) {
+            when (f.idle["fuel_sys1"]?.takeIf { it.min == it.max }?.min?.toInt()) {
+                8 -> out += Ev("공연비 제어가 고장 때문에 개루프로 빠져 있어요", w("o2f" to 0.7, "_wire@o2front" to 0.5, "_sensor@o2heat" to 0.5))
+                1 -> out += Ev("엔진이 데워졌는데 공연비 제어가 아직 개루프예요", w("o2f" to 0.4, "_sensor@o2heat" to 0.4, "ect" to 0.3, "thermo" to 0.3))
+            }
+            (f.idle["lambda_b1s1"] ?: f.idle["lambda_c_b1s1"])?.avg?.let { x -> val s = "실제 공연비 λ ${"%.2f".format(x)}"
+                if (x > 1.06) out += Ev("$s — 희박하게 타고 있어요", w("vleak" to 0.4, "lpump" to 0.4, "ffilter" to 0.3, "exleak" to 0.3, "injleak" to -0.6))
+                else if (x < 0.94) out += Ev("$s — 농후하게 타고 있어요", w("injleak" to 0.5, "purge" to 0.5, "railreg" to 0.3, "vleak" to -0.6, "lpump" to -0.5)) }
+        }
+
         // 온도
         f.coolant?.let { c ->
             val rt = f.idle["runtime"]?.avg ?: 0.0
@@ -176,6 +189,38 @@ object Rules {
         }
         f.idle["fuel_level"]?.avg?.let { l -> if (l < 8 && p.families.any { it.causes.containsKey("fquality") || it.causes.containsKey("lpump") }) out += Ev("연료가 ${f0(l)}% 밖에 없어요", w("fquality" to 1.0, "lpump" to 0.3)) }
         return out
+    }
+
+    /** 디젤 전용 값: 목표와 실제를 나란히 보내는 차에서는 '못 따라가는 것'이 바로 보여요 */
+    private fun diesel(f: Facts, idleNow: Boolean, out: MutableList<Ev>) {
+        fun v(k: String) = f.idle[k]?.avg
+        val rc = v("rail_cmd"); val ra = v("rail_act") ?: v("frp")
+        if (f.running && rc != null && ra != null && rc > 5000) { val r = ra / rc; val s = "레일 압력 목표 ${f0(rc / 1000)} · 실제 ${f0(ra / 1000)}MPa"
+            if (r < 0.88) out += Ev("$s — 목표에 못 미쳐요", w("ffilter" to 0.7, "lpump" to 0.5, "hpump" to 0.7, "railreg" to 0.7, "retflow" to 0.9, "fair" to 0.5, "railsens" to 0.2))
+            else if (r > 1.12) out += Ev("$s — 목표보다 높아요", w("railreg" to 1.2, "railsens" to 0.5))
+            else out += Ev("$s — 잘 따라가요", w("ffilter" to -0.5, "hpump" to -0.7, "railreg" to -0.7, "retflow" to -0.7, "lpump" to -0.5, "railsens" to -0.2)) }
+        val vc = v("vgt_cmd"); val va = v("vgt_act")
+        if (f.running && vc != null && va != null) { val d = abs(vc - va); val s = "VGT 목표 ${f0(vc)}% · 실제 ${f0(va)}%"
+            if (d > 12) out += Ev("$s — 날개가 명령을 못 따라가요", w("vgt" to 1.6, "_wire@boostckt" to 0.3, "boostleak" to -0.4)) else if (d < 5) out += Ev("$s — 잘 따라가요", w("vgt" to -0.8, "boostleak" to 0.2)) }
+        val bc = v("boost_cmd"); val ba = v("boost_act")
+        if (f.running && bc != null && ba != null) { val d = ba - bc; val s = "과급압 목표 ${f0(bc)} · 실제 ${f0(ba)}kPa"
+            if (d < -12) out += Ev("$s — 모자라요", w("boostleak" to 0.8, "vgt" to 0.6, "wgate" to 0.5, "turbo" to 0.3, "boosts" to 0.3)) else if (d > 15) out += Ev("$s — 넘쳐요", w("vgt" to 0.9, "wgate" to 0.6, "boosts" to 0.6, "boostleak" to -0.8)) }
+        val ec = v("egr_a_cmd"); val ea = v("egr_a_act")
+        if (f.running && ec != null && ea != null) { val d = ea - ec; val s = "EGR 밸브 목표 ${f0(ec)}% · 실제 ${f0(ea)}%"
+            if (ec < 4 && ea > 8) out += Ev("$s — 닫으라고 했는데 열려 있어요", w("egro" to 1.6, "egrv" to 0.5, "egrc" to -0.6)) else if (abs(d) > 12) out += Ev("$s — 명령을 못 따라가요", w("egrv" to 1.3, "egro" to 0.5, "_wire@egrckt" to 0.3))
+            else if (abs(d) < 5) out += Ev("$s — 잘 따라가요", w("egrv" to -0.8, "egro" to -0.6)) }
+        if (idleNow) v("dpf_dp")?.let { p -> val s = "공회전 DPF 차압 ${"%.1f".format(p)}kPa"
+            when { p > 3 -> out += Ev("$s — 많이 막혔어요(보통 1.5 아래)", w("dpfclog" to 1.4, "dpfash" to 0.8, "dpfs" to 0.2, "shorttrip" to 0.4))
+                p > 1.8 -> out += Ev("$s — 조금 높아요(보통 1.5 아래)", w("dpfclog" to 0.7, "dpfash" to 0.4, "shorttrip" to 0.3))
+                p < -0.15 -> out += Ev("$s — 거꾸로 나와요. 호스가 바뀌었거나 센서가 틀어졌어요", w("dpfs" to 1.6, "dpfclog" to -0.8, "dpfash" to -0.8))
+                f.running && p < 0.02 -> out += Ev("$s — 시동 중인데 0 이에요. 호스가 빠졌거나 막혔을 수 있어요", w("dpfs" to 1.2, "dpfclog" to -0.6, "dpfash" to -0.6))
+                f.running -> out += Ev("$s — 정상 범위예요", w("dpfclog" to -1.1, "dpfash" to -0.7, "dpfs" to 0.2)) } }
+        v("dpf_regen_pct")?.let { p -> if (p >= 90) out += Ev("DPF 재생 필요도 ${f0(p)}% — 재생할 때가 됐어요", w("dpfclog" to 0.7, "shorttrip" to 0.5)) else if (p < 50) out += Ev("DPF 재생 필요도 ${f0(p)}% — 아직 여유 있어요", w("dpfclog" to -0.8, "shorttrip" to -0.5)) }
+        v("dpf_regen_km")?.let { k -> if (k in 1.0..180.0) out += Ev("DPF 를 평균 ${f0(k)}km 마다 재생해요 — 간격이 짧아요(보통 300km 이상)", w("dpfash" to 0.7, "dpfclog" to 0.4, "shorttrip" to 0.6, "egro" to 0.3, "inj" to 0.3)) else if (k > 300) out += Ev("DPF 재생 간격 평균 ${f0(k)}km — 정상이에요", w("dpfash" to -0.6, "shorttrip" to -0.6)) }
+        if ((f.idle["dpf_regen"]?.max ?: 0.0) == 1.0) out += Ev("지금 DPF 재생 중이라 공회전 값이 평소와 달라요", w("dpfclog" to 0.2, "egro" to -0.2, "maf" to -0.2))
+        v("def_level")?.let { l -> if (l < 8) out += Ev("요소수가 ${f0(l)}% 밖에 없어요", w("def" to 1.6)) else out += Ev("요소수 잔량 ${f0(l)}%", w("def" to -0.4)) }
+        val e1 = v("egt_1"); val e2 = v("egt_2")
+        listOf(1 to e1, 2 to e2).forEach { (n, t) -> if (t != null && (t < -30 || t > 1200)) out += Ev("배기 온도 $n 번 센서가 ${f0(t)}℃ 로 나와요 — 선이 끊기거나 단락된 값이에요", w("egts" to 1.4, "_wire@egt" to 0.8, "dpfclog" to -0.3)) }
     }
 
     /** 묶음마다 '기계 쪽' 원인(회로형 코드면 덜 의심) */

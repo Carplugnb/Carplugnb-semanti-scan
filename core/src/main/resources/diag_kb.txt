@@ -836,6 +836,11 @@ rail_2000 | 회전수를 올려 레일 압력 보기 | 1 | raillowd,railreg,rail
 air_2000 | 회전수를 올려 공기량 보기 | 1 | maf,egrhigh,egrckt,boostlow,dpf,s_black,s_lowpower | 디젤 rpm=1900-2700 hold=6 | 기어를 P 에 두고 2000~2500rpm 을 유지해 주세요. 앱이 공기량이 엔진 크기에 맞게 늘어나는지 봐요
 > low = 공기량이 모자라요 | egro:1.6 boostleak:0.6 afilter:0.8 maf:1 acv:0.6 catclog:0.4
 > ok = 공기량이 맞아요 | egro:-1.4 afilter:-1.4 maf:-1.2 catclog:-0.6
+dpf_2500 | 회전수를 올려 DPF 차압 보기 | 1 | dpf,dpfs,s_lowpower,s_fuel | 디젤 rpm=2200-2900 hold=6 | 기어를 P 에 두고 2500rpm 을 유지해 주세요. 앱이 DPF 앞뒤 압력 차를 봐요
+> high = 차압이 많이 올라가요(막힘) | dpfclog:1.8 dpfash:1.4 dpfs:-0.4 shorttrip:0.4
+> mid = 조금 높아요 | dpfclog:0.7 dpfash:0.6
+> ok = 정상이에요 | dpfclog:-1.8 dpfash:-1.6 dpfs:0.4 shorttrip:-0.8
+> zero = 회전수를 올려도 0 근처예요 | dpfs:2.2 dpfclog:-1 dpfash:-1
 sensor_again | 센서 다시 재기(10초) | 1 | thermo,ect,lean,rich,s_idleshake,s_fuel,raillowd | - special=resample | 공회전으로 두면 앱이 센서를 다시 재고 근거를 새로 계산해요
 > done = 새 값으로 다시 계산했어요 |
 listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 태블릿 안내대로 두고 시동을 걸면 소리·떨림·회전수를 같이 재요

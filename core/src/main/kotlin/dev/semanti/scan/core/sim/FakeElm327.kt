@@ -25,6 +25,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         val pendingOn: String? = null,        // 이 ECU 는 19·14 요청에 먼저 '처리 중'(7F xx 78)으로 답해요
         val diesel: Boolean = false,          // 디젤 엔진: 연료 보정·점화 시기·O2 없음, 공회전 흡기 압력 = 대기압, 레일 압력 있음
         val railMpa: Int = 30,                // 디젤 공회전 레일 압력
+        val dpfClogged: Boolean = false,      // 디젤: DPF 가 막혀 차압이 높고 재생 간격이 짧음
         val pendingStuck: Boolean = true,     // true: 78 뒤 한 번은 무응답(KMF 상용차) · false: 다시 물으면 바로 답함(스타리아)
         val staleAfterOverflow: Boolean = false, // BUFFER FULL 뒤 다음 응답 맨 앞에 못 받은 프레임 찌꺼기가 섞여 나옴(스타리아에서 봄)
         val kwpOn: String? = null,            // 이 ECU 는 KWP2000: 19 는 11, 18 02 는 12(하위 기능 없음), 18 00 FF 00 에만 답함(KMF 상용차 ABS)
@@ -240,7 +241,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
 
     /** 디젤 차에는 없는 항목(연료 보정·점화 시기·협대역 O2·퍼지·목표 람다)과 디젤 값 */
     private val notOnDiesel = setOf(0x03, 0x06, 0x07, 0x0E, 0x13, 0x15, 0x2E, 0x44)
-    private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + 0x23 else ecmPids
+    private val dieselMore = setOf(0x23, 0x69, 0x6D, 0x70, 0x71, 0x78, 0x7A, 0x7C, 0x8B)
+    private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + dieselMore else ecmPids
     private fun pv(pid: Int): List<Int>? {
         if (!quirks.diesel) return pidValue(pid)
         return when (pid) {
@@ -249,6 +251,15 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             0x0B -> listOf(100 + rnd.nextInt(-1, 2))                   // 공회전에 진공 없음
             0x10 -> (1100 + (demoPedal * 50).toInt() + rnd.nextInt(-30, 31)).let { listOf(it shr 8, it and 0xFF) }   // 11 g/s
             0x23 -> (quirks.railMpa * 100 + (demoPedal * quirks.railMpa * 1.6).toInt() + rnd.nextInt(-20, 21)).let { listOf(it shr 8, it and 0xFF) }
+            // 첫 바이트 = 들어 있는 값 표시. 배기 온도는 네 개 중 두 개, DPF 압력은 차압만 있는 차
+            0x69 -> listOf(0x07, 51, 51 + rnd.nextInt(-2, 3), 128, 0, 0, 0)
+            0x6D -> { val cmd = 3000 + (demoPedal * 48).toInt(); val act = quirks.railMpa * 100 + (demoPedal * quirks.railMpa * 1.6).toInt() + rnd.nextInt(-15, 16); listOf(0x07, cmd shr 8, cmd and 0xFF, act shr 8, act and 0xFF, 82, 0, 0, 0, 0, 0) }
+            0x70 -> { val k = (101 + demoPedal * 0.6) * 32; val a = k.toInt() + rnd.nextInt(-20, 21); listOf(0x03, k.toInt() shr 8, k.toInt() and 0xFF, a shr 8, a and 0xFF, 0, 0, 0, 0, 0) }
+            0x71 -> listOf(0x03, 153, 152 + rnd.nextInt(-1, 2), 0, 0, 0)
+            0x78 -> { val a = 2500 + rnd.nextInt(-8, 9); listOf(0x03, a shr 8, a and 0xFF, 0x08, 0x98, 0, 0, 0, 0) }
+            0x7A -> { val p = ((if (quirks.dpfClogged) 460 else 80) + demoPedal * (if (quirks.dpfClogged) 22 else 6)).toInt() + rnd.nextInt(-4, 5); listOf(0x01, p shr 8, p and 0xFF, 0, 0, 0, 0) }
+            0x7C -> listOf(0x01, 0x09, 0x2E, 0, 0, 0, 0, 0, 0)
+            0x8B -> listOf(0x51, 0x00, if (quirks.dpfClogged) 245 else 80, 0, 0, if (quirks.dpfClogged) 0 else 1, if (quirks.dpfClogged) 140 else 0xA4)
             else -> pidValue(pid)
         }
     }

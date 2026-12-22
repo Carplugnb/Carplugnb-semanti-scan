@@ -748,6 +748,24 @@ object SelfTest {
             check("현대·기아 코드는 브랜드를 고르면 나옴", s.find("C1611", Brand.KIA).any { it.code == "C1611" })
         }
 
+        println("== 표준 센서 항목(한 PID 에 여러 값)")
+        run {
+            fun d(k: String, vararg b: Int) = Pids.find(k)!!.decode(b)
+            fun near(a: Double, b: Double) = kotlin.math.abs(a - b) < 0.02
+            check("분사 시기·광역 산소센서·토크 계산식", near(d("inj_timing", 0x69, 0x00), 0.0) && near(d("lambda_b1s1", 0x80, 0x00, 0x20, 0x00), 1.0) && near(d("afs_v_b1s1", 0x80, 0x00, 0x20, 0x00), 1.0) && near(d("afs_ma_b1s1", 0x80, 0, 0x80, 0x00), 0.0) && near(d("torque_actual", 125), 0.0))
+            check("레일 압력·과급압·DPF 차압 계산식", near(d("rail_cmd", 7, 0x0B, 0xB8, 0x0B, 0x54, 82), 30_000.0) && near(d("rail_act", 7, 0x0B, 0xB8, 0x0B, 0x54, 82), 29_000.0) && near(d("fuel_temp", 7, 0, 0, 0, 0, 82), 42.0) && near(d("boost_act", 3, 0, 0, 0x0C, 0x80), 100.0) && near(d("dpf_dp", 1, 0xFF, 0x9C), -1.0))
+            check("없는 센서는 값을 안 만들기", d("egt_3", 3, 9, 0xC4, 8, 0x98, 0, 0, 0, 0).isNaN() && d("boost_cmd", 2, 1, 1, 1, 1).isNaN() && d("nox_1", 1, 0xFF, 0xFF, 0, 0).isNaN() && d("rail_act", 7, 0x0B).isNaN())
+            val de = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true))); AdapterCalibrator(de).run("디젤") {}; val o = ObdService(de); val keys = o.liveDefs().map { it.key }
+            check("차가 주는 항목만 고르기", listOf("rail_cmd", "rail_act", "boost_act", "egt_1", "egt_2", "dpf_dp", "dpf_regen", "dpf_regen_km").all { it in keys } && listOf("egt_3", "egt_4", "dpf_in_p", "dpf_out_t", "stft1", "lambda_b1s1").none { it in keys }, keys)
+            val v = o.readPids(o.liveDefs()).associate { it.def.key to it.value }
+            check("표준·긴 항목 섞어 읽기", near(v["egt_2"] ?: 0.0, 180.0) && (v["rail_act"] ?: 0.0) in 29_000.0..31_000.0 && (v["rpm"] ?: 0.0) > 600 && v["odometer"] != null && Pids.find("dpf_regen")!!.label(v["dpf_regen"] ?: 9.0) == "안 함", v.size)
+            check("상태 항목은 말로", Pids.find("fuel_sys1")!!.label(2.0) == "폐루프(정상)" && Pids.find("rpm")!!.label(700.0) == null)
+            val ce = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true, dpfClogged = true, railMpa = 24))); AdapterCalibrator(ce).run("디젤") {}
+            val cf = dev.semanti.scan.core.diag.Collector.collect(ce, null, "기아 쏘렌토 2.2 디젤", 2.2, seconds = 2.0).let { it.copy(codes = listOf(dev.semanti.scan.core.diag.CodeFact("P2463", "P2463", "확정", "7E0", "엔진", "DPF 매연 축적"), dev.semanti.scan.core.diag.CodeFact("P0087", "P0087", "확정", "7E0", "엔진", "레일 압력 낮음"))) }
+            val cs = dev.semanti.scan.core.diag.DiagSession(cf); val dv = cs.all().first { x -> x.problem.families.any { it.id == "dpf" } }; val rv = cs.all().first { x -> x.problem.families.any { it.id == "raillowd" } }
+            check("디젤 근거: DPF 차압·재생 간격·레일 목표", dv.evidence.any { "DPF 차압" in it.text } && dv.evidence.any { "km 마다 재생" in it.text } && rv.evidence.any { "목표에 못 미쳐요" in it.text }, dv.evidence.map { it.text } + rv.evidence.map { it.text })
+            check("디젤 시험: DPF 차압 재기 권하기", dv.tests.any { it.test.id == "dpf_2500" }, dv.tests.map { it.test.id })
+        }
         println("== 진단 흐름 (규칙 엔진)")
         run {
             val kb = dev.semanti.scan.core.diag.Kb.default

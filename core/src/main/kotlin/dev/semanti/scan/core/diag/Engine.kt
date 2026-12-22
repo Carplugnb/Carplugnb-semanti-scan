@@ -232,7 +232,7 @@ object Ranker {
         val prob = softmax(score); val h = entropy(prob.values).coerceAtLeast(1e-6); val f = s.facts
         val ids = p.families.map { it.id }.toSet()
         val scopedFam = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.maxByOrNull { it.value }
-        return s.kb.tests.filter { t -> t.id !in done && t.fuel.ok(f.kind).let { ok -> ok || f.kind == EngineKind.UNKNOWN } && (t.families.any { it in ids } || (t.anyScoped && (scopedFam?.value ?: 0.0) >= 0.12)) && (t.outcomes.size >= 2 || t.special == "resample") }.mapNotNull { t ->
+        return s.kb.tests.filter { t -> t.id !in done && Measure.possible(t, f) && t.fuel.ok(f.kind).let { ok -> ok || f.kind == EngineKind.UNKNOWN } && (t.families.any { it in ids } || (t.anyScoped && (scopedFam?.value ?: 0.0) >= 0.12)) && (t.outcomes.size >= 2 || t.special == "resample") }.mapNotNull { t ->
             if (t.special == "resample") return@mapNotNull null   // 다시 재기는 화면의 버튼으로 늘 할 수 있어요
             val post = expected(t, score, prob)
             val gain = (h - post) / ln(prob.size.toDouble().coerceAtLeast(2.0))

@@ -256,7 +256,7 @@ object DiagnosticTools {
             "Record chosen sensors (or all supported, up to 30) for 5-90 s while the user does something specific (rev to 3000 rpm, accelerate, idle with AC on, cold start) and return per-sensor stats plus a downsampled time series for spotting transients and lag between signals.",
             Schema.obj("seconds" to Schema.int("5-90", 5, 90), "pids" to Schema.strList("PID keys or names (empty = all supported)"), "points" to Schema.int("Series points per sensor (10-120, default 40)", 10, 120))) { a ->
             val e = elm(); val o = ObdService(e)
-            @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().mapNotNull { Pids.find(it) }
+            @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().flatMap { Pids.findAll(it) }
             val defs = asked.ifEmpty { dev.semanti.scan.core.analysis.Snapshot.readable(o).take(30) }
             dev.semanti.scan.core.analysis.Snapshot.capture(e, defs, (a.int("seconds") ?: 20).toDouble(), a.int("points") ?: 40) - "_raw" })
 
@@ -409,7 +409,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("obd_supported_pids", "지원 PID",
             "List which standard mode 01 PIDs each ECU supports, with names for the ones this app can decode.",
             Schema.obj()) { _ ->
-            obd().supportedPids(1).mapValues { (_, s) -> s.sorted().map { p -> Pids.get(p)?.let { "%02X %s".format(p, it.key) } ?: "%02X".format(p) } }
+            obd().supportedPids(1).mapValues { (_, s) -> s.sorted().map { p -> Pids.of(p).takeIf { it.isNotEmpty() }?.let { d -> "%02X %s".format(p, d.joinToString("+") { it.key }) } ?: "%02X".format(p) } }
         })
 
         reg.add(ToolSpec("obd_read_pids", "실시간 데이터",
@@ -421,7 +421,7 @@ object DiagnosticTools {
             // 묶음은 이 차의 엔진 종류에 맞는 항목으로(디젤에 연료 보정을 물으면 빈 결과만 와요)
             val kind = runCatching { o.engineKind() }.getOrDefault(dev.semanti.scan.core.obd.EngineKind.UNKNOWN)
             val keys = a["pids"].arr().map { it.toString() } + (a.str("preset")?.let { Pids.preset(it, kind) } ?: emptyList())
-            val defs = keys.mapNotNull { Pids.find(it) }.distinct().ifEmpty { Pids.preset("공회전 점검", kind).mapNotNull { Pids.find(it) } }
+            val defs = keys.flatMap { Pids.findAll(it) }.distinct().ifEmpty { Pids.preset("공회전 점검", kind).mapNotNull { Pids.find(it) } }
             val samples = (a.int("samples") ?: 1).coerceIn(1, 30); val wait = (a.int("interval_ms") ?: 250).toLong()
             repeat(samples) { i -> all += o.readPids(defs); if (i < samples - 1 && wait > 0) Thread.sleep(wait) }
             if (samples == 1) all.map { it.toMap() } else all.groupBy { it.ecu + "/" + it.def.key }.map { (_, v) ->

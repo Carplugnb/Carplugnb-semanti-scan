@@ -22,9 +22,7 @@ object Snapshot {
 
     /** 지원 PID 중 풀 수 있는 것(상태·지원표 PID 제외) */
     fun readable(obd: ObdService): List<PidDef> {
-        val sup = runCatching { obd.supportedPids(1) }.getOrElse { emptyMap() }
-        val main = sup["7E8"] ?: sup.values.maxByOrNull { it.size } ?: emptySet()
-        return Pids.ALL.filter { it.pid in main && it.pid % 0x20 != 0 && it.pid != 0x01 && it.pid != 0x41 }
+        return runCatching { obd.liveDefs() }.getOrElse { emptyList() }
     }
 
     /** seconds 동안 기록 → 항목별 통계 + 시간에 따른 값(최대 points 개로 줄임) */

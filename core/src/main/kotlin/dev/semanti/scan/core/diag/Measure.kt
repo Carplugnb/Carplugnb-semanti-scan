@@ -37,10 +37,10 @@ object Measure {
     private fun band(elm: ElmConnection, t: DiagTest, f: Facts, stop: () -> Boolean, onLive: (Live) -> Unit, timeoutS: Int): Result {
         val o = ObdService(elm); val rpmDef = Pids.find("rpm")!!
         val want = when (t.id) {
-            "trim_2500" -> listOf("stft1", "ltft1", "stft2", "ltft2", "o2_b1s1", "maf", "map"); "charge_load" -> listOf("ecu_voltage"); "rail_2000" -> listOf("frp", "load"); "air_2000" -> listOf("maf", "map"); else -> listOf("coolant")
+            "trim_2500" -> listOf("stft1", "ltft1", "stft2", "ltft2", "o2_b1s1", "maf", "map"); "charge_load" -> listOf("ecu_voltage"); "rail_2000" -> listOf("frp", "rail_cmd", "rail_act", "load"); "dpf_2500" -> listOf("dpf_dp", "dpf_regen"); "air_2000" -> listOf("maf", "map"); else -> listOf("coolant")
         }
-        val sup = runCatching { o.supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() }
-        val defs = listOf(rpmDef) + want.mapNotNull { Pids.find(it) }.filter { sup.isEmpty() || it.pid in sup }
+        val live = runCatching { o.liveDefs() }.getOrElse { emptyList() }.map { it.key }.toSet()
+        val defs = listOf(rpmDef) + want.filter { live.isEmpty() || it in live }.mapNotNull { Pids.find(it) }
         val before = if (t.id == "misfire_now") misfires(o) else emptyMap()
         val s = HashMap<String, MutableList<Double>>(); val band = t.rpm ?: 0..9999; val need = t.holdS * 1000.0 / speedUp
         var held = 0.0; val t0 = System.currentTimeMillis(); var last = t0; var silent = 0
@@ -67,7 +67,11 @@ object Measure {
                 else Result(when { a > 8 && b < a - 5 && b < 9 -> "leak"; b > 9 -> "fuel"; a < -8 && b > -6 -> "richidle"; b < -9 -> "richall"; else -> "ok" }, "공회전 ${pct(a)} → 2500rpm ${pct(b)}", facts)
             }
             "charge_load" -> (st["ecu_voltage"]?.avg ?: elm.batteryVoltage())?.let { v -> Result(when { v > 15.0 -> "high"; v < 13.0 -> "bad"; else -> "ok" }, "부하 걸고 ${f1(v)}V") } ?: Result(null, "전압을 읽지 못했어요")
-            "rail_2000" -> { val a = f.idle["frp"]?.avg; val b = st["frp"]?.avg
+            "dpf_2500" -> { val a = f.idle["dpf_dp"]?.avg; val b = st["dpf_dp"]?.avg
+                if (b == null) Result(null, "DPF 차압을 읽지 못했어요(이 차가 보내지 않아요)")
+                else Result(when { b > 9 -> "high"; b < 0.15 -> "zero"; b > 5.5 -> "mid"; else -> "ok" }, (a?.let { "공회전 ${f1(it)} → " } ?: "") + "${st["rpm"]!!.avg.toInt()}rpm 에서 ${f1(b)}kPa") }
+            "rail_2000" -> { val a = f.idle["frp"]?.avg; val b = st["frp"]?.avg ?: st["rail_act"]?.avg; val cmd = st["rail_cmd"]?.avg; val act = st["rail_act"]?.avg ?: b
+                if (cmd != null && act != null && cmd > 5000) return Result(if (act < cmd * 0.88) "low" else "ok", "${st["rpm"]!!.avg.toInt()}rpm 에서 목표 ${(cmd / 1000).toInt()} · 실제 ${(act / 1000).toInt()}MPa")
                 if (b == null) Result(null, "레일 압력을 읽지 못했어요(이 차가 보내지 않아요)")
                 else Result(if (b < 33_000 && (a == null || b < a * 1.2)) "low" else "ok", (a?.let { "공회전 ${(it / 1000).toInt()} → " } ?: "") + "${st["rpm"]!!.avg.toInt()}rpm 에서 ${(b / 1000).toInt()}MPa") }
             "air_2000" -> { val g = st["maf"]?.avg; val r = st.getValue("rpm").avg; val d = f.displacementL
@@ -143,6 +147,11 @@ object Measure {
         val d = listOfNotNull(g?.let { "떨림 %.3fg".format(it) }, peaks.firstOrNull()?.let { "가장 큰 떨림 ${it["hz"]}Hz" + (it["match"]?.let { m -> "($m)" } ?: "") }).joinToString(" · ").ifBlank { "소리만 쟀어요" }
         return Result(when { half != null && (g ?: 0.0) > 0.01 -> "half"; fire != null && (g ?: 0.0) > 0.02 -> "firing"; else -> "ok" }, d)
     }
+
+    /** 재려면 이 가운데 하나는 차가 보내 줘야 해요 */
+    private val NEED = mapOf("trim_2500" to listOf("stft1", "ltft1"), "rail_2000" to listOf("frp", "rail_act"), "air_2000" to listOf("maf"), "dpf_2500" to listOf("dpf_dp"))
+    /** 이 차에서 뜻이 있는 시험인지: 센서를 읽었는데 필요한 값이 하나도 없으면 권하지 않아요 */
+    fun possible(t: DiagTest, f: Facts): Boolean = NEED[t.id]?.let { n -> f.idle.isEmpty() || n.any { it in f.idle } } ?: true
 
     /** 지금 상태에서 할 수 있는 측정인지. 안 되면 이유 */
     fun blocked(t: DiagTest, connected: Boolean, kind: EngineKind): String? = when {

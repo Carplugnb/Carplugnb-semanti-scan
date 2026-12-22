@@ -58,7 +58,9 @@ object Collector {
     /** 화면에 미리 보여 줄 순서 */
     val PLAN = listOf("codes" to "고장코드", "freeze" to "고장 순간 기록", "sensors" to "센서 값", "mode06" to "온보드 시험·실화 수", "volt" to "전압")
 
-    private val EXTRA = listOf("frp", "egr_cmd", "purge_cmd", "fuel_level", "clr_distance", "warmups", "odometer", "runtime", "oil_temp", "baro", "maf", "map", "load", "speed")
+    /** 디젤에서만 더 읽어요. 지원하는 차만 값이 나와요 */
+    private val DIESEL = listOf("rail_cmd", "rail_act", "boost_cmd", "boost_act", "vgt_cmd", "vgt_act", "egr_a_cmd", "egr_a_act", "dpf_dp", "dpf_regen", "dpf_regen_pct", "dpf_regen_km", "egt_1", "egt_2", "def_level")
+    private val EXTRA = listOf("fuel_sys1", "lambda_b1s1", "lambda_c_b1s1", "frp", "egr_cmd", "purge_cmd", "fuel_level", "clr_distance", "warmups", "odometer", "runtime", "oil_temp", "baro", "maf", "map", "load", "speed")
     /** 스캔 결과의 코드들을 겹치지 않게 모아요(표준 OBD 와 엔진 제어기에 같은 코드가 있으면 제어기 쪽을 써요) */
     fun codesOf(r: ScanReport): List<CodeFact> {
         val out = LinkedHashMap<String, CodeFact>()
@@ -73,8 +75,8 @@ object Collector {
 
     /** 앱이 모르는 항목은 빼고, 이 차가 지원하는 것만 */
     fun sensorDefs(o: ObdService, kind: EngineKind): List<PidDef> {
-        val sup = runCatching { o.supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() }
-        return (SensorDiagnosis.keysFor(kind) + EXTRA).distinct().mapNotNull { Pids.find(it) }.filter { sup.isEmpty() || it.pid in sup }
+        val live = runCatching { o.liveDefs() }.getOrElse { emptyList() }.map { it.key }.toSet()
+        return (SensorDiagnosis.keysFor(kind) + EXTRA + (if (kind == EngineKind.DIESEL) DIESEL else emptyList())).distinct().filter { live.isEmpty() || it in live }.mapNotNull { Pids.find(it) }
     }
 
     fun sample(o: ObdService, defs: List<PidDef>, seconds: Double, stop: () -> Boolean = { false }, onTick: (Double) -> Unit = {}): Pair<Map<String, List<Double>>, Double> {
