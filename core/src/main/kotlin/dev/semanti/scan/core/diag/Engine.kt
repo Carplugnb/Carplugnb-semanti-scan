@@ -8,7 +8,10 @@ import kotlin.math.ln
 import kotlin.math.min
 
 /** 같이 봐야 하는 고장 하나. 원인을 나눠 쓰는 고장코드끼리 묶은 것 */
-data class Problem(val id: String, val title: String, val families: List<Family>, val codes: List<CodeFact>, val order: Int, val desc: String, val symptom: String? = null)
+data class Problem(val id: String, val title: String, val families: List<Family>, val codes: List<CodeFact>, val order: Int, val desc: String, val symptom: String? = null) {
+    /** 코드 없이 센서 값만 보고 세운 문제인지 */
+    val fromSensors get() = codes.isEmpty() && symptom == null
+}
 
 /** 근거 한 줄. weight 가 + 면 의심이 커지고 - 면 줄어요 */
 data class Reason(val text: String, val weight: Double)
@@ -44,6 +47,14 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
     fun view(id: String): ProblemView = views.getOrPut(id) { Ranker.view(this, problems.first { it.id == id }) }
     fun all(): List<ProblemView> = problems.map { view(it.id) }
 
+    /** AI 도구·기록용 */
+    fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null },
+        "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
+            "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
+            "causes" to v.shown.map { c -> linkedMapOf("name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) },
+            "nextTests" to v.tests.take(4).map { t -> linkedMapOf("test" to t.test.id, "title" to t.title, "byApp" to t.test.auto, "how" to t.test.how, "separates" to t.splits, "outcomes" to t.test.outcomes.associate { it.key to it.label }) },
+            "done" to v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }) })
+
     fun answer(a: Answer) = copy(answers = answers.filterNot { it.problemId == a.problemId && it.testId == a.testId } + a)
     fun undo() = copy(answers = answers.dropLast(1))
     fun vote(problemId: String, keys: List<String>, weight: Double) = copy(aiVotes = aiVotes + (problemId to keys), aiWeight = weight)
@@ -65,6 +76,8 @@ object Cluster {
         // 센서 회로 코드가 셋 이상이면 5V 전원선이 공통 원인일 수 있어요
         val sensorCkt = byFam.keys.filter { it.id in setOf("maf", "map", "iat", "ect", "o2front", "etc", "pedal", "cam", "crank", "railsens", "dpfs", "egt", "evpress", "flevel") }
         if (sensorCkt.size >= 3 && byFam.keys.none { it.id == "vref" }) kb.byId["vref"]?.let { v -> byFam[v] = sensorCkt.flatMap { byFam.getValue(it) }.toMutableList() }
+        // 코드가 없어도 값이 뚜렷하게 벗어났으면 그 문제로 세워요
+        signs(f).filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) }.forEach { byFam[it] = mutableListOf() }
         val sym = f.symptom?.let { kb.byId[it] }
         sym?.let { byFam[it] = mutableListOf() }
 
@@ -78,6 +91,15 @@ object Cluster {
             Problem(fs.joinToString("+") { it.id }, title(fs), fs, codes, orderOf(fs, codes, f), head.desc, sym?.takeIf { it in fs }?.id)
         }.sortedWith(compareBy({ it.order }, { -it.codes.count { c -> c.live } }))
     }
+    private fun signs(f: Facts): List<String> = buildList {
+        val rt = f.idle["runtime"]?.avg ?: 0.0; val t = f.worstTrim(); val c = f.coolant; val v = f.voltage
+        if (f.running && f.kind.spark && f.warm && t != null) { if (t > 15) add("lean") else if (t < -15) add("rich") }
+        if (f.misfireCyl != null && f.misfire.values.max() >= 30) add(if (f.kind.spark) "misfire" else "misfired")
+        if (c != null) { if (c > 110 && c < 135) add("overheat") else if (f.running && rt > 1200 && c in 20.0..65.0 && f.kind.spark) add("thermo") }
+        if (v != null && f.running) { if (v > 15.2) add("overv") else if (v < 12.6) add("volt") }
+        f.idle["frp"]?.avg?.let { if (f.running && f.kind == EngineKind.DIESEL && it in 1000.0..18_000.0 && (f.rpm ?: 0.0) < 1100) add("raillowd") }
+    }
+
     private fun vrefPair(a: Family, b: Family, ckt: List<Family>) = (a.id == "vref" && b in ckt) || (b.id == "vref" && a in ckt)
 
     private fun orderOf(fs: List<Family>, codes: List<CodeFact>, f: Facts): Int {

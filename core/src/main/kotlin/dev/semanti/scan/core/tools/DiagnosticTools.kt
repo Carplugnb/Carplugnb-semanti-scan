@@ -50,6 +50,8 @@ interface VehicleHost {
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
     /** 제조사 고장코드 한 줄 설명을 이 기기에 저장(다음부터 화면에 그대로 나와요) */
     fun saveDtcNote(code: String, text: String, source: String): Boolean = false
+    /** 진단 흐름(앱 화면의 'AI 진단'과 같은 것). 화면이 없으면 null — 그러면 도구가 스스로 한 건을 들고 있어요 */
+    fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = null
     /** VIN(알면) */
     val vin: String? get() = null
     /** 사용자 PID */
@@ -332,6 +334,35 @@ object DiagnosticTools {
             Schema.obj()) { _ ->
             mapOf("useShopTerms" to host.shopTerms, "style" to if (host.shopTerms) dev.semanti.scan.core.obd.Jargon.AI_STYLE else "표준어로만 말해 주세요.",
                 "terms" to dev.semanti.scan.core.obd.Jargon.TERMS.map { mapOf("field" to it.field, "standard" to it.standard, "meaning" to it.meaning) }) })
+
+        var desk: dev.semanti.scan.core.diag.DiagSession? = null   // 화면이 없는 곳(시험·서버)에서 쓰는 진단 한 건
+        reg.add(ToolSpec("diagnose", "진단 흐름",
+            "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
+            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
+            Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
+                "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->
+            val act = (a["action"] as? String ?: "start").trim().lowercase()
+            host.diagnose(act, a) ?: run {
+                val kb = dev.semanti.scan.core.diag.Kb.default
+                fun need() = desk ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
+                when (act) {
+                    "start" -> { val note = listOfNotNull(a["symptom"] as? String, a["note"] as? String).joinToString(" ").trim()
+                        val f = dev.semanti.scan.core.diag.Collector.collect(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), null, "", host.displacementL, null,
+                            note.takeIf { it.isNotBlank() }?.let { dev.semanti.scan.core.diag.Router.symptomOf(it, kb)?.id }, note, seconds = 5.0)
+                        desk = dev.semanti.scan.core.diag.DiagSession(f) }
+                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] } ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
+                        val o = t.outcomes.firstOrNull { it.key == a["outcome"] || it.label == a["outcome"] } ?: throw IllegalArgumentException("결과는 ${t.outcomes.joinToString { it.key + "=" + it.label }} 가운데 하나예요")
+                        desk = need().answer(dev.semanti.scan.core.diag.Answer(pid, t.id, o.key)) }
+                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] && it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
+                        val r = dev.semanti.scan.core.diag.Measure.run(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), t, need().facts, timeoutS = 30)
+                        if (r.outcome == null) return@run mapOf("measured" to false, "reason" to r.detail)
+                        desk = need().copy(facts = r.facts ?: need().facts).answer(dev.semanti.scan.core.diag.Answer(pid, t.id, r.outcome, r.detail)) }
+                    "undo" -> desk = need().undo()
+                    else -> need()
+                }
+                desk!!.toMap()
+            } })
 
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +

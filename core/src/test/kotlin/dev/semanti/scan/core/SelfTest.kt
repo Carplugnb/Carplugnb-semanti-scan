@@ -813,6 +813,14 @@ object SelfTest {
             check("AI 답: 끊긴 JSON 도 살림", A.parse("""{"top":[{"id":"A","why":"코일"}],"summary":"3번 실린더 점화 쪽이""", mis)?.picks?.size == 1)
             check("지어낸 숫자 찾기", A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa") == listOf("150,000"), A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa"))
             check("가격 질문은 AI 에게 안 맡김", R.fixed("수리비 얼마나 나와?") != null && R.fixed("이거 그냥 타도 돼?") == null)
+            // AI 도구(MCP)로도 같은 흐름
+            val treg = DiagnosticTools.build(object : VehicleHost by host { override val elm: ElmConnection? get() = e }, ApprovalGate { _, _, _, _ -> true })
+            val st0 = Json.parse(treg.call("diagnose", mapOf("action" to "start", "note" to "공회전 때 떨려요")).text).obj()
+            val p0 = st0["problems"].arr().map { it.obj() }.first { p -> p["codes"].arr().any { "P0300" in it.toString() } }
+            check("AI 도구: 진단 시작 → 문제·원인·다음 시험", p0["causes"].arr().isNotEmpty() && p0["nextTests"].arr().any { it.obj()["test"] == "coil_swap" } && st0["symptom"] == "공회전 때 떨려요", p0.keys)
+            val st1 = Json.parse(treg.call("diagnose", mapOf("action" to "answer", "problem" to p0["id"], "test" to "coil_swap", "outcome" to "o0")).text).obj()
+            check("AI 도구: 답을 넣으면 확인됨", st1["problems"].arr().map { it.obj() }.first { it["id"] == p0["id"] }["causes"].arr().first().obj()["level"] == "확인됨")
+            check("코드가 없어도 값이 크게 벗어나면 문제로", dev.semanti.scan.core.diag.DiagSession(c.getValue("vleak").copy(codes = emptyList())).problems.any { it.fromSensors && it.families.any { f -> f.id == "lean" } })
             check("AI 없이도 설명이 나옴", A.plain(demo, mis).length in 40..400 && "3번" in A.plain(demo, mis), A.plain(demo, mis))
         }
 

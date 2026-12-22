@@ -1,0 +1,74 @@
+package dev.semanti.scan.ui
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.ui.graphics.vector.ImageVector
+import dev.semanti.scan.AppGraph
+import dev.semanti.scan.ScanRunner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("진단", Icons.Outlined.Search), LIVE("센서데이터", Icons.AutoMirrored.Outlined.ShowChart),
+    TOOLS("도구", Icons.Outlined.Build), AI("AI 진단", Icons.Outlined.SmartToy), SETTINGS("환경설정", Icons.Outlined.Settings)
+}
+
+/** 진단 탭 안의 단계: 첫 화면 → 시스템 선택 → 진단 기능 선택 → 고장코드 */
+enum class Step { MENU, SYSTEMS, SYSTEM, SCAN }
+
+/** 화면 위치 하나. 지나온 위치를 쌓아 두면 '뒤로'가 늘 바로 앞 화면으로 가요 */
+data class Place(
+    val tab: Tab = Tab.HOME, val step: Step = Step.MENU,
+    /** 스캐너처럼 들어가 있는 시스템(요청 주소, 이름). 강제구동·부가기능·센서데이터로 넘어가도 이어져요 */
+    val system: Pair<Int, String>? = null,
+    /** 도구 탭에서 연 화면(null 이면 전체 도구), 환경설정에서 연 칸 */
+    val tool: String? = null, val multi: Boolean = false,
+)
+
+/** 화면 상태. 작은 앱이라 내비게이션 라이브러리 없이 둬요. */
+object Ui {
+    private val now = MutableStateFlow(Place())
+    val place: StateFlow<Place> = now
+    private val trail = ArrayDeque<Place>()
+
+    fun go(p: Place) {
+        if (p == now.value) return
+        trail.addLast(now.value); while (trail.size > 40) trail.removeFirst()
+        now.value = p
+    }
+    /** 스캐너의 '뒤로' */
+    fun back() { now.value = trail.removeLastOrNull() ?: Place() }
+    fun goHome() { trail.clear(); now.value = Place() }
+    val atRoot get() = now.value == Place()
+
+    fun openTool(id: String) = go(now.value.copy(tab = Tab.TOOLS, tool = id))
+    fun openTools() = go(Place(tab = Tab.TOOLS, system = now.value.system))
+    fun openLive(multi: Boolean = false) = go(now.value.copy(tab = Tab.LIVE, tool = null, multi = multi))
+    fun setMulti(multi: Boolean) { now.value = now.value.copy(multi = multi) }
+    fun openAi() = go(now.value.copy(tab = Tab.AI, tool = null))
+    fun openSettings(pane: String? = null) = go(Place(tab = Tab.SETTINGS, tool = pane))
+    fun openSystems() = go(Place(step = Step.SYSTEMS))
+    fun openSystem(tx: Int, name: String) = go(Place(step = Step.SYSTEM, system = tx to name))
+    /** 고장코드 화면. req 를 주면 그 검색을 바로 시작해요 */
+    fun openScan(req: ScanRunner.Request? = null, system: Pair<Int, String>? = now.value.system) {
+        go(Place(step = Step.SCAN, system = system)); req?.let { ScanRunner.start(it) }
+    }
+
+    val selectVehicle = MutableStateFlow(false)      // 차종 선택 화면
+    val dark = MutableStateFlow("system")
+    val shopTerms = MutableStateFlow(false)          // 현장용어 부가설명 붙이기
+    val shotOpt = MutableStateFlow("")               // 화면 촬영(CI)용 보기 옵션
+
+    /** 화면 촬영·검사용: 지나온 길 없이 바로 그 자리로 */
+    fun jump(p: Place) { trail.clear(); now.value = p }
+}
+
+/** 정비사 화면 글: 켜져 있으면 표준어 옆에 현장용어를 괄호로 붙여요(고객 리포트에는 안 붙여요) */
+fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop) dev.semanti.scan.core.obd.Jargon.annotate(text) else text
+
+/** 앱 안 AI 를 쓰도록 골랐는지(아니면 Claude 앱) */
+fun inAppAi() = AppGraph.settings.aiMode == "in_app"

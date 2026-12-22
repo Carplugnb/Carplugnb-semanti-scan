@@ -88,7 +88,7 @@ object AppGraph {
         app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -118,6 +118,7 @@ object AppGraph {
         override fun manualPage(): Map<String, Any?>? = AppGraph.manualPage.value
         override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
+        override fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = DiagRunner.tool(action, a)
         override fun saveDtcNote(code: String, text: String, source: String): Boolean = DtcNotes.save(code, text, source)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
@@ -140,10 +141,12 @@ object AppGraph {
         }
     }
 
+    /** 데모 차량일 때만: 측정 시험에서 페달·시동을 흉내 내요 */
+    @Volatile var demoCar: FakeElm327? = null; private set
     private fun openTransport(): ElmTransport {
-        val s = settings
+        val s = settings; demoCar = null
         return when (s.adapterType) {
-            AdapterType.DEMO -> FakeElm327(latencyMs = 15)
+            AdapterType.DEMO -> FakeElm327(latencyMs = 15).also { demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
             AdapterType.BLE -> BleUartTransport(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
@@ -301,7 +304,7 @@ object AppGraph {
         val cands = dev.semanti.scan.core.vehicle.ObdbMap.candidates(r)
         if (cands.isEmpty()) {
             signalRef.value = null
-            signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 전체 도구 › '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
+            signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 확장 센서 화면의 '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
             return
         }
         fun label(ref: dev.semanti.scan.core.vehicle.ObdbMap.Ref) = if (ref.exact) "${ref.repo} · ${signalSet.value?.signalCount}개 항목"
@@ -321,7 +324,7 @@ object AppGraph {
             }
             signalRef.value = used
             if (used != null) loadAlive(used.repo, r)
-            signalStatus.value = used?.let { label(it) } ?: if (netFail) "확장 센서 정의를 못 받았어요(인터넷 확인): ${cands.first().repo}" else "${r?.model}: 공개 정의가 아직 비어 있어요. 도구 › '항목 찾기'를 써 보세요."
+            signalStatus.value = used?.let { label(it) } ?: if (netFail) "확장 센서 정의를 못 받았어요(인터넷 확인): ${cands.first().repo}" else "${r?.model}: 공개 정의가 아직 비어 있어요. 확장 센서 화면의 '항목 찾기'를 써 보세요."
             FieldLog.event("확장 센서", signalStatus.value)
         }
     }

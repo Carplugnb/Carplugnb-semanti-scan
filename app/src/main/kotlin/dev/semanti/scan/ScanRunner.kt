@@ -1,0 +1,144 @@
+package dev.semanti.scan
+
+import dev.semanti.scan.core.obd.Dtc
+import dev.semanti.scan.core.obd.FullScan
+import dev.semanti.scan.core.obd.ObdService
+import dev.semanti.scan.core.obd.ScanReport
+import dev.semanti.scan.core.obd.SystemResult
+import dev.semanti.scan.core.uds.UdsService
+import dev.semanti.scan.core.vehicle.Brand
+import dev.semanti.scan.core.vehicle.Fit
+import dev.semanti.scan.core.vehicle.VehicleRecord
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * 고장코드 검색·소거. 화면과 따로 돌아서 다른 화면에 다녀와도 이어지고, 중지할 수 있고, 시스템이 끝나는 대로 결과가 보여요.
+ */
+object ScanRunner {
+    /** 무엇을 검색할지. only = 고른 제어기만, focus = 한 시스템 안에서 하는 검색(지난 결과에 끼워 넣어요) */
+    data class Request(val quick: Boolean = false, val deep: Boolean = false, val only: Set<Int>? = null, val focus: Pair<Int, String>? = null)
+    data class State(val running: Boolean = false, val step: String = "", val frac: Float = 0f, val live: List<SystemResult> = emptyList(), val message: String? = null, val error: String? = null, val clearing: Boolean = false) {
+        val busy get() = running || clearing
+    }
+
+    val state = MutableStateFlow(State())
+    var last = Request(); private set
+    @Volatile private var stop = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun start(r: Request) { if (state.value.busy) return; scope.launch { runCatching { run(r) } } }
+    fun stop() { stop = true; state.update { it.copy(step = "멈추는 중") } }
+    fun say(text: String?) = state.update { it.copy(message = text, error = null) }
+
+    /** 지금 스레드에서 검색해요(AI 진단도 이걸 불러요). 결과는 lastReport·진단 기록·차량 기록에 남아요 */
+    @Synchronized
+    fun run(r: Request, onStep: (String, Float) -> Unit = { _, _ -> }): ScanReport {
+        stop = false; last = r
+        state.value = State(running = true, step = "시작")
+        FieldLog.event("스캔", if (r.quick) "엔진만" else if (r.only != null) "선택 ${r.only.size}개: " + r.only.joinToString(",") { "%03X".format(it) } else if (r.deep) "정밀" else "전체")
+        try {
+            if (AppGraph.elm == null) AppGraph.connect(false)
+            val e = AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")
+            val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
+            // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
+            val skip = if (r.deep || r.only != null) emptySet() else Fit.skipOnScan(FullScan.candidates(brand), AppGraph.currentVehicle.value)
+            if (skip.isNotEmpty()) FieldLog.event("스캔", "이 차에 없는 시스템 건너뜀: " + skip.joinToString(",") { "%03X".format(it) })
+            val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
+                onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
+            val out = merge(r, fresh)
+            finish(r, out)
+            state.value = State(message = if (out.stopped) "검색을 멈췄어요. 보지 못한 시스템은 '검색 안 함'으로 표시돼요" else null)
+            return out
+        } catch (ex: Throwable) {
+            state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "스캔 실패: ${ex.message}")
+            throw ex
+        }
+    }
+
+    /** 고른 시스템만 다시 읽은 결과는 지난 검색 결과에 끼워 넣어요(다른 시스템 상태가 지워지지 않게) */
+    private fun merge(r: Request, fresh: ScanReport): ScanReport {
+        val prev = AppGraph.lastReport.value; val only = r.only
+        if (only == null || r.focus == null || prev == null || prev.vin != fresh.vin) return fresh
+        return prev.copy(startedAt = fresh.startedAt, seconds = fresh.seconds, stopped = fresh.stopped,
+            obdDtcs = if (0x7E0 in only) fresh.obdDtcs else prev.obdDtcs, readiness = if (0x7E0 in only) fresh.readiness else prev.readiness,
+            systems = prev.systems.map { o -> fresh.systems.firstOrNull { n -> n.tx == o.tx } ?: o } + fresh.systems.filter { n -> prev.systems.none { o -> o.tx == n.tx } })
+    }
+
+    private fun finish(r: Request, it: ScanReport) {
+        AppGraph.lastReport.value = it; runCatching { AppGraph.history.save(it.toMap()) }
+        FieldLog.event("스캔 끝", "%.1f초 · 고장 %d · 정상 %d · 무응답 %d · 오류 %d%s".format(it.seconds, it.faultCount, it.okCount, it.silentCount, it.systems.count { s -> s.state == SystemResult.State.ERROR }, if (it.stopped) " · 중간에 멈춤" else ""))
+        // 지금 차량 기록에 이번 결과 한 줄 남기기
+        AppGraph.currentVehicle.value?.let { v ->
+            val codes = it.systems.flatMap { s -> s.dtcs.map { d -> d.full } } + it.obdDtcs.map { d -> d.full }
+            // 끝까지 한 전체 스캔이면 실제로 응답한 제어기를 기억해요(다음부터 이 차에 있는 시스템만 골라 보여 줌)
+            val full = !r.quick && r.only == null && !it.stopped && it.systems.isNotEmpty()
+            val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && s.tx.length == 3 }.map { s -> s.tx.uppercase() }
+            val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
+                .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis()) else x }
+            AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, nv))
+            AppGraph.vehicles.value.firstOrNull { x -> x.id == v.id }?.let { x -> AppGraph.currentVehicle.value = x }
+        }
+    }
+
+    /** 시스템 하나만 다시 읽기. "OBD" 는 표준 OBD 코드 */
+    fun rescan(tx: String, name: String) {
+        if (state.value.busy) return
+        scope.launch {
+            state.value = State(running = true, step = "$name 재검색", frac = 0.5f)
+            val one = runCatching { FullScan(AppGraph.elm ?: error("진단기가 연결되지 않았어요")).scanOne(tx, name) }
+            one.onSuccess { sr ->
+                AppGraph.lastReport.value?.let { r -> AppGraph.lastReport.value = if (tx == "OBD") r.copy(obdDtcs = sr.dtcs) else r.copy(systems = if (r.systems.any { it.tx == tx }) r.systems.map { if (it.tx == tx) sr else it } else r.systems + sr) }
+                state.value = State(message = "$name: " + if (sr.state == SystemResult.State.OK) "고장코드 없음" else if (sr.dtcs.isNotEmpty()) "고장코드 ${sr.dtcs.size}개" else sr.state.label)
+            }.onFailure { state.value = State(error = "$name 재검색 실패: ${it.message}") }
+        }
+    }
+
+    /** 에어백(SRS) — 전체 소거에서 빼요 */
+    fun isAirbag(s: SystemResult) = s.tx.uppercase() in setOf("7D2", "7DA") || Regex("에어백|SRS|ACU|SDM", RegexOption.IGNORE_CASE).containsMatchIn(s.name)
+
+    /**
+     * 고장코드 소거 → 바로 다시 읽어서 정말 없어졌는지 확인해요. 화면에서 길게 눌러야만 불려요.
+     * @param focusHex 한 시스템 안에서 누르면 그 시스템만(다른 시스템 코드는 건드리지 않아요)
+     * @param onDone (소거 전 결과, 소거 뒤 결과)
+     */
+    fun clear(focus: Pair<Int, String>?, onDone: (ScanReport, ScanReport) -> Unit = { _, _ -> }) {
+        val before = AppGraph.lastReport.value ?: return
+        if (state.value.busy) return
+        val hex = focus?.first?.let { "%03X".format(it) }
+        scope.launch {
+            state.value = State(clearing = true, step = if (focus != null) "${focus.second} 고장코드 소거" else "전체 고장코드 소거", frac = 0.1f)
+            runCatching {
+                val e = AppGraph.elm ?: error("진단기가 연결되지 않았어요")
+                val targets = before.systems.filter { hex == null || it.tx.equals(hex, true) }
+                val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) && !isAirbag(it) }
+                val bad = mutableListOf<String>()
+                todo.forEachIndexed { i, s -> state.update { it.copy(step = "${s.name} 소거", frac = 0.1f + 0.4f * i / todo.size) }
+                    if (!runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) bad += s.name }
+                var obd = ""
+                if (before.obdDtcs.isNotEmpty() && (hex == null || hex == "7E0")) {
+                    val ok = runCatching { ObdService(e).clearDtcs().values.any { it } }.getOrDefault(false)
+                    obd = if (ok) " · 표준 OBD 소거됨" else " · 표준 OBD 는 못 지움"
+                }
+                FieldLog.event("소거", "시스템 ${todo.size - bad.size}/${todo.size}$obd" + if (bad.isNotEmpty()) " · 실패: ${bad.joinToString()}" else "")
+                // 소거한 곳만 다시 읽어 확인
+                state.update { it.copy(step = "다시 읽어 확인하는 중", frac = 0.6f) }
+                Thread.sleep(600)
+                val fs = FullScan(e)
+                val after = todo.associate { s -> s.tx to fs.scanOne(s.tx, s.name) }
+                val obdNow = if (before.obdDtcs.isNotEmpty() && (hex == null || hex == "7E0")) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
+                val now = before.copy(startedAt = System.currentTimeMillis(), systems = before.systems.map { after[it.tx] ?: it }, obdDtcs = obdNow)
+                AppGraph.lastReport.value = now; runCatching { AppGraph.history.save(now.toMap()) }
+                val back = after.values.filter { it.dtcs.isNotEmpty() }
+                val air = targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
+                state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
+                    (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()}" else "") + (if (air) " · 에어백은 소거하지 않아요" else ""))
+                onDone(before, now)
+            }.onFailure { state.value = State(error = "소거 실패: ${it.message}") }
+        }
+    }
+}
