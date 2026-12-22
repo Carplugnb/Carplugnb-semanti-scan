@@ -1,0 +1,185 @@
+package dev.semanti.scan.core.diag
+
+import dev.semanti.scan.core.data.ObdEx
+import dev.semanti.scan.core.obd.EngineKind
+import kotlin.math.abs
+
+/** 근거 하나: 화면에 보일 글과, 원인마다 의심을 얼마나 키우거나 줄이는지(로그 가중치). 키 "_wire" 는 묶음 안 모든 배선, "_wire@maf" 는 그 묶음만 */
+data class Ev(val text: String, val w: Map<String, Double>)
+
+/** 차에서 읽은 값 → 근거. 숫자를 그대로 글에 넣어 왜 그렇게 봤는지 보이게 해요 */
+object Rules {
+    private fun f0(v: Double) = "%.0f".format(v)
+    private fun f1(v: Double) = "%.1f".format(v)
+    private fun pct(v: Double) = "%+.0f%%".format(v)
+    private fun w(vararg p: Pair<String, Double>) = mapOf(*p)
+
+    /** 통신 끊김 코드 → 신호가 끊긴 상대 제어기 주소(현대·기아) */
+    val LOST = mapOf("U0100" to "7E0", "C1611" to "7E0", "C1613" to "7E0", "U0101" to "7E1", "C1612" to "7E1", "C1646" to "7E1", "U0121" to "7D1", "C1687" to "7D1", "C1688" to "7D1", "C1692" to "7D1", "C1835" to "7D1",
+        "U0140" to "7A0", "U0151" to "7D2", "B2617" to "7D2", "U0155" to "7C6", "C1628" to "7C6", "U0131" to "7D4", "U0126" to "7D4", "C1623" to "7D4", "U0293" to "7E2", "U0110" to "7E3", "U0111" to "7E4")
+
+    fun of(f: Facts, p: Problem): List<Ev> {
+        val out = mutableListOf<Ev>()
+        val spark = f.kind.spark; val diesel = f.kind == EngineKind.DIESEL
+        val has = p.families.map { it.id }.toSet()
+        val idleNow = f.running && (f.idle["speed"]?.avg ?: 0.0) < 3 && (f.rpm ?: 0.0) < 1200
+
+        // 연료 보정
+        if (spark && f.running && f.warm) f.worstTrim()?.let { t ->
+            val txt = "공회전 연료 보정 합 ${pct(t)}"
+            out += when {
+                t > 20 -> Ev("$txt — 많이 희박해요(정상 ±10%)", w("vleak" to 1.2, "pcv" to 0.8, "maf" to 0.8, "lpump" to 0.9, "ffilter" to 0.6, "inj" to 0.2, "purge" to -0.8, "injleak" to -1.4))
+                t > 10 -> Ev("$txt — 희박 쪽이에요(정상 ±10%)", w("vleak" to 0.7, "pcv" to 0.4, "maf" to 0.4, "lpump" to 0.5, "ffilter" to 0.3, "purge" to -0.5, "injleak" to -0.9))
+                t < -20 -> Ev("$txt — 많이 농후해요(정상 ±10%)", w("injleak" to 1.1, "purge" to 1.0, "maf" to 0.6, "railreg" to 0.6, "vleak" to -1.4, "lpump" to -1.2))
+                t < -10 -> Ev("$txt — 농후 쪽이에요(정상 ±10%)", w("injleak" to 0.7, "purge" to 0.7, "maf" to 0.3, "railreg" to 0.3, "vleak" to -1.0, "lpump" to -0.8))
+                else -> Ev("$txt — 정상 범위예요", w("vleak" to -0.9, "pcv" to -0.5, "lpump" to -0.6, "ffilter" to -0.5, "maf" to -0.6, "injleak" to -0.9, "purge" to -0.7))
+            }
+        }
+        val t1 = f.trim(1); val t2 = f.trim(2)
+        if (spark && f.running && t1 != null && t2 != null && (abs(t1) > 10 || abs(t2) > 10)) out += if (t1 * t2 > 0 && minOf(abs(t1), abs(t2)) > 7)
+            Ev("양쪽 뱅크가 같이 벗어나요(${pct(t1)} / ${pct(t2)}) — 공통 부품 쪽이에요", w("maf" to 0.8, "lpump" to 0.8, "vleak" to 0.3, "o2f" to -1.2, "exleak" to -0.8))
+        else Ev("한쪽 뱅크만 벗어나요(${pct(t1)} / ${pct(t2)})", w("maf" to -1.2, "lpump" to -1.2, "exleak" to 0.6, "vleak" to 0.4, "o2f" to 0.4))
+
+        // 실화 분포
+        val sum = f.misfire.values.sum(); val cyl = f.misfireCyl
+        if (f.misfire.isNotEmpty()) when {
+            cyl != null -> Ev("실화가 ${cyl}번 실린더에 몰려 있어요(${cyl}번 ${f.misfire[cyl]}회, 나머지 합 ${sum - f.misfire.getValue(cyl)}회)",
+                w("coil" to 0.9, "plug" to 0.7, "inj" to 0.7, "comp" to 0.5, "coilw" to 0.4, "injw" to 0.3, "retflow" to 0.5, "plugoil" to 0.3,
+                    "vleak" to -0.9, "lpump" to -1.3, "ffilter" to -0.9, "fair" to -0.6, "fquality" to -1.1, "egro" to -0.8, "purge" to -0.7, "chain" to -0.7, "thr" to -0.7, "railreg" to -0.8, "pcv" to -0.6, "mount" to -0.8))
+            sum >= 10 -> Ev("실화가 여러 실린더에 퍼져 있어요(합 ${sum}회)",
+                w("vleak" to 0.6, "lpump" to 0.7, "ffilter" to 0.4, "fquality" to 0.6, "egro" to 0.4, "purge" to 0.3, "coil" to -0.6, "inj" to -0.4, "comp" to -0.7, "coilw" to -0.4, "mount" to -0.5))
+            has.any { it == "misfire" || it == "misfired" } -> Ev("지금 저장된 실화 수는 거의 없어요(${sum}회) — 가끔 나는 고장이에요", w("coilw" to 0.4, "injw" to 0.3, "comp" to -0.7, "chain" to -0.5))
+            has.any { it.startsWith("s_") && it.endsWith("shake") } -> Ev("실화 기록이 거의 없어요(${sum}회)", w("coil" to -1.2, "plug" to -1.0, "inj" to -0.9, "comp" to -0.9, "mount" to 0.7))
+            else -> null
+        }?.let { out += it }
+
+        // 공회전 안정
+        f.idle["rpm"]?.takeIf { idleNow && it.n >= 5 && f.kind != EngineKind.HYBRID }?.let { r ->
+            if (r.std > 40) out += Ev("공회전이 ±${f0(r.std)}rpm 흔들려요", w("coil" to 0.4, "plug" to 0.4, "inj" to 0.4, "thr" to 0.5, "vleak" to 0.4, "egro" to 0.4, "purge" to 0.2, "mount" to -0.9))
+            else if (r.std < 20 && has.any { it == "s_idleshake" || it == "idlelow" || it == "idlehigh" }) out += Ev("공회전 회전수는 고르게 유지돼요(±${f0(r.std)}rpm)", w("mount" to 0.9, "coil" to -0.6, "plug" to -0.6, "inj" to -0.5, "thr" to -0.5, "vleak" to -0.4))
+        }
+
+        // 흡기 압력·공기량
+        if (idleNow && spark && f.kind != EngineKind.HYBRID) f.idle["map"]?.avg?.let { m ->
+            if (m > 50) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 진공이 약해요(보통 20~45)", w("vleak" to 0.6, "chain" to 0.6, "comp" to 0.3, "ocv" to 0.3, "egro" to 0.5))
+            else if (m in 18.0..42.0) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 정상이에요", w("vleak" to -0.2, "chain" to -0.4, "comp" to -0.2, "maps" to -0.6))
+        }
+        val disp = f.displacementL?.takeIf { it > 0.5 }
+        if (idleNow && disp != null) f.idle["maf"]?.avg?.let { g ->
+            val per = g / disp
+            if (spark && f.kind != EngineKind.HYBRID) when {
+                per < 1.2 -> out += Ev("공회전 공기량 ${f1(g)}g/s — ${disp}L 엔진치고 적게 재져요", w("maf" to 0.9, "vleak" to 0.5, "pcv" to 0.2, "afilter" to 0.2))
+                per <= 4.5 -> out += Ev("공회전 공기량 ${f1(g)}g/s — 엔진 크기에 맞아요", w("maf" to -0.4))
+            }
+            if (diesel) when {
+                per < 2.5 -> out += Ev("공회전 공기량 ${f1(g)}g/s — ${disp}L 디젤치고 적어요", w("egro" to 0.9, "maf" to 0.5, "afilter" to 0.4, "acv" to 0.4, "boostleak" to 0.2))
+                per <= 8.0 -> out += Ev("공회전 공기량 ${f1(g)}g/s — 엔진 크기에 맞아요", w("egro" to -0.5, "maf" to -0.5, "afilter" to -0.4))
+            }
+        }
+        if (idleNow && diesel) {
+            f.idle["frp"]?.avg?.let { k -> val mpa = k / 1000; val b = "${f0(mpa)}MPa(${f0(mpa * 10)}bar)"
+                out += when {
+                    mpa < 20 -> Ev("공회전 레일 압력 $b — 낮아요(보통 25~40MPa)", w("ffilter" to 0.6, "lpump" to 0.5, "hpump" to 0.6, "railreg" to 0.6, "retflow" to 0.8, "fair" to 0.4, "railsens" to 0.2))
+                    mpa > 50 -> Ev("공회전 레일 압력 $b — 너무 높아요", w("railreg" to 1.0, "railsens" to 0.5))
+                    else -> Ev("공회전 레일 압력 $b — 정상이에요", w("ffilter" to -0.4, "hpump" to -0.6, "retflow" to -0.7, "lpump" to -0.4, "railsens" to -0.3, "fair" to -0.4))
+                } }
+            f.idle["map"]?.avg?.let { m -> val d = m - (f.idle["baro"]?.avg ?: 100.0)
+                if (d > 30) out += Ev("공회전인데 과급압이 대기압보다 ${f0(d)}kPa 높아요", w("vgt" to 1.0, "boosts" to 0.9, "boostleak" to -0.8))
+                else if (d < -15) out += Ev("공회전 흡기 압력이 대기압보다 ${f0(-d)}kPa 낮아요", w("acv" to 0.8, "afilter" to 0.5, "boosts" to 0.5)) }
+        }
+
+        // 온도
+        f.coolant?.let { c ->
+            val rt = f.idle["runtime"]?.avg ?: 0.0
+            when {
+                c <= -35 -> out += Ev("냉각수온이 ${f0(c)}℃ 로 나와요 — 센서선이 끊긴 값이에요", w("_wire@ect" to 1.4, "ect" to 0.8, "thermo" to -2.0, "coolow" to -1.5))
+                c >= 135 -> out += Ev("냉각수온이 ${f0(c)}℃ 로 나와요 — 센서선이 단락된 값이에요", w("_wire@ect" to 1.2, "ect" to 1.0, "thermo" to -2.0, "coolow" to -1.0, "fan" to -1.0))
+                c > 108 -> out += Ev("냉각수온 ${f0(c)}℃ — 과열이에요. 시동을 끄고 식히세요", w("coolow" to 0.5, "fan" to 0.6, "thermc" to 0.6, "wpump" to 0.4, "hgasket" to 0.4, "thermo" to -2.5))
+                f.running && rt > 900 && c < 70 -> out += Ev("시동 후 ${f0(rt / 60)}분인데 냉각수온이 ${f0(c)}℃ 예요", w("thermo" to 1.5, "coolow" to 0.3, "ect" to 0.3, "thermc" to -2.0))
+                f.running && c in 80.0..104.0 && has.any { it == "thermo" || it == "ect" || it == "overheat" || it == "s_overheat" || it == "s_fuel" } ->
+                    out += Ev("지금 냉각수온은 ${f0(c)}℃ 로 정상이에요", w("thermo" to -1.0, "ect" to -0.4, "thermc" to -0.8, "fan" to -0.4, "coolow" to -0.4))
+            }
+        }
+        f.idle["iat"]?.avg?.let { t -> if (t <= -35) out += Ev("흡기 온도가 ${f0(t)}℃ 로 나와요 — 센서선이 끊긴 값이에요", w("_wire@iat" to 1.4, "_sensor@iat" to 0.6)) else if (t >= 125) out += Ev("흡기 온도가 ${f0(t)}℃ 로 나와요 — 센서선이 단락된 값이에요", w("_wire@iat" to 1.2, "_sensor@iat" to 0.8)) }
+
+        // 전압
+        f.voltage?.let { v ->
+            val s = "${f1(v)}V"
+            when {
+                f.running && v > 15.0 -> out += Ev("시동 중 전압 $s — 과충전이에요", w("alt" to 2.4, "batt" to -0.5, "belt" to -1.5))
+                f.running && v < 12.8 -> out += Ev("시동 중 전압 $s — 충전이 모자라요(보통 13.5~14.8V)", w("alt" to 1.4, "belt" to 0.7, "ground" to 0.4, "ibs" to 0.5, "hvsupply" to 1.0, "parasit" to -0.8))
+                f.running && v >= 13.2 -> out += Ev("시동 중 전압 $s — 충전은 정상이에요", w("alt" to -1.8, "belt" to -1.0, "hvsupply" to -1.6, "ibs" to -0.4, "batt" to 0.3, "parasit" to 0.3))
+                !f.running && v < 12.1 -> out += Ev("시동 끈 전압 $s — 배터리가 약해요(12.4V 이상이 좋아요)", w("batt" to 1.2, "parasit" to 0.5, "lowv" to 0.8, "starter" to -0.4))
+                !f.running && v >= 12.4 -> out += Ev("시동 끈 전압 $s — 충분해요", w("batt" to -0.6))
+            }
+        }
+
+        // 산소센서·촉매
+        val o2f = f.idle["o2_b1s1"]; val o2r = f.idle["o2_b1s2"]
+        if (spark && f.running && f.warm) {
+            if (o2f != null && o2f.n >= 6) { if (o2f.span > 0.4) out += Ev("앞 산소센서가 ${"%.2f".format(o2f.min)}~${"%.2f".format(o2f.max)}V 를 잘 오가요", w("o2f" to -1.0, "_wire@o2front" to -0.8))
+                else if (o2f.span < 0.1 && "o2front" in has) out += Ev("앞 산소센서가 ${"%.2f".format(o2f.avg)}V 에 멈춰 있어요", w("o2f" to 0.8, "_wire@o2front" to 0.6)) }
+            if (o2r != null && o2r.n >= 6 && "cat" in has) { if (o2r.span > 0.35 && (o2f == null || o2r.span > o2f.span * 0.7)) out += Ev("뒤 산소센서가 ${"%.2f".format(o2r.min)}~${"%.2f".format(o2r.max)}V 로 크게 흔들려요 — 촉매가 산소를 못 잡아요", w("cat" to 1.0, "exleak" to 0.3))
+                else if (o2r.span < 0.2) out += Ev("뒤 산소센서는 잔잔해요(${"%.2f".format(o2r.avg)}V)", w("cat" to -0.9, "o2r" to 0.4, "exleak" to 0.2)) }
+        }
+        // 온보드 시험
+        f.mode06.filter { it.mid !in 0xA1..0xAD && (!it.pass || (it.max > it.min && minOf(it.value - it.min, it.max - it.value).toDouble() / (it.max - it.min) < 0.08)) }.take(3).forEach { m ->
+            val nm = dev.semanti.scan.core.obd.Mode06Names.mid(m.mid)
+            val eff = when (m.mid) { 0x21, 0x22 -> w("cat" to 0.7); in 0x01..0x08 -> w("o2f" to 0.4, "o2r" to 0.3); 0x31 -> w("egrc" to 0.6, "egrv" to 0.4); in 0x39..0x3D -> w("evhose" to 0.4, "cap" to 0.3, "purge" to 0.3); in 0x41..0x48 -> w("_sensor@o2heat" to 0.8); 0x81, 0x82 -> w("vleak" to 0.2, "lpump" to 0.2, "injleak" to 0.2); 0xB0 -> w("dpfclog" to 0.6); else -> emptyMap() }
+            if (eff.isNotEmpty()) out += Ev("온보드 시험 '$nm' 이 " + (if (m.pass) "합격선에 가까워요" else "불합격이에요") + "(${m.value}, 범위 ${m.min}~${m.max})", eff)
+        }
+
+        // 고장 순간
+        if (f.freeze.isNotEmpty() && (f.freezeDtc == null || p.codes.any { it.code == f.freezeDtc })) {
+            val r = f.freeze["rpm"]; val l = f.freeze["load"]; val c = f.freeze["coolant"]; val s = f.freeze["speed"]
+            val where = listOfNotNull(r?.let { "${f0(it)}rpm" }, l?.let { "부하 ${f0(it)}%" }, s?.let { "${f0(it)}km/h" }, c?.let { "냉각수 ${f0(it)}℃" }).joinToString(" · ")
+            val eff = HashMap<String, Double>(); fun add(vararg x: Pair<String, Double>) = x.forEach { (k, v) -> eff[k] = (eff[k] ?: 0.0) + v }
+            var tag = ""
+            if (r != null && s != null && s < 3 && r < 1100) { tag = " — 공회전에서 떴어요"; add("vleak" to 0.4, "thr" to 0.3, "egro" to 0.3, "purge" to 0.2, "pcv" to 0.2) }
+            else if ((l ?: 0.0) > 70 || (r ?: 0.0) > 3000) { tag = " — 힘을 쓸 때 떴어요"; add("coil" to 0.4, "plug" to 0.5, "lpump" to 0.6, "ffilter" to 0.5, "boostleak" to 0.3, "hpump" to 0.4, "catclog" to 0.2, "vleak" to -0.6) }
+            if (c != null && c < 45) { tag += if (tag.isEmpty()) " — 식어 있을 때 떴어요" else " (식은 상태)"; add("injleak" to 0.3, "comp" to 0.2, "glow" to 0.4, "ect" to 0.2) }
+            if (where.isNotEmpty() && eff.isNotEmpty()) out += Ev("고장 순간: $where$tag", eff)
+        }
+
+        // 코드 모양(회로 낮음·높음·단선 / 성능)
+        p.families.filter { !it.symptom }.forEach { fam ->
+            val c = p.codes.firstOrNull { fam.hits(it.code) } ?: return@forEach
+            val t = ObdEx.get(c.code)?.title?.lowercase() ?: ""
+            when {
+                t.contains("circuit low") || t.contains("circuit high") || t.contains("/open") || t.contains("circuit open") || t.contains("shorted") || Regex("low (input|voltage)|high (input|voltage)").containsMatchIn(t) ->
+                    out += Ev("${c.code} 코드는 전기 신호가 끊기거나 눌렸다는 뜻이에요", w("_wire@${fam.id}" to 0.6, "_sensor@${fam.id}" to 0.3, "_power@${fam.id}" to 0.3) + MECH[fam.id].orEmpty().associateWith { -0.8 })
+                t.contains("range/performance") || t.contains("performance") || t.contains("slow") || t.contains("stuck") ->
+                    out += Ev("${c.code} 코드는 신호는 오는데 값이 맞지 않는다는 뜻이에요", w("_wire@${fam.id}" to -0.5) + MECH[fam.id].orEmpty().associateWith { 0.4 })
+                t.contains("intermittent") || t.contains("erratic") -> out += Ev("${c.code} 코드는 신호가 가끔 끊긴다는 뜻이에요", w("_wire@${fam.id}" to 0.9))
+            }
+        }
+        // 지금 고장인지
+        if (p.codes.isNotEmpty() && p.codes.none { it.live }) out += Ev("지금은 정상이고 기록만 남은 코드예요(${p.codes.first().state})", w("_wire" to 0.5, "coilw" to 0.3, "injw" to 0.3, "lowv" to 0.8, "can" to 0.3, "modecu" to -0.6, "_ecu" to -0.6))
+
+        // 통신
+        if ("can" in has || "canbus" in has) {
+            val lost = p.codes.filter { "can" in has && Kb.default.byId.getValue("can").hits(it.code) }
+            val who = lost.map { it.tx }.distinct()
+            if (who.size >= 3) out += Ev("제어기 ${who.size}개가 함께 통신 끊김을 알려요 — 공통 원인이에요", w("can" to 0.8, "lowv" to 0.7, "modpow" to 0.3, "modecu" to -0.2))
+            else if (who.size == 1) out += Ev("통신 끊김을 알린 제어기는 ${lost.first().system} 하나예요", w("can" to -0.4, "lowv" to 0.4))
+            lost.mapNotNull { c -> LOST[c.code]?.let { c to it } }.distinctBy { it.second }.take(3).forEach { (c, tx) ->
+                val name = dev.semanti.scan.core.uds.EcuHints.nameFor(tx.toInt(16), dev.semanti.scan.core.vehicle.Brand.KIA) ?: tx
+                if (tx in f.answered) out += Ev("${c.code} 의 상대인 ${Advisor.josa(name, "은", "는")} 지금 정상으로 응답해요", w("modpow" to -1.2, "can" to -0.5, "modecu" to -0.9, "lowv" to 1.0))
+                else if (tx in f.silent) out += Ev("${c.code} 의 상대인 ${Advisor.josa(name, "이", "가")} 지금도 응답이 없어요", w("modpow" to 1.2, "can" to 0.8, "modecu" to 0.5, "lowv" to -1.4))
+            }
+        }
+
+        // 주행거리·연료 잔량
+        f.mileageKm?.let { k ->
+            if (k >= 100_000) out += Ev("주행거리 ${"%,d".format(k)}km", w("plug" to 0.4, "chain" to 0.3, "cat" to 0.4, "mount" to 0.4, "dpfash" to 0.8, "o2f" to 0.2, "thermo" to 0.2, "phaser" to 0.2, "link" to 0.3, "strut" to 0.3))
+            else if (k <= 40_000) out += Ev("주행거리 ${"%,d".format(k)}km 로 짧아요", w("plug" to -0.7, "chain" to -0.9, "cat" to -0.9, "mount" to -0.6, "dpfash" to -1.6, "phaser" to -0.5, "turbo" to -0.4, "comp" to -0.4, "bearing" to -0.3))
+        }
+        f.idle["fuel_level"]?.avg?.let { l -> if (l < 8 && p.families.any { it.causes.containsKey("fquality") || it.causes.containsKey("lpump") }) out += Ev("연료가 ${f0(l)}% 밖에 없어요", w("fquality" to 1.0, "lpump" to 0.3)) }
+        return out
+    }
+
+    /** 묶음마다 '기계 쪽' 원인(회로형 코드면 덜 의심) */
+    private val MECH = mapOf("maf" to listOf("afilter", "vleak", "boostleak", "egro"), "map" to listOf("vleak", "egro"), "ect" to listOf("coolow", "thermo"), "o2front" to listOf("exleak", "vleak"), "o2rear" to listOf("exleak", "cat"),
+        "etc" to listOf("thr"), "evpress" to listOf("evhose", "ccv"), "evpurge" to listOf("evhose"), "evvent" to listOf("evhose"), "egrckt" to listOf("egro"), "cam" to listOf("chain"), "crank" to listOf("tonering"), "knock" to listOf("knockreal"),
+        "wss" to listOf("wring", "wsdirt"), "railsens" to listOf("railreg"), "railreg" to listOf("ffilter", "hpump", "lpump"), "dpfs" to listOf("dpfclog"), "tsol" to listOf("atf", "tclutch"), "ttemp" to listOf("atf"), "oilp" to listOf("oil", "bearing"))
+}

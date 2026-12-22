@@ -1,0 +1,241 @@
+package dev.semanti.scan.core.diag
+
+import dev.semanti.scan.core.obd.DtcText
+import dev.semanti.scan.core.obd.EngineKind
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.min
+
+/** 같이 봐야 하는 고장 하나. 원인을 나눠 쓰는 고장코드끼리 묶은 것 */
+data class Problem(val id: String, val title: String, val families: List<Family>, val codes: List<CodeFact>, val order: Int, val desc: String, val symptom: String? = null)
+
+/** 근거 한 줄. weight 가 + 면 의심이 커지고 - 면 줄어요 */
+data class Reason(val text: String, val weight: Double)
+
+data class Candidate(
+    val key: String, val id: String, val name: String, val how: String, val why: String, val part: String, val kind: String,
+    val p: Double, val reasons: List<Reason>, val confirmed: Boolean, val ruledOut: Boolean, val lead: Boolean = false,
+) {
+    val level get() = when { confirmed && p >= 0.5 -> "확인됨"; ruledOut -> "배제"; p >= 0.40 -> "유력"; p >= 0.18 -> "의심"; p >= 0.07 -> "가능"; else -> "낮음" }.let { if (it == "유력" && !lead) "의심" else it }
+    val pct get() = Math.round(p * 100).toInt()
+}
+
+/** 다음에 할 확인. gain 은 이 시험으로 후보가 얼마나 갈리는지(0~1) */
+data class NextTest(val test: DiagTest, val title: String, val target: String?, val gain: Double, val splits: String)
+
+data class Answer(val problemId: String, val testId: String, val outcome: String, val detail: String = "")
+
+data class ProblemView(val problem: Problem, val candidates: List<Candidate>, val evidence: List<Ev>, val tests: List<NextTest>, val done: List<Pair<DiagTest, Outcome>>, val doneDetail: List<String>, val note: String?) {
+    val top get() = candidates.first()
+    /** 더 확인하지 않아도 될 만큼 갈렸는지 */
+    val settled get() = top.confirmed && top.p >= 0.6 || top.p >= 0.93
+    /** 지금 볼 만한 후보(너무 낮은 건 접어 둬요) */
+    val shown get() = candidates.filterIndexed { i, c -> i < 3 || c.p >= 0.05 }.take(7)
+}
+
+/**
+ * 진단 한 번. 사실(차에서 읽은 값)과 답(확인 시험 결과)만 갖고 있고, 후보 순위는 늘 처음부터 다시 계산해요.
+ * 그래서 되돌리기·센서 다시 재기가 안전하고, AI 가 없어도 끝까지 돌아가요.
+ */
+data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList(), val aiVotes: Map<String, List<String>> = emptyMap(), val kb: Kb = Kb.default, val aiWeight: Double = 1.0) {
+    val problems: List<Problem> by lazy { Cluster.build(kb, facts) }
+    private val views = HashMap<String, ProblemView>()
+    fun view(id: String): ProblemView = views.getOrPut(id) { Ranker.view(this, problems.first { it.id == id }) }
+    fun all(): List<ProblemView> = problems.map { view(it.id) }
+
+    fun answer(a: Answer) = copy(answers = answers.filterNot { it.problemId == a.problemId && it.testId == a.testId } + a)
+    fun undo() = copy(answers = answers.dropLast(1))
+    fun vote(problemId: String, keys: List<String>, weight: Double) = copy(aiVotes = aiVotes + (problemId to keys), aiWeight = weight)
+}
+
+/** 코드·증상 → 고장 묶음 → 원인을 나눠 쓰는 것끼리 합치기 */
+object Cluster {
+    /** 결과로 따라 뜨는 코드(다른 고장을 먼저 고쳐야 하는 묶음) */
+    private val FOLLOW = mapOf("cat" to setOf("misfire", "lean", "rich", "o2front"), "dpf" to setOf("egrhigh", "boostlow", "misfired", "egt"), "evleak" to emptySet(), "caninv" to setOf("can", "canbus"))
+
+    fun build(kb: Kb, f: Facts): List<Problem> {
+        val byFam = LinkedHashMap<Family, MutableList<CodeFact>>()
+        f.codes.forEach { c ->
+            val fams = kb.familiesOf(c.code, f.kind).ifEmpty { listOf(generic(c)) }
+            fams.forEach { byFam.getOrPut(byFam.keys.firstOrNull { k -> k.id == it.id } ?: it) { mutableListOf() }.add(c) }
+        }
+        // 변속기 알림 코드(P0700)는 진짜 변속기 코드가 있으면 뺄 필요가 있어요
+        if (byFam.keys.any { it.id in setOf("tslip", "tsol", "tcc", "tspd", "ttemp", "inhib", "eclutch", "eop") }) byFam.keys.removeAll { it.id == "tcmreq" }
+        // 센서 회로 코드가 셋 이상이면 5V 전원선이 공통 원인일 수 있어요
+        val sensorCkt = byFam.keys.filter { it.id in setOf("maf", "map", "iat", "ect", "o2front", "etc", "pedal", "cam", "crank", "railsens", "dpfs", "egt", "evpress", "flevel") }
+        if (sensorCkt.size >= 3 && byFam.keys.none { it.id == "vref" }) kb.byId["vref"]?.let { v -> byFam[v] = sensorCkt.flatMap { byFam.getValue(it) }.toMutableList() }
+        val sym = f.symptom?.let { kb.byId[it] }
+        sym?.let { byFam[it] = mutableListOf() }
+
+        val fams = byFam.keys.toList(); val parent = IntArray(fams.size) { it }
+        fun root(i: Int): Int { var x = i; while (parent[x] != x) x = parent[x]; return x }
+        for (i in fams.indices) for (j in 0 until i) if (overlap(fams[i], fams[j]) >= (if (fams[i].symptom || fams[j].symptom) 0.22 else 0.15) || vrefPair(fams[i], fams[j], sensorCkt)) parent[root(i)] = root(j)
+        return fams.indices.groupBy { root(it) }.values.map { idx ->
+            val fs = idx.map { fams[it] }.sortedWith(compareBy({ it.symptom }, { it.order }))
+            val codes = fs.flatMap { byFam.getValue(it) }.distinct()
+            val head = fs.first()
+            Problem(fs.joinToString("+") { it.id }, title(fs), fs, codes, orderOf(fs, codes, f), head.desc, sym?.takeIf { it in fs }?.id)
+        }.sortedWith(compareBy({ it.order }, { -it.codes.count { c -> c.live } }))
+    }
+    private fun vrefPair(a: Family, b: Family, ckt: List<Family>) = (a.id == "vref" && b in ckt) || (b.id == "vref" && a in ckt)
+
+    private fun orderOf(fs: List<Family>, codes: List<CodeFact>, f: Facts): Int {
+        val o = fs.minOf { it.order }
+        // 끊겼다던 상대 제어기가 지금 다 대답하면 급한 고장이 아니에요
+        val lost = codes.mapNotNull { Rules.LOST[it.code] }
+        return when { fs.all { it.id == "can" } && lost.isNotEmpty() && lost.all { it in f.answered } -> o + 5; fs.any { it.symptom } -> min(o, 3); codes.isNotEmpty() && codes.none { it.live } -> o + 5; else -> o }
+    }
+
+    /** 두 묶음이 원인을 얼마나 나눠 쓰는지(0~1) */
+    private fun overlap(a: Family, b: Family): Double {
+        val sa = a.causes.values.sum(); val sb = b.causes.values.sum()
+        return a.causes.filterKeys { !it.startsWith("_") }.entries.sumOf { (k, w) -> b.causes[k]?.let { min(w / sa, it / sb) } ?: 0.0 }
+    }
+
+    private fun title(fs: List<Family>): String {
+        val t = fs.filter { it.id != "vref" }.map { it.title }.distinct()
+        return if (t.size <= 2) t.joinToString(" + ") else t.take(2).joinToString(" + ") + " 외 ${t.size - 2}"
+    }
+
+    fun followNote(p: Problem, all: List<Problem>): String? {
+        val src = p.families.flatMap { FOLLOW[it.id].orEmpty() }.toSet()
+        val before = all.filter { it.id != p.id && it.families.any { f -> f.id in src } }
+        return if (before.isEmpty()) null else "'${before.first().title}' 문제를 먼저 고치고 다시 판단하세요. 그 고장 때문에 따라 뜬 코드일 수 있어요"
+    }
+
+    /** 지식에 없는 코드: 공개 코드 사전의 제목으로 부품 이름을 만들고 배선·부품·제어기 순서로 봐요 */
+    fun generic(c: CodeFact): Family {
+        val known = !DtcText.unsure(c.code)
+        val desc = c.desc.ifBlank { DtcText.describe(c.code) }
+        val t = desc.substringBefore(" — ").take(40)
+        val net = c.code.startsWith("U")
+        return Family("g_" + c.code, if (known) t else "${c.code} (뜻을 모르는 코드)", listOf(c.code to c.code), FuelCond.ALL, 6, if (known) partName(t) else "${c.code} 관련 부품",
+            if (known) "이 코드는 앱의 정비 규칙에 없어서 일반 순서로 봐요. 정비지침서의 코드별 점검 절차가 먼저예요" else "제조사 전용 코드일 수 있어요. 정비지침서에서 코드를 찾아보는 게 먼저예요",
+            if (net) mapOf("modpow" to 2.0, "can" to 1.6, "lowv" to 1.6, "modecu" to 0.8) else mapOf("_wire" to 2.2, "_sensor" to 2.2, "_power" to 0.8, "lowv" to 0.5, "_ecu" to 0.4))
+    }
+
+    /** "냉각수 온도 센서 6 회로 신호 높음" → "냉각수 온도 센서 6" */
+    fun partName(desc: String): String {
+        val cut = desc.replace(Regex("\\(.*?\\)"), "").split(Regex(" (회로|신호|범위|성능|작동|통신|전압|이상|고장|불량|단선|단락|제어 (회로|범위)|간헐|높음|낮음|없음|학습|결함|오류)")).first().trim(' ', '-', '·', ',')
+        return cut.takeIf { it.length in 2..28 } ?: "관련 부품"
+    }
+
+    /** 코드가 가리키는 실린더(P0303 → 3) */
+    fun cylinderOf(code: String): Int? {
+        val n = code.drop(1).toIntOrNull() ?: return null
+        if (code[0] != 'P') return null
+        return when (n) { in 301..312 -> n - 300; in 201..212 -> n - 200; in 351..362 -> n - 350; in 261..296 -> (n - 261) / 3 + 1; in 2300..2335 -> (n - 2300) / 3 + 1; in 671..682 -> n - 670; else -> null }
+    }
+    fun cylinders(p: Problem, f: Facts): List<Int> {
+        val fromCode = p.codes.filter { it.live }.mapNotNull { cylinderOf(it.code) }.distinct().sorted()
+        return fromCode.ifEmpty { listOfNotNull(f.misfireCyl.takeIf { p.families.any { x -> x.id == "misfire" || x.id == "misfired" || x.id == "s_idleshake" || x.id == "s_startshake" || x.id == "s_lowpower" } }) }
+    }
+}
+
+object Ranker {
+    private const val NORMAL = 0.75
+    private val AI_VOTE = listOf(0.47, 0.26, 0.14)
+
+    fun view(s: DiagSession, p: Problem): ProblemView {
+        val kb = s.kb; val cyls = Cluster.cylinders(p, s.facts)
+        val hasSym = p.families.any { it.symptom }
+        // 처음 의심(현장에서 흔한 정도) — 여러 코드를 한꺼번에 설명하는 원인일수록 커져요
+        val prior = LinkedHashMap<String, Double>(); val explains = HashMap<String, MutableSet<String>>()
+        p.families.forEach { f ->
+            val sum = f.causes.values.sum()
+            val codes = p.codes.filter { f.hits(it.code) || f.id == "g_" + it.code }
+            val imp = when { f.symptom -> 0.9; codes.isNotEmpty() && codes.none { it.live } -> 0.5; else -> 1.0 }
+            f.causes.forEach { (id, w) ->
+                val key = if (id.startsWith("_")) "$id@${f.id}" else id
+                prior[key] = (prior[key] ?: 0.0) + imp * w / sum
+                explains.getOrPut(key) { mutableSetOf() } += f.id
+            }
+        }
+        // 연료에 안 맞는 원인은 빼요
+        val drop = when { s.facts.kind == EngineKind.DIESEL -> SPARK_ONLY; s.facts.kind.spark -> DIESEL_ONLY; s.facts.kind == EngineKind.EV -> SPARK_ONLY + DIESEL_ONLY; else -> emptySet() }
+        prior.keys.removeAll { it in drop && prior.size > 3 }
+        val follow = Cluster.followNote(p, s.problems)
+        if (follow != null) prior["follow"] = prior.values.sum() * 0.8
+        // 이 문제의 후보와 상관있는 근거만 남겨요
+        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + Rules.of(s.facts, p) + extra(p, s, cyls)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.tests.firstOrNull { it.id == a.testId }?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
+
+        val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()
+        prior.forEach { (k, v) ->
+            val n = explains[k]?.size ?: 1
+            var x = ln(v * (1 + 0.6 * (n - 1)))
+            val rs = why.getOrPut(k) { mutableListOf() }
+            if (n > 1) rs += Reason("코드·증상 ${n}가지를 한꺼번에 설명해요", 0.3 * n)
+            ev.forEach { e -> val w = weightOf(e.w, k); if (w != 0.0) { x += w; if (abs(w) >= 0.25) rs += Reason(e.text, w) } }
+            answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason("${t.title}: ${o.label}" + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w)
+                if (w >= 2.4) confirm += k; if (w <= -2.0) out += k } }
+            s.aiVotes[p.id]?.indexOf(k)?.takeIf { it in 0..2 }?.let { x += AI_VOTE[it] * s.aiWeight }
+            score[k] = x
+        }
+        val prob = softmax(score)
+        val cands = prob.entries.sortedByDescending { it.value }.mapIndexed { rank, (k, v) ->
+            val id = k.substringBefore('@'); val c = kb.causes.getValue(id)
+            val target = if ('@' in k) p.families.first { it.id == k.substringAfter('@') }.target else ""
+            var name = c.name.replace("{t}", target)
+            if (c.perCyl && cyls.isNotEmpty() && !hasSymOnly(p)) name = cyls.take(3).joinToString("·") + "번 " + name
+            Candidate(k, id, name, c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0)
+        }
+        return ProblemView(p, cands, ev, nextTests(s, p, score, answered.map { it.first.id }.toSet(), cyls, hasSym), answered.map { it.first to it.second }, answered.map { it.third.detail }, follow)
+    }
+    private fun hasSymOnly(p: Problem) = p.codes.isEmpty() && p.families.all { it.symptom && it.id !in setOf("s_idleshake", "s_startshake", "s_lowpower") }
+
+    val SPARK_ONLY = setOf("plug", "coil", "coilw", "plugoil", "purge", "evhose", "ccv", "ftps", "cap", "cat", "o2f", "o2r", "knocks", "knockreal")
+    val DIESEL_ONLY = setOf("glow", "glowr", "fair", "retflow", "dpfclog", "dpfash", "dpfs", "shorttrip", "def", "defpump", "nox", "scr")
+
+    /** 묶음 바깥 사정에서 오는 근거 */
+    private fun extra(p: Problem, s: DiagSession, cyls: List<Int>): List<Ev> = buildList {
+        val other = s.problems.filter { it.id != p.id }.flatMap { it.families }.map { it.id }.toSet()
+        val fam = p.families.map { it.id }.toSet()
+        if ("volt" in other && fam.any { it == "can" || it == "canbus" || it == "ecu" || it == "mdps" || it == "abs" }) add(Ev("전원 전압 코드가 같이 있어요 — 전압이 낮으면 이런 코드가 따라 떠요", mapOf("lowv" to 1.2, "batt" to 0.5)))
+        if (cyls.size == 2 && cyls[1] - cyls[0] == 1 && "misfire" in fam) add(Ev("붙어 있는 ${cyls[0]}·${cyls[1]}번 실린더가 같이 실화해요", mapOf("hgasket" to 1.0, "comp" to 0.5, "coil" to -0.3)))
+        if ("cat" in fam && other.any { it == "misfire" || it == "lean" || it == "rich" }) add(Ev("실화·연료 보정 코드가 같이 있어요 — 촉매 코드는 그 결과일 수 있어요", mapOf("follow" to 0.4)))
+        if ("misfire" in fam && "lean" in fam && cyls.size == 1) add(Ev("한 실린더만 실화해도 남은 산소 때문에 희박 코드가 같이 떠요", mapOf("coil" to 0.5, "plug" to 0.3, "coilw" to 0.3, "inj" to 0.3)))
+        if ("vref" in fam && p.families.size > 2) add(Ev("센서 ${p.families.size - 1}개가 한꺼번에 이상해요 — 같이 쓰는 5V 전원선이 공통이에요", mapOf("_wire@vref" to 1.0, "_sensor@vref" to 0.8)))
+    }
+
+    fun weightOf(w: Map<String, Double>, key: String): Double {
+        val id = key.substringBefore('@')
+        return (w[key] ?: 0.0) + (if ('@' in key) w[id] ?: 0.0 else 0.0)
+    }
+    fun softmax(m: Map<String, Double>): Map<String, Double> { if (m.isEmpty()) return emptyMap(); val mx = m.values.max(); val e = m.mapValues { exp(it.value - mx) }; val s = e.values.sum(); return e.mapValues { it.value / s } }
+    private fun entropy(m: Collection<Double>) = -m.sumOf { if (it <= 1e-9) 0.0 else it * ln(it) }
+
+    private fun nextTests(s: DiagSession, p: Problem, score: Map<String, Double>, done: Set<String>, cyls: List<Int>, hasSym: Boolean): List<NextTest> {
+        val prob = softmax(score); val h = entropy(prob.values).coerceAtLeast(1e-6); val f = s.facts
+        val ids = p.families.map { it.id }.toSet()
+        val scopedFam = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.maxByOrNull { it.value }
+        return s.kb.tests.filter { t -> t.id !in done && t.fuel.ok(f.kind).let { ok -> ok || f.kind == EngineKind.UNKNOWN } && (t.families.any { it in ids } || (t.anyScoped && (scopedFam?.value ?: 0.0) >= 0.12)) && (t.outcomes.size >= 2 || t.special == "resample") }.mapNotNull { t ->
+            if (t.special == "resample") return@mapNotNull null   // 다시 재기는 화면의 버튼으로 늘 할 수 있어요
+            val post = expected(t, score, prob)
+            val gain = (h - post) / ln(prob.size.toDouble().coerceAtLeast(2.0))
+            val target = if (t.anyScoped) p.families.firstOrNull { it.id == scopedFam?.key }?.target else null
+            val perCyl = t.id in setOf("coil_swap", "plug_look", "inj_sound")
+            val title = when { target != null -> "$target · ${t.title}"; perCyl && cyls.isNotEmpty() -> "${cyls.take(2).joinToString("·")}번 실린더 · ${t.title}"; else -> t.title }
+            // 이 시험으로 의심이 가장 크게 바뀌는 후보 둘
+            val names = prob.entries.sortedByDescending { (k, v) -> v * (t.outcomes.maxOf { weightOf(it.effects, k) } - t.outcomes.minOf { weightOf(it.effects, k) }) }.take(2)
+                .filter { (k, _) -> t.outcomes.any { abs(weightOf(it.effects, k)) >= 0.8 } }.map { (k, _) -> s.kb.causes.getValue(k.substringBefore('@')).name.replace("{t}", target ?: "").substringBefore("(").trim() }
+            NextTest(t, title, target, gain, if (names.isEmpty()) "" else names.joinToString(" / "))
+        }.filter { it.gain > 0.01 }.sortedByDescending { it.gain / (0.6 + 0.4 * it.test.cost) * (if (it.test.auto) 1.15 else 1.0) }
+    }
+
+    /** 이 시험을 하고 난 뒤 남을 불확실함의 기댓값 */
+    private fun expected(t: DiagTest, score: Map<String, Double>, prob: Map<String, Double>): Double {
+        val n = t.outcomes.size
+        val base = DoubleArray(n) { i -> if (t.even) 1.0 / n else if (t.outcomes[i].normal) NORMAL else (1 - NORMAL) / (n - 1).coerceAtLeast(1) }
+        val keys = prob.keys.toList()
+        val like = keys.map { k -> val v = DoubleArray(n) { i -> base[i] * exp(weightOf(t.outcomes[i].effects, k).coerceIn(-4.0, 4.0)) }; val z = v.sum(); DoubleArray(n) { v[it] / z } }
+        var e = 0.0
+        for (i in 0 until n) {
+            val po = keys.indices.sumOf { prob.getValue(keys[it]) * like[it][i] }
+            if (po < 1e-6) continue
+            e += po * entropy(keys.indices.map { prob.getValue(keys[it]) * like[it][i] / po })
+        }
+        return e
+    }
+}

@@ -746,6 +746,76 @@ object SelfTest {
             EngineKind.current = EngineKind.UNKNOWN
         }
 
+        println("== 진단 흐름 (규칙 엔진)")
+        run {
+            val kb = dev.semanti.scan.core.diag.Kb.default
+            check("진단 지식에 없는 이름·빈 칸 없음", kb.problems().isEmpty(), kb.problems().take(5))
+            check("원인·고장·증상·시험 수", kb.causes.size >= 120 && kb.families.count { !it.symptom } >= 70 && kb.symptoms.size >= 22 && kb.tests.size >= 75, listOf(kb.causes.size, kb.families.size, kb.tests.size))
+            val c = DiagCli.cases()
+            fun s(n: String) = dev.semanti.scan.core.diag.DiagSession(c.getValue(n))
+            val demo = s("demo"); val mis = demo.all().first { v -> v.problem.families.any { it.id == "misfire" } }
+            check("데모: 실화와 희박을 한 문제로 묶음", mis.problem.families.any { it.id == "lean" }, mis.problem.id)
+            check("데모: 3번 실린더를 짚음", mis.top.name.startsWith("3번 "), mis.top.name)
+            check("데모: 첫 확인이 코일 바꿔 보기", mis.tests.first().test.id == "coil_swap", mis.tests.first().title)
+            val cat = demo.all().first { it.problem.families.any { f -> f.id == "cat" } }
+            check("촉매는 맨 뒤·앞 문제부터 고치라고 안내", demo.problems.last().id == cat.problem.id && cat.note != null && cat.shown.any { it.id == "follow" }, cat.note)
+            check("상대 제어기가 살아 있으면 통신 코드는 급하지 않음", demo.problems.first().families.none { it.id == "can" }, demo.problems.map { it.title })
+            // 답하면 순위가 바뀌고, 되돌리면 돌아옴
+            val a1 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "coil_swap", "o0"))
+            check("코일을 따라 옮겨 감 → 코일 확인됨", a1.view(mis.problem.id).top.let { it.id == "coil" && it.confirmed && it.level == "확인됨" }, a1.view(mis.problem.id).top)
+            val a2 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "coil_swap", "o1"))
+            check("그대로 있음 → 코일 배제, 다음 시험이 바뀜", a2.view(mis.problem.id).candidates.first { it.id == "coil" }.ruledOut && a2.view(mis.problem.id).tests.none { it.test.id == "coil_swap" }, a2.view(mis.problem.id).top)
+            check("되돌리기", a1.undo().view(mis.problem.id).top.p == mis.top.p)
+            check("흡기 누설: 공회전에서만 희박", s("vleak").all().first().top.id == "vleak" && s("vleak").all().first().top.level == "유력")
+            check("디젤: 연료 보정 이야기 없이 레일 압력으로", s("diesel").all().first().let { v -> v.evidence.none { "연료 보정" in it.text } && v.candidates.none { it.id in setOf("coil", "plug", "purge") } && v.top.id == "ffilter" }, s("diesel").all().first().top.name)
+            check("과거 통신 코드 + 저전압 → 저전압 때 생긴 기록", s("comm").all().last().top.id == "lowv")
+            check("증상만으로도 진단(시동 떨림 → 마운트)", s("shake").all().first().top.id == "mount")
+            check("서모스탯", s("thermo").all().first().top.id == "thermo")
+            check("모르는 코드도 배선·부품 순서로 볼 수 있음", s("odd").all().any { v -> v.problem.codes.any { it.code == "B2616" } && v.tests.isNotEmpty() })
+            val wet = dev.semanti.scan.core.diag.DiagSession(c.getValue("demo").copy(note = "비 오는 날 유독 심해요"))
+            check("손님 말이 근거로 들어감", wet.view(mis.problem.id).let { v -> v.evidence.any { it.text.startsWith("손님 말") } && v.candidates.first { it.id == "coil" }.p > mis.candidates.first { it.id == "coil" }.p })
+            check("운행 안내", kb.drive(listOf("misfire", "lean"))?.level == "soon" && kb.drive(listOf("oilp"))?.level == "stop")
+            // 측정 시험(가상 차)
+            val car = FakeElm327(); val e = ElmConnection(car); AdapterCalibrator(e).run("측정") {}
+            fun t(id: String) = kb.tests.first { it.id == id }
+            dev.semanti.scan.core.diag.Measure.speedUp = 8.0
+            val noRev = dev.semanti.scan.core.diag.Measure.run(e, t("trim_2500"), c.getValue("demo"), timeoutS = 1)
+            check("회전수를 못 맞추면 결과를 지어내지 않음", noRev.outcome == null && "회전수 조건" in noRev.detail, noRev)
+            car.demoPedal = 40.0
+            val leak = dev.semanti.scan.core.diag.Measure.run(e, t("trim_2500"), c.getValue("demo"))
+            check("2500rpm 에서 보정이 돌아오면 흡기 누설 쪽", leak.outcome == "leak", leak)
+            car.demoPedal = 0.0
+            check("충전 전압 측정", dev.semanti.scan.core.diag.Measure.run(e, t("charge_load"), c.getValue("demo")).outcome == "ok")
+            val m0 = dev.semanti.scan.core.diag.Measure.run(e, t("misfire_now"), c.getValue("demo")); check("실화 수 다시 재기", m0.outcome in setOf("one", "none"), m0)
+            dev.semanti.scan.core.diag.Measure.speedUp = 1.0
+            check("페달 쓸기: 끊김·안 따라옴·정상", dev.semanti.scan.core.diag.Measure.sweepOutcome(listOf(0.0, 10.0, 25.0, 40.0, 2.0, 60.0, 75.0, 90.0, 60.0, 20.0), listOf(8.0, 15.0, 30.0, 45.0, 50.0, 62.0, 75.0, 88.0, 60.0, 25.0)).outcome == "gap" &&
+                dev.semanti.scan.core.diag.Measure.sweepOutcome((0..12).map { it * 8.0 }, (0..12).map { 10 + it * 1.2 }).outcome == "stuck" && dev.semanti.scan.core.diag.Measure.sweepOutcome((0..12).map { it * 8.0 }, (0..12).map { 8 + it * 7.0 }).outcome == "ok")
+            check("시동 녹음 결과 풀이", dev.semanti.scan.core.diag.Measure.capture(t("listen_start"), mapOf("startUp" to mapOf("ok" to true, "crankTimeS" to 0.8, "idleSwingRpm" to 12, "idleRpm" to 760), "vibration" to mapOf("rmsG" to 0.05))).outcome == "body")
+            // 질문 가르기
+            val R = dev.semanti.scan.core.diag.Router; val N = dev.semanti.scan.core.diag.Need.values().associateBy { it.name }
+            val want = listOf("경고등 켜졌어 왜 그래?" to "CODES", "배터리 상태 어때?" to "BATTERY", "냉각수 온도 정상이야?" to "PIDS", "P0171이 뭐야?" to "CODE", "정기검사 받아도 돼?" to "EMISSION", "센서 값 이상한 거 있어?" to "SENSORS",
+                "차 전체 진단해 줘" to "DIAGNOSE", "시동 걸 때 떨리는데 원인 찾아 줘" to "DIAGNOSE", "고장코드 지워 줘" to "CLEAR", "냉각팬 돌려 봐" to "ACTUATOR", "리콜 있어?" to "RECALL", "신호 대기할 때 부르르 떨려" to "DIAGNOSE", "실화 어느 실린더야?" to "MISFIRE", "레일 압력 얼마야" to "PIDS")
+            val wrong = want.filter { (q, n) -> R.route(q)?.need != N[n] }.map { it.first + "→" + R.route(it.first)?.need }
+            check("질문 14가지를 알맞은 읽기로 보냄", wrong.isEmpty(), wrong)
+            check("증상 말 알아듣기", R.symptomOf("시동 걸 때 떨려요")?.id == "s_startshake" && R.symptomOf("브레이크 밟을 때 핸들이 떨려")?.id == "s_brakeshake" && R.symptomOf("언덕에서 힘이 없어요")?.id == "s_lowpower" && R.symptomOf("에어컨이 안 시원해")?.id == "s_ac",
+                listOf("시동 걸 때 떨려요", "브레이크 밟을 때 핸들이 떨려", "언덕에서 힘이 없어요", "에어컨이 안 시원해").map { R.symptomOf(it)?.id })
+            val says = mapOf("신호 대기할 때 부르르 떨려" to "s_idleshake", "고속도로 달릴 때 핸들이 떨려" to "s_highshake", "브레이크 밟으면 끼익 소리 나" to "s_brakenoise", "시동이 한참 돌다가 걸려" to "s_hardstart", "아침마다 배터리가 방전돼" to "s_battery",
+                "방지턱 넘을 때 덜그럭" to "s_bump", "변속할 때 울컥해" to "s_shift", "달리다가 시동이 꺼졌어" to "s_stall", "하얀 연기 나" to "s_white", "스타터가 딸깍만 해" to "s_nocrank", "차가 떨려" to "s_idleshake", "안녕하세요" to null)
+            val heardWrong = says.filter { (q, id) -> R.symptomOf(q)?.id != id }.map { it.key + "→" + R.symptomOf(it.key)?.id }
+            check("여러 말투의 증상", heardWrong.isEmpty(), heardWrong)
+            val rd = dev.semanti.scan.core.diag.Reads.run(e, R.route("배터리 상태 어때?")!!)!!
+            check("배터리 질문: 읽고 바로 판정", "정상" in rd.verdict && rd.rows.any { "V" in it.value }, rd)
+            check("코드 질문: 뜻·이 차에 있는지·흔한 원인", dev.semanti.scan.core.diag.Reads.run(e, R.route("P0171 뭐야")!!)!!.rows.let { r -> r.any { it.name == "이 차" && it.value.startsWith("지금") } && r.any { it.name == "흔한 원인 1" } })
+            // AI 답 읽기
+            val A = dev.semanti.scan.core.diag.Advisor
+            val op = A.parse("""{"top":[{"id":"B","why":"3번 플러그 간극"},{"id":"Z","why":"없는 후보"}],"summary":"3번 실린더에서 실화가 60회 났어요."}""", mis)
+            check("AI 답: 후보에 없는 것은 버림", op != null && op.picks.size == 1 && op.picks[0].first == mis.shown[1].key, op)
+            check("AI 답: 끊긴 JSON 도 살림", A.parse("""{"top":[{"id":"A","why":"코일"}],"summary":"3번 실린더 점화 쪽이""", mis)?.picks?.size == 1)
+            check("지어낸 숫자 찾기", A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa") == listOf("150,000"), A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa"))
+            check("가격 질문은 AI 에게 안 맡김", R.fixed("수리비 얼마나 나와?") != null && R.fixed("이거 그냥 타도 돼?") == null)
+            check("AI 없이도 설명이 나옴", A.plain(demo, mis).length in 40..400 && "3번" in A.plain(demo, mis), A.plain(demo, mis))
+        }
+
         println("== A모드 에이전트 (가짜 백엔드)")
         val fake = object : ChatBackend {
             override val label = "fake"

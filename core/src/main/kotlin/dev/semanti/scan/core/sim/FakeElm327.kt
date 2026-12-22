@@ -36,6 +36,16 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                 pendingStuck = false, staleAfterOverflow = true, kwpOn = "7D1", deafOn = "7D2")
         }
     }
+    /** 데모에서 측정 시험을 보여 줄 때: 가속 페달(0~100) 흉내. 40 이면 약 2500rpm */
+    @Volatile var demoPedal = 0.0
+    @Volatile private var crankAt = 0L
+    private val born = System.currentTimeMillis()
+    /** 데모: 지금 시동을 거는 것처럼 전압을 떨어뜨렸다가 충전 전압으로 올려요 */
+    fun demoCrank() { crankAt = System.currentTimeMillis() }
+    private fun rv(): Double {
+        val t = System.currentTimeMillis() - crankAt
+        return if (crankAt == 0L || t > 60_000) 12.4 + rnd.nextDouble() * 0.3 else if (t < 900) 10.4 + rnd.nextDouble() * 0.3 else 14.0 + rnd.nextDouble() * 0.2
+    }
     private var staleLine: String? = null
     private var askedOnce = false
     override val name = "데모 차량 (가상 ELM327)"
@@ -188,7 +198,7 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             a == "SPA" -> { j1939 = true; return "OK" }
             a.startsWith("SP") -> { j1939 = false }
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
-            a == "RV" -> return "%.1fV".format(12.4 + rnd.nextDouble() * 0.3)
+            a == "RV" -> return "%.1fV".format(rv())
             a.startsWith("SH") -> header = a.substring(2).trim()
             a == "CRA" -> { if (quirks.noCraReset) return "?"; rxFilter = null; maskF = null; maskM = null }
             a == "AR" -> { if (quirks.noAr) return "?"; if (!quirks.arDoesNothing) { rxFilter = null; maskF = null; maskM = null } }
@@ -215,15 +225,15 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
         return when (pid) {
             0x01 -> if (cleared) listOf(0x00, 0x07, 0x65, 0x65) else listOf(0x82, 0x07, 0x65, 0x00)
             0x03 -> listOf(0x02, 0x00)
-            0x04 -> listOf(59 + j(3)); 0x05 -> listOf(128); 0x06 -> listOf(134 + j(4)); 0x07 -> listOf(140)
-            0x0B -> listOf(32 + j(2)); 0x0C -> (3248 + j(80)).let { listOf(it shr 8, it and 0xFF) }; 0x0D -> listOf(0)
-            0x0E -> listOf(148 + j(2)); 0x0F -> listOf(70); 0x10 -> listOf(1, 94 + j(5)); 0x11 -> listOf(38)
+            0x04 -> listOf(59 + j(3)); 0x05 -> listOf(128); 0x06 -> listOf((if (demoPedal > 15) 130 else 134) + j(if (demoPedal > 15) 2 else 4)); 0x07 -> listOf(if (demoPedal > 15) 131 else 140)
+            0x0B -> listOf(32 + j(2)); 0x0C -> (3248 + (demoPedal * 168).toInt() + j(80)).let { listOf(it shr 8, it and 0xFF) }; 0x0D -> listOf(0)
+            0x0E -> listOf(148 + j(2)); 0x0F -> listOf(70); 0x10 -> (350 + (demoPedal * 34).toInt() + j(5)).let { listOf(it shr 8, it and 0xFF) }; 0x11 -> listOf(38 + (demoPedal * 2.0).toInt())
             0x13 -> listOf(0x03); 0x15 -> listOf(90 + j(40), 0x80); 0x1C -> listOf(0x06)
             0x1F -> listOf(0x01, 0x2C); 0x21 -> listOf(0, 42); 0x2E -> listOf(20); 0x2F -> listOf(150)
             0x30 -> listOf(12); 0x31 -> listOf(0x01, 0xF4); 0x33 -> listOf(101)
             0x42 -> (14100 + j(60)).let { listOf(it shr 8, it and 0xFF) }; 0x43 -> listOf(0, 60); 0x44 -> listOf(0x80, 0x00)
-            0x45 -> listOf(10); 0x46 -> listOf(58); 0x49 -> listOf(38); 0x4C -> listOf(15); 0x5C -> listOf(132)
-            0xA6 -> (482_315 * 10).let { listOf((it shr 24) and 0xFF, (it shr 16) and 0xFF, (it shr 8) and 0xFF, it and 0xFF) }
+            0x45 -> listOf(10); 0x46 -> listOf(58); 0x49 -> listOf(38 + (demoPedal * 1.9).toInt()); 0x4C -> listOf(15 + (demoPedal * 2.0).toInt()); 0x5C -> listOf(132)
+            0xA6 -> (118_420 * 10).let { listOf((it shr 24) and 0xFF, (it shr 16) and 0xFF, (it shr 8) and 0xFF, it and 0xFF) }
             else -> null
         }
     }
@@ -237,8 +247,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
             in notOnDiesel -> null
             0x01 -> listOf(0x00, 0x0F, 0x6B, 0x00)                     // B 의 bit3 = 압축착화
             0x0B -> listOf(100 + rnd.nextInt(-1, 2))                   // 공회전에 진공 없음
-            0x10 -> (1100 + rnd.nextInt(-30, 31)).let { listOf(it shr 8, it and 0xFF) }   // 11 g/s
-            0x23 -> (quirks.railMpa * 100 + rnd.nextInt(-20, 21)).let { listOf(it shr 8, it and 0xFF) }
+            0x10 -> (1100 + (demoPedal * 50).toInt() + rnd.nextInt(-30, 31)).let { listOf(it shr 8, it and 0xFF) }   // 11 g/s
+            0x23 -> (quirks.railMpa * 100 + (demoPedal * quirks.railMpa * 1.6).toInt() + rnd.nextInt(-20, 21)).let { listOf(it shr 8, it and 0xFF) }
             else -> pidValue(pid)
         }
     }
@@ -272,7 +282,8 @@ class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long 
                     in 0xA1..0xA5 -> { val cyl = m - 0xA1   // A1 = 전체, A2.. = 1번 실린더부터
                         val per = mapOf(1 to 2, 2 to 3, 3 to 60, 4 to 1)
                         val cnt = if (cleared) 0 else if (cyl == 0) per.values.sum() else per[cyl] ?: 0
-                        listOf(0x46, m, 0x0B, 0x24, 0, cnt, 0, 0, 0xFF, 0xFF, m, 0x0C, 0x24, 0, cnt / 2, 0, 0, 0xFF, 0xFF) }
+                        val more = if (cyl == 3 && !cleared) ((System.currentTimeMillis() - born) / 2000).toInt().coerceAtMost(180) else 0   // 3번은 지금도 실화가 늘어요
+                        listOf(0x46, m, 0x0B, 0x24, 0, cnt, 0, 0, 0xFF, 0xFF, m, 0x0C, 0x24, 0, cnt / 2 + more, 0, 0, 0xFF, 0xFF) }
                     else -> null } }
             0x08 -> if (r.getOrNull(1) == 0x01) listOf(0x48, 0x01) else null
             0x09 -> when (r.getOrNull(1)) {
