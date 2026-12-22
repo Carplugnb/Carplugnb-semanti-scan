@@ -44,9 +44,12 @@ object Nhtsa {
     fun interface Get { fun get(url: String): String }
     private fun enc(s: String) = URLEncoder.encode(s.trim(), "UTF-8")
 
-    /** VIN → 제조사·모델·연식 (미국 판매 VIN 이 아니면 비어 있을 수 있어요) */
+    /**
+     * VIN → 제조사·모델·연식 (미국 판매 VIN 이 아니면 비어 있을 수 있어요).
+     * 차종을 아는 데는 앞 11자리면 충분해서, 차 한 대를 가리키는 뒤 6자리(일련번호)는 밖으로 보내지 않아요.
+     */
     fun decodeVin(http: Get, vin: String): Map<String, String> {
-        val r = Json.parse(http.get("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${enc(vin)}?format=json")).obj()["Results"].arr().firstOrNull()?.obj() ?: return emptyMap()
+        val r = Json.parse(http.get("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${enc(vin.trim().take(11))}?format=json")).obj()["Results"].arr().firstOrNull()?.obj() ?: return emptyMap()
         return listOf("Make", "Model", "ModelYear", "Trim", "EngineModel", "DisplacementL", "EngineCylinders", "FuelTypePrimary", "ElectrificationLevel",
             "BodyClass", "DriveType", "TransmissionStyle", "PlantCity", "PlantCountry", "ErrorCode")
             .mapNotNull { k -> r.str(k)?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap()

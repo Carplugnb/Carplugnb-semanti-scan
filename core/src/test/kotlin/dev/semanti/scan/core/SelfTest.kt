@@ -405,6 +405,8 @@ object SelfTest {
         val rH = object : VehicleHost by host { override val httpGet get() = fakeNet; override val vin: String? get() = "5XXG64J20MG000001" }
         val rl = DiagnosticTools.build(rH, ApprovalGate { _, _, _, _ -> true }).call("recall_lookup", mapOf("keywords" to listOf("P0301")))
         check("NHTSA 리콜·신고 조회(VIN 해석, 코드로 거르기)", !rl.isError && rl.text.contains("21V000") && rl.text.contains("\"matched\": 1") && rl.text.contains("car.go.kr"), rl.text.take(400))
+        run { val urls = mutableListOf<String>(); dev.semanti.scan.core.data.Nhtsa.decodeVin({ urls += it; "{\"Results\":[{}]}" }, "5XXG64J20MG000001")
+            check("차대번호 뒤 6자리는 밖으로 안 보냄", urls.single().let { "5XXG64J20MG" in it && "000001" !in it }, urls) }
         val di = reg2.call("dtc_info", mapOf("codes" to listOf("P0171", "P1326")))
         check("dtc_info: OBDex 원인 + 한국어 설명, 없는 코드 안내", !di.isError && di.text.contains("commonCauses") && di.text.contains("OBDex 에 없는 코드"), di.text.take(300))
 
