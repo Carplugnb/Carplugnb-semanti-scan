@@ -4,6 +4,7 @@ set -x
 PKG=dev.semanti.scan
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 for p in BLUETOOTH_CONNECT BLUETOOTH_SCAN POST_NOTIFICATIONS RECORD_AUDIO ACCESS_FINE_LOCATION; do adb shell pm grant $PKG android.permission.$p || true; done
+adb shell settings put global hide_error_dialogs 1   # 런처의 응답 없음 창이 화면을 가리지 않게
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell settings put system accelerometer_rotation 0
