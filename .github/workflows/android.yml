@@ -44,13 +44,14 @@ jobs:
           python3 - <<'PY'
           import json, hashlib, os, subprocess, datetime
           apk = "semanti-scan.apk"
-          # 커밋에 'Note: …' 줄(한국어 변경 요약)이 있으면 그걸, 없으면 제목을 써요
+          # 커밋의 'Note: …' 줄(한국어 변경 요약)만 써요. 최근 커밋에 하나도 없을 때만 제목을 써요
           log = subprocess.run(["git", "log", "-8", "--format=%s%x1f%b%x1d"], capture_output=True, text=True).stdout
-          notes = []
+          notes = []; subjects = []
           for c in log.split("\x1d"):
               if not c.strip(): continue
               subj, _, tr = c.strip().partition("\x1f")
-              notes += [l[5:].strip() for l in tr.splitlines() if l.startswith("Note:")] or [subj.strip()]
+              notes += [l[5:].strip() for l in tr.splitlines() if l.startswith("Note:")]; subjects.append(subj.strip())
+          notes = notes or subjects
           json.dump({"build": int(os.environ["GITHUB_RUN_NUMBER"]), "sha": os.environ["GITHUB_SHA"],
                      "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                      "size": os.path.getsize(apk), "sha256": hashlib.sha256(open(apk, "rb").read()).hexdigest(),
