@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FactCheck
@@ -95,6 +96,9 @@ private fun MakerTab() {
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
+    // 시스템을 골라 들어왔으면(예: 변속기) 그 제어기 항목부터 보여 줘요
+    val place by Ui.place.collectAsStateWithLifecycle(); val sys = place.system?.takeIf { it.first != 0x7E0 }; val sysHex = sys?.let { "%03X".format(it.first) }
+    var onlySys by remember(sysHex) { mutableStateOf(sysHex != null) }
     var probe by remember { mutableStateOf<String?>(null) }
     val probeStop = remember { AtomicBoolean(false) }
     var onlyAlive by remember { mutableStateOf(AppGraph.signalAlive.value != null) }
@@ -130,6 +134,7 @@ private fun MakerTab() {
     ToolPage(tabs = TABS, tab = 0, onTab = { SigState.tab = it }, scroll = false, keys = listOfNotNull(
         if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("읽기 시작", Icons.Outlined.PlayArrow, enabled = picked.isNotEmpty() && set != null) { err = null; live = true },
         if (probe != null) FKey("확인 중지", Icons.Outlined.Stop) { probeStop.set(true) } else FKey("응답 확인", Icons.Outlined.FactCheck, enabled = set != null) { check() },
+        FKey("그래프·녹화", Icons.AutoMirrored.Outlined.ShowChart, enabled = picked.isNotEmpty() && set != null) { live = false; LiveState.addMaker(picked.toList()); Ui.openLive(true) },
         FKey("답하는 것만", Icons.Outlined.FilterList, enabled = alive != null, selected = onlyAlive && alive != null) { onlyAlive = !onlyAlive },
         FKey("정의 바꾸기", Icons.Outlined.Download) { naming = true },
     ), more = listOf(FKey("고른 것 비우기", enabled = picked.isNotEmpty()) { live = false; picked.clear() }, FKey("응답 확인 결과 지우기", enabled = alive != null) { AppGraph.saveSignalAlive(null); onlyAlive = false })) {
@@ -137,16 +142,17 @@ private fun MakerTab() {
         StatusLine(probe, err, msg)
         if (set == null) { EmptyBody("이 차의 공개 정의가 아직 없어요", "차종을 고르면 저절로 받아요. 정의가 없는 차는 '항목 찾기'에서 이 차가 답하는 항목을 직접 찾을 수 있어요"); return@ToolPage }
         Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (${set.signalCount}개 항목)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { ObdbMap.GROUPS.forEach { (l, _) -> FilterChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
-        val shown = remember(set, q, group, onlyAlive, alive) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (sys != null) FilterChip(selected = onlySys, onClick = { onlySys = !onlySys }, label = { Text("${sys.second}만") }); ObdbMap.GROUPS.forEach { (l, _) -> FilterChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
+        val shown = remember(set, q, group, onlyAlive, alive, onlySys, sysHex) {
             val keys = ObdbMap.GROUPS.firstOrNull { it.first == group }?.second; val qq = q.trim().lowercase()
             set.find("").map { it to DtcKo.translate(it.second.name) }.filter { (cs, ko) ->
                 val hay = (cs.second.name + " " + cs.second.path + " " + cs.second.id).lowercase()
-                (!onlyAlive || alive == null || cs.first.key in alive!!) && (keys == null || keys.any { hay.contains(it) }) && (qq.isEmpty() || hay.contains(qq) || ko.lowercase().contains(qq))
+                (!onlySys || sysHex == null || cs.first.hdr.equals(sysHex, true)) && (!onlyAlive || alive == null || cs.first.key in alive!!) && (keys == null || keys.any { hay.contains(it) }) && (qq.isEmpty() || hay.contains(qq) || ko.lowercase().contains(qq))
             }.take(300)
         }
         TableHead { HeadCell("", Modifier.width(44.dp)); HeadCell("항목 · 고른 것 ${picked.size}/24", Modifier.weight(1f)); HeadCell("현재값", Modifier.width(120.dp), TextAlign.End) }
         LazyColumn(Modifier.weight(1f)) {
+            if (shown.isEmpty()) item { EmptyBody(if (onlySys && sys != null) "공개 정의에 ${sys.second} 항목이 없어요" else "맞는 항목이 없어요", if (onlySys) "위 '${sys?.second}만'을 끄면 다른 제어기 항목이 보여요. '항목 찾기'로 직접 찾아볼 수도 있어요" else "찾는 말이나 묶음을 바꿔 보세요") }
             itemsIndexed(shown, key = { _, (cs, _) -> "${cs.first.key}/${cs.second.id}" }) { i, (cs, ko) ->
                 val (c, s) = cs; val id = "${c.key}/${s.id}"; val on = id in picked
                 TableRow(i, selected = on, onClick = { if (on) picked -= id else if (picked.size < 24) picked += id }) {

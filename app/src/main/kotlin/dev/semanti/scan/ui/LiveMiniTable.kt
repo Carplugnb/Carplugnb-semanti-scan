@@ -37,7 +37,9 @@ fun LiveMiniTable(modifier: Modifier) {
     var preset by remember { mutableStateOf("공회전 점검") }
     var menu by remember { mutableStateOf(false) }
     val vals = remember { mutableStateMapOf<String, Triple<Double, Double, Double>>() }   // 값, 최소, 최대
-    val defs = remember(preset) { Pids.preset(preset, EngineKind.current).mapNotNull { Pids.find(it) } }
+    var live by remember { mutableStateOf(AppGraph.elm?.liveDefs) }
+    LaunchedEffect(AppGraph.elm) { AppGraph.elm?.let { e -> live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrNull()?.ifEmpty { null } } } }
+    val defs = remember(preset, live) { Pids.preset(preset, EngineKind.current, live?.map { it.pid }?.toSet()).filter { k -> live == null || live.any { it.key == k } }.mapNotNull { Pids.find(it) } }
     LaunchedEffect(preset) {
         vals.clear()
         while (isActive) {
@@ -52,7 +54,7 @@ fun LiveMiniTable(modifier: Modifier) {
         PaneTitle("센서데이터 (${defs.size})") {
             Box {
                 TextButton(onClick = { menu = true }) { Text("$preset ▾") }
-                DropdownMenu(menu, { menu = false }) { Pids.PRESETS.keys.forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { preset = p; menu = false }) } }
+                DropdownMenu(menu, { menu = false }) { Pids.presetNames(EngineKind.current).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { preset = p; menu = false }) } }
             }
         }
         TableHead { HeadCell("센서명", Modifier.weight(1f)); HeadCell("센서값", Modifier.width(76.dp), TextAlign.End); HeadCell("단위", Modifier.width(56.dp).padding(start = 8.dp)); HeadCell("최소", Modifier.width(60.dp), TextAlign.End); HeadCell("최대", Modifier.width(60.dp), TextAlign.End) }
@@ -61,7 +63,7 @@ fun LiveMiniTable(modifier: Modifier) {
                 val d = defs[i]; val v = vals[d.key]
                 TableRow(i, minHeight = 38.dp) {
                     Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                    Text(f(v?.first), Modifier.width(76.dp), fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1)
+                    Text(v?.let { d.label(it.first) } ?: f(v?.first), Modifier.width(76.dp), fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1)
                     Text(d.unit, Modifier.width(56.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     Text(f(v?.second), Modifier.width(60.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1)
                     Text(f(v?.third), Modifier.width(60.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1)

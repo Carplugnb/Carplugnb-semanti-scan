@@ -97,7 +97,9 @@ import dev.semanti.scan.core.obd.Pids
 import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.obd.Stats
 import dev.semanti.scan.core.obd.Units
+import dev.semanti.scan.core.obd.DtcKo
 import dev.semanti.scan.core.obd.Wiggle
+import dev.semanti.scan.core.vehicle.SignalSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -105,12 +107,42 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 항목 정보: 표준 PID 이거나 "c:<id>" 사용자 PID(다른 제어기 값 — 멀티 데이터) */
+/** 항목 정보: 표준 PID, "c:<id>" 내가 만든 항목, "s:<요청>/<신호>" 제조사 항목(다른 제어기 값 — 멀티 데이터) */
 private data class Item(val key: String, val name: String, val unit: String, val system: String)
 
-private fun itemOf(key: String): Item? {
-    if (key.startsWith("c:")) return AppGraph.customPids.value.firstOrNull { it.key == key }?.let { Item(key, it.name, it.unit, it.header.ifBlank { "OBD" }) }
-    return Pids.find(key)?.let { Item(key, it.name, it.unit, "엔진(OBD)") }
+/** 제조사 항목(공개 정의)을 열쇠로 바로 찾기 */
+private object Maker {
+    private var of: SignalSet? = null; private var map: Map<String, Pair<SignalSet.Command, SignalSet.Signal>> = emptyMap(); private val names = HashMap<String, String>()
+    @Synchronized fun all(): Map<String, Pair<SignalSet.Command, SignalSet.Signal>> { val s = AppGraph.signalSet.value; if (s !== of) { of = s; names.clear(); map = s?.find("").orEmpty().associateBy { (c, x) -> "s:${c.key}/${x.id}" } }; return map }
+    @Synchronized fun name(k: String): String = names.getOrPut(k) { all()[k]?.second?.name?.let { DtcKo.translate(it) } ?: k }
+}
+
+private fun itemOf(key: String): Item? = when {
+    key.startsWith("c:") -> AppGraph.customPids.value.firstOrNull { it.key == key }?.let { Item(key, it.name, it.unit, it.header.ifBlank { "OBD" }) }
+    key.startsWith("s:") -> Maker.all()[key]?.let { (c, x) -> Item(key, Maker.name(key), SignalSet.unitLabel(x.fmt.unit), c.hdr) }
+    else -> Pids.find(key)?.let { Item(key, it.name, it.unit, "엔진(OBD)") }
+}
+
+/** 화면에 보일 값: 상태 항목이면 말로 */
+private fun show(key: String, v: Double): String = Pids.find(key)?.label(v) ?: fmt(v)
+
+/** 다른 화면에 다녀와도 고른 항목·보기·고정·기준·그래프가 그대로 남게 화면 밖에 둬요 */
+object LiveState {
+    var supported by mutableStateOf<List<PidDef>>(Pids.ALL)
+    /** 엔진 종류(가솔린·디젤·LPG·하이브리드·전기): 기본 항목·기준값·진단 규칙이 이걸 따라요 */
+    var engine by mutableStateOf(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN)
+    var selected by mutableStateOf(Pids.PRESETS.getValue("공회전 점검")); var group by mutableStateOf<String?>("공회전 점검"); var touched by mutableStateOf(false)
+    val data = mutableStateMapOf<String, List<Pair<Long, Double>>>()
+    /** 0 목록, 1 바, 2 그래프, 3 겹쳐 보기 */
+    var view by mutableStateOf(0); val pinned = mutableStateListOf<String>(); var fixedOnly by mutableStateOf(false); var twoCol by mutableStateOf(false)
+    val units = mutableStateMapOf<String, String>(); var resetAt by mutableStateOf(0L); var windowS by mutableStateOf(60)
+    var paused by mutableStateOf(false); var frozenEnd by mutableStateOf(0L); var cursor by mutableStateOf<Long?>(null); var cursorB by mutableStateOf<Long?>(null); var abMode by mutableStateOf(false); val markers = mutableStateListOf<Long>()
+    var wiggle by mutableStateOf(false); var holeOnly by mutableStateOf(false); val limits = mutableStateMapOf<String, Wiggle.Limit>()
+    /** 어느 연결에서 확인한 지원 항목인지(차를 바꿔 꽂으면 다시 확인) */
+    var checkedFor: Any? = null; var lastValue = 0L
+
+    /** 확장 센서에서 고른 제조사 항목을 실시간 화면으로 */
+    fun addMaker(ids: List<String>) { val k = ids.map { "s:$it" }; selected = (selected.filter { !it.startsWith("s:") }.let { l -> if (group == ALL_ITEMS) l.take(6) else l } + k).distinct(); group = null; touched = true; paused = false; view = 0 }
 }
 
 private fun loadGroups(): List<Pair<String, List<String>>> = runCatching {
@@ -132,27 +164,12 @@ private fun saveGroups(g: List<Pair<String, List<String>>>) { AppGraph.settings.
 fun LiveScreen(activity: MainActivity) {
     val place by Ui.place.collectAsStateWithLifecycle(); val multi = place.multi
     val customs by AppGraph.customPids.collectAsStateWithLifecycle()
-    var supported by remember { mutableStateOf<List<PidDef>>(Pids.ALL) }
-    // 엔진 종류(가솔린·디젤·LPG·하이브리드·전기): 기본 항목·기준값·진단 규칙이 이걸 따라요
-    var engine by remember { mutableStateOf(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
-    var selected by remember { mutableStateOf(Pids.PRESETS.getValue("공회전 점검")) }
-    var group by remember { mutableStateOf<String?>("공회전 점검") }
+    val L = LiveState
+    var supported by L::supported; var engine by L::engine; var selected by L::selected; var group by L::group; var touched by L::touched
     var userGroups by remember { mutableStateOf(loadGroups()) }
-    val data = remember { mutableStateMapOf<String, List<Pair<Long, Double>>>() }
-    var view by remember { mutableStateOf(0) }              // 0 목록, 1 바, 2 그래프, 3 겹쳐 보기
-    val pinned = remember { mutableStateListOf<String>() }
-    var fixedOnly by remember { mutableStateOf(false) }
-    var twoCol by remember { mutableStateOf(false) }          // 전체보기(좌우 두 단)
-    var touched by remember { mutableStateOf(false) }
-    val units = remember { mutableStateMapOf<String, String>() }
-    var resetAt by remember { mutableStateOf(0L) }
-    var paused by remember { mutableStateOf(false) }
-    var frozenEnd by remember { mutableStateOf(0L) }
-    var windowS by remember { mutableStateOf(60) }
-    var cursor by remember { mutableStateOf<Long?>(null) }
-    var cursorB by remember { mutableStateOf<Long?>(null) }
-    var abMode by remember { mutableStateOf(false) }
-    val markers = remember { mutableStateListOf<Long>() }
+    val data = L.data; var view by L::view; val pinned = L.pinned; var fixedOnly by L::fixedOnly; var twoCol by L::twoCol
+    val units = L.units; var resetAt by L::resetAt; var windowS by L::windowS
+    var paused by L::paused; var frozenEnd by L::frozenEnd; var cursor by L::cursor; var cursorB by L::cursorB; var abMode by L::abMode; val markers = L.markers
     var recording by remember { mutableStateOf(false) }
     var recStart by remember { mutableStateOf(0L) }
     // 녹화는 화면 버퍼(최근 몇 분)와 따로 모아요 — 길게 녹화해도 앞부분이 안 잘리게
@@ -169,9 +186,7 @@ fun LiveScreen(activity: MainActivity) {
     var saveGroup by remember { mutableStateOf(false) }
     var manageGroups by remember { mutableStateOf(false) }
     var wiggleDlg by remember { mutableStateOf(false) }
-    var wiggle by remember { mutableStateOf(false) }
-    var holeOnly by remember { mutableStateOf(false) }
-    val limits = remember { mutableStateMapOf<String, Wiggle.Limit>() }
+    var wiggle by L::wiggle; var holeOnly by L::holeOnly; val limits = L.limits
     var lastAlert by remember { mutableStateOf(0L) }
     var recDlg by remember { mutableStateOf(false) }
     var diag by remember { mutableStateOf<List<SensorDiagnosis.Finding>?>(null) }
@@ -183,7 +198,7 @@ fun LiveScreen(activity: MainActivity) {
     LaunchedEffect(err) { err?.let { dev.semanti.scan.FieldLog.event("오류", "센서데이터: $it") } }
     LaunchedEffect(selected) { dev.semanti.scan.FieldLog.event("센서데이터", selected.joinToString(",")) }
     val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
-    LaunchedEffect(shotOpt) { view = when (shotOpt) { "bar" -> 1; "graph" -> 2; "overlay" -> 3; else -> 0 }; if (shotOpt == "pin") { pinned.clear(); pinned.add("ltft1") } }
+    LaunchedEffect(shotOpt) { if (shotOpt.isNotEmpty() || dev.semanti.scan.BuildConfig.SHOTS) { view = when (shotOpt) { "bar" -> 1; "graph" -> 2; "overlay" -> 3; else -> 0 }; pinned.clear(); if (shotOpt == "pin") pinned.add("ltft1") } }
 
     fun loadCsv(lines: List<String>, label: String) {
         runCatching {
@@ -209,23 +224,28 @@ fun LiveScreen(activity: MainActivity) {
         if (uri != null) runCatching { loadCsv(activity.contentResolver.openInputStream(uri)!!.bufferedReader().readLines().filter { it.isNotBlank() }, uri.lastPathSegment ?: "파일") }
     }
 
-    // 지원 항목 알아내기(연결돼 있으면 한 번)
+    // 지원 항목 알아내기(연결마다 한 번)
     LaunchedEffect(AppGraph.elm) {
         val e = AppGraph.elm ?: return@LaunchedEffect
-        val sup = withContext(Dispatchers.IO) { runCatching { ObdService(e).supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() } }
-        if (sup.isNotEmpty()) supported = Pids.ALL.filter { it.pid in sup }
+        // 오래 떠나 있었으면 그래프를 새로 그려요(빈 시간이 긴 직선으로 이어지지 않게)
+        if (!paused && System.currentTimeMillis() - L.lastValue > 5_000) data.clear()
+        if (L.checkedFor === e) return@LaunchedEffect
+        val live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
+        if (live.isNotEmpty()) supported = live
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
         // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
-        if (group == ALL_ITEMS || !touched) { if (sup.isNotEmpty()) { group = ALL_ITEMS; selected = supported.map { it.key } }; touched = true }
-        else group?.takeIf { it in Pids.PRESETS }?.let { g -> selected = Pids.preset(g, engine.kind, sup) }
+        if (group == ALL_ITEMS || !touched) { if (live.isNotEmpty()) { group = ALL_ITEMS; selected = supported.map { it.key } }; touched = true }
+        else group?.takeIf { it in Pids.presetNames(engine.kind) }?.let { g -> selected = Pids.preset(g, engine.kind, live.map { it.pid }.toSet()).filter { k -> live.isEmpty() || live.any { it.key == k } } }
+        L.checkedFor = e
     }
-    // 멀티 데이터로 열면 사용자 PID 를 같이 넣어요
-    LaunchedEffect(multi) { if (multi && customs.isNotEmpty()) { selected = (selected + customs.take(8).map { it.key }).distinct(); group = null } }
+    // 멀티 데이터로 열면 내 항목을 같이 넣어요
+    LaunchedEffect(multi) { if (multi && customs.isNotEmpty() && selected.none { it.startsWith("c:") || it.startsWith("s:") }) { selected = (selected.let { l -> if (group == ALL_ITEMS) l.take(6) else l } + customs.take(8).map { it.key }).distinct(); group = null } }
     // 읽기 루프
     val reading = if (fixedOnly && pinned.isNotEmpty()) selected.filter { it in pinned } else selected
     LaunchedEffect(reading, paused, diagRunning) {
         if (paused || diagRunning) return@LaunchedEffect
-        val defs = reading.mapNotNull { k -> if (k.startsWith("c:")) null else Pids.find(k) }
+        val defs = reading.mapNotNull { k -> if (k[1] == ':') null else Pids.find(k) }
+        val makers = reading.filter { it.startsWith("s:") }.mapNotNull { Maker.all()[it] }
         val cps = reading.mapNotNull { k -> if (k.startsWith("c:")) AppGraph.customPids.value.firstOrNull { it.key == k } else null }
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
@@ -239,13 +259,15 @@ fun LiveScreen(activity: MainActivity) {
                 val m = HashMap<String, Double>()
                 if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(defs) }.onSuccess { list -> val main = list.filter { v -> v.ecu == "7E8" || list.none { it.ecu == "7E8" } }; main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
                 cps.forEach { c -> runCatching { c.read(e) }.onSuccess { m[c.key] = it } }
+                if (makers.isNotEmpty()) runCatching { AppGraph.signalSet.value?.read(dev.semanti.scan.core.uds.UdsService(e), makers) }.getOrNull()?.let { rs ->
+                    makers.forEach { (c, x) -> rs.firstOrNull { it.signal === x }?.value?.let { v -> m["s:${c.key}/${x.id}"] = v } } }
                 m
             }
             // 읽는 동안 멈춤·저장데이터 열기가 눌렸으면 이번 값은 버려요(불러온 기록을 실시간 값이 덮어쓰지 않게)
             if (paused || !isActive) break
-            if (vals.isNotEmpty()) { err = null; silentRounds = 0 }
+            if (vals.isNotEmpty()) { err = null; silentRounds = 0; L.lastValue = System.currentTimeMillis() }
             // 연결은 돼 있는데 값이 하나도 안 오면 빈 화면으로 두지 않고 알려요
-            else if ((defs.isNotEmpty() || cps.isNotEmpty()) && ++silentRounds == 3) err = "차가 값을 보내지 않아요 — 시동(IG ON)을 확인하고, 그대로면 첫 화면에서 통신을 다시 연결해 주세요"
+            else if ((defs.isNotEmpty() || cps.isNotEmpty() || makers.isNotEmpty()) && ++silentRounds == 3) err = "차가 값을 보내지 않아요 — 시동(IG ON)을 확인하고, 그대로면 첫 화면에서 통신을 다시 연결해 주세요"
             val t = System.currentTimeMillis()
             val tm = (t0 + t) / 2   // 측정 시각 = 보낸 때와 받은 때의 가운데(블루투스 지연의 절반을 보정)
             // 화면 버퍼: 최근 5분 30초(가장 긴 보기 5분 + 여유)만 남겨요
@@ -336,7 +358,7 @@ fun LiveScreen(activity: MainActivity) {
                 TextButton(onClick = { gm = true }) { Text((group?.removePrefix("u:") ?: "직접 고른 항목") + " ▾", maxLines = 1, fontWeight = FontWeight.SemiBold) }
                 DropdownMenu(gm, { gm = false }) {
                     DropdownMenuItem(text = { Text("전체 항목") }, onClick = { gm = false; group = ALL_ITEMS; selected = supported.map { it.key }; fixedOnly = false })
-                    Pids.PRESETS.keys.forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { gm = false; group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }) }
+                    Pids.presetNames(engine.kind).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { gm = false; group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }) }
                     userGroups.forEach { (n, keys) -> DropdownMenuItem(text = { Text("★ $n") }, onClick = { gm = false; group = "u:$n"; selected = keys }) }
                     HorizontalDivider()
                     DropdownMenuItem(text = { Text("항목 직접 고르기") }, onClick = { gm = false; picker = true })
@@ -353,7 +375,7 @@ fun LiveScreen(activity: MainActivity) {
         }
         err?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.error) }
         toast?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-        if (multi && customs.isEmpty()) Text("멀티 데이터: 엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 전체 도구 › '내가 만든 PID'로 정의하면 여기 같이 나와요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (multi && selected.none { it.startsWith("c:") || it.startsWith("s:") }) Text("엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 '항목선택'이나 전체 도구 › 확장 센서에서 골라 주세요.", Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // A·B 커서 비교
         if (cursor != null && (abMode || cursorB != null)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
@@ -419,7 +441,7 @@ fun LiveScreen(activity: MainActivity) {
                         val st = Stats.of(slice(s.points, tNow - windowMs, tNow).map { it.second })
                         Column(Modifier.width(112.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
                             Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
-                            Text((valueAt(s.points, tNow)?.let { fmt(it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text((valueAt(s.points, tNow)?.let { show(s.key, it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -477,13 +499,15 @@ fun LiveScreen(activity: MainActivity) {
             title = { Text("항목 고르기 (${tmp.size})") },
             text = {
                 Column {
-                    OutlinedTextField(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소, rpm)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소). 제조사 항목은 검색하면 나와요") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyColumn(Modifier.heightIn(max = 440.dp)) {
-                        val all = supported.map { Item(it.key, it.name, it.unit, "엔진(OBD)") } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) }
+                        val alive = AppGraph.signalAlive.value
+                        val all = supported.map { Item(it.key, it.name, it.unit, "엔진(OBD)") } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) } +
+                            Maker.all().filter { (k, v) -> k in tmp || (q.isNotBlank() && (alive == null || v.first.key in alive)) }.keys.mapNotNull { itemOf(it) }
                         items(all.filter { q.isBlank() || it.name.contains(q, true) || it.key.contains(q, true) || it.unit.contains(q, true) }, key = { it.key }) { d ->
                             Row(Modifier.fillMaxWidth().clickable { if (d.key in tmp) tmp.remove(d.key) else tmp.add(d.key) }, verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = d.key in tmp, onCheckedChange = { c -> if (c) tmp.add(d.key) else tmp.remove(d.key) })
-                                Text("${d.name} (${d.unit})" + if (d.key.startsWith("c:")) " · ${d.system}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(d.name + (if (d.unit.isBlank()) "" else " (${d.unit})") + if (d.key[1] == ':') " · ${d.system}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -586,10 +610,13 @@ private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, pinned: Boo
             }
             Text(s.name, Modifier.padding(start = if (bar) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.SemiBold else null)
         }
-        Text(v?.let { fmt(it) } ?: "–", Modifier.width(84.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, textAlign = end, maxLines = 1)
+        val label = v?.let { Pids.find(s.key)?.label(it) }
+        if (label != null) Text(label, Modifier.width(144.dp).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else { Text(v?.let { fmt(it) } ?: "–", Modifier.width(84.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, textAlign = end, maxLines = 1)
         val many = Units.options(baseUnit).size > 1
-        Text(s.unit, Modifier.width(60.dp).then(if (many) Modifier.clickable(onClick = onUnit) else Modifier).padding(start = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = if (many) cs.primary else cs.onSurfaceVariant, maxLines = 1)
+        Text(s.unit, Modifier.width(60.dp).then(if (many) Modifier.clickable(onClick = onUnit) else Modifier).padding(start = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = if (many) cs.primary else cs.onSurfaceVariant, maxLines = 1) }
         if (!compact) {
+            if (label != null) { androidx.compose.foundation.layout.Spacer(Modifier.width(240.dp)); return@TableRow }
             Text(st?.let { fmt(it.min) } ?: "–", Modifier.width(72.dp), style = MaterialTheme.typography.bodySmall, textAlign = end, maxLines = 1)
             Text(st?.let { fmt(it.max) } ?: "–", Modifier.width(72.dp), style = MaterialTheme.typography.bodySmall, textAlign = end, maxLines = 1)
             Text(ref?.takeIf { baseUnit == s.unit }?.let { "${fmt(it.min)}~${fmt(it.max)}" } ?: "", Modifier.width(96.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = end, maxLines = 1)
