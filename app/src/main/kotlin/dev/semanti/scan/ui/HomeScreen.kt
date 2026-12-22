@@ -73,7 +73,7 @@ fun HomeScreen(activity: MainActivity) {
         M("배터리·충전", Icons.Outlined.BatteryChargingFull, tool("battery")),
         M("소리·진동", Icons.Outlined.GraphicEq, tool("nvh")),
         M("정비지침서", Icons.AutoMirrored.Outlined.MenuBook, tool("manualweb")),
-        M("진단 기록", Icons.Outlined.History, tool("history")),
+        M("진단 기록", Icons.Outlined.History, tool("history:0")),
         M("진단 리포트", Icons.Outlined.Description, tool("history:2")),
         M("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
     )

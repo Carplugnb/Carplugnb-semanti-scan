@@ -71,8 +71,8 @@ private val HTABS = listOf("고장코드 검색", "AI 진단", "리포트")
 
 /** 진단 기록: 저장된 검색(수리 전후 비교) · AI 진단 · 고객용 리포트 */
 @Composable
-fun HistoryScreen(activity: MainActivity, start: Int = 0) {
-    LaunchedEffect(start) { if (start > 0) HistTab.tab = start }
+fun HistoryScreen(activity: MainActivity, start: Int? = null) {
+    LaunchedEffect(start) { start?.let { HistTab.tab = it } }
     when (HistTab.tab) { 0 -> ScanLog(); 1 -> DiagLog(); else -> ReportTab(activity) }
 }
 

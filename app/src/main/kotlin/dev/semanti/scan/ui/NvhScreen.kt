@@ -54,8 +54,8 @@ private val NTABS = listOf("상황별 녹음", "소리", "진동")
 
 /** 소리 · 진동: 상황을 고르면 안내대로 녹음, 또는 소리·떨림만 따로 재기 */
 @Composable
-fun NvhScreen(activity: MainActivity) {
-    var tab by remember { mutableIntStateOf(0) }
+fun NvhScreen(activity: MainActivity, start: Int? = null) {
+    var tab by remember(start) { mutableIntStateOf(start ?: 0) }
     when (tab) { 0 -> GuidedTab(activity) { tab = it }; 1 -> SoundTab(activity) { tab = it }; else -> VibTab { tab = it } }
 }
 

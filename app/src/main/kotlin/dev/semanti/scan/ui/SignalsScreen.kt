@@ -80,8 +80,8 @@ private val TABS = listOf("제조사 항목", "항목 찾기", "내 항목")
 
 /** 확장 센서: 표준 OBD 에 없는 제조사 데이터. 공개 정의(OBDb) · 이 차가 답하는 항목 찾기 · 직접 만든 항목 */
 @Composable
-fun SignalsScreen(start: Int = 0) {
-    LaunchedEffect(start) { if (start > 0) SigState.tab = start }
+fun SignalsScreen(start: Int? = null) {
+    LaunchedEffect(start) { start?.let { SigState.tab = it } }
     when (SigState.tab) { 0 -> MakerTab(); 1 -> FindTab(); else -> MineTab() }
 }
 

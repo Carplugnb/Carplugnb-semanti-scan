@@ -50,7 +50,6 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material3:material3-adaptive-navigation-suite")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.materialkolor:material-kolor:2.0.0")         // 차량 브랜드 색(시드) → Material 3 색 체계
     implementation("androidx.browser:browser:1.8.0")                 // Claude 앱이 없을 때 claude.ai 사이드 시트

@@ -66,12 +66,12 @@ private val GROUPS = listOf(
 fun ToolsScreen(activity: MainActivity) {
     val place by Ui.place.collectAsStateWithLifecycle()
     PushContent(place.tool.takeIf { place.tab == Tab.TOOLS }, { if (it == null) 0 else 1 }) { id ->
-        val sub = id?.substringAfter(':', "")?.toIntOrNull() ?: 0
+        val sub = id?.substringAfter(':', "")?.toIntOrNull()
         when (id?.substringBefore(':')) {
             null -> ToolList()
-            "obd" -> ObdScreen()
+            "obd" -> ObdScreen(sub)
             "battery" -> BatteryScreen()
-            "nvh" -> NvhScreen(activity)
+            "nvh" -> NvhScreen(activity, sub)
             "actuator" -> ActuatorScreen()
             "special" -> SpecialScreen()
             "signals" -> SignalsScreen(sub)
@@ -80,7 +80,7 @@ fun ToolsScreen(activity: MainActivity) {
             "lookup" -> DtcLookupScreen(activity)
             "manualweb" -> ManualScreen(activity, sub)
             "recall" -> RecallScreen(activity)
-            "utility" -> UtilityScreen()
+            "utility" -> UtilityScreen(sub)
             "history" -> HistoryScreen(activity, sub)
             "repair" -> RepairScreen()
             "vehicles" -> VehicleRecordsScreen()

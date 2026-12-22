@@ -36,8 +36,8 @@ private val UTABS = listOf("단위 변환", "계산기", "약어", "현장용어
 
 /** 유틸리티(지스캔 유틸리티 메뉴): 단위 변환 · 정비 계산기 · 약어 사전 · 현장용어 */
 @Composable
-fun UtilityScreen() {
-    var tab by remember { mutableIntStateOf(0) }
+fun UtilityScreen(start: Int? = null) {
+    var tab by remember(start) { mutableIntStateOf(start ?: 0) }
     ToolPage(keys = emptyList(), tabs = UTABS, tab = tab, onTab = { tab = it }) { when (tab) { 0 -> UnitConverter(); 1 -> Calculators(); 2 -> AbbrevDict(); else -> Terms() } }
 }
 

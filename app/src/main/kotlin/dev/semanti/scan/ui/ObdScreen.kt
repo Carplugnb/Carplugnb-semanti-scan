@@ -49,7 +49,7 @@ private object ObdState {
 
 /** OBD-II 진단: 모든 차에 공통인 표준 진단. 정기검사 준비 · 자기진단 · 고장상황 · 온보드 시험 · 차량 정보 */
 @Composable
-fun ObdScreen() {
+fun ObdScreen(start: Int? = null) {
     val s = ObdState; val scope = rememberCoroutineScope()
     val run by ScanRunner.state.collectAsStateWithLifecycle()
     var busy by remember { mutableStateOf<String?>(null) }
@@ -69,8 +69,7 @@ fun ObdScreen() {
             }
         }) { r -> busy = null; r.onSuccess { it() }.onFailure { err = it.message } }
     }
-    val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
-    LaunchedEffect(shotOpt) { shotOpt.toIntOrNull()?.let { s.tab = it } }
+    LaunchedEffect(start) { start?.let { s.tab = it } }
     // 처음 여는 칸은 바로 읽어요
     LaunchedEffect(s.tab) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 
