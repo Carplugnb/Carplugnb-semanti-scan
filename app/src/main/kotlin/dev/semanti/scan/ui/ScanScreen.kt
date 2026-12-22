@@ -308,7 +308,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (dtcs.isEmpty()) Text("고장코드 없음", style = MaterialTheme.typography.headlineSmall)
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }
-        // 스마트 링크(지스캔): 이 시스템과 관련된 기능으로 바로 가기
+        // 스마트 링크: 이 시스템과 관련된 기능으로 바로 가기
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GroupPill(grp); Spacer(Modifier.width(8.dp))
@@ -343,7 +343,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Text(d.full, style = ty.headlineSmall, fontWeight = FontWeight.Bold); DtcStateChip(d) }
         Text(term(remember(d.code, notes) { d.description }, shop), style = ty.titleMedium)
-        // 상태정보(지스캔): 경고등, 이번 주행 진단, 상태 비트
+        // 상태정보: 경고등, 이번 주행 진단, 상태 비트
         val st = listOfNotNull(d.milRequested?.let { if (it) "경고등 켜짐 요청" else "경고등 요청 없음" }, d.testIncompleteThisCycle?.let { if (it) "이번 주행 진단 아직 안 끝남" else "이번 주행 진단 끝남" }) + d.statusFlags()
         if (st.isNotEmpty()) Text(st.joinToString(" · "), style = ty.bodySmall, color = cs.onSurfaceVariant)
         CodeKnowledge(d.code)

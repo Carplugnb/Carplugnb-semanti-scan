@@ -1,6 +1,6 @@
 package dev.semanti.scan.core.obd
 
-/** 센서데이터 단위 바꾸기(지스캔 '단위변경')와 유틸리티 단위 변환. 같은 묶음 안에서는 어느 쪽으로든 바꿔요. */
+/** 센서데이터 단위 바꾸기와 유틸리티 단위 변환. 같은 묶음 안에서는 어느 쪽으로든 바꿔요. */
 object Units {
     /** 묶음마다 기준 단위 1 = 각 단위 얼마(온도만 따로 계산) */
     private val FAMILIES: List<Map<String, Double>> = listOf(
@@ -32,7 +32,7 @@ object Units {
 }
 
 /**
- * 위글 테스트(지스캔 Wiggle Test): 항목마다 최소·최대 기준을 정하고, 벗어난 구간을 찾아요.
+ * 위글 테스트: 항목마다 최소·최대 기준을 정하고, 벗어난 구간을 찾아요.
  * 배선을 흔들면서 값이 튀는지 볼 때 써요. holeRange = 벗어난 구간만 모아 보기.
  */
 object Wiggle {

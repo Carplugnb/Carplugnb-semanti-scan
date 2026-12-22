@@ -2,7 +2,7 @@ package dev.semanti.scan.core.util
 
 import kotlin.math.PI
 
-/** 정비 계산기(지스캔 유틸리티): 옴의 법칙, 병렬 저항, 주파수·주기, 퍼센트, 타이어 1회전 거리 */
+/** 정비 계산기: 옴의 법칙, 병렬 저항, 주파수·주기, 퍼센트, 타이어 1회전 거리 */
 object ShopCalc {
     /** V·I·R 중 두 개를 주면 나머지 하나와 전력(W) */
     fun ohm(v: Double?, i: Double?, r: Double?): Map<String, Double> {

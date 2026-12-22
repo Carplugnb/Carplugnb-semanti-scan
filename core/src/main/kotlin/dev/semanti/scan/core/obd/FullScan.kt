@@ -34,7 +34,7 @@ data class ScanReport(
  */
 class FullScan(private val elm: ElmConnection) {
     /**
-     * @param only 고른 제어기(11bit 요청 주소)만 검색(지스캔 '시스템 선택'). null 이면 전체.
+     * @param only 고른 제어기(11bit 요청 주소)만 검색('시스템 선택'). null 이면 전체.
      *             엔진(7E0)을 고르지 않았으면 표준 OBD 고장코드·레디니스도 건너뛰어 빨라요.
      */
     fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, only: Set<Int>? = null, brandHint: dev.semanti.scan.core.vehicle.Brand? = null,
@@ -114,7 +114,7 @@ class FullScan(private val elm: ElmConnection) {
             EcuHints.forBrand(brand).reversed().distinctBy { it.tx }.reversed().map { it.tx to it.name }   // 같은 주소가 겹치면 제조사 이름을 남겨요
     }
 
-    /** 시스템 하나만 다시 검색(지스캔 '재검색'). "OBD" 는 표준 OBD 코드 */
+    /** 시스템 하나만 다시 검색('재검색'). "OBD" 는 표준 OBD 코드 */
     fun scanOne(tx: String, name: String): SystemResult {
         if (tx == "OBD" || tx == "7E8") {
             val obd = ObdService(elm)

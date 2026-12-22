@@ -1,7 +1,7 @@
 package dev.semanti.scan.core.obd
 
 /**
- * 시스템을 파워트레인 · 샤시 · 바디 · 네트워크로 나눠요(지스캔 고장코드 검색처럼 색으로 구분하려고).
+ * 시스템을 파워트레인 · 샤시 · 바디 · 네트워크로 나눠요(색으로 구분하려고).
  * 이름과 주소로 판단해요. 고장코드 첫 글자(P·C·B·U)와 같은 묶음이에요.
  */
 enum class SystemGroup(val label: String, val letter: Char) {

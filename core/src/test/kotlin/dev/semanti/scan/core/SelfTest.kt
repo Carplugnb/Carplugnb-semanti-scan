@@ -308,6 +308,7 @@ object SelfTest {
         check("특수 기능 정의 통과", dev.semanti.scan.core.special.Special.check(sasDef).ok, dev.semanti.scan.core.special.Special.check(sasDef))
         check("보안 접근 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2701")))).ok)
         check("VIN 쓰기 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2EF19041")))).ok)
+        check("값 쓰기(2E·3D) 막힘(자동차관리법 35조 2항)", listOf("2E010001", "3D110001").all { w -> dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep(w)))).let { !it.ok && "제35조" in it.reason } })
         check("중간 ECU 리셋 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("1101"), dev.semanti.scan.core.special.SpecialStep("22F190")))).ok)
         check("2F 되돌리기 없으면 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("2F01000301")))).ok)
         check("프로그래밍 세션 막힘", !dev.semanti.scan.core.special.Special.check(sasDef.copy(steps = listOf(dev.semanti.scan.core.special.SpecialStep("1002")))).ok)
@@ -465,7 +466,7 @@ object SelfTest {
         check("VIN: Mode 09 없으면 UDS 22 F190 으로", v2?.vin == "KNAGT41AXM5123456" && v2.source.startsWith("UDS"), v2)
         check("VIN 형식 검사(I·O·Q 안 됨)", dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM5123456") && !dev.semanti.scan.core.vehicle.VinReader.valid("KNAGT41AXM512345O"))
 
-        println("== 지스캔 비교로 더한 것")
+        println("== 스캐너 기능으로 더한 것")
         check("시스템 묶음(파워트레인·샤시·바디)", dev.semanti.scan.core.obd.SystemGroup.of("엔진 ECM", "7E0") == dev.semanti.scan.core.obd.SystemGroup.POWERTRAIN &&
             dev.semanti.scan.core.obd.SystemGroup.of("ABS · ESC") == dev.semanti.scan.core.obd.SystemGroup.CHASSIS && dev.semanti.scan.core.obd.SystemGroup.of("에어백 SRS") == dev.semanti.scan.core.obd.SystemGroup.BODY &&
             dev.semanti.scan.core.obd.SystemGroup.of("게이트웨이(19)") == dev.semanti.scan.core.obd.SystemGroup.NETWORK)
@@ -914,6 +915,15 @@ object SelfTest {
         }
         val answer = AgentLoop(fake, reg).ask("고장 있어?")
         check("에이전트가 도구 부르고 답함", answer.startsWith("확인했어요"), answer)
+        run {
+            // 앞부분(도구 설명·지시문·지난 대화)을 싸게 다시 쓰는 표시: 지시문에 하나, 마지막 메시지 끝에 하나
+            val bodies = mutableListOf<Map<String, Any?>>(); var n = 0
+            val http = dev.semanti.scan.core.agent.HttpPost { _, _, body, _ -> bodies += Json.parse(body).obj()
+                200 to if (n++ == 0) """{"content":[{"type":"tool_use","id":"a","name":"obd_read_dtcs","input":{}}]}""" else """{"content":[{"type":"text","text":"끝"}]}""" }
+            AgentLoop(dev.semanti.scan.core.agent.AnthropicBackend(http, "k"), reg).ask("고장 있어?")
+            fun marks(b: Map<String, Any?>) = b["messages"].arr().map { m -> m.obj()["content"].let { c -> if (c is String) 0 else c.arr().count { "cache_control" in it.obj() } } }
+            check("Claude API 요청에 저장 표시(지시문 + 마지막 메시지만)", bodies.size == 2 && bodies.all { "cache_control" in it["system"].arr().last().obj() } && marks(bodies[0]) == listOf(1) && marks(bodies[1]) == listOf(0, 0, 1), bodies.map(::marks))
+        }
 
         println("\n결과: 통과 $pass, 실패 $fail")
         if (fail > 0) kotlin.system.exitProcess(1)

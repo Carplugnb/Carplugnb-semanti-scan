@@ -47,7 +47,8 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
                     mapOf("type" to "tool_result", "tool_use_id" to c.id, "content" to out, "is_error" to err) })
             }
         }
-        val body = mapOf("model" to model, "max_tokens" to 4096, "system" to system, "messages" to msgs,
+        // 도구 설명·지시문과 앞서 나눈 대화는 매번 똑같이 다시 보내야 해서, 저장해 둔 앞부분을 싸게 다시 쓰게(프롬프트 캐시) 표시해요
+        val body = mapOf("model" to model, "max_tokens" to 4096, "system" to listOf(mapOf("type" to "text", "text" to system) + CACHE), "messages" to marked(msgs),
             "tools" to tools.map { mapOf("name" to it.name, "description" to it.description, "input_schema" to it.inputSchema) })
         val (code, text) = http.post("$baseUrl/v1/messages",
             mapOf("x-api-key" to apiKey, "anthropic-version" to "2023-06-01", "content-type" to "application/json"), Json.stringify(body), 120_000)
@@ -59,6 +60,15 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
         }
         return Turn.Assistant(sb.toString(), calls)
     }
+
+    /** 마지막 메시지의 끝 조각에 표시를 달아요. 다음 요청은 여기까지를 그대로 다시 써요 */
+    private fun marked(msgs: List<Map<String, Any?>>): List<Map<String, Any?>> {
+        val last = msgs.lastOrNull() ?: return msgs
+        val parts = when (val c = last["content"]) { is String -> listOf(mapOf("type" to "text", "text" to c)); else -> c.arr().map { it.obj() } }
+        if (parts.isEmpty() || parts.last().str("text")?.isBlank() == true) return msgs
+        return msgs.dropLast(1) + (last + ("content" to (parts.dropLast(1) + (parts.last() + CACHE))))
+    }
+    private companion object { val CACHE = mapOf("cache_control" to mapOf("type" to "ephemeral")) }
 }
 
 class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: String, private val model: String, private val apiKey: String? = null) : ChatBackend {

@@ -18,9 +18,10 @@ import dev.semanti.scan.core.uds.UdsService
  * 직접 확인했거나 공개 라이선스로 공유된 정의(JSON)를 불러와서 써요. 정비지침서·제조사 진단기 자료를 그대로 옮기지 마세요.
  *
  * 안전장치(코드로 강제):
- *  - 허용 서비스만: 세션(10 01/03), 읽기(22, 19), 쓰기(2E, 단 VIN·식별 정보 DID 금지), 루틴(31 01/02/03),
+ *  - 허용 서비스만: 세션(10 01/03), 읽기(22, 19), 루틴(31 01/02/03),
  *    입출력 제어(2F 03/00), 고장코드 지우기(14), 연결 유지(3E), ECU 리셋(11 01, 마지막 단계에서만)
- *  - 보안 접근(27)·플래싱(34~37)·메모리 쓰기(3D)·통신 차단(28·85) 등은 정의에 넣을 수 없어요
+ *  - 값 쓰기(2E)·보안 접근(27)·플래싱(34~37)·메모리 쓰기(3D)·통신 차단(28·85) 등은 정의에 넣을 수 없어요.
+ *    자동차관리법 제35조 제2항(2025-08-14 시행)이 안전 운행에 영향을 줄 수 있는 소프트웨어를 임의로 바꾸는 일을 금지해요
  *  - 에어백(SRS) 주소 차단, 정차·시동 상태·배터리 전압 조건 확인, 단계마다 응답 확인 후 진행
  *  - 사람 확인이 필요한 단계(핸들 돌리기 등)는 화면에서 눌러야 넘어가고, 시작은 길게 눌러 허용
  *  - 끝나면(실패해도) 기본 세션으로 돌아가요
@@ -76,7 +77,7 @@ object Special {
         Category("throttle", "스로틀 바디 학습", "스로틀 닫힘 위치 다시 학습", "스로틀 청소·교체, 배터리 분리 뒤"),
         Category("epb", "전자식 주차브레이크(EPB) 정비 모드", "캘리퍼 피스톤을 풀어 패드 교체 가능하게 / 다시 조임", "뒤 브레이크 패드 교체"),
         Category("dpf", "DPF 강제 재생", "디젤 매연 필터를 정차 상태에서 태워 청소", "DPF 경고·차압 높을 때"),
-        Category("injector", "인젝터 코딩(IQA)", "새 인젝터의 보정 코드를 ECU에 입력", "인젝터 교체"),
+        Category("injector", "인젝터 코딩(IQA)", "새 인젝터의 보정 코드를 ECU에 입력(값 쓰기가 필요해서 이 앱은 지원하지 않아요)", "인젝터 교체"),
         Category("bms", "배터리 교체 등록(BMS)", "새 배터리 용량·종류를 충전 제어에 등록", "배터리 교체"),
         Category("tpms", "타이어 공기압 센서 학습(TPMS)", "센서 ID 등록·위치 학습", "센서·휠 교체, 위치 교환"),
         Category("abs_bleed", "ABS 공기빼기", "ABS 모듈 펌프·밸브를 돌려 공기 배출", "ABS 모듈·브레이크 라인 정비"),
@@ -89,7 +90,9 @@ object Special {
         Category("immo", "스마트키·이모빌라이저", "키 등록(보안 접근이 필요해서 이 앱은 지원하지 않아요)", "—"),
         Category("other", "기타", "위에 없는 기능", ""),
     )
-    val UNSUPPORTED = setOf("immo")
+    val UNSUPPORTED = setOf("immo", "injector")
+    /** 지원하지 않는 까닭 */
+    fun whyNot(id: String) = if (id == "injector") "제어기에 값을 써 넣어야 해서 지원하지 않아요" else "보안 접근이 필요해서 지원하지 않아요"
 
     private val BLOCKED_ECU = setOf("7D2", "7DA")
     data class Verdict(val ok: Boolean, val reason: String)
@@ -101,10 +104,7 @@ object Special {
         return when (sid) {
             0x10 -> if (sub == 0x01 || sub == 0x03) Verdict(true, "") else Verdict(false, "세션은 기본(01)·확장(03)만 돼요 — 프로그래밍 세션(02) 금지")
             0x22, 0x19, 0x3E, 0x14 -> Verdict(true, "")
-            0x2E -> {
-                val did = ((b.getOrNull(1) ?: 0) shl 8) or (b.getOrNull(2) ?: 0)
-                if (did in 0xF180..0xF19F || did == 0xF1A0) Verdict(false, "VIN·부품번호 같은 식별 정보(DID %04X)는 쓸 수 없어요".format(did)) else Verdict(true, "")
-            }
+            0x2E, 0x3D -> Verdict(false, "제어기에 값을 써 넣는 일(%02X)은 할 수 없어요 — 자동차관리법 제35조 제2항".format(sid))
             0x31 -> if (sub in setOf(0x01, 0x02, 0x03)) Verdict(true, "") else Verdict(false, "루틴은 시작·정지·결과(01/02/03)만 돼요")
             0x2F -> if (b.getOrNull(3) in setOf(0x00, 0x03)) Verdict(true, "") else Verdict(false, "입출력 제어는 03(조정)·00(되돌리기)만 돼요")
             0x11 -> if (sub == 0x01 && last) Verdict(true, "") else Verdict(false, "ECU 리셋은 하드 리셋(11 01)을 마지막 단계에서만 돼요")
@@ -115,7 +115,7 @@ object Special {
     }
 
     fun check(f: SpecialFunction): Verdict {
-        if (f.category in UNSUPPORTED) return Verdict(false, "이 기능은 보안 접근이 필요해서 지원하지 않아요")
+        if (f.category in UNSUPPORTED) return Verdict(false, "이 기능은 " + whyNot(f.category))
         if (f.ecu.uppercase() in BLOCKED_ECU) return Verdict(false, "에어백(SRS) 계통은 막혀 있어요")
         if (f.steps.isEmpty() || f.steps.size > 40) return Verdict(false, "단계는 1~40개여야 해요")
         if (f.session !in setOf(1, 3)) return Verdict(false, "세션은 1 또는 3만 돼요")

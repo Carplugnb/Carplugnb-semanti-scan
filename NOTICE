@@ -3,11 +3,19 @@ Copyright 2026 Semanti Labs
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Third-party software used by the Android app (fetched by Gradle, not bundled in this repository):
+Third-party software used by the Android app (fetched by Gradle, not bundled in this repository). Full licence texts ship inside the app
+(app/src/main/assets/licenses, shown at 환경설정 > 앱 정보 > 오픈소스), and the build stops if a library has no entry there:
   - AndroidX / Jetpack Compose / Material 3 — Apache License 2.0
-  - OkHttp — Apache License 2.0
-  - MaterialKolor (com.materialkolor) — MIT License
+  - Kotlin, kotlinx.coroutines, Compose Multiplatform runtime — Apache License 2.0
+  - LiteRT-LM — Apache License 2.0 (its bundled components are listed in litertlm-third-party.bin)
+  - OkHttp, Okio — Apache License 2.0 (OkHttp carries the Public Suffix List, MPL 2.0)
+  - PdfBox-Android — Apache License 2.0, with Adobe glyph lists and font metrics, Unicode data files and Liberation Sans (SIL OFL 1.1)
+  - Bouncy Castle — MIT License
   - usb-serial-for-android (mik3y) — MIT License
+  - MaterialKolor (com.materialkolor), Colormath — MIT License
+  - Poko annotations, Gson, Error Prone annotations, Guava ListenableFuture — Apache License 2.0
+
+On-device AI models are not part of the app. The user downloads them from Hugging Face (litert-community): Gemma 4 (Google), Qwen2.5 and Qwen3.5 (Alibaba Cloud) — Apache License 2.0
 
 Data:
   - Vehicle signal definitions are downloaded at runtime from OBDb (https://github.com/OBDb),

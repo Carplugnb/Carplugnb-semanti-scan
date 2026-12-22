@@ -68,7 +68,7 @@ object AppGraph {
     lateinit var audio: AudioCapture; private set
     lateinit var vibration: dev.semanti.scan.nvh.VibrationCapture; private set
     /** 소리 기준 녹음(정상일 때·수리 뒤) */
-    /** 차량 기록(지스캔 차량 등록) — 가장 최근이 맨 앞 */
+    /** 차량 기록 — 가장 최근이 맨 앞 */
     val vehicles = MutableStateFlow<List<dev.semanti.scan.core.vehicle.VehicleRecord>>(emptyList())
     /** 지금 고른 차량 기록 */
     val currentVehicle = MutableStateFlow<dev.semanti.scan.core.vehicle.VehicleRecord?>(null)

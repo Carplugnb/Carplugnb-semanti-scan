@@ -1,0 +1,201 @@
+{
+ "groups": [
+  {
+   "title": "앱에 든 프로그램",
+   "items": [
+    {
+     "name": "AndroidX · Jetpack Compose · Material 3",
+     "by": "The Android Open Source Project",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "androidx."
+     ]
+    },
+    {
+     "name": "Kotlin · Coroutines · Compose Multiplatform",
+     "by": "JetBrains s.r.o.",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "org.jetbrains.kotlin:",
+      "org.jetbrains.kotlinx:",
+      "org.jetbrains:annotations",
+      "org.jetbrains.compose."
+     ]
+    },
+    {
+     "name": "LiteRT-LM",
+     "by": "Google LLC",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "com.google.ai.edge.litertlm:"
+     ]
+    },
+    {
+     "name": "LiteRT-LM 에 든 구성 요소",
+     "by": "여러 저작자(Abseil · Protobuf · SentencePiece 등)",
+     "license": "구성 요소별",
+     "text": "litertlm-third-party.bin",
+     "covers": []
+    },
+    {
+     "name": "OkHttp · Okio",
+     "by": "Square, Inc.",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "com.squareup.okhttp3:",
+      "com.squareup.okio:"
+     ]
+    },
+    {
+     "name": "Public Suffix List (OkHttp 안)",
+     "by": "Mozilla Foundation",
+     "license": "MPL-2.0",
+     "text": "publicsuffix.txt",
+     "covers": []
+    },
+    {
+     "name": "PdfBox-Android",
+     "by": "Tom Roush · The Apache Software Foundation · Adobe",
+     "license": "Apache-2.0 외",
+     "text": "pdfbox.txt",
+     "covers": [
+      "com.tom-roush:"
+     ]
+    },
+    {
+     "name": "Liberation Sans (PdfBox-Android 안)",
+     "by": "Google Corporation · Red Hat, Inc.",
+     "license": "OFL-1.1",
+     "text": "ofl-liberation.txt",
+     "covers": []
+    },
+    {
+     "name": "Unicode 자료 (PdfBox-Android 안)",
+     "by": "Unicode, Inc.",
+     "license": "Unicode-DFS",
+     "text": "unicode.txt",
+     "covers": []
+    },
+    {
+     "name": "Bouncy Castle",
+     "by": "The Legion of the Bouncy Castle Inc.",
+     "license": "MIT",
+     "text": "bouncycastle.txt",
+     "covers": [
+      "org.bouncycastle:"
+     ]
+    },
+    {
+     "name": "usb-serial-for-android",
+     "by": "Google Inc. · Mike Wakerly",
+     "license": "MIT",
+     "text": "mit-usb-serial.txt",
+     "covers": [
+      "com.github.mik3y:"
+     ]
+    },
+    {
+     "name": "MaterialKolor",
+     "by": "Jordon de Hoog",
+     "license": "MIT",
+     "text": "mit-materialkolor.txt",
+     "covers": [
+      "com.materialkolor:"
+     ]
+    },
+    {
+     "name": "Colormath",
+     "by": "AJ Alt",
+     "license": "MIT",
+     "text": "mit-colormath.txt",
+     "covers": [
+      "com.github.ajalt.colormath:"
+     ]
+    },
+    {
+     "name": "Poko annotations",
+     "by": "Drew Hamilton",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "dev.drewhamilton.poko:"
+     ]
+    },
+    {
+     "name": "Gson · Error Prone annotations · Guava",
+     "by": "Google LLC",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "com.google.code.gson:",
+      "com.google.errorprone:",
+      "com.google.guava:"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "자료",
+   "items": [
+    {
+     "name": "OBDb",
+     "by": "OBDb 기여자 (github.com/OBDb)",
+     "license": "CC BY-SA 4.0",
+     "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+     "note": "차종별 확장 센서 정의. 앱에 들어 있지 않고 차종을 고르면 내려받아요. 항목 이름을 한국어로 바꿔 보여 줘요"
+    },
+    {
+     "name": "OBDex",
+     "by": "foerbsnavi (github.com/foerbsnavi/OBDex)",
+     "license": "CC0-1.0",
+     "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "note": "고장코드 원인 · 증상"
+    },
+    {
+     "name": "dtc-database",
+     "by": "Wal33D (Waleed Judah)",
+     "license": "MIT",
+     "text": "mit-dtc-database.txt",
+     "note": "제조사 고장코드 이름"
+    },
+    {
+     "name": "NHTSA",
+     "by": "미국 도로교통안전국",
+     "license": "미국 정부 공개 자료",
+     "url": "https://www.nhtsa.gov/nhtsa-datasets-and-apis",
+     "note": "리콜 · 결함 신고 · 정비 회보 목록"
+    },
+    {
+     "name": "Open Vehicle Monitoring System 3",
+     "by": "Open Vehicles · Geir Øyvind Vælidalo",
+     "license": "MIT",
+     "text": "mit-ovms.txt",
+     "note": "전기차 4종 등화 시험 요청값"
+    }
+   ]
+  },
+  {
+   "title": "기기 안 AI 모델",
+   "items": [
+    {
+     "name": "Gemma 4",
+     "by": "Google LLC",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "note": "골라서 받았을 때만. Hugging Face litert-community 에서 받아요"
+    },
+    {
+     "name": "Qwen2.5 · Qwen3.5",
+     "by": "Alibaba Cloud",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "note": "골라서 받았을 때만. Hugging Face litert-community 에서 받아요"
+    }
+   ]
+  }
+ ]
+}

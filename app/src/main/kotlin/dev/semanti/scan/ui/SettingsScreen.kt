@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -305,13 +306,17 @@ private fun LogPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab:
 @Composable
 private fun AboutPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
     fun open(u: String) { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
+    var licenses by remember { mutableStateOf(false) }
+    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
+        FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
+        if (licenses) { Note("이 앱은 아래 프로그램과 자료를 써요. 누르면 라이선스 전문이 열려요."); LicenseList(); return@ToolPage }
         TableHead { HeadCell("앱", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "Semanti Scan", BuildConfig.VERSION_NAME, note = "Semanti Labs · Apache-2.0"); KvRow(1, "기기", "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-        TableHead { HeadCell("쓰는 공개 데이터", Modifier.weight(1f)) }
-        listOf("OBDb" to "차종별 확장 센서 정의 · CC BY-SA 4.0", "OBDex" to "고장코드 원인·증상 · CC0", "dtc-database (Wal33D)" to "제조사 고장코드 이름 · MIT", "NHTSA" to "미국 리콜 · 결함 신고 · 정비 회보 목록", "Open Vehicle Monitoring System" to "전기차 4종 등화 시험 · MIT").forEachIndexed { i, (a, b) ->
-            TableRow(i) { Column { Text(a, fontWeight = FontWeight.Medium); Text(b, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
-        Note("원인 후보와 점검 순서는 앱에 든 정비 규칙이 계산한 추정이에요. 부품을 바꾸기 전에 확인 시험을 하고, 규정값은 그 차 정비지침서를 따르세요. 자동차 제조사·ELM327 제조사와는 관계가 없어요.")
+        KvRow(2, "오픈소스 라이선스", "프로그램 · 자료 · AI 모델", onClick = { licenses = true })
+        TableHead { HeadCell("알아 두세요", Modifier.weight(1f)) }
+        Note("원인 후보와 점검 순서는 앱에 든 정비 규칙이 계산한 추정이에요. 부품을 바꾸기 전에 확인 시험을 하고, 규정값은 그 차 정비지침서를 따르세요.")
+        Note("AI 진단의 소견과 답은 생성형 인공지능이 써요. 틀릴 수 있으니 값과 부품을 직접 확인하세요.")
+        Note("자동차 제조사 · ELM327 제조사 · Anthropic 과는 관계가 없어요. 회사와 제품 이름은 맞는 차와 기기를 알려 주려고만 써요.")
     }
 }
 private const val REPO = "https://github.com/Carplugnb/Carplugnb-semanti-scan"

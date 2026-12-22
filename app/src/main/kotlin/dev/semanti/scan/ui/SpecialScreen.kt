@@ -123,7 +123,7 @@ fun SpecialScreen() {
             val mine = shown.filter { it.category == c.id }
             PaneTitle(c.name) { TextButton(onClick = { pick = null }) { Text("닫기") } }
             Column(Modifier.weight(1.2f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: "") + if (c.id in Special.UNSUPPORTED) " · 보안 접근이 필요해 지원하지 않아요" else "", style = MaterialTheme.typography.bodyMedium)
+                Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: "") + if (c.id in Special.UNSUPPORTED) " · " + Special.whyNot(c.id) else "", style = MaterialTheme.typography.bodyMedium)
                 mine.forEach { f ->
                     val v = Special.check(f)
                     HorizontalDivider()

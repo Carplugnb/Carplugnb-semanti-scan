@@ -29,7 +29,7 @@ import dev.semanti.scan.core.obd.SystemGroup
 import dev.semanti.scan.core.vehicle.Brand
 
 /**
- * 지스캔 '시스템 선택'처럼 검색할 제어기를 고르는 창. 파워트레인·샤시·바디·네트워크로 묶어 보여 주고,
+ * 스캐너의 '시스템 선택'처럼 검색할 제어기를 고르는 창. 파워트레인·샤시·바디·네트워크로 묶어 보여 주고,
  * 묶음 이름을 누르면 그 묶음을 한꺼번에 켜고 꺼요. 고른 건 다음에도 그대로 남아요.
  * onDone(null) 은 취소.
  */

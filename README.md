@@ -75,6 +75,7 @@ The code for a shared repair-case database (CC BY-SA 4.0, opt-in, VIN first 11 c
 Diagnostics can change a car's state, so the app is deliberately conservative:
 
 - The AI may only send **read-only** UDS/KWP services (`10 01/03`, `17`, `18`, `19`, `1A`, `21`, `22`, `3E`). Writes, routines, security access, I/O control, resets and flashing are rejected in code (`core/uds/UdsSafety.kt`).
+- **No screen can write values into a control unit (`2E`, `3D`)**. Article 35(2) of Korea's Motor Vehicle Management Act (in force since 2025-08-14) bans arbitrary changes to software that can affect safe driving, so even special-function definitions you load yourself cannot contain a write.
 - Actuator tests (UDS `0x2F`) are separate from the AI's read-only list: short-term adjustment `03` only, matching release `00` always sent afterwards, max 30 s, SRS blocked, press-and-hold to start.
 - Clearing codes is a separate tool that needs **a 1.2-second press-and-hold on the tablet** within 60 s, and refuses when vehicle speed is above zero.
 

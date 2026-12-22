@@ -20,7 +20,7 @@ data class Dtc(
         return names.filterIndexed { i, _ -> (s shr i) and 1 == 1 }
     }
 
-    /** 지스캔식 상태: 현재(지금 실패) · 과거(확정됐지만 지금은 정상) · 대기(임시) · 영구 */
+    /** 스캐너식 상태: 현재(지금 실패) · 과거(확정됐지만 지금은 정상) · 대기(임시) · 영구 */
     fun state(): String = when (kind) {
         Kind.PENDING -> "대기"
         Kind.PERMANENT -> "영구"

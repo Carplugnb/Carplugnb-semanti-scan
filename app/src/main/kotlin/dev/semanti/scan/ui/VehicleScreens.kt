@@ -51,7 +51,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 차종 선택(지스캔 순서): 제조사 → 차종 → 연식 → 연료·엔진. 차량번호·주행거리·메모도 같이 적어 두면 차량 기록이 돼요.
+ * 차종 선택: 제조사 → 차종 → 연식 → 연료·엔진. 차량번호·주행거리·메모도 같이 적어 두면 차량 기록이 돼요.
  * VIN 을 읽은 차는 제조사·연식이 미리 채워져요.
  */
 @OptIn(ExperimentalLayoutApi::class)

@@ -70,3 +70,18 @@ dependencies {
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+
+// 라이브러리를 더하고 라이선스 표기(assets/licenses/index.json)를 빠뜨리면 빌드를 멈춰요
+val checkLicenses by tasks.registering {
+    val root = configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }
+    val index = layout.projectDirectory.file("src/main/assets/licenses/index.json"); inputs.file(index)
+    doLast {
+        val covers = Regex("\"covers\": \\[([^\\]]*)]").findAll(index.asFile.readText()).flatMap { m -> Regex("\"([^\"]+)\"").findAll(m.groupValues[1]).map { it.groupValues[1] } }.toList()
+        val seen = mutableSetOf<String>(); val queue = ArrayDeque(listOf(root.get()))
+        while (queue.isNotEmpty()) { val c = queue.removeFirst(); if (seen.add(c.id.displayName)) c.dependencies.forEach { d -> (d as? org.gradle.api.artifacts.result.ResolvedDependencyResult)?.let { queue += it.selected } } }
+        val bad = seen.filter { it.count { ch -> ch == ':' } == 2 && !it.startsWith("project") && covers.none { p -> it.startsWith(p) } }
+        if (bad.isNotEmpty()) throw GradleException("라이선스 표기가 없는 라이브러리: ${bad.sorted().joinToString()} — assets/licenses/index.json 에 저작자·라이선스·전문을 넣어 주세요")
+        logger.lifecycle("라이선스 표기 확인: 라이브러리 ${seen.count { it.count { ch -> ch == ':' } == 2 }}개")
+    }
+}
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach { dependsOn(checkLicenses) }

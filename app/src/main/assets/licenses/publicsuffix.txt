@@ -1,0 +1,8 @@
+OkHttp 안의 publicsuffixes.gz 는 The Public Suffix List 로 만들었어요.
+https://publicsuffix.org/list/public_suffix_list.dat
+
+Note that publicsuffixes.gz is compiled from The Public Suffix List:
+https://publicsuffix.org/list/public_suffix_list.dat
+
+It is subject to the terms of the Mozilla Public License, v. 2.0:
+https://mozilla.org/MPL/2.0/

@@ -1,6 +1,6 @@
 package dev.semanti.scan.core.obd
 
-/** 약어 사전(지스캔 유틸리티): 센서데이터·고장코드·정비지침서에서 자주 보는 약어 */
+/** 약어 사전: 센서데이터·고장코드·정비지침서에서 자주 보는 약어 */
 object Abbrev {
     data class Entry(val abbr: String, val full: String, val ko: String)
     private fun e(a: String, f: String, k: String) = Entry(a, f, k)

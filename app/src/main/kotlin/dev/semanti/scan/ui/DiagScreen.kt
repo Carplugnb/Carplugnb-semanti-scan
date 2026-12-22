@@ -433,6 +433,7 @@ private fun Judge(st: DiagRunner.State, v: ProblemView) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(term(op?.summary?.ifBlank { null } ?: Advisor.plain(st.session!!, v)), style = MaterialTheme.typography.bodyLarge)
         op?.picks?.forEachIndexed { i, (k, why) -> v.candidates.firstOrNull { it.key == k }?.let { c -> Row { Text("${i + 1}", Modifier.width(24.dp), color = cs.primary, fontWeight = FontWeight.Bold); Column { Text(c.name, fontWeight = FontWeight.SemiBold); Text(why, style = MaterialTheme.typography.bodyMedium) } } } }
+        if (op != null) Text("생성형 AI 가 쓴 소견이에요. 바꾸기 전에 위 확인을 먼저 하세요.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         st.aiError?.let { Text("AI: $it", color = cs.error, style = MaterialTheme.typography.bodyMedium) }
         if (op == null && ai == null) Text("AI 없이 정비 규칙으로 판단했어요.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
     }
@@ -478,7 +479,7 @@ private fun ColumnScope.ChatLine(l: DiagRunner.Line) {
         Markdown(l.text)
         NoteLinks(l.notes)
         if (l.odd.isNotEmpty()) Text("읽은 값에 없는 숫자예요: ${l.odd.take(4).joinToString()} — 믿기 전에 확인하세요", style = MaterialTheme.typography.bodySmall, color = cs.error)
-        if (l.model.isNotBlank()) Text("${l.model} · ${"%.0f".format(l.seconds)}초", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        if (l.model.isNotBlank()) Text("AI 가 쓴 답 · 틀릴 수 있어요 · ${l.model} · ${"%.0f".format(l.seconds)}초", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
         l.go?.let { (label, to) -> OutlinedButton(onClick = { when {
             to == "scan" -> Ui.openScan(); to.startsWith("diag:") -> DiagRunner.start(symptom = to.removePrefix("diag:")); to.startsWith("tool:") -> Ui.openTool(to.removePrefix("tool:")); to == "connect" -> scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } } }) { Text(label) } }
     }

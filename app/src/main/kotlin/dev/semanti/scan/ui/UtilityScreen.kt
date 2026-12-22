@@ -34,7 +34,7 @@ import dev.semanti.scan.core.util.ShopCalc
 
 private val UTABS = listOf("단위 변환", "계산기", "약어", "현장용어")
 
-/** 유틸리티(지스캔 유틸리티 메뉴): 단위 변환 · 정비 계산기 · 약어 사전 · 현장용어 */
+/** 유틸리티: 단위 변환 · 정비 계산기 · 약어 사전 · 현장용어 */
 @Composable
 fun UtilityScreen(start: Int? = null) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable(start) { mutableIntStateOf(start ?: 0) }

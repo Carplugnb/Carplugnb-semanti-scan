@@ -14,7 +14,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 화면 캡처(지스캔 하단 캡처 버튼): 지금 화면을 사진첩(Pictures/SemantiScan)에 저장하고 보내기 창을 열어요.
+ * 화면 캡처: 지금 화면을 사진첩(Pictures/SemantiScan)에 저장하고 보내기 창을 열어요.
  */
 object Capture {
     fun shoot(activity: MainActivity, name: String, onDone: (String) -> Unit = {}) {

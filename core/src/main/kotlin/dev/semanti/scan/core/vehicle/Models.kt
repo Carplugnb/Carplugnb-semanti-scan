@@ -3,7 +3,7 @@ package dev.semanti.scan.core.vehicle
 import dev.semanti.scan.core.json.str
 
 /**
- * 차종 선택용 목록(국내 판매 차 위주). 지스캔처럼 제조사 → 차종 → 연식 → 엔진 순서로 고르게 해요.
+ * 차종 선택용 목록(국내 판매 차 위주). 스캐너처럼 제조사 → 차종 → 연식 → 엔진 순서로 고르게 해요.
  * 목록에 없으면 직접 적으면 돼요 — 차종 이름은 표시·기록용이고 통신은 VIN·주소 찾기로 해요.
  */
 object Models {
@@ -15,7 +15,7 @@ object Models {
     fun needsEngine(fuel: String) = fuel != "전기" && fuel != "수소"
 }
 
-/** 차량 기록(지스캔·Hi-DS 의 고객·차량 등록): 한 번 본 차를 다시 고르면 차종·엔진이 바로 채워져요 */
+/** 차량 기록(고객·차량 등록): 한 번 본 차를 다시 고르면 차종·엔진이 바로 채워져요 */
 data class VehicleRecord(
     val id: String, val plate: String = "", val vin: String = "", val brand: Brand = Brand.OTHER, val model: String = "",
     val year: Int? = null, val fuel: String = "", val displacementL: Double? = null, val cylinders: Int? = null,

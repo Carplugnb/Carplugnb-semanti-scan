@@ -148,7 +148,7 @@ private fun loadGroups(): List<Pair<String, List<String>>> = runCatching {
 private fun saveGroups(g: List<Pair<String, List<String>>>) { AppGraph.settings.liveGroups = Json.stringify(g.map { mapOf("name" to it.first, "keys" to it.second) }) }
 
 /**
- * 센서데이터(지스캔 식):
+ * 센서데이터(스캐너 식):
  *  보기 — 목록(텍스트) · 바 그래프 · 그래프 · 겹쳐 보기
  *  그룹 — 기본 그룹 + 사용자 그룹(저장·삭제·순서), 항목 검색
  *  누르면 맨 위에 고정, 고정출력(고정한 것만), 단위 변경, 초기화(최소·최대 다시)
