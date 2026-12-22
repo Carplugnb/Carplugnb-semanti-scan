@@ -253,6 +253,7 @@ object SelfTest {
         val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
         check("내 지침서에서 근거 토막 찾기", man.passages("점화코일 저항이 얼마야?").firstOrNull()?.page == 1 && man.passages("P0300 어떻게 봐?").firstOrNull()?.page == 1 && man.passages("서모스탯 열림 온도는?").firstOrNull()?.page == 2)
         check("상관없는 질문엔 지침서를 붙이지 않기", man.passages("에어컨이 안 시원해").isEmpty() && man.passages("오늘 날씨 어때").isEmpty())
+        check("수식 기호를 보통 글로", dev.semanti.scan.core.diag.Advisor.unmath("저항은 $0.79 \\ \\Omega \\pm 15\\%$, $20^\\circ\\text{C}$ 기준") == "저항은 0.79 Ω ± 15%, 20°C 기준", dev.semanti.scan.core.diag.Advisor.unmath("저항은 $0.79 \\ \\Omega \\pm 15\\%$, $20^\\circ\\text{C}$ 기준"))
         val longPage = (1..40).joinToString("\n\n") { "일반 안내 문단 $it 입니다. 이 문단에는 규정값이 없습니다. ".repeat(6) } + "\n\nP0300 점검: 점화코일 1차 저항 0.5~0.7 Ω, 플러그 간극 1.0~1.1 mm"
         val pg = dev.semanti.scan.core.diag.Advisor.page("점화 계통", longPage, listOf("P0300", "점화코일"))
         check("긴 지침서 화면은 필요한 토막만", "0.5~0.7" in pg.user && pg.user.length < 3600, "${pg.user.length}자")

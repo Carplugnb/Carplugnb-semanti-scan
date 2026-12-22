@@ -56,6 +56,23 @@ object DiagCli {
                     val r = Router.route(q); val rd = if (r == null || inS) null else Reads.run(e, r, null, 2.0, car, seconds = 1.0)
                     listOf(1, 2).forEach { sm -> val a2 = Advisor.question(s.takeIf { inS }, v.takeIf { inS }, q, rd, car, sm); out["$q/$sm"] = mapOf("system" to a2.system, "user" to a2.user, "route" to (r?.need?.name ?: "-"), "max" to a2.maxTokens) } }
                 println("@@JSON" + Json.stringify(out)) }
+            "manual" -> {
+                val doc = """점화 계통 (Kappa 1.6 MPI)
+점화코일 1차 코일 저항: 0.79 Ω ±15% (20℃)
+점화코일 2차 코일 저항: 5.9 kΩ ±15%
+점화플러그 간극: 1.0~1.1 mm, 체결 토크 1.5~2.5 kgf·m
+
+P0300 고장 진단 절차
+1. 점화스위치를 끄고 점화코일 커넥터를 분리한다.
+2. 점화스위치 ON 상태에서 커넥터 1번 단자와 접지 사이 전압을 측정한다. 규정값: 배터리 전압
+3. 코일 단품 저항을 측정한다. 규정값을 벗어나면 점화코일을 교환한다.
+4. 이상이 없으면 점화플러그를 탈거하여 전극 마모와 간극을 점검한다.
+주의: 엔진이 뜨거울 때 점화플러그를 풀면 나사산이 손상될 수 있으므로 냉각된 후 작업한다."""
+                val out = linkedMapOf<String, Any?>(); val car = "현대 아반떼 (AD) 1.6 가솔린"
+                val pg = Advisor.page("점화 계통 점검", doc, listOf("P0300", "점화코일")); out["page"] = mapOf("system" to pg.system, "user" to pg.user, "max" to pg.maxTokens)
+                val idx = dev.semanti.scan.core.manual.ManualIndex(java.io.File.createTempFile("manual", ".json").apply { delete() }); idx.addDocument("AD 정비지침서", listOf("냉각 계통. 서모스탯 열림 온도 82℃, 완전 열림 95℃. 라디에이터 캡 개방 압력 1.1 kgf/cm²", doc))
+                listOf("점화코일 저항 규정값이 얼마야?", "점화플러그 토크 얼마로 조여?", "서모스탯은 몇 도에 열려?", "타이밍 체인 교환 주기 알려줘").forEach { q -> val a2 = Advisor.question(null, null, q, null, car, 2, manual = idx.passages(q).map { "${it.doc} ${it.page}쪽" to it.text }); out[q] = mapOf("system" to a2.system, "user" to a2.user, "max" to a2.maxTokens) }
+                println("@@JSON" + Json.stringify(out)) }
             else -> c.filter { a.size < 2 || it.key in a.drop(1) }.forEach { (n, f) -> show(n, DiagSession(f)) }
         }
     }

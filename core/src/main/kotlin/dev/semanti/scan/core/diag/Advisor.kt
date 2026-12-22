@@ -104,16 +104,24 @@ object Advisor {
         t.forEach { c -> if (esc) esc = false else if (c == '\\') esc = true else if (c == '"') q = !q else if (!q) when (c) { '{' -> st.addLast('}'); '[' -> st.addLast(']'); '}', ']' -> st.removeLastOrNull() } }
         return t + (if (q) "\"" else "") + st.reversed().joinToString("") }
 
+    private val MATH = listOf("\\Omega" to "Ω", "\\omega" to "ω", "\\pm" to "±", "\\times" to "×", "\\cdot" to "·", "\\approx" to "약 ", "\\circ" to "°", "\\sim" to "~", "\\leq" to "≤", "\\geq" to "≥", "\\le" to "≤", "\\ge" to "≥", "\\rightarrow" to "→", "\\to" to "→", "\\mu" to "µ", "\\%" to "%", "\\," to "", "\\ " to " ")
+    /** 작은 모델이 숫자와 단위를 수식 기호($0.79\\ \\Omega$)로 쓰는 버릇을 보통 글로 되돌려요 */
+    fun unmath(s: String): String {
+        if ('$' !in s && '\\' !in s) return s
+        var t = s.replace(Regex("\\\\(?:text|mathrm|mathbf|rm)\\{([^}]*)\\}"), "$1"); MATH.forEach { (a, b) -> t = t.replace(a, b) }
+        return t.replace(Regex("\\^\\{?°\\}?"), "°").replace(Regex("\\\\[A-Za-z]+"), "").replace(Regex("\\$+"), "").replace(Regex("[ \\t]{2,}"), " ").replace("° C", "°C")
+    }
+
     /** 글 다듬기: 후보 글자(A·B)를 말로 쓴 것, 마크다운, 문장 가운데서 끊긴 꼬리를 정리해요 */
     fun tidy(s: String, max: Int): String {
-        var t = s.replace("**", "").replace(Regex("\\s+"), " ").trim().trim('"')
+        var t = unmath(s).replace("**", "").replace(Regex("\\s+"), " ").trim().trim('"')
         val cut = t.length >= max - 2
         if (cut || (t.isNotEmpty() && t.last() !in ".!?。요다음함됨" && t.length > max * 0.9)) { val i = t.lastIndexOfAny(charArrayOf('.', '!', '?')); if (i > t.length / 3) t = t.substring(0, i + 1) else if (cut) t = t.take(max - 1).substringBeforeLast(' ') + "…" }
         return t
     }
 
     /** 줄이 살아 있어야 하는 글(지침서 정리) 다듬기 */
-    fun lines(s: String): String = s.replace("**", "").replace("#", "").lines().map { it.trim().replace(Regex("^[*•]\\s*"), "- ") }.filter { it.isNotBlank() }.joinToString("\n").take(1600)
+    fun lines(s: String): String = unmath(s).replace("**", "").replace("#", "").lines().map { it.trim().replace(Regex("^[*•]\\s*"), "- ") }.filter { it.isNotBlank() }.joinToString("\n").take(1600)
 
     /** AI 없이 규칙만으로 쓰는 한 단락(모델이 없거나 답이 이상할 때도 이걸 보여 줘요) */
     fun plain(s: DiagSession, v: ProblemView): String = buildString {

@@ -66,7 +66,7 @@ class ManualIndex(private val file: File) {
     }
 
     /**
-     * 질문에 근거로 붙일 만한 토막만: 질문의 뜻있는 낱말(코드·부품 이름) 가운데 둘 이상, 또는 고장코드가 그대로 나온 것.
+     * 질문에 근거로 붙일 만한 토막만: 질문의 뜻있는 낱말(코드·부품 이름) 가운데 둘 이상, 고장코드 그대로, 또는 드문 부품 이름 하나가 나온 것.
      * 검색 결과를 무턱대고 붙이면 작은 모델이 상관없는 글을 답으로 써요
      */
     fun passages(query: String, k: Int = 3): List<Chunk> {
@@ -74,8 +74,9 @@ class ManualIndex(private val file: File) {
         val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).map { w -> JOSA.replace(w, "") }.filter { it.length >= 2 && it !in STOP }.distinct()
         if (words.isEmpty()) return emptyList()
         val code = Regex("[pcbu][0-3][0-9a-f]{3}")
+        val rare = words.filter { w -> w.length >= 3 && chunks.count { w in it.text.lowercase() } in 1..maxOf(3, chunks.size / 10) }.toSet()
         return ranked(query).take(20).map { chunks[it.first] }
-            .map { c -> val t = c.text.lowercase(); c to words.filter { it in t } }.filter { (_, m) -> m.size >= 2 || m.any { code.matches(it) } }
+            .map { c -> val t = c.text.lowercase(); c to words.filter { it in t } }.filter { (_, m) -> m.size >= 2 || m.any { code.matches(it) || it in rare } }
             .sortedByDescending { it.second.size }.map { it.first }.take(k)
     }
 
