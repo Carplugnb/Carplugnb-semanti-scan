@@ -134,7 +134,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
                 },
                 FKey("초기화", Icons.Outlined.Refresh) { r = fresh().copy(brand = Brand.OTHER, year = null, vin = conn.vin ?: ""); step = 0; msg = null },
                 FKey("상세 입력", Icons.Outlined.EditNote) { detail = true },
-                FKey("차량 기록", Icons.Outlined.History) { onDone(); Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = "vehicles" },
+                FKey("차량 기록", Icons.Outlined.History) { onDone(); Ui.openTool("vehicles") },
                 FKey("취소", Icons.Outlined.Close) { onDone() },
             ))
         }

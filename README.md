@@ -13,35 +13,47 @@
 
 ## What it does
 
-- **Full scan**: generic OBD-II codes (stored / pending / permanent) and readiness, then probes the diagnostic addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes), discovers ECUs on 29-bit CAN, tries BMW extended addressing (experimental), and reads each module's codes over UDS `0x19` (KWP `0x18` fallback). A deep scan sweeps every 11-bit address and learns non-standard response IDs.
-- **Beginner-friendly AI setup**: four plain-language choices (Claude app, on this tablet, API key, home computer); each shows only what it needs, and the chat offers example questions.
-- **On-device models by RAM**: Qwen2.5 1.5B / Gemma 4 E2B / E4B, plus Qwen3.5 4B selectable on 12 GB+ devices (text-format tool calls are parsed by the app). **Large models such as Qwen4 35B-A3B** (smallest quant ≈ 21 GB) run on a home computer with llama.cpp and connect as an OpenAI-compatible server.
-- **AI diagnosis reviews**: after diagnosing, the AI records the codes, summary, ranked causes and *which model* made the call (`record_diagnosis`); after the repair the user grades it (right / partly / wrong, which candidate was correct). A per-model scoreboard builds up and is shared with the community database when it opens (`/api/cases/models`).
-- **Shop-floor jargon notes**: optional parenthetical Korean shop terms next to standard wording in DTC text and AI answers, plus a glossary; never in customer reports.
-- **Public data**: common causes/symptoms for ~9,500 generic codes from OBDex (CC0, bundled offline), US NHTSA recalls and owner complaints, and a shortcut to Korea's official recall center.
-- **Service-manual browser**: log in yourself (e.g. Hyundai/Kia GSW); only a page you explicitly share is handed to the AI — no crawling, nothing stored. Respect each site's terms.
-- **VIN auto-read with fallbacks**: Mode 09, then UDS `22 F190` on ECM/TCM/cluster/BCM, then KWP `1A 90`; manual entry otherwise.
-- **AI-driven manual browsing**: in the logged-in manual browser the AI can search, read and click at human pace while the user watches; account/save controls and other sites are blocked, and the user can pause it.
-- **Calibration-free NVH comparisons**: baseline-vs-now and spot A-vs-B with normalised band shapes, Bluetooth earbuds (e.g. AirPods) as a wireless probe mic, and accelerometer vibration analysis (no gyroscope needed).
-- **Added from scan-tool manuals**: emissions inspection pre-check, O2 sensor test (Mode 05, non-CAN), live-data reference ranges (out of range shown in red), trip computer (instant/average economy, CO2), acceleration and braking timer (0–100, 400 m, 100–0, power estimate), and user-defined PIDs with a byte formula (read requests only).
-- **AI whole-vehicle analysis**: one read-only bundle of everything the car exposes — codes, readiness, freeze frame, Mode 06 limits and per-cylinder misfires, Mode 09, every supported sensor recorded under a chosen condition, manufacturer signals — handed to Claude to cross-check signals and rank causes. Works even when the manufacturer locks service functions.
-- **Live data, scan-tool style**: pick any supported PIDs, view as numbers, per-signal graphs or one overlaid chart; pause and scrub with a cursor, drop markers, record to CSV. **Freeze frame**; **Mode 06** results (per-cylinder misfire counts).
-- **Scanner extras**: ECU identification (UDS `22 F1xx`) and Mode 09 calibration IDs/CVN, DTC snapshot (`19 04`) and occurrence counters (`19 06`), full Mode 06 table with pass/fail and near-limit warnings, current-drive-cycle monitors (PID 41), battery/cranking/charging test from adapter voltage, offline DTC lookup, printable HTML/PDF scan report, and CSV log playback.
-- **Heavy-duty vehicles (SAE J1939)** — 24 V warning: use a 24 V-rated adapter or a 24→12 V converter; 12 V-only clones can be destroyed. Trucks, buses and construction machines — active/previous faults as SPN + FMI with occurrence counts and lamp status (DM1/DM2, multi-packet BAM reassembly), VIN and component IDs, live broadcast values (rpm, temperatures, oil/boost pressure, battery, fuel, DEF, engine hours) and a press-and-hold DM11 clear. Light commercial vans and trucks use the normal OBD/UDS path.
-- **Special functions**: a menu of service procedures (oil reset, steering-angle zero, throttle relearn, EPB service mode, DPF regeneration, injector coding, battery registration, TPMS, ABS bleed, transmission adaptations, …) driven by user-loaded definitions. Steps are limited to session/read/write/routine/IO-control services; security access, flashing and identity (VIN) writes are rejected in code; human-action steps need on-screen confirmation.
-- **Sensor diagnosis**: a 10-second sample checked against general rules (fuel trims, O2 switching, catalyst, idle stability, MAF per litre, charging voltage, warm-up…).
-- **Scan history** with before/after repair comparison, and a local **repair log** (symptoms, checks, parts, root cause, verified by rescan + warm-up count).
-- **Actuator tests**: OBD Mode 08 plus user-supplied UDS `0x2F` definitions, run only by press-and-hold, time-limited, always released back to the ECU; airbag (SRS) blocked. No vehicle-specific definitions ship with the app.
-- **Tools**: driving dashboard / HUD mirror with alerts, read-only CAN monitor, on-device search over your own manual PDFs, and a BLE explorer for diagnostic accessories.
-- **Adapter handshake** on first connect: clone detection, supported-command check, latency tuning, protocol and VIN — saved per adapter.
-- **Manufacturer signals** from the community [OBDb](https://github.com/OBDb) database (tyre pressures, doors, EV battery SoC and cell voltages, …), decoded at runtime.
-- **NVH (noise) analysis** with the device microphones: spectrum peaks matched to engine/wheel orders using live RPM and speed, plus left/right direction when the device has two or more mics.
-- **AI tools, one definition, two modes**
-  - *Bridge mode*: the Claude app calls the tablet's tools over MCP through a small Cloudflare Worker.
-  - *In-app mode*: the app calls the Claude API or any OpenAI-compatible server (e.g. Ollama at home) with the same tools.
-  - *On-device mode*: an offline model chosen by the device's RAM (Qwen2.5 1.5B, Gemma 4 E2B or E4B, all Apache-2.0) runs through Google's LiteRT-LM with tool calling, downloaded on demand from Hugging Face.
-- **Brand-seeded Material 3 theme**: the VIN (or a manual pick) sets the seed colour of the whole UI.
-- **Demo vehicle**: a simulated ELM327 + car, so every feature works without hardware.
+Screens, order and wording follow a workshop scan tool: pick the car → pick a system → read codes → watch live data → run a test → clear. The UI is Korean.
+
+### Diagnosis that reads the car before it talks
+
+*AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. Values the app measures only narrow the list; a cause counts as confirmed after a hands-on check, and then the screen shows the repair, what to replace with it and how to verify it. It starts from the codes or from the customer's words ("shakes on cold start", Korean shop slang included), and every step works without any AI.
+
+The AI sits on top of that evidence. How much it is trusted with depends on the model:
+
+| AI | What it does |
+|---|---|
+| None | Ranking, next checks, measured tests and the customer note all come from the built-in rules |
+| On device — Qwen2.5 1.5B | Short questions |
+| On device — Gemma 4 E2B | Questions answered from values just read, understanding the customer's wording, the customer note, summarising a manual page |
+| On device — Gemma 4 E4B, Qwen3.5 4B | The above, plus a second opinion on the ranking |
+| Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
+| Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
+
+On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run offline through Google's LiteRT-LM; the app suggests one that fits the RAM. The limits used by the rules are general rules of thumb, not manufacturer specifications.
+
+### Scan tool
+
+- **Code scan** — generic OBD-II (stored / pending / permanent) plus the diagnostic addresses of the decoded make (Hyundai/Kia/Genesis, Renault, GM, VW group, Toyota, Mercedes), 29-bit CAN discovery, BMW extended addressing (experimental) and UDS `0x19` with KWP `0x18` fallback. Scan everything, only the systems you tick, or every 11-bit address.
+- **Code details** — meaning, common causes and what to check, freeze frame and counters, links to manufacturer bulletins at NHTSA. A code the app does not know is shown as unknown.
+- **Live data** — every PID the car supports (including multi-value ones such as wide-band O2, DPF, VGT and rail pressure targets), as text, bars, single graphs or one overlay; pin, pause and scrub, markers, wiggle test, CSV recording and replay, and a 10-second sensor diagnosis with separate rules for diesel.
+- **OBD-II** — emissions inspection pre-check, monitors, freeze frame, Mode 06 with misfire counts per cylinder, calibration IDs.
+- **Extended sensors** — manufacturer items from the community [OBDb](https://github.com/OBDb) definitions, a finder that searches for items that answer and guesses their meaning, and your own items with a formula. Read requests only; any of them can go into the live graph.
+- **Actuator tests and special functions** — OBD Mode 08, public lamp/defogger definitions for four EV models, and definitions you load yourself; otherwise the built-in guide explains how to do the job without a scan tool, where that is possible.
+- **Battery and charging** (rest, cranking and charging voltage), **sound and vibration** (peaks matched to engine and wheel orders with live rpm and speed, before/after and spot A/B comparison, Bluetooth earbuds as a probe mic), **system information** (part numbers, software, Mode 09).
+- **Trucks, buses and machines (SAE J1939)** — active/previous faults as SPN + FMI, VIN, broadcast values and DM11. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; 12 V-only clones can be destroyed.**
+
+### Reference and records
+
+- Offline code lookup (~9,500 generic codes from OBDex), Korean and US recalls, unit converter, calculators, abbreviations, and an optional glossary of Korean shop slang.
+- **Service manuals** — search inside your own PDFs, or log in to a manufacturer site yourself. Only a page you explicitly share goes to the AI; nothing is crawled or stored. Respect each site's terms.
+- Scan history with before/after comparison, diagnosis history with a per-model scoreboard, printable report, repair log verified by a re-scan, and records per vehicle.
+
+### Connection
+
+- Adapter handshake on first connect: clone detection, supported commands, receive-filter check, latency tuning, protocol and VIN, saved per adapter.
+- VIN auto-read (Mode 09 → UDS `F190` → KWP `1A 90`) picks the make, and the make sets the colour of the Material 3 theme.
+- **Demo vehicle**: a simulated ELM327 and car, so every screen works without hardware.
 
 ## Community repair data (not open yet)
 
@@ -59,15 +71,16 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 
 | Path | Contents |
 |---|---|
-| `core/` | Pure-Kotlin engine: ELM327 I/O, response parsing + ISO-TP, OBD services, UDS/KWP reads, safety whitelist, calibration, full scan, OBDb decoder, NVH DSP, tool registry, agent loop, simulator. No Android or third-party dependencies. |
-| `app/` | Android app (Jetpack Compose, Material 3, adaptive navigation rail / bar). Bluetooth SPP, BLE UART, USB serial and Wi-Fi transports, bridge foreground service, approval notifications. |
+| `core/` | Pure-Kotlin engine: ELM327 I/O, response parsing + ISO-TP, OBD services, UDS/KWP reads, safety whitelist, calibration, full scan, **diagnosis engine** (`core/diag`, knowledge base in `diag_kb.txt`), OBDb decoder, NVH DSP, tool registry, agent loop, simulator. No Android or third-party dependencies. |
+| `app/` | Android app (Jetpack Compose, Material 3). Bluetooth SPP, BLE UART, USB serial and Wi-Fi transports, on-device models, bridge foreground service, approval prompts. |
 | `worker/` | Cloudflare Worker + Durable Object implementing the MCP server and the tablet relay. |
 
 ## Build and test
 
 ```bash
-gradle :core:selfTest          # 46 checks against the simulated ELM327 + car
+gradle :core:selfTest          # about 300 checks against the simulated ELM327 + car
 gradle :app:assembleDebug      # APK (CI does this on every push — see Actions)
+bash scripts/walk.sh           # taps through the app on an emulator, tablet and phone size (the Walk workflow)
 
 cd worker && npm install
 printf 'PHONE_TOKEN=dev-phone-token\nMCP_SECRET=dev-mcp-secret\n' > .dev.vars
@@ -77,11 +90,11 @@ npx wrangler dev --port 8799 & node test/smoke.mjs
 ## Install and connect (no PC needed)
 
 1. **App** — open the [latest test APK](../../releases/tag/latest) on the Android tablet/phone and install it (allow "unknown sources"). Every push to `main` replaces this build; updates install over the old one.
-2. **Try it without a car** — Settings › Adapter › *Demo vehicle* › Connect.
-3. **Your own bridge** (only for the Claude MCP mode) — easiest: in the app open *Settings › AI bridge*, generate the two secrets, tap *Deploy* and paste them on the page that opens.
+2. **Try it without a car** — 환경설정 (Settings) › 통신 연결 › *데모 차량* (demo vehicle) › 통신 연결.
+3. **Your own bridge** (only for the Claude app) — easiest: in the app open 환경설정 › AI › *Claude 앱*, generate the two secrets, tap *Deploy* and paste them on the page that opens.
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Carplugnb/Carplugnb-semanti-scan/tree/main/worker)
    Or with GitHub Actions — fork this repo, then in *Settings › Secrets and variables › Actions* add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PHONE_TOKEN` and `MCP_SECRET` (two long random strings), and the variable `DEPLOY_BRIDGE=true`. Push or run the *Bridge* workflow; it deploys to `https://semanti-scan-bridge.<account>.workers.dev`.
-4. In the app: Settings › AI bridge → enter the bridge URL, `PHONE_TOKEN`, `MCP_SECRET`; then switch the bridge on in the AI tab.
+4. In the app: 환경설정 › AI › *Claude 앱* → paste the bridge URL, check it, then switch *Claude 앱 연결* on.
 5. In Claude: *Customize › Connectors › Add custom connector* → `https://semanti-scan-bridge.<account>.workers.dev/mcp/<MCP_SECRET>` (no auth; the URL is the secret).
 6. Split screen: Semanti Scan on one side, Claude on the other — "Scan the whole car and summarise the problems."
 

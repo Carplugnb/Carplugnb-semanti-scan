@@ -39,8 +39,8 @@ class ManualIndex(private val file: File) {
 
     fun removeDocument(name: String) { if (chunks.removeAll { it.doc == name }) { rebuild(); save() } }
 
-    fun search(query: String, k: Int = 8): List<Hit> {
-        if (chunks.isEmpty()) return emptyList()
+    /** (토막 번호, 점수) 높은 순 */
+    private fun ranked(query: String): List<Pair<Int, Double>> {
         val q = tokens(query).distinct()
         val n = chunks.size; val avg = lengths.average().coerceAtLeast(1.0)
         val score = HashMap<Int, Double>()
@@ -52,12 +52,32 @@ class ManualIndex(private val file: File) {
                 score[doc] = (score[doc] ?: 0.0) + idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * l / avg))
             }
         }
+        return score.entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+
+    fun search(query: String, k: Int = 8): List<Hit> {
+        if (chunks.isEmpty()) return emptyList()
         val words = query.lowercase().split(Regex("\\s+")).filter { it.length >= 2 }
-        return score.entries.sortedByDescending { it.value }.take(k).map { (i, s) ->
+        return ranked(query).take(k).map { (i, s) ->
             val c = chunks[i]
             val pos = words.map { c.text.lowercase().indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
             Hit(c.doc, c.page, s, c.text.substring((pos - 80).coerceAtLeast(0), (pos + 220).coerceAtMost(c.text.length)).replace(Regex("\\s+"), " "))
         }
+    }
+
+    /**
+     * 질문에 근거로 붙일 만한 토막만: 질문의 뜻있는 낱말(코드·부품 이름) 가운데 둘 이상, 고장코드 그대로, 또는 드문 부품 이름 하나가 나온 것.
+     * 검색 결과를 무턱대고 붙이면 작은 모델이 상관없는 글을 답으로 써요
+     */
+    fun passages(query: String, k: Int = 3): List<Chunk> {
+        if (chunks.isEmpty()) return emptyList()
+        val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).map { w -> JOSA.replace(w, "") }.filter { it.length >= 2 && it !in STOP }.distinct()
+        if (words.isEmpty()) return emptyList()
+        val code = Regex("[pcbu][0-3][0-9a-f]{3}")
+        val rare = words.filter { w -> w.length >= 3 && chunks.count { w in it.text.lowercase() } in 1..maxOf(3, chunks.size / 10) }.toSet()
+        return ranked(query).take(20).map { chunks[it.first] }
+            .map { c -> val t = c.text.lowercase(); c to words.filter { it in t } }.filter { (_, m) -> m.size >= 2 || m.any { code.matches(it) || it in rare } }
+            .sortedByDescending { it.second.size }.map { it.first }.take(k)
     }
 
     private fun rebuild() {
@@ -72,6 +92,8 @@ class ManualIndex(private val file: File) {
     private fun load() { chunks.clear(); Json.parse(file.readText()).arr().forEach { val m = it.obj(); chunks += Chunk(m.str("d") ?: "", m.int("p") ?: 0, m.str("t") ?: "") }; rebuild() }
 
     companion object {
+        private val JOSA = Regex("(은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|이야|야|이에요|예요|인가요|인지)$")
+        private val STOP = setOf("얼마", "뭐야", "알려", "알려줘", "어떻게", "정비지침서", "지침서", "규정", "값이", "찾아", "찾아줘", "무엇", "어디", "하는", "확인", "보여", "보여줘", "정상", "차에서")
         fun tokens(s: String): List<String> {
             val out = mutableListOf<String>()
             for (w in s.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))) {

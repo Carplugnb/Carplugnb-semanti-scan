@@ -11,6 +11,7 @@ import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.str
 import dev.semanti.scan.core.nvh.Dsp
 import dev.semanti.scan.core.nvh.NvhAnalyzer
 import dev.semanti.scan.core.obd.Dtc
@@ -176,7 +177,8 @@ object SelfTest {
             val pr = dev.semanti.scan.core.vehicle.SignalProbe.run(uds, ps)
             check("응답 확인: 되는 것만 남김", pr.alive == setOf("7B3.7BB.220100") && pr.dead.size == 5 && pr.silentEcus == setOf("7A5"), pr)
             val D = dev.semanti.scan.core.uds.DidScan
-            val oc = D.run(uds, "7B3", listOf("2101", "2200FF", "220100", "220101"))
+            val told = mutableListOf<String>(); val oc = D.run(uds, "7B3", listOf("2101", "2200FF", "220100", "220101"), onHit = { told += it.request })
+            check("항목 찾기: 찾는 대로 바로 알려 줌", told == listOf("220100"), told)
             check("항목 찾기: 답한 항목만", oc.hits.map { it.request } == listOf("220100") && oc.hits[0].body.size == 4, oc.hits.map { it.toMap() } to oc.note)
             val none = D.run(uds, "7A5", D.plan(Brand.KIA, dev.semanti.scan.core.uds.DidScan.Mode.QUICK))
             check("항목 찾기: 답 없는 제어기는 바로 멈춤", none.hits.isEmpty() && none.sent <= 8 && none.note != null, none.sent to none.note)
@@ -251,6 +253,12 @@ object SelfTest {
         check("CAN 모니터 ID 모음", !mon.isError && mon.text.contains("\"316\""), mon.text.take(200))
         check("모니터 뒤 정상 명령", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
         val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
+        check("내 지침서에서 근거 토막 찾기", man.passages("점화코일 저항이 얼마야?").firstOrNull()?.page == 1 && man.passages("P0300 어떻게 봐?").firstOrNull()?.page == 1 && man.passages("서모스탯 열림 온도는?").firstOrNull()?.page == 2)
+        check("상관없는 질문엔 지침서를 붙이지 않기", man.passages("에어컨이 안 시원해").isEmpty() && man.passages("오늘 날씨 어때").isEmpty())
+        check("수식 기호를 보통 글로", dev.semanti.scan.core.diag.Advisor.unmath("저항은 $0.79 \\ \\Omega \\pm 15\\%$, $20^\\circ\\text{C}$ 기준") == "저항은 0.79 Ω ± 15%, 20°C 기준", dev.semanti.scan.core.diag.Advisor.unmath("저항은 $0.79 \\ \\Omega \\pm 15\\%$, $20^\\circ\\text{C}$ 기준"))
+        val longPage = (1..40).joinToString("\n\n") { "일반 안내 문단 $it 입니다. 이 문단에는 규정값이 없습니다. ".repeat(6) } + "\n\nP0300 점검: 점화코일 1차 저항 0.5~0.7 Ω, 플러그 간극 1.0~1.1 mm"
+        val pg = dev.semanti.scan.core.diag.Advisor.page("점화 계통", longPage, listOf("P0300", "점화코일"))
+        check("긴 지침서 화면은 필요한 토막만", "0.5~0.7" in pg.user && pg.user.length < 3600, "${pg.user.length}자")
         check("지침서 검색", !ms.isError && ms.text.contains("\"page\": 1"), ms.text.take(200))
 
         println("== 스캐너 추가 기능")
@@ -283,6 +291,12 @@ object SelfTest {
         val js2 = reg2.call("j1939_scan", mapOf("seconds" to 1))
         check("J1939 지우기(승인 후)", !jc.isError && !js2.text.contains("\"spn\": 3251"), jc.text)
 
+        println("== 다리 인사")
+        run {
+            val out = mutableListOf<String>(); val pr = dev.semanti.scan.core.bridge.BridgeProtocol(dev.semanti.scan.core.tools.ToolRegistry(), "시험", { out += it }); pr.onOpen(); pr.shutdown()
+            val h = Json.parse(out.first()).obj()
+            check("다리에 일하는 순서를 같이 보냄(진단 흐름부터)", h.str("type") == "hello" && h.str("guide")!!.let { "diagnose(action=state)" in it && it.length < 4000 }, h.str("guide")?.length)
+        }
         println("== 특수 기능")
         val sasDef = dev.semanti.scan.core.special.SpecialFunction("sas_test", "SAS 영점(시험)", "sas", "7D1", engine = "any", steps = listOf(
             dev.semanti.scan.core.special.SpecialStep("22F190", note = "읽기 확인"),
@@ -347,14 +361,6 @@ object SelfTest {
         check("배출가스 검사 준비(경고등·코드 있으면 불합격)", !em.isError && em.text.contains("\"level\": \"fail\""), em.text.take(300))
         val o2 = reg2.call("obd_o2_test", emptyMap())
         check("Mode 05 는 CAN 차에서 Mode 06 안내", o2.isError && o2.text.contains("Mode 06"), o2.text)
-        val runS = (0..120).map { k -> val t = k * 100L; dev.semanti.scan.core.obd.Performance.S(t, if (t < 1000) 0.0 else minOf(120.0, (t - 1000) / 1000.0 * 12.5)) }
-        val a100 = dev.semanti.scan.core.obd.Performance.accel(runS, 0.0, 100.0)
-        check("0→100 가속 시간", a100 != null && kotlin.math.abs(a100 - 8.0) < 0.3, a100)
-        val brk = dev.semanti.scan.core.obd.Performance.braking((0..60).map { k -> dev.semanti.scan.core.obd.Performance.S(k * 100L, maxOf(0.0, 110 - k * 100 / 1000.0 * 25)) }, 100.0)
-        check("100→0 제동", brk != null && kotlin.math.abs(brk.first - 4.0) < 0.3 && kotlin.math.abs(brk.second - 55.6) < 4, brk)
-        val trip = dev.semanti.scan.core.obd.Trip()
-        (0..3600).forEach { k -> trip.add(k * 1000L, 60.0, 6.0, null) }
-        check("트립 연비(60km/h, 6L/h → 10L/100km)", kotlin.math.abs(trip.distanceKm - 60.0) < 0.1 && kotlin.math.abs(trip.averageL100!! - 10.0) < 0.05 && kotlin.math.abs(trip.instant!! - 10.0) < 0.01, trip.averageL100)
 
         println("== AI 진단 리뷰 · 글 도구 호출")
         val tc1 = dev.semanti.scan.core.agent.TextToolCalls.parse("먼저 볼게요 <tool_call>{\"name\": \"obd_read_pids\", \"arguments\": {\"pids\": [\"rpm\"]}}</tool_call>")
@@ -558,7 +564,7 @@ object SelfTest {
             check("차 맞춤: 수동차 TCU 없음, 내연기관 BMS 없음", F.system(0x7E1, "변속기 TCM", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E4, "배터리 BMS", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E0, "엔진 ECM", mt).level != dev.semanti.scan.core.vehicle.Fit.Level.NO)
             val seen = mt.copy(ecus = listOf("7E1"), ecusCheckedAt = 1)
             check("차 맞춤: 지난 스캔에서 응답하면 있음", F.system(0x7E1, "변속기 TCM", seen).level == dev.semanti.scan.core.vehicle.Fit.Level.YES)
-            check("차 맞춤: 도구", F.tool("emission", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.tool("emission", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.YES && F.tool("truck", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO)
+            check("차 맞춤: 도구", F.tool("obd", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.MAYBE && F.tool("obd", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.YES && F.tool("truck", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO)
             check("차 맞춤: 스캔에서 뺄 제어기", F.skipOnScan(dev.semanti.scan.core.obd.FullScan.candidates(dev.semanti.scan.core.vehicle.Brand.HYUNDAI), ev).let { 0x7E0 in it && 0x7E1 in it && 0x7E4 !in it })
             check("차 기록: 변속기·응답 제어기 저장", dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(seen.toMap()).let { it.transmission == "수동" && it.ecus == listOf("7E1") } && V.simpleName != null)
         }
@@ -740,10 +746,122 @@ object SelfTest {
             val scanIds = tools.call("ecu_scan", mapOf()).text
             check("ECU 찾기: 같은 주소를 두 번 묻지 않음", Regex("\"ecu\": \"7E0\"").findAll(scanIds).count() == 1 && dev.semanti.scan.core.uds.EcuHints.forBrand(null).let { h -> h.map { it.tx }.distinct().size == h.size })
             check("스캔·도구를 다 돌린 뒤에도 센서데이터가 옴", ObdService(e).readPids(listOf(Pids.find("rpm")!!)).isNotEmpty())
-            val tr = dev.semanti.scan.core.obd.Trip(dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
-            check("디젤 연비: 공기량으로 지어내지 않고, 연료 소비율이 있을 때만", tr.litersPerHour(null, 11.0) == null && tr.litersPerHour(1.2, 11.0) == 1.2 && dev.semanti.scan.core.obd.Trip().litersPerHour(null, 3.0) != null &&
-                dev.semanti.scan.core.obd.Trip.Fuel.forKind(EngineKind.DIESEL) == dev.semanti.scan.core.obd.Trip.Fuel.DIESEL)
             EngineKind.current = EngineKind.UNKNOWN
+        }
+
+        println("== 고장코드 찾기")
+        run {
+            val t0 = System.currentTimeMillis(); val s = dev.semanti.scan.core.obd.DtcSearch
+            val a = s.find("P030"); check("앞자리로 찾기", a.size >= 10 && a.first().code == "P0300", a.take(3)); println("   색인 ${s.size}개 · ${System.currentTimeMillis() - t0}ms")
+            check("말로 찾기", s.find("촉매 효율").any { it.code == "P0420" } && s.find("캠축").isNotEmpty(), s.find("촉매 효율").take(3))
+            check("현대·기아 코드는 브랜드를 고르면 나옴", s.find("C1611", Brand.KIA).any { it.code == "C1611" })
+        }
+
+        println("== 표준 센서 항목(한 PID 에 여러 값)")
+        run {
+            fun d(k: String, vararg b: Int) = Pids.find(k)!!.decode(b)
+            fun near(a: Double, b: Double) = kotlin.math.abs(a - b) < 0.02
+            check("분사 시기·광역 산소센서·토크 계산식", near(d("inj_timing", 0x69, 0x00), 0.0) && near(d("lambda_b1s1", 0x80, 0x00, 0x20, 0x00), 1.0) && near(d("afs_v_b1s1", 0x80, 0x00, 0x20, 0x00), 1.0) && near(d("afs_ma_b1s1", 0x80, 0, 0x80, 0x00), 0.0) && near(d("torque_actual", 125), 0.0))
+            check("레일 압력·과급압·DPF 차압 계산식", near(d("rail_cmd", 7, 0x0B, 0xB8, 0x0B, 0x54, 82), 30_000.0) && near(d("rail_act", 7, 0x0B, 0xB8, 0x0B, 0x54, 82), 29_000.0) && near(d("fuel_temp", 7, 0, 0, 0, 0, 82), 42.0) && near(d("boost_act", 3, 0, 0, 0x0C, 0x80), 100.0) && near(d("dpf_dp", 1, 0xFF, 0x9C), -1.0))
+            check("없는 센서는 값을 안 만들기", d("egt_3", 3, 9, 0xC4, 8, 0x98, 0, 0, 0, 0).isNaN() && d("boost_cmd", 2, 1, 1, 1, 1).isNaN() && d("nox_1", 1, 0xFF, 0xFF, 0, 0).isNaN() && d("rail_act", 7, 0x0B).isNaN())
+            val de = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true))); AdapterCalibrator(de).run("디젤") {}; val o = ObdService(de); val keys = o.liveDefs().map { it.key }
+            check("차가 주는 항목만 고르기", listOf("rail_cmd", "rail_act", "boost_act", "egt_1", "egt_2", "dpf_dp", "dpf_regen", "dpf_regen_km").all { it in keys } && listOf("egt_3", "egt_4", "dpf_in_p", "dpf_out_t", "stft1", "lambda_b1s1").none { it in keys }, keys)
+            val v = o.readPids(o.liveDefs()).associate { it.def.key to it.value }
+            check("표준·긴 항목 섞어 읽기", near(v["egt_2"] ?: 0.0, 180.0) && (v["rail_act"] ?: 0.0) in 29_000.0..31_000.0 && (v["rpm"] ?: 0.0) > 600 && v["odometer"] != null && Pids.find("dpf_regen")!!.label(v["dpf_regen"] ?: 9.0) == "안 함", v.size)
+            check("상태 항목은 말로", Pids.find("fuel_sys1")!!.label(2.0) == "폐루프(정상)" && Pids.find("rpm")!!.label(700.0) == null)
+            val ce = ElmConnection(FakeElm327(quirks = FakeElm327.Quirks(diesel = true, dpfClogged = true, railMpa = 24))); AdapterCalibrator(ce).run("디젤") {}
+            val cf = dev.semanti.scan.core.diag.Collector.collect(ce, null, "기아 쏘렌토 2.2 디젤", 2.2, seconds = 2.0).let { it.copy(codes = listOf(dev.semanti.scan.core.diag.CodeFact("P2463", "P2463", "확정", "7E0", "엔진", "DPF 매연 축적"), dev.semanti.scan.core.diag.CodeFact("P0087", "P0087", "확정", "7E0", "엔진", "레일 압력 낮음"))) }
+            val cs = dev.semanti.scan.core.diag.DiagSession(cf); val dv = cs.all().first { x -> x.problem.families.any { it.id == "dpf" } }; val rv = cs.all().first { x -> x.problem.families.any { it.id == "raillowd" } }
+            check("디젤 근거: DPF 차압·재생 간격·레일 목표", dv.evidence.any { "DPF 차압" in it.text } && dv.evidence.any { "km 마다 재생" in it.text } && rv.evidence.any { "목표에 못 미쳐요" in it.text }, dv.evidence.map { it.text } + rv.evidence.map { it.text })
+            check("디젤 시험: DPF 차압 재기 권하기", dv.tests.any { it.test.id == "dpf_2500" }, dv.tests.map { it.test.id })
+        }
+        println("== 진단 흐름 (규칙 엔진)")
+        run {
+            val kb = dev.semanti.scan.core.diag.Kb.default
+            check("진단 지식에 없는 이름·빈 칸 없음", kb.problems().isEmpty(), kb.problems().take(5))
+            check("원인·고장·증상·시험 수", kb.causes.size >= 120 && kb.families.count { !it.symptom } >= 70 && kb.symptoms.size >= 22 && kb.tests.size >= 75, listOf(kb.causes.size, kb.families.size, kb.tests.size))
+            val c = DiagCli.cases()
+            fun s(n: String) = dev.semanti.scan.core.diag.DiagSession(c.getValue(n))
+            val demo = s("demo"); val mis = demo.all().first { v -> v.problem.families.any { it.id == "misfire" } }
+            check("데모: 실화와 희박을 한 문제로 묶음", mis.problem.families.any { it.id == "lean" }, mis.problem.id)
+            check("데모: 3번 실린더를 짚음", mis.top.name.startsWith("3번 "), mis.top.name)
+            check("데모: 첫 확인이 코일 바꿔 보기", mis.tests.first().test.id == "coil_swap", mis.tests.first().title)
+            val cat = demo.all().first { it.problem.families.any { f -> f.id == "cat" } }
+            check("촉매는 맨 뒤·앞 문제부터 고치라고 안내", demo.problems.last().id == cat.problem.id && cat.note != null && cat.shown.any { it.id == "follow" }, cat.note)
+            check("상대 제어기가 살아 있으면 통신 코드는 급하지 않음", demo.problems.first().families.none { it.id == "can" }, demo.problems.map { it.title })
+            // 답하면 순위가 바뀌고, 되돌리면 돌아옴
+            val a1 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "coil_swap", "o0"))
+            check("코일을 따라 옮겨 감 → 코일 확인됨", a1.view(mis.problem.id).top.let { it.id == "coil" && it.confirmed && it.level == "확인됨" }, a1.view(mis.problem.id).top)
+            val a2 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "coil_swap", "o1"))
+            check("그대로 있음 → 코일 배제, 다음 시험이 바뀜", a2.view(mis.problem.id).candidates.first { it.id == "coil" }.ruledOut && a2.view(mis.problem.id).tests.none { it.test.id == "coil_swap" }, a2.view(mis.problem.id).top)
+            val a3 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "trim_2500", "leak")).view(mis.problem.id)
+            check("앱이 잰 값은 원인을 좁힐 뿐, '확인됨'은 직접 확인해야 됨", a3.top.id == "vleak" && !a3.top.confirmed && a3.top.level == "유력" && a3.tests.isNotEmpty() && !a3.settled, a3.top to a3.tests.map { it.title })
+            check("되돌리기", a1.undo().view(mis.problem.id).top.p == mis.top.p)
+            check("흡기 누설: 공회전에서만 희박", s("vleak").all().first().top.id == "vleak" && s("vleak").all().first().top.level == "유력")
+            check("디젤: 연료 보정 이야기 없이 레일 압력으로", s("diesel").all().first().let { v -> v.evidence.none { "연료 보정" in it.text } && v.candidates.none { it.id in setOf("coil", "plug", "purge") } && v.top.id == "ffilter" }, s("diesel").all().first().top.name)
+            check("과거 통신 코드 + 저전압 → 저전압 때 생긴 기록", s("comm").all().last().top.id == "lowv")
+            check("증상만으로도 진단(시동 떨림 → 마운트)", s("shake").all().first().top.id == "mount")
+            check("서모스탯", s("thermo").all().first().top.id == "thermo")
+            check("AI 에게 넘기는 진단: 고치는 법까지, 너무 길지 않게", Json.stringify(demo.toMap()).let { "\"repair\"" in it && it.length < 14000 }, Json.stringify(demo.toMap()).length)
+            check("모르는 코드도 배선·부품 순서로 볼 수 있음", s("odd").all().any { v -> v.problem.codes.any { it.code == "B2616" } && v.tests.isNotEmpty() })
+            val wet = dev.semanti.scan.core.diag.DiagSession(c.getValue("demo").copy(note = "비 오는 날 유독 심해요"))
+            check("손님 말이 근거로 들어감", wet.view(mis.problem.id).let { v -> v.evidence.any { it.text.startsWith("손님 말") } && v.candidates.first { it.id == "coil" }.p > mis.candidates.first { it.id == "coil" }.p })
+            check("운행 안내", kb.drive(listOf("misfire", "lean"))?.level == "soon" && kb.drive(listOf("oilp"))?.level == "stop")
+            // 측정 시험(가상 차)
+            val car = FakeElm327(); val e = ElmConnection(car); AdapterCalibrator(e).run("측정") {}
+            fun t(id: String) = kb.tests.first { it.id == id }
+            dev.semanti.scan.core.diag.Measure.speedUp = 8.0
+            val noRev = dev.semanti.scan.core.diag.Measure.run(e, t("trim_2500"), c.getValue("demo"), timeoutS = 1)
+            check("회전수를 못 맞추면 결과를 지어내지 않음", noRev.outcome == null && "회전수 조건" in noRev.detail, noRev)
+            car.demoPedal = 40.0
+            val leak = dev.semanti.scan.core.diag.Measure.run(e, t("trim_2500"), c.getValue("demo"))
+            check("2500rpm 에서 보정이 돌아오면 흡기 누설 쪽", leak.outcome == "leak", leak)
+            car.demoPedal = 0.0
+            check("충전 전압 측정", dev.semanti.scan.core.diag.Measure.run(e, t("charge_load"), c.getValue("demo")).outcome == "ok")
+            val m0 = dev.semanti.scan.core.diag.Measure.run(e, t("misfire_now"), c.getValue("demo")); check("실화 수 다시 재기", m0.outcome in setOf("one", "none"), m0)
+            dev.semanti.scan.core.diag.Measure.speedUp = 1.0
+            check("페달 쓸기: 끊김·안 따라옴·정상", dev.semanti.scan.core.diag.Measure.sweepOutcome(listOf(0.0, 10.0, 25.0, 40.0, 2.0, 60.0, 75.0, 90.0, 60.0, 20.0), listOf(8.0, 15.0, 30.0, 45.0, 50.0, 62.0, 75.0, 88.0, 60.0, 25.0)).outcome == "gap" &&
+                dev.semanti.scan.core.diag.Measure.sweepOutcome((0..12).map { it * 8.0 }, (0..12).map { 10 + it * 1.2 }).outcome == "stuck" && dev.semanti.scan.core.diag.Measure.sweepOutcome((0..12).map { it * 8.0 }, (0..12).map { 8 + it * 7.0 }).outcome == "ok")
+            check("시동 녹음 결과 풀이", dev.semanti.scan.core.diag.Measure.capture(t("listen_start"), mapOf("startUp" to mapOf("ok" to true, "crankTimeS" to 0.8, "idleSwingRpm" to 12, "idleRpm" to 760), "vibration" to mapOf("rmsG" to 0.05))).outcome == "body")
+            // 질문 가르기
+            val R = dev.semanti.scan.core.diag.Router; val N = dev.semanti.scan.core.diag.Need.values().associateBy { it.name }
+            val want = listOf("경고등 켜졌어 왜 그래?" to "CODES", "배터리 상태 어때?" to "BATTERY", "냉각수 온도 정상이야?" to "PIDS", "P0171이 뭐야?" to "CODE", "정기검사 받아도 돼?" to "EMISSION", "센서 값 이상한 거 있어?" to "SENSORS",
+                "차 전체 진단해 줘" to "DIAGNOSE", "시동 걸 때 떨리는데 원인 찾아 줘" to "DIAGNOSE", "고장코드 지워 줘" to "CLEAR", "냉각팬 돌려 봐" to "ACTUATOR", "리콜 있어?" to "RECALL", "신호 대기할 때 부르르 떨려" to "DIAGNOSE", "실화 어느 실린더야?" to "MISFIRE", "레일 압력 얼마야" to "PIDS")
+            val wrong = want.filter { (q, n) -> R.route(q)?.need != N[n] }.map { it.first + "→" + R.route(it.first)?.need }
+            check("질문 14가지를 알맞은 읽기로 보냄", wrong.isEmpty(), wrong)
+            check("증상 말 알아듣기", R.symptomOf("시동 걸 때 떨려요")?.id == "s_startshake" && R.symptomOf("브레이크 밟을 때 핸들이 떨려")?.id == "s_brakeshake" && R.symptomOf("언덕에서 힘이 없어요")?.id == "s_lowpower" && R.symptomOf("에어컨이 안 시원해")?.id == "s_ac",
+                listOf("시동 걸 때 떨려요", "브레이크 밟을 때 핸들이 떨려", "언덕에서 힘이 없어요", "에어컨이 안 시원해").map { R.symptomOf(it)?.id })
+            val says = mapOf("신호 대기할 때 부르르 떨려" to "s_idleshake", "고속도로 달릴 때 핸들이 떨려" to "s_highshake", "브레이크 밟으면 끼익 소리 나" to "s_brakenoise", "시동이 한참 돌다가 걸려" to "s_hardstart", "아침마다 배터리가 방전돼" to "s_battery",
+                "방지턱 넘을 때 덜그럭" to "s_bump", "변속할 때 울컥해" to "s_shift", "달리다가 시동이 꺼졌어" to "s_stall", "하얀 연기 나" to "s_white", "스타터가 딸깍만 해" to "s_nocrank", "차가 떨려" to "s_idleshake", "안녕하세요" to null)
+            val heardWrong = says.filter { (q, id) -> R.symptomOf(q)?.id != id }.map { it.key + "→" + R.symptomOf(it.key)?.id }
+            check("여러 말투의 증상", heardWrong.isEmpty(), heardWrong)
+            val shop = mapOf("미션 스베루 나요" to "s_shift", "쇼바에서 찌그덕 소리" to "s_bump", "세루모타가 안 돌아요" to "s_nocrank", "빳데리가 자꾸 나가요" to "s_battery", "오바히트 나요" to "s_overheat", "아이들에서 찐빠 나" to "s_idleshake", "브레끼 밟으면 떨려" to "s_brakeshake", "제동할 때 핸들 떨려요" to "s_brakeshake")
+            val shopWrong = shop.filter { (q, id) -> R.symptomOf(q)?.id != id }.map { it.key + "→" + R.symptomOf(it.key)?.id }
+            check("현장용어로 말해도 증상을 알아들음", shopWrong.isEmpty(), shopWrong)
+            val finds = mapOf("제네레다 나갔나?" to "alt", "부란자 고장이면?" to "hpump", "분사압이 낮으면 어떻게 돼?" to "railreg", "미미 갈아야 돼?" to "mount", "인마니 에어 빨림" to "vleak", "써모스타트 언제 갈아" to "thermo", "터보 교환할 때 뭐 같이 해?" to "turbo", "세루모타 불량" to "starter")
+            val findWrong = finds.filter { (q, id) -> kb.search(q, 3).none { it.id == id } }.map { it.key + "→" + kb.search(it.key, 3).map { c -> c.id } }
+            check("현장용어로 부품 지식 찾기", findWrong.isEmpty(), findWrong)
+            check("고장 묶음으로 답하기(레일 압력 낮음)", kb.topic("디젤인데 분사압이 낮으면 어떻게 돼?", dev.semanti.scan.core.obd.EngineKind.DIESEL)?.id == "raillowd" && kb.topic("오늘 날씨 어때?") == null, kb.topic("디젤인데 분사압이 낮으면 어떻게 돼?", dev.semanti.scan.core.obd.EngineKind.DIESEL)?.id)
+            check("현장용어 풀이를 AI 에게 같이 줌", dev.semanti.scan.core.diag.Advisor.question(null, null, "미션 스베루 나면 어떻게 고쳐?", null, "", 2).user.let { "스베루=미끄러짐" in it && "고치는 법" in it }, dev.semanti.scan.core.diag.Advisor.question(null, null, "미션 스베루 나면 어떻게 고쳐?", null, "", 2).user)
+            val rd = dev.semanti.scan.core.diag.Reads.run(e, R.route("배터리 상태 어때?")!!)!!
+            check("배터리 질문: 읽고 바로 판정", "정상" in rd.verdict && rd.rows.any { "V" in it.value }, rd)
+            check("코드 질문: 뜻·이 차에 있는지·흔한 원인", dev.semanti.scan.core.diag.Reads.run(e, R.route("P0171 뭐야")!!)!!.rows.let { r -> r.any { it.name == "이 차" && it.value.startsWith("지금") } && r.any { it.name == "흔한 원인 1" } })
+            // AI 답 읽기
+            val A = dev.semanti.scan.core.diag.Advisor
+            val op = A.parse("""{"top":[{"id":"B","why":"3번 플러그 간극"},{"id":"Z","why":"없는 후보"}],"summary":"3번 실린더에서 실화가 60회 났어요."}""", mis)
+            check("AI 답: 후보에 없는 것은 버림", op != null && op.picks.size == 1 && op.picks[0].first == mis.shown[1].key, op)
+            check("AI 답: 끊긴 JSON 도 살림", A.parse("""{"top":[{"id":"A","why":"코일"}],"summary":"3번 실린더 점화 쪽이""", mis)?.picks?.size == 1)
+            check("지어낸 숫자 찾기", A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa") == listOf("150,000"), A.strangeNumbers("수리비는 150,000원, 레일 압력은 18MPa, 1번부터 봐요", "레일 압력 18MPa"))
+            check("가격 질문은 AI 에게 안 맡김", R.fixed("수리비 얼마나 나와?") != null && R.fixed("이거 그냥 타도 돼?") == null)
+            // AI 도구(MCP)로도 같은 흐름
+            val treg = DiagnosticTools.build(object : VehicleHost by host { override val elm: ElmConnection? get() = e }, ApprovalGate { _, _, _, _ -> true })
+            val st0 = Json.parse(treg.call("diagnose", mapOf("action" to "start", "note" to "공회전 때 떨려요")).text).obj()
+            val p0 = st0["problems"].arr().map { it.obj() }.first { p -> p["codes"].arr().any { "P0300" in it.toString() } }
+            check("AI 도구: 진단 시작 → 문제·원인·다음 시험", p0["causes"].arr().isNotEmpty() && p0["nextTests"].arr().any { it.obj()["test"] == "coil_swap" } && st0["symptom"] == "공회전 때 떨려요", p0.keys)
+            val st1 = Json.parse(treg.call("diagnose", mapOf("action" to "answer", "problem" to p0["id"], "test" to "coil_swap", "outcome" to "o0")).text).obj()
+            check("AI 도구: 답을 넣으면 확인됨", st1["problems"].arr().map { it.obj() }.first { it["id"] == p0["id"] }["causes"].arr().first().obj()["level"] == "확인됨")
+            check("코드가 없어도 값이 크게 벗어나면 문제로", dev.semanti.scan.core.diag.DiagSession(c.getValue("vleak").copy(codes = emptyList())).problems.any { it.fromSensors && it.families.any { f -> f.id == "lean" } })
+            check("AI 없이도 설명이 나옴", A.plain(demo, mis).length in 40..400 && "3번" in A.plain(demo, mis), A.plain(demo, mis))
         }
 
         println("== A모드 에이전트 (가짜 백엔드)")

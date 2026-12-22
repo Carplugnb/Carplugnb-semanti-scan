@@ -14,7 +14,8 @@ android {
         // CI 실행 번호 = 빌드 번호. 앱 자체 업데이트가 이걸로 새 빌드인지 판단해요(로컬 빌드는 0)
         val buildNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
         versionCode = maxOf(1, buildNo)
-        versionName = "0.1.$buildNo"
+        versionName = "0.2.$buildNo"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "BUILD_NUMBER", buildNo.toString())
         buildConfigField("String", "GIT_SHA", "\"" + (System.getenv("GITHUB_SHA") ?: "local") + "\"")
         // 화면 캡처용 훅(CI 에뮬레이터 전용). 배포 APK 에서는 꺼져 있어요: gradle -Pshots=true 일 때만 켜져요
@@ -50,7 +51,6 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material3:material3-adaptive-navigation-suite")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.materialkolor:material-kolor:2.0.0")         // 차량 브랜드 색(시드) → Material 3 색 체계
     implementation("androidx.browser:browser:1.8.0")                 // Claude 앱이 없을 때 claude.ai 사이드 시트
@@ -60,6 +60,11 @@ dependencies {
     // 기기 안 AI 모델(LiteRT-LM, 도구 호출). 0.17+ 는 Java 25 바이트코드라 AGP 8.7 로는 못 넣어서 0.16.1 로 고정
     // 0.16 은 지금 Hugging Face 에 올라온 Gemma 4 파일을 못 열어요(엔진 생성 실패). 0.19 에서 열리는 걸 확인했어요(0.20 부터는 자바 25 클래스라 지금 AGP 의 D8 이 못 읽어요)
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+
+    // 데모 차량으로 화면을 실제로 눌러 보는 검사(CI 에뮬레이터 전용, APK 에는 안 들어가요)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
 
 kotlin {

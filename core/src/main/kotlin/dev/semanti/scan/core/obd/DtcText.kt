@@ -6,6 +6,8 @@ package dev.semanti.scan.core.obd
  * 목록에 없는 코드는 코드 구조(계통·번호대)로 대략적인 설명을 만들어요.
  */
 object DtcText {
+    /** 우리말로 직접 정리한 코드 */
+    fun exact(): Map<String, String> = EXACT
     private val EXACT: Map<String, String> = mapOf(
         "P0010" to "흡기 캠 위상 제어(OCV) 회로 이상 · 뱅크1",
         "P0011" to "흡기 캠 타이밍이 목표보다 앞섬 · 뱅크1",

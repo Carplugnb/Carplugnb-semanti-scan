@@ -78,39 +78,59 @@ class ObdService(private val elm: ElmConnection) {
 
     /** CAN 차에서 여러 PID 를 한 번에(최대 6개) 물어봐서 빠르게. 안 되는 ECU면 하나씩으로 돌아가요. */
     fun readPids(defs: List<PidDef>): List<PidValue> {
-        if (elm.protocol.isCan && defs.size > 1 && elm.multiPidOk != false) {
-            val out = mutableListOf<PidValue>()
-            var anyOk = false
-            for (group in defs.chunked(6)) {
-                val msgs = runCatching { req("01" + group.joinToString("") { "%02X".format(it.pid) }) }.getOrElse { emptyList() }
+        val (batch, single) = defs.distinct().partition { it.batch }
+        val byPid = batch.groupBy { it.pid }
+        val out = mutableListOf<PidValue>()
+        var done = false
+        if (elm.protocol.isCan && byPid.size > 1 && elm.multiPidOk != false) {
+            for (group in byPid.keys.chunked(6)) {
+                val msgs = runCatching { req("01" + group.joinToString("") { "%02X".format(it) }) }.getOrElse { emptyList() }
                 for (m in msgs) {
                     val d = m.data.map { it.toInt() and 0xFF }
                     if (d.isEmpty() || d[0] != 0x41) continue
                     var i = 1
                     while (i < d.size) {
-                        val def = group.firstOrNull { it.pid == d[i] } ?: break
-                        if (i + 1 + def.bytes > d.size) break
-                        out += PidValue(m.source, def, def.decode(d.subList(i + 1, i + 1 + def.bytes).toIntArray())); i += 1 + def.bytes; anyOk = true
+                        val ds = byPid[d[i]]?.takeIf { d[i] in group } ?: break; val n = ds[0].bytes
+                        if (i + 1 + n > d.size) break
+                        val b = d.subList(i + 1, i + 1 + n).toIntArray(); ds.forEach { add(out, m.source, it, b) }
+                        i += 1 + n; done = true
                     }
                 }
             }
-            if (anyOk) { elm.multiPidOk = true; return out }
-            if (elm.multiPidOk == null) elm.multiPidOk = false
+            if (done) elm.multiPidOk = true else if (elm.multiPidOk == null) elm.multiPidOk = false
         }
-        return readPidsOne(defs)
+        if (!done) out += readPidsOne(batch)
+        if (single.isNotEmpty()) out += readPidsOne(single)
+        return out
     }
+
+    private fun add(out: MutableList<PidValue>, ecu: String, def: PidDef, b: IntArray) { val v = def.decode(b); if (!v.isNaN()) out += PidValue(ecu, def, v) }
 
     private fun readPidsOne(defs: List<PidDef>): List<PidValue> {
         val out = mutableListOf<PidValue>()
-        for (def in defs) {
-            val msgs = runCatching { req("01%02X".format(def.pid)) }.getOrElse { emptyList() }
+        for ((pid, ds) in defs.groupBy { it.pid }) {
+            val msgs = runCatching { req("01%02X".format(pid)) }.getOrElse { emptyList() }
             for (m in msgs) {
-                val b = body(m, 1, def.pid) ?: continue
-                if (b.size < def.bytes) continue
-                out += PidValue(m.source, def, def.decode(b))
+                val b = body(m, 1, pid) ?: continue
+                // 하나씩 묻는 긴 항목은 차마다 길이가 달라서, 모자란 값만 빼고 읽어요
+                if (ds[0].batch && b.size < ds[0].bytes) continue
+                ds.forEach { add(out, m.source, it, b) }
             }
         }
         return out
+    }
+
+    /**
+     * 이 차가 실제로 값을 주는 항목. '지원' 표에 있어도 안에 든 센서가 없는 경우가 많아서(배기 온도 4개 중 2개만 등) 한 번 읽어 보고 걸러요.
+     * 연결마다 한 번만 확인해요.
+     */
+    fun liveDefs(): List<PidDef> {
+        elm.liveDefs?.let { return it }
+        val sup = runCatching { supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() }
+        if (sup.isEmpty()) return emptyList()
+        val all = Pids.ALL.filter { it.pid in sup }; val (plain, ask) = all.partition { it.batch }
+        val got = if (ask.isEmpty()) emptySet() else readPidsOne(ask).map { it.def.key }.toSet()
+        return (plain + ask.filter { it.key in got }).sortedBy { Pids.ALL.indexOf(it) }.also { elm.liveDefs = it }
     }
 
     fun readDtcs(kind: Dtc.Kind): List<Dtc> {
@@ -195,11 +215,11 @@ class ObdService(private val elm: ElmConnection) {
             val dtc = dtcMsg?.data?.map { it.toInt() and 0xFF }?.let { d -> if (d.size >= 5 && (d[3] != 0 || d[4] != 0)) Dtc.decode(d[3], d[4]) else null }
             val values = mutableListOf<PidValue>()
             for (pid in pids.sorted()) {
-                val def = Pids.get(pid) ?: continue
+                val defs = Pids.of(pid); if (defs.isEmpty()) continue
                 val m = runCatching { req("02%02X00".format(pid)) }.getOrElse { emptyList() }.firstOrNull { it.source == ecu } ?: continue
                 val d = m.data.map { it.toInt() and 0xFF }
-                if (d.size < 3 + def.bytes || d[0] != 0x42 || d[1] != pid) continue
-                values += PidValue(ecu, def, def.decode(d.drop(3).toIntArray()))
+                if (d.size < 4 || (defs[0].batch && d.size < 3 + defs[0].bytes) || d[0] != 0x42 || d[1] != pid) continue
+                val b = d.drop(3).toIntArray(); defs.forEach { add(values, ecu, it, b) }
             }
             FreezeFrame(ecu, dtc, values)
         }

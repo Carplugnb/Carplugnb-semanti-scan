@@ -22,13 +22,16 @@ ws.on("message", (d) => {
   const m = JSON.parse(d.toString());
   if (m.type === "call") ws.send(JSON.stringify({ type: "result", id: m.id, text: JSON.stringify({ echo: m.name, args: m.arguments, dtcs: ["P0300"] }), isError: false }));
 });
-ws.send(JSON.stringify({ type: "hello", device: "테스트 태블릿", tools: [
+const before = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+assert(before.result.instructions.includes("diagnose"), "앱이 붙기 전 기본 안내");
+ws.send(JSON.stringify({ type: "hello", device: "테스트 태블릿", guide: "GUIDE-FROM-APP", tools: [
   { name: "full_scan", title: "전체 스캔", description: "scan", inputSchema: { type: "object", properties: { quick: { type: "boolean" } } } },
 ] }));
 await new Promise((r) => setTimeout(r, 400));
 
 const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
 assert(init.result.protocolVersion === "2025-06-18" && init.result.capabilities.tools, "initialize");
+assert(init.result.instructions === "GUIDE-FROM-APP", "일하는 순서는 앱이 보낸 글로");
 assert((await rpc("notifications/initialized", undefined, null)) === null, "알림은 202");
 const list = await rpc("tools/list", {});
 const OPEN = process.env.COMMUNITY_ENABLED === "true";

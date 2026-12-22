@@ -46,7 +46,31 @@ object Jargon {
         Term("와샤", "와셔", "볼트 밑 받침 쇠"),
         Term("빰바", "범퍼", "차 앞뒤 범퍼"),
         Term("데루등", "후미등", "뒤쪽 등화"),
+        Term("제네레다", "발전기(알터네이터)", "시동이 걸린 동안 전기를 만들고 배터리를 충전하는 부품"),
+        Term("부란자", "고압 연료펌프", "디젤 분사 펌프"),
+        Term("인마니", "흡기 매니폴드", "실린더로 공기를 나눠 보내는 관"),
+        Term("에어 빨림", "흡기 누설", "센서가 재지 않은 공기가 새어 들어감. 혼합기가 희박해져요"),
+        Term("후까시", "공회전 가속", "세워 둔 채 액셀을 밟아 회전수를 올리는 것"),
+        Term("리데나", "오일 씰", "축 둘레에서 오일이 새지 않게 막는 고무 씰"),
     )
+
+    /** 물어볼 때 쓰는 말 → 앱 지식에 있는 표준어. 자리마다 뜻이 다른 말(찐빠 등)은 빼 뒀어요 */
+    private val HEAR: List<Pair<Regex, String>> = listOf(
+        "스베루|스베리" to "미끄러짐", "밧데리|빳데리|빠떼리|바떼리" to "배터리", "[세쎄]루\\s?모[타터]|[세쎄]루|셀\\s?모[타터]|시동\\s?모터|스타팅\\s?모터" to "스타터",
+        "제네레[이]?[다타터]|제너레이터|알터네이터|알타네이터" to "발전기", "미션" to "변속기", "라지에[이]?[다타터]|라디에[타다]" to "라디에이터", "쇼바|쇽바|쇼크\\s?업[소쇼]버" to "쇽업소버",
+        "미미" to "마운트", "마후라|머플러" to "배기관", "오투\\s?센서|람다\\s?센서" to "산소센서", "부란자|플란자|플런저" to "고압 연료펌프", "분사압력?|커먼레일 압력" to "레일 압력", "인젝[타다]|(?<!워셔 )(?<!와이퍼 )노즐" to "인젝터",
+        "인마니|인테이크" to "흡기 매니폴드", "(에어|공기)\\s?(빨림|빨려|빨아)" to "흡기 누설", "오바\\s?히트|오버\\s?히트" to "과열", "후까시" to "가속", "[서써][머모]스[타탓]트|써[머모]스[탯텟탓]" to "서모스탯", "(워타|물)\\s?펌프" to "워터펌프",
+        "부동액" to "냉각수", "가스[켓켙킷]|가스케트" to "개스킷", "이그니션 코일|점화 코일" to "점화코일", "[뿌쁘]라[구그]|스파크\\s?플러그|점화 플러그" to "점화플러그", "팬\\s?벨트|겉\\s?벨트|외부\\s?벨트" to "구동 벨트",
+        "발란스" to "밸런스", "얼라이먼트|얼라이" to "얼라인먼트", "인터쿨라" to "인터쿨러", "터빈" to "터보차저", "[로노]커\\s?커버" to "로커커버", "체크\\s?(불|등)" to "경고등", "담파|뎀퍼" to "댐퍼", "브레끼|부레끼" to "브레이크",
+    ).map { (a, b) -> Regex(a) to b }
+
+    /** 현장용어를 표준어로 바꾼 글. 바꿀 게 없으면 그대로예요 */
+    fun standard(text: String): String = HEAR.fold(text) { t, (re, std) -> re.replace(t, std) }
+    /** 찾기용: 원래 말 뒤에 표준어로 바꾼 말을 붙여요(둘 중 하나만 맞아도 찾게) */
+    fun hear(text: String): String = standard(text).let { if (it == text) text else "$text $it" }
+    /** 글에 나온 현장용어 풀이. AI 에게 뜻을 같이 줘요 */
+    fun glossary(text: String): List<String> = HEAR.mapNotNull { (re, std) -> re.find(text)?.value?.takeIf { it != std && it.replace(" ", "") != std.replace(" ", "") }?.let { "$it=$std" } } +
+        TERMS.filter { t -> t.field.length >= 2 && t.field in text && HEAR.none { (re, _) -> re.containsMatchIn(t.field) } && !t.swap }.map { "${it.field}=${it.standard}" }
 
     private val SWAPS: List<Pair<String, String>> = TERMS.filter { it.swap }.flatMap { t -> t.match.map { it to t.field } }.sortedByDescending { it.first.length }
 

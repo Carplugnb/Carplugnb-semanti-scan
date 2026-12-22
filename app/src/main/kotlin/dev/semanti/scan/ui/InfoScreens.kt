@@ -1,0 +1,232 @@
+package dev.semanti.scan.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CarRepair
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.semanti.scan.AppGraph
+import dev.semanti.scan.Http
+import dev.semanti.scan.core.data.HkDtc
+import dev.semanti.scan.core.data.KoreaRecall
+import dev.semanti.scan.core.data.Nhtsa
+import dev.semanti.scan.core.json.str
+import dev.semanti.scan.core.obd.DtcSearch
+import dev.semanti.scan.core.obd.DtcText
+import dev.semanti.scan.core.obd.SystemResult
+import dev.semanti.scan.core.uds.UdsExtras
+import dev.semanti.scan.core.uds.UdsService
+import dev.semanti.scan.core.vehicle.Brand
+import dev.semanti.scan.core.vehicle.VehicleRecord
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// ─────────── 시스템 사양 ───────────
+
+/** 시스템 사양: 제어기마다 부품 번호 · 소프트웨어 버전. 읽기만 해요 */
+@Composable
+fun EcuInfoScreen() {
+    val report by AppGraph.lastReport.collectAsStateWithLifecycle()
+    val place by Ui.place.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val got = remember { mutableStateListOf<Pair<String, List<Map<String, Any?>>>>() }
+    // 응답한 시스템만. 시스템 기능 메뉴에서 들어왔으면 그 제어기가 맨 위에 있어요
+    val list = remember(report, place.system) {
+        val live = report?.systems?.filter { it.state != SystemResult.State.NO_RESPONSE && it.state != SystemResult.State.SKIPPED }?.map { it.tx to it.name }.orEmpty()
+        val cur = place.system?.let { "%03X".format(it.first) to it.second }
+        (listOfNotNull(cur) + live).distinctBy { it.first }.ifEmpty { listOf("7E0" to "엔진 ECM", "7E1" to "자동변속기 TCM") }
+    }
+    var tx by remember { mutableStateOf(list.first().first) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    fun read(t: List<String>) {
+        busy = "읽는 중…"; err = null
+        scope.readCar({ e -> val u = UdsService(e); t.forEachIndexed { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { UdsExtras.ident(u, x) }.getOrElse { emptyList() }; scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to r } } }) { r -> busy = null; err = r.exceptionOrNull()?.message }
+    }
+    LaunchedEffect(Unit) { if (AppGraph.elm != null && place.system != null) read(listOf(tx)) }
+    ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
+        StatusLine(busy, err)
+        TableHead { HeadCell("시스템", Modifier.weight(1f)); HeadCell("주소", Modifier.width(72.dp)); HeadCell("읽은 항목", Modifier.width(72.dp)) }
+        list.forEachIndexed { i, (t, n) ->
+            val r = got.firstOrNull { it.first == t }?.second
+            TableRow(i, selected = tx == t, onClick = { tx = t; if (r == null && busy == null) read(listOf(t)) }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Text(t, Modifier.width(72.dp), style = MaterialTheme.typography.bodyMedium); Text(r?.let { "${it.size}" } ?: "–", Modifier.width(72.dp)) }
+            if (tx == t && r != null) { if (r.isEmpty()) Note("이 제어기는 사양을 답하지 않아요"); r.forEachIndexed { k, m -> KvRow(k, m.str("name") ?: "", m.str("value") ?: "") } }
+        }
+        if (report == null) Note("고장코드 검색을 한 번 하면 이 차에 있는 시스템이 모두 나와요.")
+    }
+}
+
+// ─────────── 고장코드 찾기 ───────────
+
+/** 고장코드 찾기: 차와 연결 없이 코드 앞자리나 말로 찾아요 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DtcLookupScreen(activity: MainActivity) {
+    var q by remember { mutableStateOf("") }
+    var brand by remember { mutableStateOf(AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand ?: Brand.KIA) }
+    var hits by remember { mutableStateOf<List<DtcSearch.Hit>>(emptyList()) }
+    var open by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val shotOpt by Ui.shotOpt.collectAsStateWithLifecycle()
+    LaunchedEffect(shotOpt) { if (shotOpt.startsWith("q:")) { q = shotOpt.drop(2); open = q } }
+    LaunchedEffect(q, brand) {
+        if (q.isBlank()) { hits = emptyList(); return@LaunchedEffect }
+        delay(250); busy = true; hits = withContext(Dispatchers.Default) { DtcSearch.find(q, brand) }; busy = false
+        if (hits.size == 1) open = hits.first().code
+    }
+    ToolPage(keys = listOf(
+        FKey("웹에서 찾기", Icons.Outlined.Language, enabled = open != null) { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${brand.label} $open")))) },
+        FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
+    ), scroll = false) {
+        Block {
+            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · 촉매 · 캠축 센서)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS, Brand.CHEVROLET, Brand.RENAULT_KOREA, Brand.KGM, Brand.OTHER).forEach { b -> FilterChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == Brand.OTHER) "그 밖" else b.label) }) } }
+        }
+        if (busy) StatusLine("찾는 중…")
+        LazyColumn(Modifier.weight(1f)) {
+            if (q.isBlank()) item { EmptyBody("코드 앞자리만 넣어도 돼요", "앱 안 자료에서 찾아요(인터넷 필요 없음). 뜻을 모르는 제조사 코드는 '모름'이라고 나와요") }
+            else if (hits.isEmpty() && !busy) item { val c = q.trim().uppercase()
+                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c)) { TableRow(0) { Text(c, Modifier.width(88.dp), fontWeight = FontWeight.Bold); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P·C·B·U 로 시작하는 5자리 코드나 부품 이름으로 찾아 보세요") }
+            items(hits.size) { i -> val h = hits[i]
+                Column {
+                    TableRow(i, selected = open == h.code, onClick = { open = if (open == h.code) null else h.code }) { Text(h.code, Modifier.width(88.dp), fontWeight = FontWeight.Bold); Text(term(h.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
+                    if (open == h.code) Block {
+                        CodeKnowledge(h.code)
+                        val v = AppGraph.currentVehicle.value; val b = remember(h.code, brand) { HkDtc.bulletins(h.code, brand, v?.model, v?.year) }
+                        if (b.isNotEmpty()) { Text("제조사 기술회보 ${b.size}건 (미국 공개 원문)", style = MaterialTheme.typography.titleSmall)
+                            b.take(5).forEach { t -> TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 1) } } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────── 리콜 ───────────
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RecallScreen(activity: MainActivity) {
+    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var make by remember { mutableStateOf(when (conn.brand.name) { "KIA" -> "KIA"; "GENESIS" -> "GENESIS"; else -> "HYUNDAI" }) }
+    var model by remember { mutableStateOf("") }
+    var year by remember { mutableStateOf((conn.modelYear ?: AppGraph.currentVehicle.value?.year)?.toString() ?: "") }
+    var kw by remember { mutableStateOf(AppGraph.lastReport.value?.obdDtcs?.map { it.code }?.distinct()?.joinToString(" ") ?: "") }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var res by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    val http = remember { Nhtsa.Get { Http.get(it) } }
+    fun search() {
+        busy = "미국 NHTSA 에서 찾는 중…"; err = null
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { val y = year.toInt(); mapOf("recalls" to Nhtsa.recalls(http, make, model, y), "complaints" to Nhtsa.complaints(http, make, model, y, kw.split(' ', ',').filter { it.isNotBlank() })) } }
+                .onSuccess { res = it }.onFailure { err = "조회하지 못했어요: ${it.message}" }
+            busy = null
+        }
+    }
+    ToolPage(keys = listOf(
+        FKey("국내 리콜", Icons.Outlined.ContentCopy) {
+            conn.vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KoreaRecall.URL)))
+        },
+        FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() },
+    )) {
+        PaneTitle("국내 리콜 · 무상수리")
+        Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (conn.vin != null) " 차대번호는 복사해 뒀으니 붙여 넣으세요." else " 차대번호로 조회해요.")
+        PaneTitle("미국 리콜 · 소비자 결함 신고 (NHTSA)")
+        Block {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> FilterChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = 180.dp))
+                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = 100.dp, max = 140.dp))
+                OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = 220.dp))
+            }
+        }
+        StatusLine(busy, err)
+        res?.let { r ->
+            @Suppress("UNCHECKED_CAST") val recalls = r["recalls"] as List<Map<String, Any?>>
+            @Suppress("UNCHECKED_CAST") val cp = r["complaints"] as Map<String, Any?>
+            TableHead { HeadCell("리콜 ${recalls.size}건", Modifier.weight(1f)) }
+            if (recalls.isEmpty()) TableRow(0) { Text("없음") }
+            recalls.forEachIndexed { i, x -> TableRow(i) { Column { Text("${x["component"]} · ${x["campaign"]}", fontWeight = FontWeight.Medium); Text("${x["summary"] ?: ""}\n조치: ${x["remedy"] ?: "-"}", style = MaterialTheme.typography.bodySmall, maxLines = 6) } } }
+            TableHead { HeadCell("소비자 신고 ${cp["total"]}건 중 거른 것 ${cp["matched"]}건", Modifier.weight(1f)) }
+            @Suppress("UNCHECKED_CAST") (cp["topComponents"] as List<Map<String, Any?>>).takeIf { it.isNotEmpty() }?.let { tc -> Note("신고가 많은 부위: " + tc.joinToString(" · ") { "${it["component"]} ${it["count"]}" }) }
+            @Suppress("UNCHECKED_CAST") (cp["complaints"] as List<Map<String, Any?>>).forEachIndexed { i, c -> TableRow(i) { Column { Text("${c["components"]}", fontWeight = FontWeight.Medium); Text("${c["summary"] ?: ""}", style = MaterialTheme.typography.bodySmall, maxLines = 5) } } }
+            Note("미국에 팔린 차 기준이고, 소비자 신고는 확인되지 않은 경험담(영어)이에요.")
+        }
+    }
+}
+
+// ─────────── 차량 기록 ───────────
+
+/** 차량 기록: 예전에 본 차를 골라 바로 진단 */
+@Composable
+fun VehicleRecordsScreen() {
+    val list by AppGraph.vehicles.collectAsStateWithLifecycle()
+    val current by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    var q by remember { mutableStateOf("") }
+    var sel by remember { mutableStateOf<String?>(null) }
+    var edit by remember { mutableStateOf<VehicleRecord?>(null) }
+    val df = remember { SimpleDateFormat("yy.MM.dd HH:mm", Locale.KOREA) }
+    val shown = list.filter { q.isBlank() || listOf(it.plate, it.title, it.vin, it.memo).any { s -> s.contains(q, true) } }
+    val cur = shown.firstOrNull { it.id == (sel ?: current?.id) }
+    ToolPage(keys = listOf(
+        FKey("이 차 진단", Icons.Outlined.CarRepair, enabled = cur != null) { cur?.let { AppGraph.applyVehicle(it); Ui.goHome() } },
+        FKey("고치기", Icons.Outlined.Edit, enabled = cur != null) { edit = cur },
+        FKey("새 차 등록", Icons.Outlined.Add) { edit = VehicleRecord("v${System.currentTimeMillis()}") },
+    )) {
+        Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (차량번호 · 차종 · 차대번호 · 메모)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+        TableHead { HeadCell("차량", Modifier.weight(1f)); HeadCell("지난 진단", Modifier.weight(1f)) }
+        if (shown.isEmpty()) EmptyBody("차량 기록이 없어요", "한 번 진단한 차는 차대번호로 저절로 등록돼요")
+        shown.forEachIndexed { i, v ->
+            TableRow(i, selected = cur?.id == v.id, minHeight = 60.dp, onClick = { sel = v.id }) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(v.title + if (current?.id == v.id) "  (지금 차)" else "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(listOfNotNull(v.plate.ifBlank { null }, v.engine.ifBlank { null }, v.mileageKm?.let { "%,dkm".format(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (v.vin.isNotBlank()) Text(v.vin, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(Modifier.weight(1f)) { Text(v.lastSummary.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2); Text(df.format(Date(v.updatedAt)) + if (v.memo.isNotBlank()) " · ${v.memo}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
+            }
+        }
+    }
+    edit?.let { e -> VehicleSelectDialog(e) { edit = null } }
+}

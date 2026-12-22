@@ -1,0 +1,53 @@
+name: Walk
+
+# 에뮬레이터에서 데모 차량으로 화면을 실제로 눌러 가며 기능이 되는지 검사해요. 결과와 실패 화면은 walk-tablet · walk-phone 브랜치에 올려요.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/**"]
+    paths: ["app/**", "core/**", "scripts/walk*", ".github/workflows/walk.yml"]
+
+permissions:
+  contents: write
+
+concurrency: { group: "walk-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { size: [tablet, phone] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: APK 와 검사 APK 빌드
+        # 라이브러리 저장소가 잠깐 막힐 때(429)가 있어서 세 번까지 다시 해요
+        run: for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 눌러 보기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/walk.sh ${{ matrix.size }}
+      - name: 결과 올리기
+        if: always()
+        run: |
+          mkdir -p walk && cd walk
+          git init -q -b walk
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "walk ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "walk:walk-${{ matrix.size }}"
+      - name: 결과 확인
+        run: tail -1 walk/summary.txt | grep -q "ALL OK"

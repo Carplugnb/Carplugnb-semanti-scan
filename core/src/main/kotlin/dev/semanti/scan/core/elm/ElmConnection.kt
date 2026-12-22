@@ -192,6 +192,8 @@ class ElmConnection(
     val rxMap: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     /** 여러 PID 한 번에 묻기가 되는 차인지(처음엔 모름) */
     @Volatile var multiPidOk: Boolean? = null
+    /** 이 차가 실제로 값을 주는 표준 항목(연결당 한 번 확인) */
+    @Volatile var liveDefs: List<dev.semanti.scan.core.obd.PidDef>? = null
     /** 엔진 ECU 에 물어본 엔진 형식(연결당 한 번): PID 51 연료 종류, PID 01 의 압축착화(디젤) 표시 */
     @Volatile var engineProbed = false
     @Volatile var obdFuelType: Int? = null

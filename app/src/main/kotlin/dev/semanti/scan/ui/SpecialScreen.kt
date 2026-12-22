@@ -91,7 +91,7 @@ fun SpecialScreen() {
     val G = dev.semanti.scan.core.special.SelfGuide
     val cs = MaterialTheme.colorScheme
     // 시스템 안에서 들어왔으면 그 제어기의 정의만 실행 칸에 보여요
-    val focus by Ui.system.collectAsStateWithLifecycle()
+    val place by Ui.place.collectAsStateWithLifecycle(); val focus = place.system
     val focusHex = focus?.first?.let { "%03X".format(it) }
     var allSystems by remember { mutableStateOf(false) }
     val shown = if (focusHex != null && !allSystems) defs.filter { it.ecu.equals(focusHex, true) } else defs
@@ -163,10 +163,10 @@ fun SpecialScreen() {
                 val v = AppGraph.currentVehicle.value
                 val car = listOfNotNull(v?.brand?.label, v?.model, v?.generation, v?.year?.toString(), v?.engineLabel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "내 차" }
                 val q = "$car 의 '${c?.name}' 작업을 진단기 없이 할 수 있는지, 있으면 정확한 순서와 조건을 정비지침서에서 찾아 알려 줘. 확실하지 않은 건 그렇다고 말해 줘."
-                if (AppGraph.settings.aiMode == "in_app") { Ui.aiDraft.value = q; Ui.tab.value = Tab.AI } else (ctx as? android.app.Activity)?.let { dev.semanti.scan.ClaudeLauncher.open(it, q) }
+                (ctx as? MainActivity)?.let { askBigAi(it, q) }
             },
             FKey("정의 넣기", Icons.Outlined.FileOpen) { importing = true },
-            FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.tool.value = "actuator" },
+            FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.openTool("actuator") },
         ))
     }
     msg?.let { m -> AlertDialog(onDismissRequest = { msg = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { msg = null }) { Text("확인") } }) }

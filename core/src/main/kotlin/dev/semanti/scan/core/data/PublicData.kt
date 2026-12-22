@@ -25,6 +25,7 @@ object ObdEx {
         }.getOrElse { emptyMap() }
     }
     val size get() = db.size
+    fun codes(): Set<String> = db.keys
 
     fun get(code: String): Info? {
         val c = code.uppercase().substringBefore('-').trim()

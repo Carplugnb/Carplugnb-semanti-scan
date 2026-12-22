@@ -50,6 +50,8 @@ interface VehicleHost {
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
     /** 제조사 고장코드 한 줄 설명을 이 기기에 저장(다음부터 화면에 그대로 나와요) */
     fun saveDtcNote(code: String, text: String, source: String): Boolean = false
+    /** 진단 흐름(앱 화면의 'AI 진단'과 같은 것). 화면이 없으면 null — 그러면 도구가 스스로 한 건을 들고 있어요 */
+    fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = null
     /** VIN(알면) */
     val vin: String? get() = null
     /** 사용자 PID */
@@ -225,7 +227,7 @@ object DiagnosticTools {
             if (!gate.request("상용차 고장코드 소거 (DM11)", a.str("reason") ?: "AI 요청", listOf("시동 끔(키 ON)", "정차", "후처리(DPF/SCR) 학습값은 지워지지 않아요"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             mapOf("result" to dev.semanti.scan.core.j1939.J1939.clear(elm())) })
 
-        reg.add(ToolSpec("special_list", "특수 기능 목록",
+        reg.add(ToolSpec("special_list", "부가기능 목록",
             "List service functions (oil service reset, steering angle zero, throttle relearn, EPB service mode, DPF regeneration, injector coding, battery registration, TPMS, ABS bleed, transmission adaptations, …): the catalogue and which ones have a loaded vehicle-specific definition (with safety check). Nothing runs.",
             Schema.obj()) { _ ->
             val defs = host.specials()
@@ -235,17 +237,17 @@ object DiagnosticTools {
                 "note" to "No definitions ship with the app; the user loads verified ones. Functions needing security access (27) are not supported.")
         })
 
-        reg.add(ToolSpec("special_run", "특수 기능 실행",
+        reg.add(ToolSpec("special_run", "부가기능 실행",
             "Run one loaded special function by id. Needs on-device press-and-hold approval, vehicle stopped, correct engine state and battery voltage; any step that needs a human action (e.g. turn the wheel) asks for another on-device approval. Explain what will happen and what the user must do before calling.",
             Schema.obj("id" to Schema.str("Definition id from special_list"), "reason" to Schema.str("Why (shown on the approval card)"), required = listOf("id")), risky = true) { a ->
-            val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 특수 기능 id: ${a.str("id")}")
+            val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 부가기능 id: ${a.str("id")}")
             val v = dev.semanti.scan.core.special.Special.check(f); if (!v.ok) throw SecurityException(v.reason)
-            if (!gate.request("특수 기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
+            if (!gate.request("부가기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
                 throw SecurityException("사람이 허용하지 않았어요")
             dev.semanti.scan.core.special.SpecialRunner(elm()).run(f, { p -> gate.request("${f.name}: 사람 확인", p, listOf(p), 120_000) }).toMap()
         })
 
-        reg.add(ToolSpec("vehicle_snapshot", "AI 종합 분석용 데이터",
+        reg.add(ToolSpec("vehicle_snapshot", "차 전체 값 모으기",
             "Collect everything readable in one go (read-only) for a whole-vehicle analysis: VIN/make, battery voltage, all DTCs, readiness (since clear and this drive), freeze frame, Mode 06 failures/near-limit tests and per-cylinder misfire counts, Mode 09 calibration IDs, every supported sensor sampled for N seconds (stats + time series), generic rule checks and OBDb manufacturer signals if loaded. Works even when the manufacturer blocks service functions. Use this as the main input when the user asks for a diagnosis; then reason across the signals as analysisGuide describes. Ask the user for the driving condition (idle, warm/cold, revving) before calling.",
             Schema.obj("seconds" to Schema.int("Sensor recording length 5-60 (default 10)", 5, 60))) { a ->
             dev.semanti.scan.core.analysis.Snapshot.collect(elm(), (a.int("seconds") ?: 10).toDouble(), host.displacementL, host.signalSet) })
@@ -254,7 +256,7 @@ object DiagnosticTools {
             "Record chosen sensors (or all supported, up to 30) for 5-90 s while the user does something specific (rev to 3000 rpm, accelerate, idle with AC on, cold start) and return per-sensor stats plus a downsampled time series for spotting transients and lag between signals.",
             Schema.obj("seconds" to Schema.int("5-90", 5, 90), "pids" to Schema.strList("PID keys or names (empty = all supported)"), "points" to Schema.int("Series points per sensor (10-120, default 40)", 10, 120))) { a ->
             val e = elm(); val o = ObdService(e)
-            @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().mapNotNull { Pids.find(it) }
+            @Suppress("UNCHECKED_CAST") val asked = (a["pids"] as? List<String>).orEmpty().flatMap { Pids.findAll(it) }
             val defs = asked.ifEmpty { dev.semanti.scan.core.analysis.Snapshot.readable(o).take(30) }
             dev.semanti.scan.core.analysis.Snapshot.capture(e, defs, (a.int("seconds") ?: 20).toDouble(), a.int("points") ?: 40) - "_raw" })
 
@@ -333,10 +335,39 @@ object DiagnosticTools {
             mapOf("useShopTerms" to host.shopTerms, "style" to if (host.shopTerms) dev.semanti.scan.core.obd.Jargon.AI_STYLE else "표준어로만 말해 주세요.",
                 "terms" to dev.semanti.scan.core.obd.Jargon.TERMS.map { mapOf("field" to it.field, "standard" to it.standard, "meaning" to it.meaning) }) })
 
+        var desk: dev.semanti.scan.core.diag.DiagSession? = null   // 화면이 없는 곳(시험·서버)에서 쓰는 진단 한 건
+        reg.add(ToolSpec("diagnose", "진단 흐름",
+            "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
+            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
+            Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
+                "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->
+            val act = (a["action"] as? String ?: "start").trim().lowercase()
+            host.diagnose(act, a) ?: run {
+                val kb = dev.semanti.scan.core.diag.Kb.default
+                fun need() = desk ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
+                when (act) {
+                    "start" -> { val note = listOfNotNull(a["symptom"] as? String, a["note"] as? String).joinToString(" ").trim()
+                        val f = dev.semanti.scan.core.diag.Collector.collect(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), null, "", host.displacementL, null,
+                            note.takeIf { it.isNotBlank() }?.let { dev.semanti.scan.core.diag.Router.symptomOf(it, kb)?.id }, note, seconds = 5.0)
+                        desk = dev.semanti.scan.core.diag.DiagSession(f) }
+                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] } ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
+                        val o = t.outcomes.firstOrNull { it.key == a["outcome"] || it.label == a["outcome"] } ?: throw IllegalArgumentException("결과는 ${t.outcomes.joinToString { it.key + "=" + it.label }} 가운데 하나예요")
+                        desk = need().answer(dev.semanti.scan.core.diag.Answer(pid, t.id, o.key)) }
+                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] && it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
+                        val r = dev.semanti.scan.core.diag.Measure.run(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), t, need().facts, timeoutS = 30)
+                        if (r.outcome == null) return@run mapOf("measured" to false, "reason" to r.detail)
+                        desk = need().copy(facts = r.facts ?: need().facts).answer(dev.semanti.scan.core.diag.Answer(pid, t.id, r.outcome, r.detail)) }
+                    "undo" -> desk = need().undo()
+                    else -> need()
+                }
+                desk!!.toMap()
+            } })
+
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +
             "Give the DTCs you diagnosed, a one-paragraph summary, and likely causes ranked most-likely first. " +
-            "Put your own exact model name in `model` (e.g. claude-opus-5-5); if you do not know it, say so. Stored on the tablet only.",
+            "Put your own exact model name in `model` (e.g. claude-opus-5-6); if you do not know it, say so. Stored on the tablet only.",
             Schema.obj("codes" to Schema.strList("DTCs this diagnosis covers, e.g. P0301"), "summary" to Schema.str("Diagnosis summary in Korean"),
                 "likely_causes" to Schema.strList("Likely causes, most likely first (Korean)"), "model" to Schema.str("Your exact model name"),
                 required = listOf("summary", "likely_causes"))) { a ->
@@ -378,7 +409,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("obd_supported_pids", "지원 PID",
             "List which standard mode 01 PIDs each ECU supports, with names for the ones this app can decode.",
             Schema.obj()) { _ ->
-            obd().supportedPids(1).mapValues { (_, s) -> s.sorted().map { p -> Pids.get(p)?.let { "%02X %s".format(p, it.key) } ?: "%02X".format(p) } }
+            obd().supportedPids(1).mapValues { (_, s) -> s.sorted().map { p -> Pids.of(p).takeIf { it.isNotEmpty() }?.let { d -> "%02X %s".format(p, d.joinToString("+") { it.key }) } ?: "%02X".format(p) } }
         })
 
         reg.add(ToolSpec("obd_read_pids", "실시간 데이터",
@@ -390,7 +421,7 @@ object DiagnosticTools {
             // 묶음은 이 차의 엔진 종류에 맞는 항목으로(디젤에 연료 보정을 물으면 빈 결과만 와요)
             val kind = runCatching { o.engineKind() }.getOrDefault(dev.semanti.scan.core.obd.EngineKind.UNKNOWN)
             val keys = a["pids"].arr().map { it.toString() } + (a.str("preset")?.let { Pids.preset(it, kind) } ?: emptyList())
-            val defs = keys.mapNotNull { Pids.find(it) }.distinct().ifEmpty { Pids.preset("공회전 점검", kind).mapNotNull { Pids.find(it) } }
+            val defs = keys.flatMap { Pids.findAll(it) }.distinct().ifEmpty { Pids.preset("공회전 점검", kind).mapNotNull { Pids.find(it) } }
             val samples = (a.int("samples") ?: 1).coerceIn(1, 30); val wait = (a.int("interval_ms") ?: 250).toLong()
             repeat(samples) { i -> all += o.readPids(defs); if (i < samples - 1 && wait > 0) Thread.sleep(wait) }
             if (samples == 1) all.map { it.toMap() } else all.groupBy { it.ecu + "/" + it.def.key }.map { (_, v) ->

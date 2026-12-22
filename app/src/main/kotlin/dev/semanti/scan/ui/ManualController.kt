@@ -36,7 +36,7 @@ object ManualController : ManualBrowser {
 
     /** 브라우저 화면이 닫혀 있으면 도구 탭의 정비지침서 화면을 열고 붙을 때까지 기다려요 */
     private fun openScreenAndWait(): WebView {
-        main.post { Ui.tab.value = Tab.TOOLS; Ui.tool.value = "manualweb" }
+        main.post { if (Ui.place.value.tool != "manualweb") Ui.openTool("manualweb") }
         repeat(40) { Thread.sleep(200); web?.let { waitLoaded(); return it } }
         throw IllegalStateException("정비지침서 화면을 열지 못했어요")
     }

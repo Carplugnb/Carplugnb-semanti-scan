@@ -1,0 +1,140 @@
+package dev.semanti.scan.core.diag
+
+import dev.semanti.scan.core.obd.EngineKind
+import dev.semanti.scan.core.obd.Jargon
+
+/** 원인 하나. id 가 _ 로 시작하면 고장 묶음의 대상({t})에 따라 이름이 달라져요 */
+data class Cause(val id: String, val part: String, val kind: String, val name: String, val how: String, val perCyl: Boolean, val why: String = "",
+                 /** 고치는 법 · 고친 뒤 확인 */ val fix: String = "", val after: String = "") {
+    val scoped get() = id.startsWith("_")
+}
+
+enum class FuelCond { ALL, SPARK, DIESEL, EV;
+    fun ok(k: EngineKind) = when (this) { ALL -> true; SPARK -> k.spark; DIESEL -> k == EngineKind.DIESEL; EV -> k == EngineKind.EV }
+}
+
+/** 고장 묶음(코드로 찾음) 또는 증상 묶음(말로 찾음) */
+data class Family(val id: String, val title: String, val codes: List<Pair<String, String>>, val fuel: FuelCond, val order: Int, val target: String, val desc: String,
+                  val causes: Map<String, Double>, val words: List<String> = emptyList()) {
+    val symptom get() = id.startsWith("s_")
+    fun hits(code: String): Boolean = codes.any { (a, b) -> code[0] == a[0] && code >= a && code <= b }
+}
+
+data class Outcome(val key: String, val label: String, val effects: Map<String, Double>, val normal: Boolean = false)
+
+data class DiagTest(val id: String, val title: String, val cost: Int, val families: Set<String>, val fuel: FuelCond, val how: String, val outcomes: List<Outcome>,
+                    val auto: Boolean = false, val rpm: IntRange? = null, val holdS: Int = 0, val special: String? = null,
+                    /** 정상 결과가 따로 없이 고르는 질문 */ val even: Boolean = false) {
+    val anyScoped get() = "*" in families
+}
+
+/** 손님 말 → 근거 */
+data class Say(val words: List<String>, val text: String, val effects: Map<String, Double>)
+
+/** 계속 타도 되는지. level: stop(멈춤) · soon(서둘러) · ok(괜찮음) */
+data class Drive(val level: String, val families: List<String>, val text: String) { val label get() = when (level) { "stop" -> "운행 금지"; "soon" -> "빨리 수리"; else -> "운행 가능" } }
+
+/** 진단 지식(diag_kb.txt) 읽기. 형식은 파일 맨 위에 적혀 있어요 */
+class Kb private constructor(val causes: Map<String, Cause>, val families: List<Family>, val tests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>) {
+    private val driveOf: Map<String, Drive> = drives.flatMap { d -> d.families.map { it to d } }.toMap()
+    /** 계속 타도 되는지: 묶음 가운데 가장 급한 것 */
+    fun drive(ids: Collection<String>): Drive? = ids.mapNotNull { driveOf[it] }.minByOrNull { listOf("stop", "soon", "ok").indexOf(it.level) }
+    val byId = families.associateBy { it.id }
+    val symptoms get() = families.filter { it.symptom }
+
+    /** 고장코드 → 묶음(엔진 종류에 맞는 것만) */
+    fun familiesOf(code: String, kind: EngineKind): List<Family> {
+        val c = code.trim().uppercase().substringBefore('-')
+        if (c.length != 5) return emptyList()
+        return families.filter { !it.symptom && it.fuel.ok(kind) && it.hits(c) }
+    }
+
+    /** 손님이 적은 말에서 단서를 찾아요("비 오는 날 심해요" → 점화·배선 습기) */
+    fun heard(note: String): List<Say> { val t = Jargon.hear(note).lowercase(); return if (t.isBlank()) emptyList() else says.filter { s -> s.words.any { it in t } } }
+
+    /** 질문과 가까운 원인·부품 지식(이름 낱말이 질문에 들어 있는 것) */
+    fun search(question: String, n: Int = 3, kind: EngineKind = EngineKind.UNKNOWN): List<Cause> {
+        val q = Jargon.hear(question)
+        val t = q.lowercase().replace(" ", "")
+        // "터보 교환할 때" 의 '터보'로 '터보차저'도 찾아요(앞부분이 같으면)
+        val heads = q.lowercase().split(Regex("[^0-9a-z가-힣]+")).map { if (it.length > 2) it.replace(JOSA, "") else it }.filter { it.length >= 2 && it !in STOP }
+        return causes.values.filter { !it.scoped && it.id != "follow" && !(kind == EngineKind.DIESEL && it.id in Ranker.SPARK_ONLY) && !(kind != EngineKind.UNKNOWN && kind.spark && it.id in Ranker.DIESEL_ONLY) }.map { c ->
+            val words = c.name.lowercase().split(' ', '·', '(', ')', ',').filter { it.length >= 2 && it !in STOP }
+            c to words.sumOf { w -> if (w in t) w.length * w.length else heads.filter { w.startsWith(it) }.maxOfOrNull { it.length * it.length } ?: 0 }
+        }.filter { it.second >= 4 }.sortedByDescending { it.second }.take(n).map { it.first }
+    }
+
+    /** 질문이 말하는 고장 묶음("레일 압력이 낮으면" → 레일 압력 낮음). 제목 낱말이 모두 나와야 해요 */
+    fun topic(question: String, kind: EngineKind = EngineKind.UNKNOWN): Family? {
+        val t = Jargon.hear(question).lowercase().replace(" ", "")
+        return families.filter { !it.symptom && (kind == EngineKind.UNKNOWN || it.fuel.ok(kind)) }.mapNotNull { f ->
+            val ws = f.title.lowercase().split(' ', '·', '(', ')', ',').filter { it.length >= 2 }
+            f.takeIf { ws.size >= 2 && ws.all { w -> w in t || (w.last() in "음함" && w.dropLast(1) in t) } }?.let { it to ws.sumOf { w -> w.length } }
+        }.maxByOrNull { it.second }?.first
+    }
+    /** 묶음 설명 한 줄: 무엇부터 보는지와 흔한 원인 */
+    fun gist(f: Family): String = "${f.title}: ${f.desc}. 흔한 원인은 " + f.causes.entries.sortedByDescending { it.value }.take(4).mapNotNull { causes[it.key]?.name?.replace("{t}", f.target) }.joinToString(", ")
+
+    /** 지식 파일의 잘못(없는 원인·묶음 이름, 빈 결과)을 찾아요. 자체 검사용 */
+    fun problems(): List<String> = buildList {
+        says.forEach { x -> x.effects.keys.filter { it !in causes }.forEach { add("말 '${x.words.first()}': 없는 원인 $it") } }
+        drives.forEach { d -> d.families.filter { it !in byId }.forEach { add("운행: 없는 묶음 $it") } }
+        families.forEach { f -> if (f.id !in driveOf) add("운행 안내 없음 ${f.id}") }
+        families.forEach { f -> f.causes.keys.filter { it !in causes }.forEach { add("${f.id}: 없는 원인 $it") }; if (f.causes.isEmpty()) add("${f.id}: 원인 없음") }
+        val used = HashSet<String>()
+        tests.forEach { t ->
+            t.families.filter { it != "*" && it !in byId }.forEach { add("${t.id}: 없는 묶음 $it") }
+            t.outcomes.forEach { o -> o.effects.keys.filter { it !in causes }.forEach { add("${t.id}: 없는 원인 $it") }; used += o.effects.keys }
+            if (t.outcomes.size < 2 && t.special != "resample") add("${t.id}: 결과가 ${t.outcomes.size}개")
+        }
+        families.forEach { used += it.causes.keys }
+        causes.values.filter { it.why.isBlank() }.forEach { add("원리 없음 ${it.id}") }
+        causes.values.filter { it.fix.isBlank() || it.after.isBlank() }.forEach { add("조치 없음 ${it.id}") }
+        causes.keys.filter { it !in used && it != "follow" }.forEach { add("안 쓰는 원인 $it") }
+        families.groupBy { it.id }.filter { it.value.size > 1 }.keys.forEach { add("묶음 이름 겹침 $it") }
+        tests.groupBy { it.id }.filter { it.value.size > 1 }.keys.forEach { add("시험 이름 겹침 $it") }
+    }
+
+    companion object {
+        private val JOSA = Regex("(으로|이랑|부터|은|는|이|가|을|를|의|에|도|만|로|랑|과|와)$")
+        private val STOP = setOf("불량", "부족", "마모", "막힘", "손상", "고착", "누설", "오염", "열림", "닫힘", "엔진", "문제", "이상", "약함", "센서", "배선", "커넥터", "밸브", "모터", "오일")
+        val default: Kb by lazy { parse(Kb::class.java.getResourceAsStream("/diag_kb.txt")!!.bufferedReader(Charsets.UTF_8).readText()) }
+
+        private fun fuel(s: String) = when (s.trim()) { "불꽃" -> FuelCond.SPARK; "디젤" -> FuelCond.DIESEL; "전기" -> FuelCond.EV; else -> FuelCond.ALL }
+        private fun weights(s: String, sep: Char): Map<String, Double> = if (sep == ':') s.trim().split(' ').filter { ':' in it }.associate { it.substringBefore(':') to it.substringAfter(':').toDouble() }
+            else s.trim().split(Regex("\\s+")).chunked(2).filter { it.size == 2 }.associate { it[0] to it[1].toDouble() }
+        private fun codes(s: String): List<Pair<String, String>> = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { r -> r.substringBefore('-') to r.substringAfter('-') }
+
+        fun parse(text: String): Kb {
+            val causes = LinkedHashMap<String, Cause>(); val fams = mutableListOf<Family>(); val tests = mutableListOf<DiagTest>()
+            var sec = ""; var fam: Family? = null; var test: DiagTest? = null; val drives = mutableListOf<Drive>(); val says = mutableListOf<Say>()
+            fun flush() { fam?.let { fams += it }; fam = null; test?.let { t -> tests += if (t.even || t.outcomes.any { it.normal } || t.outcomes.isEmpty()) t else t.copy(outcomes = t.outcomes.dropLast(1) + t.outcomes.last().copy(normal = true)) }; test = null }
+            text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { l ->
+                if (l.startsWith("[") && l.endsWith("]")) { flush(); sec = l.trim('[', ']'); return@forEach }
+                val c = l.split('|').map { it.trim() }
+                when (sec) {
+                    "원인" -> c[0].let { raw -> val id = raw.removeSuffix("*"); causes[id] = Cause(id, c[1], c[2], c[3], c[4], raw.endsWith("*")) }
+                    "조치" -> causes[c[0]] = (causes[c[0]] ?: error("조치: 없는 원인 ${c[0]}")).copy(fix = c[1], after = c[2])
+                    "원리" -> causes[c[0]] = (causes[c[0]] ?: error("원리: 없는 원인 ${c[0]}")).copy(why = c[1])
+                    "고장" -> if (l.startsWith("@")) { flush(); fam = Family(c[0].drop(1), c[1], codes(c[2]), fuel(c[3]), c[4].toInt(), c[5], c[6], emptyMap()) } else fam = fam!!.copy(causes = weights(l, ' '))
+                    "증상" -> if (l.startsWith("@")) { flush(); fam = Family(c[0].drop(1), c[1], emptyList(), fuel(c[3]), 5, c[1], c[4], emptyMap(), c[2].split(',').map { it.trim() }.filter { it.isNotEmpty() }) } else fam = fam!!.copy(causes = weights(l, ' '))
+                    "말" -> says += Say(c[0].split(',').map { it.trim().lowercase() }, c[1], weights(c[2], ':'))
+                    "운행" -> drives += Drive(c[0], c[1].split(',').map { it.trim() }, c[2])
+                    "시험", "측정" -> if (l.startsWith(">")) {
+                        val normal = c[0].startsWith(">*"); val label = c[0].drop(if (normal) 2 else 1).trim(); val auto = sec == "측정"
+                        val o = if (auto) Outcome(label.substringBefore('=').trim(), label.substringAfter('=').trim(), weights(c.getOrElse(1) { "" }, ':'), normal) else Outcome("o${test!!.outcomes.size}", label, weights(c.getOrElse(1) { "" }, ':'), normal)
+                        test = test!!.copy(outcomes = test!!.outcomes + o)
+                    } else {
+                        flush()
+                        val cond = c[4].split(' ').filter { it.isNotEmpty() }
+                        fun opt(k: String) = cond.firstOrNull { it.startsWith("$k=") }?.substringAfter('=')
+                        test = DiagTest(c[0], c[1], c[2].toInt(), c[3].split(',').map { it.trim() }.toSet(), fuel(cond.firstOrNull() ?: "-"), c[5], emptyList(), sec == "측정",
+                            opt("rpm")?.split('-')?.let { it[0].toInt()..it[1].toInt() }, opt("hold")?.toInt() ?: 0, opt("special"), "even" in cond)
+                    }
+                }
+            }
+            flush()
+            return Kb(causes, fams, tests, drives, says)
+        }
+    }
+}

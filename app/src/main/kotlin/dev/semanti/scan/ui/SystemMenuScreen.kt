@@ -82,7 +82,7 @@ fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boole
             Column(Modifier.width(66.dp).padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val n = result?.dtcs?.size ?: 0
                 if (n > 0) { Text("$n", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = systemStateColor(result!!)); Text(if (result.state == SystemResult.State.FAULT) "고장코드" else "과거", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant) }
-                else Text(when (result?.state) { null -> "–"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; else -> "정상" }, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                else Text(when (result?.state) { null -> "–"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" }, style = MaterialTheme.typography.labelMedium, maxLines = 1,
                     color = when (result?.state) { SystemResult.State.OK -> cs.primary; SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
             }
         }
@@ -109,7 +109,7 @@ fun SystemSelectScreen() {
     fun st(tx: Int) = report?.systems?.firstOrNull { it.tx.equals("%03X".format(tx), true) }
     val (live, silent) = all.partition { st(it.first)?.state != SystemResult.State.NO_RESPONSE }
     val groups = (if (showSilent) all else live).groupBy { (tx, n) -> SystemGroup.of(n, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal })
-    fun search(q: Boolean, deep: Boolean, only: Set<Int>?) { Ui.quick.value = q; Ui.deep.value = deep; Ui.only.value = only; Ui.scanOpen.value = true }
+    fun search(q: Boolean, deep: Boolean, only: Set<Int>?) = Ui.openScan(dev.semanti.scan.ScanRunner.Request(q, deep, only), null)
 
     Column(Modifier.fillMaxSize()) {
         LazyVerticalGrid(GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp),
@@ -121,7 +121,7 @@ fun SystemSelectScreen() {
                         Text(g.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     }
                 }
-                items(list, key = { it.first }) { (tx, name) -> SystemCard(name, "%03X".format(tx), st(tx)) { Ui.system.value = tx to name } }
+                items(list, key = { it.first }) { (tx, name) -> SystemCard(name, "%03X".format(tx), st(tx)) { Ui.openSystem(tx, name) } }
             }
             if (silent.isNotEmpty()) item(key = "silent", span = { GridItemSpan(maxLineSpan) }) {
                 TextButton(onClick = { showSilent = !showSilent }) { Text(if (showSilent) "응답 없던 시스템 숨기기" else "지난 검색에서 응답 없던 시스템 ${silent.size}개 보기") }
@@ -132,7 +132,7 @@ fun SystemSelectScreen() {
             FKey("선택 검색", Icons.Outlined.Checklist) { picking = true },
             FKey("엔진만", Icons.Outlined.Speed) { search(true, false, null) },
             FKey("정밀 검색", Icons.Outlined.ManageSearch) { search(false, true, null) },
-            FKey("검색 결과", Icons.AutoMirrored.Outlined.ListAlt, enabled = report != null) { Ui.scanOpen.value = false },
+            FKey("검색 결과", Icons.AutoMirrored.Outlined.ListAlt, enabled = report != null) { Ui.openScan() },
             FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true },
         ))
     }
@@ -144,8 +144,7 @@ fun SystemSelectScreen() {
 
 /** 진단 기능 선택: 고른 시스템에서 할 일을 스캐너와 같은 순서의 목록으로 */
 @Composable
-fun SystemMenuScreen(activity: MainActivity) {
-    val sys by Ui.system.collectAsStateWithLifecycle()
+fun SystemMenuScreen(sys: Pair<Int, String>?) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val cur = sys ?: return
@@ -153,11 +152,11 @@ fun SystemMenuScreen(activity: MainActivity) {
     val hex = "%03X".format(tx)
     val state = report?.systems?.firstOrNull { it.tx.equals(hex, true) }
     class F(val title: String, val note: String, val icon: ImageVector, val go: () -> Unit)
-    fun tool(id: String): () -> Unit = { Ui.toolFromList.value = false; Ui.tab.value = Tab.TOOLS; Ui.tool.value = id }
+    fun tool(id: String): () -> Unit = { Ui.openTool(id) }
     val items = listOf(
-        F("고장코드 진단", state?.let { systemStateText(it) } ?: "", Icons.Outlined.Search) { Ui.quick.value = false; Ui.deep.value = false; Ui.only.value = setOf(tx); Ui.scanOpen.value = true },
+        F("고장코드 진단", state?.let { systemStateText(it) } ?: "", Icons.Outlined.Search) { Ui.openScan(dev.semanti.scan.ScanRunner.Request(only = setOf(tx), focus = cur)) },
         // 엔진 말고 다른 제어기 값은 제조사 항목(확장 센서)으로 읽어요
-        if (tx == 0x7E0) F("센서데이터 진단", "", Icons.AutoMirrored.Outlined.ShowChart) { Ui.liveMulti.value = false; Ui.tab.value = Tab.LIVE }
+        if (tx == 0x7E0) F("센서데이터 진단", "", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() }
         else F("센서데이터 진단", "제조사 항목", Icons.AutoMirrored.Outlined.ShowChart, tool("signals")),
         F("강제구동", "", Icons.Outlined.PowerSettingsNew, tool("actuator")),
         F("부가기능", "", Icons.Outlined.Build, tool("special")),
@@ -177,7 +176,7 @@ fun SystemMenuScreen(activity: MainActivity) {
             }
             if (state != null && state.dtcs.isNotEmpty()) {
                 TableHead { HeadCell("고장코드", Modifier.width(100.dp)); HeadCell("고장코드명", Modifier.weight(1f)); HeadCell("상태", Modifier.width(56.dp)) }
-                state.dtcs.forEachIndexed { i, d -> TableRow(i, onClick = { Ui.scanOpen.value = false }) {
+                state.dtcs.forEachIndexed { i, d -> TableRow(i, onClick = { Ui.openScan() }) {
                     Text(d.full, Modifier.width(100.dp), fontWeight = FontWeight.SemiBold); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) }
                 } }
             }
