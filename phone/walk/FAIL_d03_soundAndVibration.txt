@@ -1,0 +1,2 @@
+앱 켜기 — 30초를 기다려도 안 돼요
+화면: Place(tab=HOME, step=MENU, system=null, tool=null, multi=false)

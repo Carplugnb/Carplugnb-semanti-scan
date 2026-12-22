@@ -1,0 +1,65 @@
+== walk/tablet.txt
+  X  a01_connect  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a02_fullScanAndDetail  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a03_pickSystems  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a04_systemMenuAndBack  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a05_rescanStop  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b01_diagnoseAnswerUndoMeasure  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b02_askAndRepairRecord  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b03_symptomStart  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c01_liveViewsPinKeep  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c02_recordAndReplay  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c03_sensorDiagnosis  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d01_obdTabs  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d02_battery  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d03_soundAndVibration  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e01_actuator  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e02_special  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e03_findItemsAndKeep  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e04_makerItemsToGraph  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e05_ecuInfo  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f01_lookup  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f02_myManual  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f03_historyCompareReport  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f04_vehicles  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f05_recallAndUtility  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f06_manualSite  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g01_settings  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g02_aiPane  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g03_rotateKeepsPlace  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  h01_openEverything  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  h02_scrollLists  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  결과: 0개 됨, 30개 안 됨
+== walk/phone.txt
+  X  a01_connect  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a02_fullScanAndDetail  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a03_pickSystems  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a04_systemMenuAndBack  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  a05_rescanStop  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b01_diagnoseAnswerUndoMeasure  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b02_askAndRepairRecord  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  b03_symptomStart  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c01_liveViewsPinKeep  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c02_recordAndReplay  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  c03_sensorDiagnosis  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d01_obdTabs  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d02_battery  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  d03_soundAndVibration  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e01_actuator  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e02_special  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e03_findItemsAndKeep  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e04_makerItemsToGraph  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  e05_ecuInfo  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f01_lookup  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f02_myManual  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f03_historyCompareReport  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f04_vehicles  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f05_recallAndUtility  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  f06_manualSite  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g01_settings  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g02_aiPane  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  g03_rotateKeepsPlace  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  h01_openEverything  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  X  h02_scrollLists  <- java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+  결과: 0개 됨, 30개 안 됨
+FAILED 60

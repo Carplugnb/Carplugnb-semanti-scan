@@ -1,0 +1,824 @@
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+dev.semanti.scan.WalkTest:
+INSTRUMENTATION_STATUS: test=a01_connect
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in a01_connect(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=a01_connect
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=a02_fullScanAndDetail
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in a02_fullScanAndDetail(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=a02_fullScanAndDetail
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=a03_pickSystems
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in a03_pickSystems(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=a03_pickSystems
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=a04_systemMenuAndBack
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in a04_systemMenuAndBack(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=a04_systemMenuAndBack
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=a05_rescanStop
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in a05_rescanStop(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=a05_rescanStop
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=b01_diagnoseAnswerUndoMeasure
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in b01_diagnoseAnswerUndoMeasure(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=b01_diagnoseAnswerUndoMeasure
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=b02_askAndRepairRecord
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in b02_askAndRepairRecord(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=b02_askAndRepairRecord
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=b03_symptomStart
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in b03_symptomStart(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=b03_symptomStart
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=c01_liveViewsPinKeep
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in c01_liveViewsPinKeep(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=c01_liveViewsPinKeep
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=c02_recordAndReplay
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in c02_recordAndReplay(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=c02_recordAndReplay
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=c03_sensorDiagnosis
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in c03_sensorDiagnosis(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=c03_sensorDiagnosis
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=d01_obdTabs
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in d01_obdTabs(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=d01_obdTabs
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=d02_battery
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in d02_battery(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=d02_battery
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=d03_soundAndVibration
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in d03_soundAndVibration(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=d03_soundAndVibration
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e01_actuator
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in e01_actuator(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=e01_actuator
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e02_special
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in e02_special(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=e02_special
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e03_findItemsAndKeep
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in e03_findItemsAndKeep(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=e03_findItemsAndKeep
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e04_makerItemsToGraph
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in e04_makerItemsToGraph(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=e04_makerItemsToGraph
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e05_ecuInfo
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in e05_ecuInfo(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=e05_ecuInfo
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f01_lookup
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f01_lookup(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f01_lookup
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f02_myManual
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f02_myManual(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f02_myManual
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f03_historyCompareReport
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f03_historyCompareReport(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f03_historyCompareReport
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f04_vehicles
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f04_vehicles(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f04_vehicles
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f05_recallAndUtility
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f05_recallAndUtility(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f05_recallAndUtility
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f06_manualSite
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in f06_manualSite(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=f06_manualSite
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=g01_settings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in g01_settings(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=g01_settings
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=g02_aiPane
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in g02_aiPane(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=g02_aiPane
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=g03_rotateKeepsPlace
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in g03_rotateKeepsPlace(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=g03_rotateKeepsPlace
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=h01_openEverything
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in h01_openEverything(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=h01_openEverything
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=h02_scrollLists
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=dev.semanti.scan.WalkTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=30
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: stream=
+Error in h02_scrollLists(dev.semanti.scan.WalkTest):
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+INSTRUMENTATION_STATUS: test=h02_scrollLists
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 918.212
+There were 30 failures:
+1) a01_connect(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+2) a02_fullScanAndDetail(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+3) a03_pickSystems(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+4) a04_systemMenuAndBack(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+5) a05_rescanStop(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+6) b01_diagnoseAnswerUndoMeasure(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+7) b02_askAndRepairRecord(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+8) b03_symptomStart(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+9) c01_liveViewsPinKeep(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+10) c02_recordAndReplay(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+11) c03_sensorDiagnosis(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+12) d01_obdTabs(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+13) d02_battery(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+14) d03_soundAndVibration(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+15) e01_actuator(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+16) e02_special(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+17) e03_findItemsAndKeep(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+18) e04_makerItemsToGraph(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+19) e05_ecuInfo(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+20) f01_lookup(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+21) f02_myManual(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+22) f03_historyCompareReport(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+23) f04_vehicles(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+24) f05_recallAndUtility(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+25) f06_manualSite(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+26) g01_settings(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+27) g02_aiPane(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+28) g03_rotateKeepsPlace(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+29) h01_openEverything(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+30) h02_scrollLists(dev.semanti.scan.WalkTest)
+java.lang.AssertionError: 앱 켜기 — 30초를 기다려도 안 돼요
+	at dev.semanti.scan.WalkTest.until(WalkTest.kt:48)
+	at dev.semanti.scan.WalkTest.open(WalkTest.kt:87)
+
+FAILURES!!!
+Tests run: 30,  Failures: 30
+
+
+INSTRUMENTATION_CODE: -1
