@@ -119,7 +119,7 @@ fun VehicleStrip(system: String?) {
             if (c.connected) {
                 c.voltage?.let { v -> Text("%.1fV".format(v), style = MaterialTheme.typography.labelLarge, color = if (v < 11.8 || v > 16) cs.error else cs.onSurface); Spacer(Modifier.width(10.dp)) }
                 Box(Modifier.size(9.dp).clip(CircleShape).background(cs.primary)); Spacer(Modifier.width(5.dp))
-                Text("통신 연결", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(if (AppGraph.demoCar != null) "데모 차량" else "통신 연결", style = MaterialTheme.typography.labelLarge, maxLines = 1)
             } else Row(Modifier.fillMaxHeight().clickable(enabled = c.busy == null) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(9.dp).clip(CircleShape).background(cs.error)); Spacer(Modifier.width(5.dp))
                 Text(if (c.busy != null) "연결 중…" else "통신 끊김 · 연결", style = MaterialTheme.typography.labelLarge, color = cs.error, maxLines = 1)

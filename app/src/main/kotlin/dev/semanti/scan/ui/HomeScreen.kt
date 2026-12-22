@@ -85,6 +85,8 @@ fun HomeScreen(activity: MainActivity) {
             (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
             if (!c.connected && c.busy == null) c.error?.let { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
             dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { Notice(it, "", true) {} }
+            // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
+            if (AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO && c.busy == null) Notice(if (c.connected) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3

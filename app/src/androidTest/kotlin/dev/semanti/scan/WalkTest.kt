@@ -92,7 +92,9 @@ class WalkTest {
     // ── 연결 · 고장코드 ──
 
     @Test fun a01_connect() {
-        AppGraph.disconnect(); see("통신 끊김"); key("통신 연결"); until("연결", 30_000) { AppGraph.conn.value.connected }; see("통신 끊기"); see("기아")
+        AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.disconnect(); home(); see("통신 끊김"); see("아직 진단기를 고르지 않았어요"); key("통신 연결"); until("연결", 30_000) { AppGraph.conn.value.connected }; see("통신 끊기"); see("기아")
+        // 데모 차량이라는 걸 알리고, 거기서 바로 진단기를 고르러 갈 수 있어야 해요
+        see("지금은 데모 차량이에요"); tap("진단기 고르기"); see("블루투스 LE"); home()
         key("통신 끊기"); until("끊기") { !AppGraph.conn.value.connected }; see("통신 끊김")
     }
 
