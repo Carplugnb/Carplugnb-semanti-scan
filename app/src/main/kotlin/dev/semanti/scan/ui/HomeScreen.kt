@@ -61,7 +61,7 @@ fun HomeScreen(activity: MainActivity) {
     val main = listOf(
         M("차량 진단", Icons.Outlined.CarRepair) { Ui.openSystems() },
         M("고장코드 검색", Icons.Outlined.Search) { Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) },
-        M("OBD-II", Icons.Outlined.Checklist, tool("emission")),
+        M("OBD-II", Icons.Outlined.Checklist, tool("obd")),
     )
     val menu = listOf(
         M("센서데이터 진단", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() },
@@ -74,7 +74,7 @@ fun HomeScreen(activity: MainActivity) {
         M("소리·진동", Icons.Outlined.GraphicEq, tool("nvh")),
         M("정비지침서", Icons.AutoMirrored.Outlined.MenuBook, tool("manualweb")),
         M("진단 기록", Icons.Outlined.History, tool("history")),
-        M("진단 리포트", Icons.Outlined.Description, tool("report")),
+        M("진단 리포트", Icons.Outlined.Description, tool("history:2")),
         M("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
     )
     Column(Modifier.fillMaxSize()) {
@@ -84,10 +84,10 @@ fun HomeScreen(activity: MainActivity) {
             val rows = (menu.size + cols - 1) / cols
             val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 168.dp)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings() }
+                if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
                 val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
-                (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings() } }
-                if (!c.connected && c.busy == null) c.error?.let { Notice(it, "환경설정", true) { Ui.openSettings() } }
+                (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
+                if (!c.connected && c.busy == null) c.error?.let { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
                 dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { Notice(it, "", true) {} }
                 TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, height = unit * 1.3f, onClick = m.go) }
                 TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }

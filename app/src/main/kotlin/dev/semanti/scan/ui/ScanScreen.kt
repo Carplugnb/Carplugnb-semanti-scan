@@ -284,7 +284,7 @@ fun ScanScreen(activity: MainActivity) {
                 listOf(
                     FKey("찾기", Icons.Outlined.Search, selected = finding) { finding = !finding; if (!finding) query = "" },
                     FKey("전체 다시 검색", Icons.Outlined.Refresh, enabled = !run.busy) { ScanRunner.start(ScanRunner.Request()); if (focus != null) Ui.openScan(system = null) },
-                    FKey("진단 리포트", Icons.Outlined.Description, enabled = report != null) { Ui.openTool("report") },
+                    FKey("진단 리포트", Icons.Outlined.Description, enabled = report != null) { Ui.openTool("history:2") },
                 ),
             )
         }

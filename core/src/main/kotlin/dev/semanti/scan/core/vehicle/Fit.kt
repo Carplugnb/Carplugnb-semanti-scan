@@ -54,9 +54,7 @@ object Fit {
         val p = power(r)
         val ev = p == Power.EV || p == Power.FCEV
         return when (id) {
-            "emission" -> if (ev) Verdict(Level.NO, "전기·수소차는 배출가스 검사 항목이 없어요") else Verdict(Level.YES)
-            "mode06" -> if (ev) Verdict(Level.NO, "엔진 온보드 시험(촉매·O2·실화)이 없어요") else Verdict(Level.YES)
-            "trip" -> if (ev) Verdict(Level.MAYBE, "연료 기반 연비는 안 나와요(거리·속도만)") else Verdict(Level.YES)
+            "obd" -> if (ev) Verdict(Level.MAYBE, "전기·수소차는 배출가스·온보드 시험 항목이 없어요") else Verdict(Level.YES)
             "nvh" -> if (ev) Verdict(Level.MAYBE, "엔진 차수 분석 없이 모터·베어링 소리만") else Verdict(Level.YES)
             "signals" -> if (r != null && r.model.isNotBlank() && ObdbMap.candidates(r).isEmpty()) Verdict(Level.MAYBE, "공개된 정의가 없어요 · '항목 찾기'로 직접 찾아보세요") else Verdict(Level.YES)
             "truck" -> if (r != null && r.brand != Brand.OTHER) Verdict(Level.NO, "승용차엔 해당 없어요(24V 상용차 전용)") else Verdict(Level.MAYBE)

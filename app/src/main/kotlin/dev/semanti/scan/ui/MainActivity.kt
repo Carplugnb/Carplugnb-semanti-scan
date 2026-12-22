@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     s == "live" -> Place(tab = Tab.LIVE)
                     s == "tools" -> Place(tab = Tab.TOOLS)
                     s.startsWith("tool:") -> Place(tab = Tab.TOOLS, tool = s.removePrefix("tool:"))
-                    s == "ai" -> { shotDiag(opt); Place(tab = Tab.AI, tool = if (opt == "setup") "setup" else null) }
+                    s == "ai" -> { shotDiag(opt); Place(tab = Tab.AI) }
                     s.startsWith("settings") -> Place(tab = Tab.SETTINGS, tool = opt.ifBlank { null })
                     opt == "systems" || opt == "pick" -> Place(step = Step.SYSTEMS)
                     opt == "system" -> Place(step = Step.SYSTEM, system = sys)
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
     private fun shotDiag(opt: String) {
         val d = dev.semanti.scan.DiagRunner
         when (opt) {
-            "start", "setup" -> d.reset()
+            "start" -> d.reset()
             "symptom" -> d.start(symptom = "s_startshake", note = "아침 첫 시동 때 덜덜 떨려요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun askPermissions() {
+    fun askPermissions() {
         val need = buildList {
             if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_CONNECT); add(Manifest.permission.BLUETOOTH_SCAN) }
             else add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -117,7 +117,7 @@ private fun titleOf(p: Place): String = when (p.tab) {
     Tab.HOME -> when (p.step) { Step.SCAN -> if (p.system != null) "고장코드 진단" else "고장코드 검색"; Step.SYSTEM -> "진단 기능 선택"; Step.SYSTEMS -> "시스템 선택"; Step.MENU -> "Semanti Scan" }
     Tab.LIVE -> if (p.multi) "센서데이터 진단 · 멀티" else "센서데이터 진단"
     Tab.TOOLS -> p.tool?.let { toolTitle(it) } ?: "전체 도구"
-    Tab.AI -> if (p.tool == "setup") "AI 고르기" else "AI 진단"
+    Tab.AI -> "AI 진단"
     Tab.SETTINGS -> settingsTitle(p.tool)
 }
 
@@ -146,7 +146,7 @@ fun Root(activity: MainActivity) {
                     }
                     Tab.LIVE -> LiveScreen(activity)
                     Tab.TOOLS -> ToolsScreen(activity)
-                    Tab.AI -> AiScreen(activity)
+                    Tab.AI -> DiagScreen(activity)
                     Tab.SETTINGS -> SettingsScreen(activity)
                 }
             }

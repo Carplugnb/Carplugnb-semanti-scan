@@ -112,6 +112,9 @@ object Advisor {
         return t
     }
 
+    /** 줄이 살아 있어야 하는 글(지침서 정리) 다듬기 */
+    fun lines(s: String): String = s.replace("**", "").replace("#", "").lines().map { it.trim().replace(Regex("^[*•]\\s*"), "- ") }.filter { it.isNotBlank() }.joinToString("\n").take(1600)
+
     /** AI 없이 규칙만으로 쓰는 한 단락(모델이 없거나 답이 이상할 때도 이걸 보여 줘요) */
     fun plain(s: DiagSession, v: ProblemView): String = buildString {
         val t = v.top; val good = t.reasons.filter { it.weight >= 0.3 && !it.text.startsWith("주행거리") && !it.text.startsWith("코드·증상") }.take(2)
@@ -141,7 +144,7 @@ object Advisor {
         s.kb.drive(v.problem.families.map { it.id })?.text, if (v.settled) null else v.tests.firstOrNull()?.let { "다음으로 '${it.title}' 확인을 해 볼게요." }).joinToString(" ")
 
     /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값 */
-    fun question(s: DiagSession?, v: ProblemView?, q: String, read: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default): AiAsk {
+    fun question(s: DiagSession?, v: ProblemView?, q: String, read: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default, manual: List<Pair<String, String>> = emptyList()): AiAsk {
         val sys = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
         val user = buildString {
             if (s != null && v != null) {
@@ -153,9 +156,22 @@ object Advisor {
             if (read != null) { appendLine("[방금 읽은 값]"); appendLine(read.text(if (smart >= 2) 12 else 7)) }
             val know = (if (read != null) emptyList() else kb.search(q, if (smart >= 2) 3 else 2, s?.facts?.kind ?: EngineKind.current)).filter { c -> v?.shown?.take(3)?.none { it.id == c.id } ?: true }
             if (know.isNotEmpty()) { appendLine("[정비 지식]"); know.forEach { appendLine("- ${it.name}: ${it.why} 확인: ${it.how}") } }
+            if (manual.isNotEmpty()) { appendLine("[정비지침서에서 찾은 글 — 답에 쓰면 몇 쪽인지 말해]"); manual.take(if (smart >= 2) 3 else 1).forEach { (src, t) -> appendLine("- ($src) ${t.replace(Regex("\\s+"), " ").take(if (smart >= 2) 600 else 350)}") } }
             before.takeLast(if (smart >= 2) 2 else 0).forEach { (a, b) -> appendLine("[앞 질문] ${a.take(80)}"); appendLine("[앞 답] ${b.take(200)}") }
             appendLine(); append("질문: ${q.trim().take(300)}")
         }
         return AiAsk(sys, user, null, 280)
+    }
+
+    /** 정비지침서 화면을 읽고 필요한 절차·규정값만 뽑아 달라는 부탁. 긴 쪽은 찾는 말이 많이 나온 토막만 넣어요 */
+    fun page(title: String, text: String, want: List<String>, room: Int = 3000): AiAsk {
+        val parts = text.split(Regex("\\n\\s*\\n")).flatMap { it.trim().chunked(700) }.filter { it.isNotBlank() }
+        val body = if (text.length <= room) text.trim() else {
+            val score = parts.mapIndexed { i, p -> val t = p.lowercase(); Triple(i, p, want.count { it.length >= 2 && it.lowercase() in t } * 10 + Regex("\\d+(\\.\\d+)?\\s*(v|a|ω|옴|kω|mpa|bar|kpa|n·?m|kgf|mm|℃|°c|rpm|초|%)", RegexOption.IGNORE_CASE).findAll(t).count().coerceAtMost(5)) }
+            var left = room; val pick = sortedSetOf<Int>(); for ((i, p, _) in score.sortedWith(compareByDescending<Triple<Int, String, Int>> { it.third }.thenBy { it.first })) { if (p.length > left) continue; pick += i; left -= p.length }
+            pick.joinToString("\n") { parts[it] }
+        }
+        return AiAsk("너는 정비지침서를 읽어 주는 정비 보조야. 아래 글에 있는 내용만 써. 없는 숫자나 절차를 지어내지 마. 해요체로 짧게 써.",
+            "[지침서 화면] $title\n$body\n\n" + (if (want.isNotEmpty()) "찾는 것: ${want.joinToString()}\n" else "") + "위 글에서 ① 핵심 절차 ② 규정값(숫자와 단위) ③ 주의할 점만 줄을 나눠 정리해. 글에 없는 항목은 빼.", null, 420)
     }
 }

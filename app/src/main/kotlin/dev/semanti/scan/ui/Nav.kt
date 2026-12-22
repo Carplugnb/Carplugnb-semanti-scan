@@ -51,6 +51,8 @@ object Ui {
     fun setMulti(multi: Boolean) { now.value = now.value.copy(multi = multi) }
     fun openAi() = go(now.value.copy(tab = Tab.AI, tool = null))
     fun openSettings(pane: String? = null) = go(Place(tab = Tab.SETTINGS, tool = pane))
+    /** 환경설정 안에서 칸만 바꾸기('뒤로'에 칸마다 쌓이지 않게) */
+    fun setPane(pane: String) { now.value = Place(tab = Tab.SETTINGS, tool = pane) }
     fun openSystems() = go(Place(step = Step.SYSTEMS))
     fun openSystem(tx: Int, name: String) = go(Place(step = Step.SYSTEM, system = tx to name))
     /** 고장코드 화면. req 를 주면 그 검색을 바로 시작해요 */

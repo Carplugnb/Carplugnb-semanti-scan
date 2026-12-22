@@ -130,7 +130,7 @@ private fun saveGroups(g: List<Pair<String, List<String>>>) { AppGraph.settings.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LiveScreen(activity: MainActivity) {
-    val multi by Ui.liveMulti.collectAsStateWithLifecycle()
+    val place by Ui.place.collectAsStateWithLifecycle(); val multi = place.multi
     val customs by AppGraph.customPids.collectAsStateWithLifecycle()
     var supported by remember { mutableStateOf<List<PidDef>>(Pids.ALL) }
     // 엔진 종류(가솔린·디젤·LPG·하이브리드·전기): 기본 항목·기준값·진단 규칙이 이걸 따라요

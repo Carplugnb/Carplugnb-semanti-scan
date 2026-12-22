@@ -256,9 +256,23 @@ object DiagRunner {
                 reply(if (read != null) Line(false, read.verdict, read) else ruleAnswer(q, st)); return@withAi
             }
             val before = state.value.chat.dropLast(1).zipWithNext().filter { (a, b) -> a.mine && !b.mine }.map { (a, b) -> a.text to b.text }
-            val ask = Advisor.question(st.session.takeIf { read == null || r?.need == Need.CODE }, st.view.takeIf { read == null || r?.need == Need.CODE }, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before)
+            val man = if (read == null || r?.need == Need.CODE) AppGraph.manual.passages(q).map { "${it.doc} ${it.page}쪽" to it.text } else emptyList()
+            val ask = Advisor.question(st.session.takeIf { read == null || r?.need == Need.CODE }, st.view.takeIf { read == null || r?.need == Need.CODE }, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man)
             val txt = Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900)
             reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0))
+        }
+    }
+    /** 정비지침서 화면(사용자가 '보여 주기'를 누른 것)을 앱 안 AI 로 정리해요 */
+    fun readPage() {
+        val p = AppGraph.manualPage.value ?: return; val ai = AiEngine.current(AppGraph.app) ?: return
+        val codes = AppGraph.lastReport.value?.let { r -> (r.obdDtcs.map { it.code } + r.systems.flatMap { s -> s.dtcs.map { it.code } }).distinct() }.orEmpty()
+        state.update { it.copy(chat = (it.chat + Line(true, "정비지침서 화면 정리: ${p["title"]}")).takeLast(60)) }
+        withAi("지침서 읽는 중") {
+            val t0 = System.currentTimeMillis()
+            val top = state.value.view?.shown?.take(2)?.map { it.name }.orEmpty()
+            val ask = Advisor.page(p["title"]?.toString() ?: "", p["text"]?.toString() ?: "", (codes + top).take(6), if (ai.smart >= 4) 16000 else 3000)
+            val txt = Advisor.lines(ai.complete(ask) { t -> state.update { it.copy(aiPartial = t) } })
+            state.update { it.copy(chat = (it.chat + Line(false, txt.ifBlank { "이 화면에서 정리할 내용을 찾지 못했어요." }, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0)).takeLast(60)) }
         }
     }
     private object Ui { val shop get() = AppGraph.settings.termStyle == "shop" }

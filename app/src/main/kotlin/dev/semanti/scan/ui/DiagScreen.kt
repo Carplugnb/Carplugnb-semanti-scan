@@ -112,8 +112,8 @@ fun DiagScreen(activity: MainActivity) {
         val ctx = LocalContext.current
         val aiName = remember(st.phase, st.aiBusy) { AiEngine.name(ctx) }
         val keys = when (st.phase) {
-            DiagRunner.Phase.IDLE -> listOf(FKey("고장코드로", Icons.Outlined.Assignment) { DiagRunner.start() }, FKey("지난 진단", Icons.Outlined.Undo) { Ui.openTool("history") }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.go(Ui.place.value.copy(tool = "setup")) })
-            DiagRunner.Phase.READING -> listOf(FKey("건너뛰기", Icons.Outlined.SkipNext) { DiagRunner.skip() }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.go(Ui.place.value.copy(tool = "setup")) })
+            DiagRunner.Phase.IDLE -> listOf(FKey("고장코드로", Icons.Outlined.Assignment) { DiagRunner.start() }, FKey("지난 진단", Icons.Outlined.Undo) { Ui.openTool("history:1") }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.openSettings("ai") })
+            DiagRunner.Phase.READING -> listOf(FKey("건너뛰기", Icons.Outlined.SkipNext) { DiagRunner.skip() }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.openSettings("ai") })
             else -> listOf(
                 FKey("다시 측정", Icons.Outlined.Refresh, enabled = st.measuring == null) { DiagRunner.resample() },
                 FKey("되돌리기", Icons.Outlined.Undo, enabled = st.session?.answers?.isNotEmpty() == true) { DiagRunner.undo() },
@@ -123,7 +123,7 @@ fun DiagScreen(activity: MainActivity) {
                 FKey("새 진단", Icons.Outlined.Add) { DiagRunner.reset() },
             )
         }
-        FunctionKeys(keys, if (st.phase == DiagRunner.Phase.RESULT) listOf(FKey("AI 바꾸기 (지금: $aiName)", Icons.Outlined.SmartToy) { Ui.go(Ui.place.value.copy(tool = "setup")) }, FKey("지난 진단") { Ui.openTool("history") }) else emptyList())
+        FunctionKeys(keys, if (st.phase == DiagRunner.Phase.RESULT) listOf(FKey("AI 바꾸기 (지금: $aiName)", Icons.Outlined.SmartToy) { Ui.openSettings("ai") }, FKey("지난 진단") { Ui.openTool("history:1") }) else emptyList())
     }
     st.customer?.let { txt -> CustomerDialog(activity, txt) }
 }

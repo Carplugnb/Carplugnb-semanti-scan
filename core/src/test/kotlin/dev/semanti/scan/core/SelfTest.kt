@@ -251,6 +251,11 @@ object SelfTest {
         check("CAN 모니터 ID 모음", !mon.isError && mon.text.contains("\"316\""), mon.text.take(200))
         check("모니터 뒤 정상 명령", obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty())
         val ms = reg2.call("search_manual", mapOf("query" to "점화코일 저항"))
+        check("내 지침서에서 근거 토막 찾기", man.passages("점화코일 저항이 얼마야?").firstOrNull()?.page == 1 && man.passages("P0300 어떻게 봐?").firstOrNull()?.page == 1 && man.passages("서모스탯 열림 온도는?").firstOrNull()?.page == 2)
+        check("상관없는 질문엔 지침서를 붙이지 않기", man.passages("에어컨이 안 시원해").isEmpty() && man.passages("오늘 날씨 어때").isEmpty())
+        val longPage = (1..40).joinToString("\n\n") { "일반 안내 문단 $it 입니다. 이 문단에는 규정값이 없습니다. ".repeat(6) } + "\n\nP0300 점검: 점화코일 1차 저항 0.5~0.7 Ω, 플러그 간극 1.0~1.1 mm"
+        val pg = dev.semanti.scan.core.diag.Advisor.page("점화 계통", longPage, listOf("P0300", "점화코일"))
+        check("긴 지침서 화면은 필요한 토막만", "0.5~0.7" in pg.user && pg.user.length < 3600, "${pg.user.length}자")
         check("지침서 검색", !ms.isError && ms.text.contains("\"page\": 1"), ms.text.take(200))
 
         println("== 스캐너 추가 기능")
@@ -550,7 +555,7 @@ object SelfTest {
             check("차 맞춤: 수동차 TCU 없음, 내연기관 BMS 없음", F.system(0x7E1, "변속기 TCM", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E4, "배터리 BMS", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.system(0x7E0, "엔진 ECM", mt).level != dev.semanti.scan.core.vehicle.Fit.Level.NO)
             val seen = mt.copy(ecus = listOf("7E1"), ecusCheckedAt = 1)
             check("차 맞춤: 지난 스캔에서 응답하면 있음", F.system(0x7E1, "변속기 TCM", seen).level == dev.semanti.scan.core.vehicle.Fit.Level.YES)
-            check("차 맞춤: 도구", F.tool("emission", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.NO && F.tool("emission", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.YES && F.tool("truck", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO)
+            check("차 맞춤: 도구", F.tool("obd", ev).level == dev.semanti.scan.core.vehicle.Fit.Level.MAYBE && F.tool("obd", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.YES && F.tool("truck", mt).level == dev.semanti.scan.core.vehicle.Fit.Level.NO)
             check("차 맞춤: 스캔에서 뺄 제어기", F.skipOnScan(dev.semanti.scan.core.obd.FullScan.candidates(dev.semanti.scan.core.vehicle.Brand.HYUNDAI), ev).let { 0x7E0 in it && 0x7E1 in it && 0x7E4 !in it })
             check("차 기록: 변속기·응답 제어기 저장", dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(seen.toMap()).let { it.transmission == "수동" && it.ecus == listOf("7E1") } && V.simpleName != null)
         }
