@@ -52,7 +52,8 @@ object DiagCli {
                 val s = DiagSession(c.getValue("demo")); val v = s.view(s.problems.first { it.families.any { f -> f.id == "misfire" } }.id)
                 val out = linkedMapOf<String, Any?>()
                 listOf("경고등 켜졌어 왜 그래?" to false, "배터리 상태 어때?" to false, "냉각수 온도 정상이야?" to false, "P0171이 뭐야?" to false, "정기검사 받아도 돼?" to false, "센서 값 이상한 거 있어?" to false,
-                    "코일이랑 플러그 중에 뭐부터 봐?" to true, "이거 그냥 타도 돼?" to true, "수리비 얼마나 나와?" to true, "왜 3번만 그래?" to true, "점화플러그는 언제 갈아?" to false, "디젤 분사압이 낮으면 어떻게 돼?" to false, "안녕 뭐 할 수 있어?" to false).forEach { (q, inS) ->
+                    "코일이랑 플러그 중에 뭐부터 봐?" to true, "이거 그냥 타도 돼?" to true, "수리비 얼마나 나와?" to true, "왜 3번만 그래?" to true, "점화플러그는 언제 갈아?" to false, "디젤 분사압이 낮으면 어떻게 돼?" to false, "안녕 뭐 할 수 있어?" to false,
+                    "그래서 어떻게 고쳐?" to true, "코일만 바꾸면 끝이야?" to true, "터보 교환할 때 뭐 같이 갈아야 돼?" to false, "서모스탯 고장이면 어떻게 고쳐?" to false, "미션 스베루 나면 뭐부터 봐?" to false, "제네레다 나갔는지 어떻게 알아?" to false, "디젤인데 분사압이 낮으면 어떻게 돼?" to false).forEach { (q, inS) ->
                     val r = Router.route(q); val rd = if (r == null || inS) null else Reads.run(e, r, null, 2.0, car, seconds = 1.0)
                     listOf(1, 2).forEach { sm -> val a2 = Advisor.question(s.takeIf { inS }, v.takeIf { inS }, q, rd, car, sm); out["$q/$sm"] = mapOf("system" to a2.system, "user" to a2.user, "route" to (r?.need?.name ?: "-"), "max" to a2.maxTokens) } }
                 println("@@JSON" + Json.stringify(out)) }

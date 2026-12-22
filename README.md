@@ -17,7 +17,7 @@ Screens, order and wording follow a workshop scan tool: pick the car → pick a 
 
 ### Diagnosis that reads the car before it talks
 
-*AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. It starts from the codes or from the customer's words ("shakes on cold start"), and every step works without any AI.
+*AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. Values the app measures only narrow the list; a cause counts as confirmed after a hands-on check, and then the screen shows the repair, what to replace with it and how to verify it. It starts from the codes or from the customer's words ("shakes on cold start", Korean shop slang included), and every step works without any AI.
 
 The AI sits on top of that evidence. How much it is trusted with depends on the model:
 

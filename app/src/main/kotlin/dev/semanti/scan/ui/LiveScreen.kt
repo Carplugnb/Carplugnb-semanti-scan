@@ -123,9 +123,6 @@ private fun itemOf(key: String): Item? = when {
     else -> Pids.find(key)?.let { Item(key, it.name, it.unit, "엔진(OBD)") }
 }
 
-/** 화면에 보일 값: 상태 항목이면 말로 */
-private fun show(key: String, v: Double): String = Pids.find(key)?.label(v) ?: fmt(v)
-
 /** 다른 화면에 다녀와도 고른 항목·보기·고정·기준·그래프가 그대로 남게 화면 밖에 둬요 */
 object LiveState {
     var supported by mutableStateOf<List<PidDef>>(Pids.ALL)
@@ -446,9 +443,14 @@ fun LiveScreen(activity: MainActivity) {
                         }
                         val st = Stats.of(slice(s.points, tNow - windowMs, tNow).map { it.second })
                         Column(Modifier.width(112.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-                            Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
-                            Text((valueAt(s.points, tNow)?.let { show(s.key, it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                            // 상태를 말로 보여 주는 항목은 최소·최대가 뜻이 없어서 지금 상태만 보여요
+                            val word = valueAt(s.points, tNow)?.let { Pids.find(s.key)?.label(it) }
+                            if (word != null) { Spacer(Modifier.height(1.dp)); Text(word, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.End); Spacer(Modifier.height(1.dp)) }
+                            else {
+                                Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                                Text((valueAt(s.points, tNow)?.let { fmt(it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                     HorizontalDivider()

@@ -11,6 +11,7 @@ import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.str
 import dev.semanti.scan.core.nvh.Dsp
 import dev.semanti.scan.core.nvh.NvhAnalyzer
 import dev.semanti.scan.core.obd.Dtc
@@ -290,6 +291,12 @@ object SelfTest {
         val js2 = reg2.call("j1939_scan", mapOf("seconds" to 1))
         check("J1939 지우기(승인 후)", !jc.isError && !js2.text.contains("\"spn\": 3251"), jc.text)
 
+        println("== 다리 인사")
+        run {
+            val out = mutableListOf<String>(); val pr = dev.semanti.scan.core.bridge.BridgeProtocol(dev.semanti.scan.core.tools.ToolRegistry(), "시험", { out += it }); pr.onOpen(); pr.shutdown()
+            val h = Json.parse(out.first()).obj()
+            check("다리에 일하는 순서를 같이 보냄(진단 흐름부터)", h.str("type") == "hello" && h.str("guide")!!.let { "diagnose(action=state)" in it && it.length < 4000 }, h.str("guide")?.length)
+        }
         println("== 특수 기능")
         val sasDef = dev.semanti.scan.core.special.SpecialFunction("sas_test", "SAS 영점(시험)", "sas", "7D1", engine = "any", steps = listOf(
             dev.semanti.scan.core.special.SpecialStep("22F190", note = "읽기 확인"),
@@ -827,6 +834,14 @@ object SelfTest {
                 "방지턱 넘을 때 덜그럭" to "s_bump", "변속할 때 울컥해" to "s_shift", "달리다가 시동이 꺼졌어" to "s_stall", "하얀 연기 나" to "s_white", "스타터가 딸깍만 해" to "s_nocrank", "차가 떨려" to "s_idleshake", "안녕하세요" to null)
             val heardWrong = says.filter { (q, id) -> R.symptomOf(q)?.id != id }.map { it.key + "→" + R.symptomOf(it.key)?.id }
             check("여러 말투의 증상", heardWrong.isEmpty(), heardWrong)
+            val shop = mapOf("미션 스베루 나요" to "s_shift", "쇼바에서 찌그덕 소리" to "s_bump", "세루모타가 안 돌아요" to "s_nocrank", "빳데리가 자꾸 나가요" to "s_battery", "오바히트 나요" to "s_overheat", "아이들에서 찐빠 나" to "s_idleshake", "브레끼 밟으면 떨려" to "s_brakeshake", "제동할 때 핸들 떨려요" to "s_brakeshake")
+            val shopWrong = shop.filter { (q, id) -> R.symptomOf(q)?.id != id }.map { it.key + "→" + R.symptomOf(it.key)?.id }
+            check("현장용어로 말해도 증상을 알아들음", shopWrong.isEmpty(), shopWrong)
+            val finds = mapOf("제네레다 나갔나?" to "alt", "부란자 고장이면?" to "hpump", "분사압이 낮으면 어떻게 돼?" to "railreg", "미미 갈아야 돼?" to "mount", "인마니 에어 빨림" to "vleak", "써모스타트 언제 갈아" to "thermo", "터보 교환할 때 뭐 같이 해?" to "turbo", "세루모타 불량" to "starter")
+            val findWrong = finds.filter { (q, id) -> kb.search(q, 3).none { it.id == id } }.map { it.key + "→" + kb.search(it.key, 3).map { c -> c.id } }
+            check("현장용어로 부품 지식 찾기", findWrong.isEmpty(), findWrong)
+            check("고장 묶음으로 답하기(레일 압력 낮음)", kb.topic("디젤인데 분사압이 낮으면 어떻게 돼?", dev.semanti.scan.core.obd.EngineKind.DIESEL)?.id == "raillowd" && kb.topic("오늘 날씨 어때?") == null, kb.topic("디젤인데 분사압이 낮으면 어떻게 돼?", dev.semanti.scan.core.obd.EngineKind.DIESEL)?.id)
+            check("현장용어 풀이를 AI 에게 같이 줌", dev.semanti.scan.core.diag.Advisor.question(null, null, "미션 스베루 나면 어떻게 고쳐?", null, "", 2).user.let { "스베루=미끄러짐" in it && "고치는 법" in it }, dev.semanti.scan.core.diag.Advisor.question(null, null, "미션 스베루 나면 어떻게 고쳐?", null, "", 2).user)
             val rd = dev.semanti.scan.core.diag.Reads.run(e, R.route("배터리 상태 어때?")!!)!!
             check("배터리 질문: 읽고 바로 판정", "정상" in rd.verdict && rd.rows.any { "V" in it.value }, rd)
             check("코드 질문: 뜻·이 차에 있는지·흔한 원인", dev.semanti.scan.core.diag.Reads.run(e, R.route("P0171 뭐야")!!)!!.rows.let { r -> r.any { it.name == "이 차" && it.value.startsWith("지금") } && r.any { it.name == "흔한 원인 1" } })

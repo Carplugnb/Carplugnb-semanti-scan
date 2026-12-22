@@ -64,6 +64,9 @@ export default {
   },
 };
 
+/** 앱이 아직 한 번도 안 붙었을 때 쓰는 기본 안내 */
+const GUIDE = "These tools work on the user's real car through an ELM327 adapter attached to their Android device. For any 'what is wrong' question call diagnose (action=start) first and follow its ranking and next checks one at a time, citing the values it read. Answer in Korean. If tools fail, call bridge_status. Never ask to clear codes without the user's explicit OK; clearing needs approval on the device.";
+
 type Json = any;
 interface Pending { resolve: (v: Json) => void; timer: ReturnType<typeof setTimeout> }
 
@@ -98,7 +101,8 @@ export class Bridge {
     let msg: Json;
     try { msg = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message)); } catch { return; }
     if (msg.type === "hello") {
-      await this.ctx.storage.put({ tools: Array.isArray(msg.tools) ? msg.tools : [], device: msg.device ?? "", lastSeen: Date.now() });
+      // guide: 앱이 보내는 일하는 순서. 다리를 다시 배포하지 않아도 앱 업데이트로 바뀌어요
+      await this.ctx.storage.put({ tools: Array.isArray(msg.tools) ? msg.tools : [], guide: typeof msg.guide === "string" ? msg.guide.slice(0, 4000) : "", device: msg.device ?? "", lastSeen: Date.now() });
       ws.send(JSON.stringify({ type: "welcome", tools: (msg.tools ?? []).length }));
     } else if (msg.type === "result" && typeof msg.id === "string") {
       const p = this.pending.get(msg.id);
@@ -114,7 +118,7 @@ export class Bridge {
 
   private callPhone(name: string, args: Json): Promise<Json> {
     const ws = this.phone();
-    if (!ws) return Promise.resolve({ isError: true, text: "태블릿 앱이 다리에 연결돼 있지 않아요. 앱에서 'AI 연결'을 켜고, 앱이 백그라운드에서도 돌도록 알림을 허용해 주세요." });
+    if (!ws) return Promise.resolve({ isError: true, text: "Semanti Scan 앱이 다리에 연결돼 있지 않아요. 앱의 환경설정 › AI 에서 'Claude 앱 연결'을 켜고, 앱이 백그라운드에서도 돌도록 알림을 허용해 주세요." });
     const id = `c${Date.now().toString(36)}${(this.seq++).toString(36)}`;
     return new Promise((resolve) => {
       const timer = setTimeout(() => { this.pending.delete(id); resolve({ isError: true, text: "시간 초과: 앱이 제때 답하지 않았어요(블루투스·차 연결을 확인해 주세요)." }); }, CALL_TIMEOUT_MS);
@@ -157,7 +161,7 @@ export class Bridge {
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "semanti-scan", title: "Semanti Scan (차량 진단)", version: "0.1.0" },
-          instructions: "These tools talk to the user's real car through an ELM327 adapter attached to their tablet. Start with bridge_status or adapter_status, then full_scan for a health check. Explain findings in Korean. Never ask to clear codes without the user's explicit OK; clearing needs on-device approval.",
+          instructions: ((await this.ctx.storage.get("guide")) as string | undefined) || GUIDE,
         });
       }
       case "ping": return ok({});

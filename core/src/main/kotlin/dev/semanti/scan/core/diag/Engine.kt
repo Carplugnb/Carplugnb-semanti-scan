@@ -19,6 +19,7 @@ data class Reason(val text: String, val weight: Double)
 data class Candidate(
     val key: String, val id: String, val name: String, val how: String, val why: String, val part: String, val kind: String,
     val p: Double, val reasons: List<Reason>, val confirmed: Boolean, val ruledOut: Boolean, val lead: Boolean = false,
+    /** 고치는 법 · 고친 뒤 확인 */ val fix: String = "", val after: String = "",
 ) {
     val level get() = when { confirmed && p >= 0.5 -> "확인됨"; ruledOut -> "배제"; p >= 0.40 -> "유력"; p >= 0.18 -> "의심"; p >= 0.07 -> "가능"; else -> "낮음" }.let { if (it == "유력" && !lead) "의심" else it }
     val pct get() = Math.round(p * 100).toInt()
@@ -51,7 +52,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
     fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null },
         "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
-            "causes" to v.shown.map { c -> linkedMapOf("name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) },
+            "causes" to v.shown.map { c -> linkedMapOf("name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "repair" to c.fix, "afterRepair" to c.after, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) },
             "nextTests" to v.tests.take(4).map { t -> linkedMapOf("test" to t.test.id, "title" to t.title, "byApp" to t.test.auto, "how" to t.test.how, "separates" to t.splits, "outcomes" to t.test.outcomes.associate { it.key to it.label }) },
             "done" to v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }) })
 
@@ -202,7 +203,7 @@ object Ranker {
             val target = if ('@' in k) p.families.first { it.id == k.substringAfter('@') }.target else ""
             var name = c.name.replace("{t}", target)
             if (c.perCyl && cyls.isNotEmpty() && !hasSymOnly(p)) name = cyls.take(3).joinToString("·") + "번 " + name
-            Candidate(k, id, name, c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0)
+            Candidate(k, id, name, c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0, c.fix, c.after)
         }
         return ProblemView(p, cands, ev, nextTests(s, p, score, answered.map { it.first.id }.toSet(), cyls, hasSym), answered.map { it.first to it.second }, answered.map { it.third.detail }, follow)
     }

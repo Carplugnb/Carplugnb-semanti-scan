@@ -121,9 +121,10 @@ class WalkTest {
 
     @Test fun b01_diagnoseAnswerUndoMeasure() {
         scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); tap("방금 검색한 결과로"); until("진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
-        see("다음 확인"); see("의심 원인"); tapHas("코일을 따라 옮겨"); see("원인으로 확인됐어요"); assertTrue(DiagRunner.state.value.view!!.top.confirmed)
+        see("다음 확인"); see("의심 원인"); tapHas("코일을 따라 옮겨"); see("원인으로 확인됐어요"); see("코일을 새것으로"); see("고친 뒤"); assertTrue(DiagRunner.state.value.view!!.top.confirmed)
         key("되돌리기"); see("다음 확인"); tapHas("다른 확인"); tapHas("2500rpm 에서 연료 보정"); tap("측정 시작"); until("연료 보정 측정", 60_000) { DiagRunner.state.value.measuring == null && DiagRunner.state.value.view!!.done.isNotEmpty() }
         assertTrue("측정값이 안 남았어요", DiagRunner.state.value.view!!.doneDetail.first().contains("rpm")); see("확인한 것")
+        assertTrue("잰 값만으로 확정하면 안 돼요", !DiagRunner.state.value.view!!.top.confirmed)
     }
 
     @Test fun b02_askAndRepairRecord() {
@@ -135,7 +136,7 @@ class WalkTest {
     }
 
     @Test fun b03_symptomStart() {
-        scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); type("아침에 시동 걸 때 덜덜 떨려요"); see("로 볼게요"); tap("이 증상으로 진단"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
+        scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); type("미션 스베루 나요"); see("변속할 때 울컥거리거나 미끄러져요' 로 볼게요"); type("아침에 시동 걸 때 덜덜 떨려요"); see("시동 걸 때 떨려요' 로 볼게요"); tap("이 증상으로 진단"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
         assertTrue(DiagRunner.state.value.session!!.problems.any { p -> p.families.any { it.id == "s_startshake" } }); see("손님 말"); key("손님 설명"); see("손님에게 보낼 설명"); back()
         key("새 진단"); see("다시 검색하고 진단"); key("AI 바꾸기"); see("쓸 AI"); back(); see("손님 말")
     }

@@ -296,11 +296,13 @@ object DiagRunner {
         val v = st.view; val s = st.session
         val t = q.replace(" ", "")
         if (v != null && s != null) {
+            if (Advisor.asksRepair(q) && Kb.default.search(q, 1, s.facts.kind).none { k -> v.shown.none { it.id == k.id } })
+                return Line(false, (if (v.top.confirmed) "" else "아직 원인이 확정되지 않았어요. ${v.tests.firstOrNull()?.let { "'${it.title}' 부터 하고 " } ?: ""}바꾸는 게 좋아요.\n") + "${v.top.name}: ${v.top.fix}. 고친 뒤 ${v.top.after}")
             if (listOf("타도", "운행", "몰아도", "괜찮").any { it in t }) s.kb.drive(v.problem.families.map { it.id })?.let { return Line(false, "${it.label} · ${it.text}") }
             if (listOf("뭐부터", "먼저", "다음", "어떻게확인", "확인").any { it in t }) v.tests.firstOrNull()?.let { return Line(false, "'${it.title}' 부터 하세요. ${it.test.how}") }
         }
         val k = Kb.default.search(q, 2, s?.facts?.kind ?: EngineKind.current)
-        if (k.isNotEmpty()) return Line(false, k.joinToString("\n") { "${it.name}: ${it.why}. ${it.how}" })
+        if (k.isNotEmpty()) return Line(false, k.joinToString("\n") { "${it.name}: " + if (Advisor.asksRepair(q)) "${it.fix}. 고친 뒤 ${it.after}" else "${it.why}. ${it.how}" })
         return Line(false, (if (v != null) Advisor.plain(s!!, v) + "\n" else "") + "자유롭게 묻고 답하려면 아래 'AI 바꾸기'에서 AI 를 골라 주세요. 코드(P0171)·증상·센서 이름은 AI 없이도 물어볼 수 있어요.")
     }
 

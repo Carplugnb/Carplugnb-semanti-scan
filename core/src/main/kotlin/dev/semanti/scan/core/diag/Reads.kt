@@ -15,8 +15,12 @@ import dev.semanti.scan.core.obd.SensorDiagnosis.Level
 /** 읽은 값 한 줄: 이름 · 값 · 판정 · 설명 */
 data class Row(val name: String, val value: String, val level: Level? = null, val note: String = "")
 
+private const val NOTHING = "이 차는 그 값을 보내지 않아요"
+
 /** 질문에 답하려고 방금 읽은 것. verdict 는 AI 없이도 보여 줄 수 있는 한 줄 답이에요 */
 data class ReadOut(val title: String, val verdict: String, val rows: List<Row>) {
+    /** 차가 물어본 값을 하나도 안 보냈는지 */
+    val nothing get() = verdict == NOTHING
     fun text(max: Int = 12): String = buildString {
         appendLine("$title: $verdict")
         rows.take(max).forEach { r -> appendLine("- ${r.name} ${r.value}" + (r.level?.let { if (it == Level.INFO) "" else " (${it.label})" } ?: "") + (if (r.note.isBlank()) "" else ", ${r.note.take(90)}")) }
@@ -58,7 +62,7 @@ object Reads {
             else { val r = ref[d.key]?.takeIf { running || d.key in setOf("baro", "iat", "fuel_level") }; val st = RefRanges.status(v, r)
                 Row(d.name, fmt(d, v), r?.let { if (st == 0) Level.OK else Level.WARN }, r?.let { "정상 ${n(it.min)}~${n(it.max)}${d.unit} (${it.note})" } ?: "") } }
         val bad = rows.filter { it.level == Level.WARN }; val none = rows.all { it.value == "안 나와요" }
-        return ReadOut("지금 값", when { none -> "이 차는 그 값을 보내지 않아요"; !running -> "시동이 꺼진 상태에서 읽은 값이에요"; bad.isEmpty() && rows.any { it.level == Level.OK } -> "정상 범위예요"; bad.isNotEmpty() -> bad.joinToString(", ") { it.name } + " 값이 정상 범위를 벗어났어요"; else -> rows.first().let { "${it.name} ${it.value}" } }, rows)
+        return ReadOut("지금 값", when { none -> NOTHING; !running -> "시동이 꺼진 상태에서 읽은 값이에요"; bad.isEmpty() && rows.any { it.level == Level.OK } -> "정상 범위예요"; bad.isNotEmpty() -> bad.joinToString(", ") { it.name } + " 값이 정상 범위를 벗어났어요"; else -> rows.first().let { "${it.name} ${it.value}" } }, rows)
     }
     private fun n(v: Double) = if (v == Math.rint(v)) "%.0f".format(v) else "%.1f".format(v)
 

@@ -1,6 +1,7 @@
 package dev.semanti.scan.core.diag
 
 import dev.semanti.scan.core.obd.EngineKind
+import dev.semanti.scan.core.obd.Jargon
 import dev.semanti.scan.core.obd.PidDef
 import dev.semanti.scan.core.obd.Pids
 
@@ -28,12 +29,12 @@ object Router {
     private fun has(t: String, vararg w: String) = w.any { it in t }
 
     fun symptomOf(text: String, kb: Kb = Kb.default): Family? {
-        val t = text.lowercase()
+        val t = Jargon.hear(text).lowercase()
         return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + (parts.size - 1) * 3 else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
 
     fun route(text: String, kb: Kb = Kb.default): Route? {
-        val t = text.lowercase().trim(); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList()
+        val t = Jargon.hear(text).lowercase().trim(); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList()
         val pids = WORDS.filter { (_, w) -> w.any { it in t } }.mapNotNull { Pids.find(it.first) }
         val ask = has(t, "얼마", "몇", "정상", "어때", "괜찮", "보여", "알려", "재 줘", "재줘", "읽어", "확인", "봐", "?", "나와")
         return when {
@@ -49,7 +50,7 @@ object Router {
             has(t, "실화", "미스파이어") -> Route(Need.MISFIRE)
             has(t, "프리즈", "고장 순간", "언제 떴", "뜬 순간") -> Route(Need.FREEZE)
             has(t, "배터리", "발전기", "알터", "충전") && (ask || has(t, "상태", "전압")) && !has(t, "방전돼", "자꾸 방전") -> Route(Need.BATTERY)
-            symptomOf(t, kb) != null && !(ask && pids.isNotEmpty() && t.length < 25) -> Route(Need.DIAGNOSE, symptom = symptomOf(t, kb))
+            symptomOf(t, kb) != null && !(ask && pids.isNotEmpty() && text.length < 25) -> Route(Need.DIAGNOSE, symptom = symptomOf(t, kb))
             has(t, "고장코드", "고장 코드", "경고등", "체크등", "엔진등", "코드 읽", "코드 있", "dtc") -> Route(Need.CODES)
             has(t, "차대번호", "vin", "무슨 차", "차종", "엔진 형식") -> Route(Need.VEHICLE)
             pids.isNotEmpty() -> Route(Need.PIDS, pids = pids.take(6))

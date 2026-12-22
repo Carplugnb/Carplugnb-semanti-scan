@@ -316,8 +316,7 @@ private fun Why(c: Candidate) {
         c.reasons.filter { kotlin.math.abs(it.weight) >= 0.3 }.take(6).forEach { r ->
             Row { Text(if (r.weight > 0) "▲" else "▼", Modifier.width(20.dp), color = if (r.weight > 0) cs.error else cs.primary, style = MaterialTheme.typography.bodyMedium); Text(r.text, style = MaterialTheme.typography.bodyMedium) }
         }
-        Text("확인 · 조치", style = MaterialTheme.typography.labelLarge, color = cs.primary)
-        Text(term(c.how), style = MaterialTheme.typography.bodyMedium)
+        Labeled("확인", c.how, MaterialTheme.typography.bodyMedium); Labeled("조치", c.fix, MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -342,8 +341,9 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
         val cur = v.tests.firstOrNull { it.test.id == pick } ?: v.tests.firstOrNull()
         if (v.settled) {
             Text(v.top.name + (if (v.top.confirmed) " — 원인으로 확인됐어요" else " — 거의 확실해요"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(term(v.top.how), style = MaterialTheme.typography.bodyLarge)
-            Text("고친 뒤에는 고장코드 화면에서 소거하고 다시 검색해 확인하세요. '정비 기록'을 누르면 지금 내용이 채워져요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!v.top.confirmed) Labeled("확인", v.top.how)
+            Labeled("조치", v.top.fix); Labeled("고친 뒤", v.top.after)
+            Text("소거하고 다시 검색해서 코드가 안 돌아오는지도 보세요. '정비 기록'을 누르면 지금 내용이 채워져요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { Ui.openScan() }) { Text("고장코드 화면") }
         }
         if (cur == null) { if (!v.settled) Text("앱이 아는 확인은 다 했어요. 순위 위에서부터 부품을 확인하고, 정비지침서의 코드별 점검 절차를 따라가세요.", style = MaterialTheme.typography.bodyLarge); return@Column }
@@ -357,6 +357,13 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
         Done(v)
     }
 }
+/** 짧은 이름표와 한 문단 */
+@Composable
+private fun Labeled(name: String, text: String, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) = Row {
+    Text(name, Modifier.width(60.dp).padding(top = 1.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(term(text), Modifier.weight(1f), style = style)
+}
+
 private fun cost(c: Int) = when (c) { 1 -> "바로"; 2 -> "공구 조금"; 3 -> "장비 필요"; else -> "큰 작업" }
 
 @Composable
