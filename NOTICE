@@ -13,6 +13,11 @@ Data:
   - Vehicle signal definitions are downloaded at runtime from OBDb (https://github.com/OBDb),
     licensed CC BY-SA 4.0. They are not included in this repository.
 
+Written for this project (Apache License 2.0):
+  - core/src/main/resources/diag_kb.txt and craft.txt — diagnostic rules and the shop notebook, in our own words. No service-manual text or
+    past exam questions are included. Figures are typical values. Korean inspection limits were checked against the public rules on law.go.kr.
+  - scripts/ai_exam/*.tsv — self-written questions for measuring on-device models. They are not questions from the official technician exam.
+
 Trademarks:
   - Vehicle manufacturer names are used only to identify compatibility and to pick an app
     accent colour. This project is not affiliated with or endorsed by any vehicle manufacturer,

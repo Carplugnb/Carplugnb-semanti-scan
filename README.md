@@ -36,8 +36,8 @@ Scores on multiple-choice questions written for this project (not the official e
 
 | Gemma 4 E2B | Without notes | With notes |
 |---|---|---|
-| 121 shop-judgement questions | 79% | @F1@% |
-| 45 basic-theory questions (written after the notebook, scored after filling the gaps they exposed) | 71% | @F2@% |
+| 121 shop-judgement questions | 79% | 95% |
+| 45 basic-theory questions (written after the notebook, scored after filling the gaps they exposed) | 71% | 84% |
 
 On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run offline through Google's LiteRT-LM; the app suggests one that fits the RAM. The limits used by the rules are general rules of thumb, not manufacturer specifications.
 

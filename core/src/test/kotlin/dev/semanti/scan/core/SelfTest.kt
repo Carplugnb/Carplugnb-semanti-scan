@@ -809,7 +809,8 @@ object SelfTest {
             check("방법을 묻는 질문마다 수첩이 있음", asks.all { adv.notesFor(it, null, null, 2).isNotEmpty() }, asks.filter { adv.notesFor(it, null, null, 2).isEmpty() })
             check("답한 뒤 이어 갈 단추: 증상은 진단, 재생은 부가기능", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?"))?.second?.startsWith("diag:s_") == true && rt.next(rt.route("DPF 강제 재생하면 돼?"))?.second == "tool:special", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?")))
             check("질문 속 디젤 말 알아듣기(휘발유 차에 연결한 채로도)", dev.semanti.scan.core.diag.Craft.kindIn("디피에프 막혔대", EngineKind.GASOLINE) == EngineKind.DIESEL && dev.semanti.scan.core.diag.Craft.kindIn("점화코일 어떻게 봐", EngineKind.GASOLINE) == EngineKind.GASOLINE)
-            check("되는지 묻는 말과 방법을 묻는 말은 첫 문장 지시가 달라요", "그래도 되는지" in adv.question(null, null, "헤드볼트 다시 써도 돼?", null, "", 2).system && "그래도 되는지" !in adv.question(null, null, "어디부터 재봐야 돼 캔통신 에러야", null, "", 2).system)
+            check("이미 갈아 본 부품과 실린더 번호를 짚어 줌", adv.question(null, null, "실화 3번만 나서 코일 갈았는데 그대로야", null, "", 2).user.let { "코일은 이미 새것으로" in it && "3번 실린더를 말해" in it }, adv.question(null, null, "실화 3번만 나서 코일 갈았는데 그대로야", null, "", 2).user.takeLast(200))
+            check("현장말 바꾸기: 사이드 슬립은 주차 브레이크가 아님", "주차 브레이크" !in dev.semanti.scan.core.obd.Jargon.hear("사이드 슬립 기준") && "주차 브레이크" in dev.semanti.scan.core.obd.Jargon.hear("사이드 브레이크가 안 풀려"))
             check("이대로 타도 되냐는 말에는 수첩 대신 운행 안내", adv.notesFor("이거 그냥 타도 돼?", dv, null, 2, ds).isEmpty())
             check("코드 질문에는 그 코드의 장", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).first().title == "촉매 판정", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).map { it.title })
             EngineKind.current = was

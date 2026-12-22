@@ -238,6 +238,8 @@ object DiagRunner {
         state.update { it.copy(chat = (it.chat + Line(true, q)).takeLast(60)) }
         fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
         Router.fixed(q)?.let { reply(Line(false, it)); return }
+        // "손님한테 뭐라고 해?" 는 손님 설명 쓰기로
+        if (state.value.view != null && Regex("손님.*(뭐라|설명|말하|말해|전해|얘기|이야기)").containsMatchIn(q)) { reply(Line(false, "손님에게 보낼 글을 써서 띄울게요. 다시 보려면 아래 '손님 설명'을 누르세요.")); customerNote(); return }
         withAi("질문 살펴보는 중") {
             val t0 = System.currentTimeMillis(); val ai = AiEngine.current(AppGraph.app); val st = state.value
             var route = Router.route(q)

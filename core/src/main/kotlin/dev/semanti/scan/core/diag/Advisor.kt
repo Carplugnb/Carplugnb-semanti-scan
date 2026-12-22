@@ -65,12 +65,10 @@ object Advisor {
                 v.done.forEachIndexed { i, (t, o) -> appendLine("확인 결과: ${t.title} → ${o.label} ${v.doneDetail.getOrElse(i) { "" }}".trim()) }
                 if (v.top.why.isNotBlank()) appendLine("[1위 원리] ${v.top.why}")
                 next?.let { appendLine("[다음에 할 확인] ${it.title}: ${it.test.how.take(110)}") } ?: appendLine("[조치] ${v.top.fix}")
-                val trap = if (smart == 2) Craft.default.byCause(v.top.id, s.facts.kind).firstOrNull()?.trap else null
-                trap?.let { appendLine("[조심할 것] $it") }
                 v.note?.let { appendLine("[참고] $it") }
                 appendLine()
                 append(if (smart == 1) "위 내용만 가지고, 1위 원인이 왜 의심되는지 정비사가 손님에게 말하듯 해요체 두 문장으로 써. 숫자는 위에 있는 것만 써."
-                    else "위 순서를 그대로 따라. 1위 원인이 왜 가장 의심되는지, 다음 확인으로 무엇이 갈리는지 해요체 세 문장으로 쓰고${if (trap != null) ", 조심할 것을 한 문장 덧붙여" else ""}. 숫자는 위에 있는 것만 써.\n말투 예: \"왼쪽 앞바퀴 센서가 제일 의심돼요. 다른 바퀴는 속도가 같이 나오는데 여기만 0으로 나오거든요. 센서를 닦아 보고 그대로면 배선을 봐야 해요.\"")
+                    else "위 순서를 그대로 따라. 1위 원인이 왜 가장 의심되는지, 다음 확인으로 무엇이 갈리는지 해요체 세 문장으로 써. 숫자는 위에 있는 것만 써.\n말투 예: \"왼쪽 앞바퀴 센서가 제일 의심돼요. 다른 바퀴는 속도가 같이 나오는데 여기만 0으로 나오거든요. 센서를 닦아 보고 그대로면 배선을 봐야 해요.\"")
             }
             val props = linkedMapOf<String, Any?>("summary" to mapOf("type" to "string", "maxLength" to (if (smart == 1) 240 else 340)))
             return AiAsk("너는 손님에게 차 상태를 설명하는 자동차 정비사야. 아래 적힌 내용만 쓰고, 적혀 있지 않은 값이나 부품을 지어내지 마. 한국어로 써.", user,
@@ -172,16 +170,15 @@ object Advisor {
 
     private val CODE = Regex("(?<![A-Za-z0-9])[PCBU][0-3][0-9A-F]{3}(?![0-9A-Za-z])", RegexOption.IGNORE_CASE)
 
+    /** "코일 갈았는데 그대로야" 의 코일 */
+    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|갈아도|바꿨는데|바꿔도|교환했는데|교환해도|교체했는데|교체해도)")
     private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
 
-    private val OPEN = Regex("뭐|뭘|무엇|무슨|어떤|어떻게|언제|몇|얼마|어디|왜|누구")
-    private val YESNO = Regex("(돼|되나|되나요|될까|돼요|괜찮아|끝나|맞아)\\s?[?？]?\\s*$")
-
     /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */
-    private fun shop(q: String) = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
-        (if (YESNO.containsMatchIn(q) && !OPEN.containsMatchIn(q)) "첫 문장에서 그래도 되는지, 그래야 하는지부터 분명히 말해. " else "첫 문장에서 제일 의심되는 것이나 제일 먼저 할 일을 말해. ") +
+    private const val SHOP = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
+        "첫 문장은 물어본 것에 대한 결론이야. 수첩의 '핵심'에서 이 질문에 맞는 부분을 답으로 써. " +
         "그다음은 어떻게 확인하고 어떤 결과면 무엇인지. 마지막 문장은 수첩의 '조심할 것'에 적힌 내용 하나.\n" +
-        "수첩 가운데 질문과 상관있는 부분만 써. '핵심은', '조심할 것은', '수첩에 따르면' 같은 말은 쓰지 말고, 뜻풀이 없이 옆 사람에게 말하듯 네 문장 안에 써. 문장 끝은 꼭 '~해요, ~예요, ~세요' 같은 존댓말로 써. " +
+        "수첩 가운데 질문과 상관있는 부분만 써. '핵심은', '수첩에 따르면' 같은 말은 쓰지 말고, 뜻풀이 없이 옆 사람에게 말하듯 네 문장 안에 써. 문장 끝은 꼭 '~해요, ~예요, ~세요' 같은 존댓말로 써. " +
         "적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
     private const val PLAIN = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
 
@@ -218,8 +215,10 @@ object Advisor {
             // "실화 3번만 나" 를 세 번으로 읽는 일이 있어서 실린더 번호라고 짚어 줘요
             CYL.find(q)?.takeIf { listOf("실화", "코일", "플러그", "인젝터", "실린더", "부조").any { w -> w in q } }?.let { appendLine("(질문의 '${it.value}' 은 ${it.value} 실린더를 말해)") }
             appendLine(); append("질문: ${q.trim().take(300)}")
+            // 작은 모델은 맨 끝에 적힌 말을 제일 잘 지켜요
+            DONE.find(q)?.groupValues?.get(1)?.let { append("\n(${josa(it, "은", "는")} 이미 새것으로 갈았어. $it 말고 그다음에 볼 것을 순서대로 말해)") }
         }
-        return AiAsk(if (notes.isNotEmpty()) shop(q) else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
+        return AiAsk(if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
     }
     private fun kindOf(q: String, s: DiagSession?): EngineKind = Craft.kindIn(q, s?.facts?.kind ?: EngineKind.current)
 
