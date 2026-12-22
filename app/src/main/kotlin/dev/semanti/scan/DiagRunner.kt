@@ -63,6 +63,8 @@ object DiagRunner {
     val log = MutableStateFlow<List<Map<String, Any?>>>(emptyList())
     /** 정비 기록 화면이 열리면 채워 넣을 새 기록 */
     val repairDraft = MutableStateFlow<RepairCase?>(null)
+    /** 화면에 보여 준 마지막 문답(다른 화면에 다녀와도 다시 옮기지 않게) */
+    @Volatile var shownLine: Line? = null
     @Volatile private var stop = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var agent: AgentLoop? = null; private var agentKey = ""
@@ -273,7 +275,7 @@ object DiagRunner {
     }
     /** AI 없이 읽은 값으로 답하기. 방법까지 물었으면 수첩의 헛교환 주의를 덧붙여요 */
     private fun ruleRead(q: String, read: ReadOut, st: State): Line { val n = Advisor.notesFor(q, st.view, read, 1, st.session).firstOrNull()
-        return Line(false, read.verdict + (n?.let { "\n\n**${it.title}** ${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: ""), read, notes = listOfNotNull(n?.title)) }
+        return Line(false, read.verdict + (n?.let { "\n\n**${it.key}** ${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: ""), read, notes = listOfNotNull(n?.title)) }
     /** 정비지침서 화면(사용자가 '보여 주기'를 누른 것)을 앱 안 AI 로 정리해요 */
     fun readPage() {
         val p = AppGraph.manualPage.value ?: return; val ai = AiEngine.current(AppGraph.app) ?: return
@@ -314,7 +316,7 @@ object DiagRunner {
             if (listOf("뭐부터", "먼저", "다음", "어떻게확인", "확인").any { it in t }) v.tests.firstOrNull()?.let { return Line(false, "'${it.title}' 부터 하세요. ${it.test.how}") }
         }
         // 수첩에 맞는 장이 있으면 그 장을 그대로 보여 줘요
-        Advisor.notesFor(q, v, null, 1, s).firstOrNull()?.let { n -> return Line(false, "**${n.title}**\n${n.shop}\n\n**헛교환·주의** ${n.trap}\n\n**기준** ${n.spec}", notes = listOf(n.title)) }
+        Advisor.notesFor(q, v, null, 1, s).firstOrNull()?.let { n -> return Line(false, "**${n.key}**\n\n${n.shop}\n\n**헛교환·주의** ${n.trap}\n\n**기준** ${n.spec}", notes = listOf(n.title)) }
         val k = Kb.default.search(q, 2, s?.facts?.kind ?: EngineKind.current)
         if (k.isNotEmpty()) return Line(false, k.joinToString("\n") { "${it.name}: " + if (Advisor.asksRepair(q)) "${it.fix}. 고친 뒤 ${it.after}" else "${it.why}. ${it.how}" })
         return Line(false, (if (v != null) Advisor.plain(s!!, v) + "\n" else "") + "자유롭게 묻고 답하려면 아래 'AI 바꾸기'에서 AI 를 골라 주세요. 코드(P0171)·증상·센서 이름은 AI 없이도 물어볼 수 있어요.")

@@ -3,6 +3,7 @@ package dev.semanti.scan.ui
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.LineBreak
 import com.materialkolor.DynamicMaterialTheme
 import dev.semanti.scan.core.vehicle.Brand
 
@@ -18,9 +19,15 @@ fun seedFor(b: Brand): Color = when (b) {
     else -> Color(0xFFF1055A)   // 기본: 의미부여증 핑크
 }
 
+/** 한글이 줄 끝에서 "봐 / 요." 처럼 쪼개지지 않게, 되는 기기에서는 낱말 단위로 줄을 바꿔요 */
+private val TYPE = androidx.compose.material3.Typography().run {
+    val lb = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Normal, LineBreak.WordBreak.Phrase)
+    copy(bodyLarge = bodyLarge.copy(lineBreak = lb), bodyMedium = bodyMedium.copy(lineBreak = lb), bodySmall = bodySmall.copy(lineBreak = lb), titleMedium = titleMedium.copy(lineBreak = lb), titleLarge = titleLarge.copy(lineBreak = lb))
+}
+
 @Composable
 fun ScanTheme(brand: Brand, darkMode: String, content: @Composable () -> Unit) {
     val dark = when (darkMode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-    DynamicMaterialTheme(seedColor = seedFor(brand), useDarkTheme = dark, animate = true, content = content,
+    DynamicMaterialTheme(seedColor = seedFor(brand), useDarkTheme = dark, animate = true, content = content, typography = TYPE,
         shapes = androidx.compose.material3.Shapes(extraSmall = r(3), small = r(4), medium = r(6), large = r(8), extraLarge = r(12)))
 }

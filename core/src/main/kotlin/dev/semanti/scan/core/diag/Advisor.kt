@@ -65,10 +65,12 @@ object Advisor {
                 v.done.forEachIndexed { i, (t, o) -> appendLine("확인 결과: ${t.title} → ${o.label} ${v.doneDetail.getOrElse(i) { "" }}".trim()) }
                 if (v.top.why.isNotBlank()) appendLine("[1위 원리] ${v.top.why}")
                 next?.let { appendLine("[다음에 할 확인] ${it.title}: ${it.test.how.take(110)}") } ?: appendLine("[조치] ${v.top.fix}")
+                val trap = if (smart == 2) Craft.default.byCause(v.top.id, s.facts.kind).firstOrNull()?.trap else null
+                trap?.let { appendLine("[조심할 것] $it") }
                 v.note?.let { appendLine("[참고] $it") }
                 appendLine()
                 append(if (smart == 1) "위 내용만 가지고, 1위 원인이 왜 의심되는지 정비사가 손님에게 말하듯 해요체 두 문장으로 써. 숫자는 위에 있는 것만 써."
-                    else "위 순서를 그대로 따라. 1위 원인이 왜 가장 의심되는지, 다음 확인으로 무엇이 갈리는지 해요체 세 문장으로 써. 숫자는 위에 있는 것만 써.\n말투 예: \"왼쪽 앞바퀴 센서가 제일 의심돼요. 다른 바퀴는 속도가 같이 나오는데 여기만 0으로 나오거든요. 센서를 닦아 보고 그대로면 배선을 봐야 해요.\"")
+                    else "위 순서를 그대로 따라. 1위 원인이 왜 가장 의심되는지, 다음 확인으로 무엇이 갈리는지 해요체 세 문장으로 쓰고${if (trap != null) ", 조심할 것을 한 문장 덧붙여" else ""}. 숫자는 위에 있는 것만 써.\n말투 예: \"왼쪽 앞바퀴 센서가 제일 의심돼요. 다른 바퀴는 속도가 같이 나오는데 여기만 0으로 나오거든요. 센서를 닦아 보고 그대로면 배선을 봐야 해요.\"")
             }
             val props = linkedMapOf<String, Any?>("summary" to mapOf("type" to "string", "maxLength" to (if (smart == 1) 240 else 340)))
             return AiAsk("너는 손님에게 차 상태를 설명하는 자동차 정비사야. 아래 적힌 내용만 쓰고, 적혀 있지 않은 값이나 부품을 지어내지 마. 한국어로 써.", user,
@@ -168,10 +170,13 @@ object Advisor {
 
     private val CODE = Regex("(?<![A-Za-z0-9])[PCBU][0-3][0-9A-F]{3}(?![0-9A-Za-z])", RegexOption.IGNORE_CASE)
 
+    private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
+
     /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */
-    private const val SHOP = "너는 정비소에서 후배 정비사 옆에 서서 알려 주는 선배 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
-        "첫 문장은 결론이나 제일 먼저 볼 것. 그다음은 손으로 어떻게 확인하고 어떤 결과면 무엇인지. 마지막은 헛교환하기 쉬운 것이나 위험한 것 하나.\n" +
-        "교과서처럼 뜻풀이부터 하지 마. 번호나 제목 없이 말하듯 해요체로 네 문장 안에 써. 적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
+    private const val SHOP = "너는 정비소에서 동료 정비사와 차를 같이 보는 정비사야. 아래에 적힌 정비 수첩과 이 차에서 읽은 값이 근거야. 그 내용만으로 답해.\n" +
+        "첫 문장에서 물어본 것에 바로 답해(된다·안 된다, 제일 의심되는 것, 제일 먼저 볼 것). 그다음은 어떻게 확인하고 어떤 결과면 무엇인지. 마지막은 헛수고나 사고를 막는 말 하나.\n" +
+        "수첩 가운데 질문과 상관있는 부분만 써. '핵심은', '조심할 것은', '수첩에 따르면' 같은 말은 쓰지 말고, 뜻풀이 없이 옆 사람에게 말하듯 네 문장 안에 써. 문장 끝은 꼭 '~해요, ~예요, ~세요' 같은 존댓말로 써. " +
+        "적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
     private const val PLAIN = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
 
     /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값, notes = 읽힐 정비 수첩 */
@@ -188,7 +193,7 @@ object Advisor {
                 if (repair || v.settled) appendLine("[1위를 고치는 법] ${v.top.fix}. 고친 뒤에는 ${v.top.after}")
                 v.tests.take(2).forEachIndexed { i, t -> appendLine(if (i == 0) "[다음 확인] ${t.title}: ${t.test.how}" else "[그다음 확인] ${t.title}") }
                 kb.drive(v.problem.families.map { it.id })?.let { appendLine("[계속 타도 되나] ${it.label}: ${it.text}") }
-            } else if (("디젤" in q || "경유" in q) && EngineKind.current.spark) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
+            } else if (EngineKind.current.spark && Craft.kindIn(q, EngineKind.current) == EngineKind.DIESEL) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
             else if (car.isNotBlank()) appendLine("차: $car")
             if (read != null) { appendLine("[방금 읽은 값]"); appendLine(read.text(if (smart >= 2) 12 else 7)) }
             // 값을 읽은 질문이라도 "낮으면 어떻게 돼", "나갔는지 어떻게 알아"처럼 이치를 묻는 말이면 지식도 같이 줘요
@@ -204,11 +209,13 @@ object Advisor {
             // 확정 전에 부품부터 사게 하지 않아요
             if (repair && v != null && !v.settled) v.tests.firstOrNull()?.let { appendLine("[지켜야 할 것] 아직 원인이 확정되지 않았어. 답의 첫 문장에서 부품을 바꾸기 전에 '${it.title}'부터 하라고 말하고, 그 결과 1위가 맞으면 어떻게 고치는지 이어서 말해.") }
             Jargon.glossary(q).takeIf { it.isNotEmpty() }?.let { appendLine("[질문에 나온 현장용어] ${it.take(5).joinToString(", ")}") }
+            // "실화 3번만 나" 를 세 번으로 읽는 일이 있어서 실린더 번호라고 짚어 줘요
+            CYL.find(q)?.takeIf { listOf("실화", "코일", "플러그", "인젝터", "실린더", "부조").any { w -> w in q } }?.let { appendLine("(질문의 '${it.value}' 은 ${it.value} 실린더를 말해)") }
             appendLine(); append("질문: ${q.trim().take(300)}")
         }
         return AiAsk(if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
     }
-    private fun kindOf(q: String, s: DiagSession?): EngineKind = if ("디젤" in q || "경유" in q) EngineKind.DIESEL else s?.facts?.kind ?: EngineKind.current
+    private fun kindOf(q: String, s: DiagSession?): EngineKind = Craft.kindIn(q, s?.facts?.kind ?: EngineKind.current)
 
     /** 정비지침서 화면을 읽고 필요한 절차·규정값만 뽑아 달라는 부탁. 긴 쪽은 찾는 말이 많이 나온 토막만 넣어요 */
     fun page(title: String, text: String, want: List<String>, room: Int = 3000): AiAsk {

@@ -78,7 +78,7 @@ internal fun NotesTab(activity: MainActivity, tabs: List<String>, tab: Int, onTa
         BackHandler(enabled = !wide && note != null) { open = null }
         ToolPage(tabs = tabs, tab = tab, onTab = onTab, scroll = false, keys = listOfNotNull(
             if (!wide && note != null) FKey("목록", Icons.AutoMirrored.Outlined.List) { open = null } else null,
-            FKey("AI 에게 묻기", Icons.Outlined.SmartToy, enabled = q.isNotBlank() || note != null) { val ask = q.trim().ifBlank { "${note!!.title} 어떻게 봐?" }; Ui.openAi(); DiagRunner.ask(ask) },
+            FKey("AI 에게 묻기", Icons.Outlined.SmartToy, enabled = q.isNotBlank() || note != null) { val ask = note?.let { "${it.title} 어떻게 봐?" } ?: q.trim(); Ui.openAi(); DiagRunner.ask(ask) },
         )) {
             if (wide || note == null) {
                 OutlinedTextField(q, { q = it }, label = { Text("증상·부품·시험 이름") }, placeholder = { Text("공회전에서만 연료 보정이 높아", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
@@ -106,7 +106,7 @@ private fun NoteList(list: List<CraftNote>, open: String?, q: String, modifier: 
     // 찾는 말이 바뀌면 맨 위부터 보여 줘요
     else key(q) { LazyColumn(Modifier.weight(1f), state = rememberLazyListState()) {
         itemsIndexed(list, key = { _, n -> n.title }) { i, n -> TableRow(i, selected = n.title == open, minHeight = 48.dp, onClick = { onPick(n.title) }) {
-            Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(term(n.title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium); Text(n.area, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(term(n.title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium); Text(term(n.key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         } }
     } }
 }
@@ -123,6 +123,7 @@ private fun ColumnScope.NotePane(n: CraftNote) = key(n.title) {
 @Composable
 internal fun NoteBody(n: CraftNote) {
     val cs = MaterialTheme.colorScheme
+    Text(term(n.key), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
     Part("현장에서 보는 순서", n.shop, cs.primary); Part("헛교환·주의", n.trap, cs.error); Part("판정 기준", n.spec, cs.primary); Part("왜 그런가", n.why, cs.primary)
 }
 

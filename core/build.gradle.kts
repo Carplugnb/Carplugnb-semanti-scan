@@ -9,3 +9,11 @@ tasks.register<JavaExec>("selfTest") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.semanti.scan.core.SelfTest")
 }
+
+// 진단 규칙과 정비 수첩을 글로 뽑아 보는 도구. 예: ./gradlew -q :core:diagCli --args="show demo"
+tasks.register<JavaExec>("diagCli") {
+    group = "verification"
+    dependsOn("testClasses")
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.semanti.scan.core.DiagCli")
+}

@@ -172,13 +172,13 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("shop_notes", "정비 수첩",
-            "Search the app's built-in shop notebook (about 250 short notes in Korean, works offline). Each note says why, what to check first and what each result means, the usual wrong replacement, and typical judgement values. " +
+            "Search the app's built-in shop notebook (about 250 short notes in Korean, works offline). Each note gives the bottom line, why, what to check first and what each result means, the usual wrong replacement, and typical judgement values. " +
                 "Read it before you explain how to check or repair something. The numbers are typical figures, so a service manual value wins.",
             Schema.obj("query" to Schema.str("Symptom, part or test in Korean, e.g. '연료 보정 공회전에서만 높음' or a fault code"), "k" to Schema.int("Max notes", 1, 6), required = listOf("query"))) { a ->
             val q = a.str("query")!!; val craft = dev.semanti.scan.core.diag.Craft.default; val kind = dev.semanti.scan.core.obd.EngineKind.current; val k = a.int("k") ?: 3
             val code = Regex("[PCBU][0-9A-F]{4}", RegexOption.IGNORE_CASE).find(q)?.value
             (code?.let { craft.forCode(it, kind = kind) }.orEmpty() + craft.search(q, k, kind).map { it.note }).distinct().take(k)
-                .map { mapOf("title" to it.title, "area" to it.area, "why" to it.why, "steps" to it.shop, "trap" to it.trap, "values" to it.spec) }
+                .map { mapOf("title" to it.title, "area" to it.area, "bottomLine" to it.key, "why" to it.why, "steps" to it.shop, "trap" to it.trap, "values" to it.spec) }
                 .ifEmpty { throw ElmException("맞는 글이 없어요. 부품이나 증상 이름으로 다시 찾아 주세요") }
         })
 

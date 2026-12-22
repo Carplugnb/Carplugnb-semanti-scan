@@ -231,17 +231,19 @@ class WalkTest {
     @Test fun f07_shopNotes() {
         tool("manualweb:2"); see("정비 수첩 2", 25_000); type("공회전에서만 연료 보정이 높아"); tap("연료 보정 읽는 법"); see("현장에서 보는 순서"); see("헛교환·주의"); see("왜 그런가")
         // 좁은 화면은 글이 화면을 다 써서 '목록' 으로 돌아가요
-        if (d.hasObject(By.pkg(pkg).text("목록"))) key("목록")
-        type("브레이크 떨림"); tap("브레이크 저더(제동 떨림)"); see("판정 기준"); type(""); key("AI 에게 묻기")
+        fun list() { if (spot(By.pkg(pkg).text("목록"), 800) != null) key("목록") }
+        list(); type("브레이크 떨림"); tap("브레이크 저더(제동 떨림)"); see("판정 기준"); key("AI 에게 묻기")
         until("수첩으로 답하기", 60_000) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.let { !it.mine && "브레이크 저더(제동 떨림)" in it.notes } == true }
         tapHas("정비 수첩 · 브레이크 저더"); see("왜 그런가"); tap("닫기")
     }
 
     /** 방법을 묻는 말에는 진단을 새로 시작하지 않고 답한 뒤, 진단 단추를 붙여요 */
     @Test fun b06_howToQuestion() {
-        freshCar(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); type("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?"); desc("보내기")
+        freshCar(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); type("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?", 1); desc("보내기")
         until("수첩으로 답하기", 60_000) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.let { !it.mine && it.notes.isNotEmpty() } == true }
-        assertEquals("진단이 저절로 시작되면 안 돼요", DiagRunner.Phase.IDLE, DiagRunner.state.value.phase); tapHas("로 진단하기"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue(DiagRunner.state.value.session?.facts?.symptom != null)
+        assertEquals("진단이 저절로 시작되면 안 돼요", DiagRunner.Phase.IDLE, DiagRunner.state.value.phase)
+        // 답은 긴 화면 맨 끝에 붙어요. 밀지 않아도 보여야 해요
+        assertTrue("답이 화면에 안 보여요", spot(By.pkg(pkg).textContains("로 진단하기"), 6000) != null); tapHas("로 진단하기"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue(DiagRunner.state.value.session?.facts?.symptom != null)
     }
 
     // ── 환경설정 ──

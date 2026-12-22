@@ -781,7 +781,7 @@ object SelfTest {
         run {
             val craft = dev.semanti.scan.core.diag.Craft.default; val kb = dev.semanti.scan.core.diag.Kb.default; val adv = dev.semanti.scan.core.diag.Advisor
             check("수첩에 빈 칸·없는 원인·대표 장 없는 원인 없음", craft.problems(kb).isEmpty(), craft.problems(kb).take(5))
-            check("수첩 장수와 분야", craft.notes.size >= 240 && craft.areas.size == 11, craft.notes.size to craft.areas)
+            check("수첩 장수와 분야", craft.notes.size >= 250 && craft.areas.size == 11, craft.notes.size to craft.areas)
             // 말투가 다른 질문으로 찾기: 첫 장, 두 장 안, 상관없는 말
             var pos = 0; var one = 0; var two = 0; val miss = mutableListOf<String>(); val noise = mutableListOf<String>()
             SelfTest::class.java.getResourceAsStream("/craft_questions.tsv")!!.bufferedReader(Charsets.UTF_8).readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { l ->
@@ -795,7 +795,7 @@ object SelfTest {
             check("디젤 장은 휘발유 차에 안 섞임(디젤을 물으면 나옴)", craft.search("인젝터 리턴량 어떻게 재", 3, EngineKind.GASOLINE).none { it.note.fuel == dev.semanti.scan.core.diag.FuelCond.DIESEL } && craft.search("디젤 인젝터 리턴량 어떻게 재", 1, EngineKind.GASOLINE).first().note.title == "인젝터 리턴량 시험")
             check("코드로 찾기: P0171 → 흡기 누설, P0087 디젤 → 레일압", craft.forCode("P0171", kb, EngineKind.GASOLINE).first().title == "흡기 누설 찾기" && craft.forCode("P0087", kb, EngineKind.DIESEL).first().title == "레일압 목표와 실제", craft.forCode("P0171", kb, EngineKind.GASOLINE).map { it.title })
             val q1 = adv.question(null, null, "촉매 코드 떴는데 촉매 갈면 돼?", null, "", 2)
-            check("AI 질문에 수첩과 현장 말투 지시가 붙음", "《촉매 판정》" in q1.user && "선배 정비사" in q1.system && q1.user.length < 2200, q1.user.length)
+            check("AI 질문에 수첩과 현장 말투 지시가 붙음", "《촉매 판정》\n핵심: " in q1.user && "존댓말" in q1.system && q1.user.length < 2200, q1.user.length)
             check("값만 물으면 수첩을 안 붙임", adv.notesFor("배터리 전압 얼마야?", null, dev.semanti.scan.core.diag.ReadOut("배터리·충전", "14.1V", listOf(dev.semanti.scan.core.diag.Row("전압", "14.1 V"))), 2).isEmpty())
             val ds = dev.semanti.scan.core.diag.DiagSession(DiagCli.cases().getValue("demo")); val dv = ds.view(ds.problems.first { it.families.any { f -> f.id == "misfire" } }.id)
             check("진단 중 '뭐부터 봐' → 1위 원인의 장", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).first().title == "코일 바꿔 끼우기", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).map { it.title })
@@ -807,6 +807,7 @@ object SelfTest {
             check("증상·값 읽기는 그대로 차에서", says.none { rt.how(it) }, says.filter { rt.how(it) })
             check("방법을 묻는 질문마다 수첩이 있음", asks.all { adv.notesFor(it, null, null, 2).isNotEmpty() }, asks.filter { adv.notesFor(it, null, null, 2).isEmpty() })
             check("답한 뒤 이어 갈 단추: 증상은 진단, 재생은 부가기능", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?"))?.second?.startsWith("diag:s_") == true && rt.next(rt.route("DPF 강제 재생하면 돼?"))?.second == "tool:special", rt.next(rt.route("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?")))
+            check("질문 속 디젤 말 알아듣기(휘발유 차에 연결한 채로도)", dev.semanti.scan.core.diag.Craft.kindIn("디피에프 막혔대", EngineKind.GASOLINE) == EngineKind.DIESEL && dev.semanti.scan.core.diag.Craft.kindIn("점화코일 어떻게 봐", EngineKind.GASOLINE) == EngineKind.GASOLINE)
             check("코드 질문에는 그 코드의 장", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).first().title == "촉매 판정", adv.notesFor("P0420 떴는데 촉매 갈면 돼?", null, null, 2).map { it.title })
         }
         println("== 진단 흐름 (규칙 엔진)")
