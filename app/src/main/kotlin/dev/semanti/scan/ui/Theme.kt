@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 import com.materialkolor.DynamicMaterialTheme
 import dev.semanti.scan.core.vehicle.Brand
 
+private fun r(dp: Int) = androidx.compose.foundation.shape.RoundedCornerShape(androidx.compose.ui.unit.Dp(dp.toFloat()))
+
 /** 차량 브랜드 → Material 3 시드 색. 시드 하나로 버튼·컨테이너 색 전체가 톤에 맞춰 만들어져요. */
 fun seedFor(b: Brand): Color = when (b) {
     Brand.KIA -> Color(0xFF05141F); Brand.HYUNDAI -> Color(0xFF002C5F); Brand.GENESIS -> Color(0xFFA36B4F)
@@ -19,5 +21,6 @@ fun seedFor(b: Brand): Color = when (b) {
 @Composable
 fun ScanTheme(brand: Brand, darkMode: String, content: @Composable () -> Unit) {
     val dark = when (darkMode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-    DynamicMaterialTheme(seedColor = seedFor(brand), useDarkTheme = dark, animate = true, content = content)
+    DynamicMaterialTheme(seedColor = seedFor(brand), useDarkTheme = dark, animate = true, content = content,
+        shapes = androidx.compose.material3.Shapes(extraSmall = r(3), small = r(4), medium = r(6), large = r(8), extraLarge = r(12)))
 }

@@ -89,7 +89,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
             vinNote = if (g.model.isBlank()) "${g.source}: 제조사·연식만 알 수 있었어요. 차종은 직접 골라 주세요 (고르면 같은 앞자리 차는 다음부터 자동)" else "${g.source}에서 채웠어요"
         }
     }
-    AlertDialog(onDismissRequest = onDone, title = { Text("차종 선택") },
+    AlertDialog(onDismissRequest = onDone, title = { Text("차량 상세 입력") },
         text = {
             Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 0. 차대번호 — 먼저 넣으면 아래 칸이 채워져요
@@ -185,12 +185,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
         },
         confirmButton = {
             Button(enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), onClick = {
-                val rec = r.copy(updatedAt = System.currentTimeMillis(), vinSource = if (r.vinSource.isBlank() && r.vin.isNotBlank()) "직접 고름" else r.vinSource)
-                // 고치는 중이면(같은 기록) 그대로 바꿔 넣어요 — 지운 칸도 지운 대로. 새 기록은 VIN·번호판이 같은 기록과 합쳐요
-                val list = AppGraph.vehicles.value
-                AppGraph.saveVehicles(if (list.any { it.id == rec.id }) (listOf(rec) + list.filter { it.id != rec.id }) else VehicleRecord.upsert(list, rec))
-                AppGraph.learnVin(rec)
-                AppGraph.vehicles.value.firstOrNull { (rec.vin.isNotBlank() && it.vin == rec.vin) || it.id == rec.id || (rec.plate.isNotBlank() && it.plate == rec.plate) }?.let { AppGraph.applyVehicle(it) }
+                saveAndApplyVehicle(r)
                 onDone()
             }) { Text("이 차로 진단") }
         },

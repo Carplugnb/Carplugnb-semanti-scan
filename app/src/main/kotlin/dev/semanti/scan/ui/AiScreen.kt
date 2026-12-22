@@ -74,7 +74,6 @@ fun AiScreen(activity: MainActivity) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("AI 정비사", style = MaterialTheme.typography.headlineSmall)
                     Text(when (mode) { "" -> "어떤 AI 를 쓸지 골라 주세요"; "claude_app" -> "Claude 앱과 연결해서 써요"; else -> aiLabel() },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
