@@ -39,7 +39,7 @@ fun LiveMiniTable(modifier: Modifier) {
     val vals = remember { mutableStateMapOf<String, Triple<Double, Double, Double>>() }   // 값, 최소, 최대
     var live by remember { mutableStateOf(AppGraph.elm?.liveDefs) }
     LaunchedEffect(AppGraph.elm) { AppGraph.elm?.let { e -> live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrNull()?.ifEmpty { null } } } }
-    val defs = remember(preset, live) { Pids.preset(preset, EngineKind.current, live?.map { it.pid }?.toSet()).filter { k -> live == null || live.any { it.key == k } }.mapNotNull { Pids.find(it) } }
+    val defs = remember(preset, live) { val l = live; Pids.preset(preset, EngineKind.current, l?.map { it.pid }?.toSet()).filter { k -> l == null || l.any { it.key == k } }.mapNotNull { Pids.find(it) } }
     LaunchedEffect(preset) {
         vals.clear()
         while (isActive) {

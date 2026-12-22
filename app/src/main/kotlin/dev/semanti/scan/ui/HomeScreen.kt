@@ -82,7 +82,7 @@ fun HomeScreen(activity: MainActivity) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
             // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
             val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 168.dp)
+            val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 216.dp)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
                 val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()

@@ -141,7 +141,7 @@ object Advisor {
     /** AI 가 없을 때 쓰는 손님 설명문 */
     fun plainCustomer(s: DiagSession, v: ProblemView): String = listOfNotNull(
         (if (v.problem.codes.isNotEmpty()) "점검해 보니 '${v.problem.title}' 문제가 나왔어요." else "말씀하신 '${v.problem.title}' 증상을 봤어요."), plain(s, v),
-        s.kb.drive(v.problem.families.map { it.id })?.text, if (v.settled) null else v.tests.firstOrNull()?.let { "다음으로 '${it.title}' 확인을 해 볼게요." }).joinToString(" ")
+        s.kb.drive(v.problem.families.map { it.id })?.text, if (v.settled) null else v.tests.firstOrNull()?.let { "다음으로 '${it.title}' 확인을 해 볼게요." }).joinToString(" ") { it.trim().trimEnd('.') + "." }
 
     /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값 */
     fun question(s: DiagSession?, v: ProblemView?, q: String, read: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default, manual: List<Pair<String, String>> = emptyList()): AiAsk {

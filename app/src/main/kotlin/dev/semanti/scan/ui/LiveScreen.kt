@@ -349,7 +349,7 @@ fun LiveScreen(activity: MainActivity) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val narrow = maxWidth < 600.dp
-    val twoColOk = maxWidth > 840.dp
+    val twoColOk = maxWidth > 840.dp; val maxH = maxHeight
     Column(Modifier.fillMaxSize()) {
         // 도구 줄: 그룹 고르기 · 항목 수/속도 · 보기 방식(텍스트/바/그래프/겹침)
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -424,7 +424,13 @@ fun LiveScreen(activity: MainActivity) {
                     }
                 } else Column(Modifier.fillMaxSize()) {
                     DataHead(narrow)
-                    LazyColumn(Modifier.weight(1f)) { items(series.size, key = { series[it].key }) { i -> row(i, series[i], narrow) } }
+                    // 고른 항목은 목록 밖 맨 위에 붙여 둬서, 아래로 내려도 계속 보여요
+                    val top = series.filter { it.key in pinned }; val rest = series.filter { it.key !in pinned }
+                    if (top.isNotEmpty() && rest.isNotEmpty()) { Column(Modifier.heightIn(max = maxH * 0.45f).verticalScroll(androidx.compose.foundation.rememberScrollState())) { top.forEachIndexed { i, s -> row(i, s, narrow) } }; HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary) }
+                    val shown = rest.ifEmpty { top }; val ls = androidx.compose.foundation.lazy.rememberLazyListState()
+                    // 항목 묶음이 바뀌면 맨 위부터(앞 항목이 화면 위로 숨지 않게)
+                    LaunchedEffect(selected) { ls.scrollToItem(0) }
+                    LazyColumn(Modifier.weight(1f), ls) { items(shown.size, key = { shown[it].key }) { i -> row(i, shown[i], narrow) } }
                 }
             }
             2 -> LazyColumn(Modifier.fillMaxSize()) {

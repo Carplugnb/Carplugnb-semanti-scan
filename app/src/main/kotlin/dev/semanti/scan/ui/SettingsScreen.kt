@@ -187,7 +187,7 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
             AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요(기아 · 고장 P0300 · P0171 · C1611). 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
         }
         if (c.connected) { TableHead { HeadCell("연결 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
-            KvRow(0, "진단기", listOfNotNull(c.adapterLabel, AppGraph.elm?.version).joinToString(" · ")); KvRow(1, "통신 방식", c.protocol); KvRow(2, "차량 전압", c.voltage?.let { "%.1f V".format(it) } ?: "–")
+            KvRow(0, "진단기", listOfNotNull(c.adapterLabel, AppGraph.elm?.version).filter { it.isNotBlank() }.joinToString(" · ")); KvRow(1, "통신 방식", c.protocol); KvRow(2, "차량 전압", c.voltage?.let { "%.1f V".format(it) } ?: "–")
             c.grade?.let { KvRow(3, "어댑터 등급", it.toString() + if (c.clone) " · 복제품 같아요" else "", if (it <= 'B') Level.OK else Level.WARN) } }
         if (c.steps.isNotEmpty()) { TableHead { HeadCell("어댑터 맞춤", Modifier.weight(1f)); HeadCell("결과", Modifier.width(56.dp)) }
             c.steps.forEachIndexed { i, st -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${st.index}. ${st.title}"); if (st.detail.isNotBlank()) Text(st.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

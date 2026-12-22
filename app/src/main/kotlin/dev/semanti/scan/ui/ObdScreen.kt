@@ -155,10 +155,12 @@ private fun Tests(list: List<Mode06Result>?, o2: List<Map<String, Any?>>, failOn
     if (shown.isEmpty()) EmptyBody("불합격한 시험이 없어요")
     shown.forEachIndexed { i, m ->
         val near = m.pass && minOf(m.value - m.min, m.max - m.value).toDouble() / (m.max - m.min).coerceAtLeast(1) < 0.1 && m.mid !in 0xA1..0xAD
+        // 실화 수는 합격 범위가 0~65535 라 늘 '정상'으로 나와요. 세어진 수로 봐요
+        val miss = m.mid in 0xA1..0xAD && (m.tid == 0x0B || m.tid == 0x0C)
         TableRow(i) {
             Column(Modifier.weight(1f).padding(end = 6.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("${m.value}", Modifier.width(72.dp), fontWeight = FontWeight.SemiBold); Text("${m.min}~${m.max}", Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
-            LevelText(if (!m.pass) Level.BAD else if (near) Level.WARN else Level.OK, Modifier.width(52.dp))
+            Text("${m.value}", Modifier.width(72.dp), fontWeight = FontWeight.SemiBold); Text(if (miss) "적을수록 좋음" else "${m.min}~${m.max}", Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
+            LevelText(if (!m.pass) Level.BAD else if (near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(52.dp))
         }
     }
 }

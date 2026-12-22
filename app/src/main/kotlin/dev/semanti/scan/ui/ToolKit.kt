@@ -1,6 +1,7 @@
 package dev.semanti.scan.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,9 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,7 +52,9 @@ fun ToolPage(keys: List<FKey>, more: List<FKey> = emptyList(), tabs: List<String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TabStrip(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+fun TabStrip(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) = BoxWithConstraints {
+    // 폰처럼 좁아서 이름이 잘리면 옆으로 밀어 보는 탭으로 바꿔요
+    if (maxWidth / tabs.size < 88.dp) ScrollableTabRow(tab.coerceIn(tabs.indices), edgePadding = 0.dp) { tabs.forEachIndexed { i, l -> Tab(tab == i, { onTab(i) }, text = { Text(l, maxLines = 1) }) } } else
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
         tabs.forEachIndexed { i, l -> SegmentedButton(selected = tab == i, onClick = { onTab(i) }, shape = SegmentedButtonDefaults.itemShape(i, tabs.size), icon = {}) { Text(l, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
     }

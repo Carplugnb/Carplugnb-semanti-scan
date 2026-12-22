@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.FilterList
@@ -136,7 +137,7 @@ private fun MakerTab() {
         if (probe != null) FKey("확인 중지", Icons.Outlined.Stop) { probeStop.set(true) } else FKey("응답 확인", Icons.Outlined.FactCheck, enabled = set != null) { check() },
         FKey("그래프·녹화", Icons.AutoMirrored.Outlined.ShowChart, enabled = picked.isNotEmpty() && set != null) { live = false; LiveState.addMaker(picked.toList()); Ui.openLive(true) },
         FKey("답하는 것만", Icons.Outlined.FilterList, enabled = alive != null, selected = onlyAlive && alive != null) { onlyAlive = !onlyAlive },
-        FKey("정의 바꾸기", Icons.Outlined.Download) { naming = true },
+        if (set == null) FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true } else FKey("정의 바꾸기", Icons.Outlined.Download) { naming = true },
     ), more = listOf(FKey("고른 것 비우기", enabled = picked.isNotEmpty()) { live = false; picked.clear() }, FKey("응답 확인 결과 지우기", enabled = alive != null) { AppGraph.saveSignalAlive(null); onlyAlive = false })) {
         if (status.isNotBlank()) Note(status)
         StatusLine(probe, err, msg)

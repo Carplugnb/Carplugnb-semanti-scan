@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.DiagRunner
 import dev.semanti.scan.core.obd.BatteryTest
@@ -32,7 +33,7 @@ import kotlinx.coroutines.launch
 /** 배터리 · 시동 · 충전 시험: 정지 전압 → 크랭킹 최저 전압 → 충전 전압 */
 @Composable
 fun BatteryScreen() {
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope(); val conn by AppGraph.conn.collectAsStateWithLifecycle()
     var secs by remember { mutableIntStateOf(15) }
     val samples = remember { mutableStateListOf<Pair<Long, Double>>() }
     var running by remember { mutableStateOf(false) }
@@ -52,6 +53,10 @@ fun BatteryScreen() {
         FKey("${secs}초 동안", Icons.Outlined.Timer, enabled = !running) { secs = when (secs) { 10 -> 15; 15 -> 25; else -> 10 } },
         FKey("AI 진단", Icons.Outlined.SmartToy, enabled = !running) { DiagRunner.start(symptom = "s_battery"); Ui.openAi() },
     )) {
+        if (!running && result == null) conn.voltage?.let { v ->
+            TableHead { HeadCell("지금 전압", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
+            KvRow(0, "진단 단자 전압", "%.1f V".format(v), note = when { v >= 13.2 -> "시동 중이면 충전 정상이에요"; v >= 12.4 -> "시동을 끈 상태면 충분해요"; v >= 12.1 -> "시동을 끈 상태면 조금 모자라요"; else -> "배터리가 약해요. 시동 시험을 해 보세요" })
+        }
         if (samples.isEmpty() && result == null && err == null) EmptyBody("시동을 끈 상태에서 '측정 시작'을 누르세요", "화면이 말할 때 시동을 걸면 정지 전압 · 크랭킹 최저 전압 · 충전 전압을 재요. 차에는 아무것도 보내지 않아요")
         if (running) Column(Modifier.padding(14.dp)) {
             Text(if ((samples.lastOrNull()?.first ?: 0) < 3000) "시동은 아직 걸지 마세요" else if ((samples.lastOrNull()?.first ?: 0) < 9000) "지금 시동을 거세요" else "그대로 두세요", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = cs.primary)
