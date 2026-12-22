@@ -208,6 +208,9 @@ class WalkTest {
         freshCar(); AppGraph.lastReport.value = null; scanned()
         // 지우고 다시 검색 → 전후 비교
         ui { Ui.openScan(null, null) }; Thread.sleep(500); hold("전체 소거"); until("소거하고 다시 검색", 90_000) { !ScanRunner.state.value.busy && ScanRunner.state.value.message != null }; assertTrue("지운 뒤엔 코드가 없어야 해요", AppGraph.lastReport.value!!.obdDtcs.isEmpty())
+        // 코드가 없는 차에서도 AI 진단이 끝까지 가야 해요
+        ui { DiagRunner.reset(); Ui.openAi(); DiagRunner.start() }; until("코드 없는 차 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
+        DiagRunner.state.value.view.let { v -> if (v == null) see("벗어난 값도 없어요") else assertTrue("없는 코드로 진단했어요: ${v.problem.title}", v.problem.codes.none { it.live }) }
         tool("history:0"); until("검색 기록 둘 이상", 10_000) { spots(By.pkg(pkg).textStartsWith("고장 시스템")).size >= 2 }
         hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!); val first = spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!; hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).filter { it.y > first.y + 20 }.minByOrNull { it.y }!!)
         Thread.sleep(400); key("전후 비교"); see("사라진 코드"); key("리포트"); see("리포트로 만들 검색"); type("120000"); key("보내기"); outside("리포트 보내기")

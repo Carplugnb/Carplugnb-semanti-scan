@@ -14,7 +14,7 @@ android {
         // CI 실행 번호 = 빌드 번호. 앱 자체 업데이트가 이걸로 새 빌드인지 판단해요(로컬 빌드는 0)
         val buildNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
         versionCode = maxOf(1, buildNo)
-        versionName = "0.1.$buildNo"
+        versionName = "0.2.$buildNo"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "BUILD_NUMBER", buildNo.toString())
         buildConfigField("String", "GIT_SHA", "\"" + (System.getenv("GITHUB_SHA") ?: "local") + "\"")
