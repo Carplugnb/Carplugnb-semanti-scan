@@ -546,6 +546,9 @@ object SelfTest {
             check("제조사 코드: 기아 자료", dev.semanti.scan.core.obd.DtcText.describe("P1693") == "MIL 회로 고장" && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("제조사"), dev.semanti.scan.core.obd.DtcText.describe("P1693"))
             dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.HYUNDAI }
             check("제조사 코드: 현대는 기아 자료를 참고로", dev.semanti.scan.core.obd.DtcText.describe("P1693").startsWith("참고: ") && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("다를 수"))
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.FORD }; val fordU = dev.semanti.scan.core.obd.DtcText.describe("U1100")
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.OTHER }
+            check("제조사 코드: 포드 통신망(SCP) 뜻은 포드에만", fordU.contains("SCP") && dev.semanti.scan.core.obd.DtcText.describe("U1100") == "통신 제조사 전용 코드(제조사 자료로 확인)", fordU + " / " + dev.semanti.scan.core.obd.DtcText.describe("U1100"))
             dev.semanti.scan.core.obd.DtcText.brand = null
             check("제조사 코드 DB 크기", dev.semanti.scan.core.data.MakerDtc.size > 9000, dev.semanti.scan.core.data.MakerDtc.size)
             check("센서 이름 번역", K.translate("Emission relevant misfires total, cylinder 1") == "배출가스 관련 실화 횟수 합계, 실린더 1" && K.translate("Automatic transmission fluid temperature") == "자동변속기 오일 온도", K.translate("Emission relevant misfires total, cylinder 1"))

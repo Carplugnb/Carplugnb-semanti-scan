@@ -52,7 +52,9 @@ object MakerDtc {
         (db["GENERIC"]?.get(c) as? String)?.let { return Hit(it, true, "GENERIC") }
         group.forEach { k -> (db[k]?.get(c) as? String)?.let { return Hit(it, false, k) } }
         // 제조사 표시가 없는 자료는 포드 계열 뜻이 많이 섞여 있어요 → 현대·기아·제네시스에는 틀린 설명이 붙어서 쓰지 않아요
-        if (!HkDtc.isHk(brand)) (db["OTHER"]?.get(c) as? String)?.let { return Hit(it, false, "OTHER") }
+        // SCP(J1850)는 포드에만 있던 통신망이라, 그 말이 든 뜻은 포드 계열이 아니면 '제조사 전용 코드'로 두는 게 맞아요
+        val ford = brand == Brand.FORD || brand == Brand.LINCOLN
+        if (!HkDtc.isHk(brand)) (db["OTHER"]?.get(c) as? String)?.takeIf { ford || !it.contains("SCP") }?.let { return Hit(it, false, "OTHER") }
         return null
     }
 }
