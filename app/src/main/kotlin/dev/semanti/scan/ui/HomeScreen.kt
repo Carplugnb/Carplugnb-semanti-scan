@@ -30,9 +30,10 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.StackedLineChart
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +80,7 @@ fun HomeScreen(activity: MainActivity) {
     )
     Column(Modifier.fillMaxSize()) {
         // 알림은 칸 위에 따로 둬요. 칸은 남는 높이에 맞춰져서 알림이 있어도 아래가 잘리지 않아요
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
             if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
             val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
             (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
@@ -92,9 +93,10 @@ fun HomeScreen(activity: MainActivity) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
             // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
             val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 216.dp)
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, height = unit * 1.3f, onClick = m.go) }
+            val unit = ((maxHeight - 32.dp - 8.dp * rows) / (rows + 1f)).coerceIn(88.dp, 184.dp)   // 88dp: 아이콘과 이름 두 줄이 들어가는 높이
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 제일 많이 누르는 고장코드 검색만 브랜드색으로
+                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
                 TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }
             }
         }
@@ -112,10 +114,10 @@ fun HomeScreen(activity: MainActivity) {
 @Composable
 private fun Notice(text: String, action: String, warn: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Surface(color = if (warn) cs.errorContainer else cs.secondaryContainer, contentColor = if (warn) cs.onErrorContainer else cs.onSecondaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.padding(top = 10.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f).padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
-            if (action.isNotBlank()) TextButton(onClick = onClick) { Text(action) }
+    Card(Modifier.padding(top = 16.dp), colors = CardDefaults.cardColors(containerColor = if (warn) cs.errorContainer else cs.surfaceContainer, contentColor = if (warn) cs.onErrorContainer else cs.onSurface)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+            if (action.isNotBlank()) TextButton(onClick = onClick, colors = if (warn) ButtonDefaults.textButtonColors(contentColor = cs.onErrorContainer) else ButtonDefaults.textButtonColors()) { Text(action) }
         }
     }
 }

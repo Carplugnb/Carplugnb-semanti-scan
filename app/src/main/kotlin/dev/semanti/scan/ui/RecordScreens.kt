@@ -22,12 +22,10 @@ import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,13 +55,13 @@ import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.Pids
 import dev.semanti.scan.core.obd.SystemResult
 import dev.semanti.scan.core.report.ReportHtml
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val dateFmt = SimpleDateFormat("M/d HH:mm", Locale.KOREA)
 private object HistTab { var tab by mutableIntStateOf(0) }
@@ -92,7 +90,7 @@ private fun ScanLog() {
                 @Suppress("UNCHECKED_CAST") val l = r[k] as List<Map<String, Any?>>
                 TableHead { HeadCell("$t ${l.size}", Modifier.weight(1f)) }
                 if (l.isEmpty()) TableRow(0, minHeight = 36.dp) { Text("없음", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                l.forEachIndexed { i, c -> TableRow(i, minHeight = 36.dp) { Text("${c["code"]}", Modifier.width(96.dp), fontWeight = FontWeight.Bold); Text(DtcText.describe(c["code"].toString()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } }
+                l.forEachIndexed { i, c -> TableRow(i, minHeight = 36.dp) { Text("${c["code"]}", Modifier.width(96.dp), fontWeight = FontWeight.Medium); Text(DtcText.describe(c["code"].toString()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } }
             }
         }
         TableHead { HeadCell("", Modifier.width(44.dp)); HeadCell("검색한 때", Modifier.width(100.dp)); HeadCell("결과", Modifier.weight(1f)) }
@@ -102,7 +100,7 @@ private fun ScanLog() {
                 Checkbox(on, null, Modifier.width(44.dp)); Text(dateFmt.format(Date(e.at)), Modifier.width(100.dp), style = MaterialTheme.typography.bodyLarge)
                 Column(Modifier.weight(1f)) { Text(if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.Medium); Text(e.vin ?: "차대번호 없음", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            if (on) AppGraph.history.load(e.id)?.let { m -> ScanHistory.codes(m).distinctBy { it.code + it.ecu }.take(20).forEach { c -> Row(Modifier.fillMaxWidth().padding(start = 54.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)) { Text(c.code, Modifier.width(96.dp), fontWeight = FontWeight.SemiBold); Text(DtcText.describe(c.code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
+            if (on) AppGraph.history.load(e.id)?.let { m -> ScanHistory.codes(m).distinctBy { it.code + it.ecu }.take(20).forEach { c -> Row(Modifier.fillMaxWidth().padding(start = 54.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)) { Text(c.code, Modifier.width(96.dp), fontWeight = FontWeight.Medium); Text(DtcText.describe(c.code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
         }
     }
 }
@@ -111,7 +109,7 @@ private fun ScanLog() {
 private fun DiagLog() {
     val log by DiagRunner.log.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<Any?>(null) }
-    ToolPage(tabs = HTABS, tab = 1, onTab = { HistTab.tab = it }, keys = listOf(FKey("새 진단", Icons.Outlined.SmartToy) { DiagRunner.reset(); Ui.openAi() })) {
+    ToolPage(tabs = HTABS, tab = 1, onTab = { HistTab.tab = it }, keys = listOf(FKey("새 진단", Icons.Outlined.SmartToy, main = true) { DiagRunner.reset(); Ui.openAi() })) {
         TableHead { HeadCell("진단한 때", Modifier.width(100.dp)); HeadCell("문제 · 1순위", Modifier.weight(1f)) }
         if (log.isEmpty()) EmptyBody("지난 진단이 없어요", "AI 진단을 하면 근거와 확인한 시험까지 저절로 남아요")
         log.forEachIndexed { i, m ->
@@ -120,10 +118,10 @@ private fun DiagLog() {
                 Text(dateFmt.format(Date((m["at"] as? Number)?.toLong() ?: 0)), Modifier.width(100.dp))
                 Column(Modifier.weight(1f)) { Text(first?.str("title") ?: "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            if (open == m["id"]) ps.forEach { p -> Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (open == m["id"]) ps.forEach { p -> Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.str("title") ?: "", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 p["codes"].arr().forEach { Text(it.toString(), style = MaterialTheme.typography.bodyMedium) }
-                p["causes"].arr().map { it.obj() }.take(4).forEachIndexed { k, c -> Text("${k + 1}. ${c.str("name")} ${c["percent"]}% ${c.str("level")}", style = MaterialTheme.typography.bodyMedium, fontWeight = if (k == 0) FontWeight.SemiBold else null) }
+                p["causes"].arr().map { it.obj() }.take(4).forEachIndexed { k, c -> Text("${k + 1}. ${c.str("name")} ${c["percent"]}% ${c.str("level")}", style = MaterialTheme.typography.bodyMedium, fontWeight = if (k == 0) FontWeight.Medium else null) }
                 p["done"].arr().forEach { Text("확인: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Text("근거: " + p["evidence"].arr().joinToString(" / "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
@@ -147,7 +145,7 @@ private fun ReportTab(activity: MainActivity) {
     }
     fun uri(f: File) = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
     ToolPage(tabs = HTABS, tab = 2, onTab = { HistTab.tab = it }, keys = listOf(
-        FKey("보내기", Icons.Outlined.Share, enabled = picked != null) { make()?.let { f -> activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트 보내기")) } },
+        FKey("보내기", Icons.Outlined.Share, enabled = picked != null, main = true) { make()?.let { f -> activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트 보내기")) } },
         FKey("열어 보기", Icons.Outlined.Visibility, enabled = picked != null) { make()?.let { f -> runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), "text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } } },
     )) {
         TableHead { HeadCell("리포트로 만들 검색", Modifier.weight(1f)) }
@@ -178,7 +176,7 @@ fun RepairScreen() {
     }
     editing?.let { CaseEditor(it) { editing = null }; return }
     val board = remember(cases) { AppGraph.scoreboard() }
-    ToolPage(keys = listOf(FKey("새 기록", Icons.Outlined.Add) { editing = newCase() }, FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() })) {
+    ToolPage(keys = listOf(FKey("새 기록", Icons.Outlined.Add, main = true) { editing = newCase() }, FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() })) {
         TableHead { HeadCell("날짜", Modifier.width(92.dp)); HeadCell("고장코드 · 진짜 원인", Modifier.weight(1f)); HeadCell("확인", Modifier.width(56.dp)) }
         if (cases.isEmpty()) EmptyBody("정비 기록이 없어요", "AI 진단에서 '정비 기록'을 누르면 증상·코드·확인한 시험이 채워진 채로 시작돼요")
         cases.forEachIndexed { i, c -> TableRow(i, onClick = { editing = c }) {
@@ -207,7 +205,7 @@ private fun CaseEditor(c0: RepairCase, onDone: () -> Unit) {
             val (ok, why) = RepairCase.verify(c, c.beforeScanId?.let { AppGraph.history.load(it) }, c.afterScanId?.let { AppGraph.history.load(it) }, w ?: c.afterWarmups)
             c = c.copy(afterWarmups = w ?: c.afterWarmups, verified = ok); msg = why; busy = null
         } }
-    ToolPage(keys = listOf(FKey("저장", Icons.Outlined.Save) { AppGraph.saveCase(c); onDone() }, FKey("수리 검증", Icons.Outlined.Verified, enabled = busy == null) { verify() }, FKey("재검색", Icons.Outlined.Search) { AppGraph.saveCase(c); Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }, FKey("삭제", Icons.Outlined.DeleteOutline, hold = true, danger = true) { AppGraph.deleteCase(c.id); onDone() })) {
+    ToolPage(keys = listOf(FKey("저장", Icons.Outlined.Save, main = true) { AppGraph.saveCase(c); onDone() }, FKey("수리 검증", Icons.Outlined.Verified, enabled = busy == null) { verify() }, FKey("재검색", Icons.Outlined.Search) { AppGraph.saveCase(c); Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }, FKey("삭제", Icons.Outlined.DeleteOutline, hold = true, danger = true) { AppGraph.deleteCase(c.id); onDone() })) {
         StatusLine(busy, null, msg)
         Block {
             @Composable fun field(label: String, v: String, lines: Int = 1, set: (String) -> Unit) = OutlinedTextField(v, set, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), minLines = lines)
@@ -225,7 +223,7 @@ private fun CaseEditor(c0: RepairCase, onDone: () -> Unit) {
         Block {
             Text("수리 전: ${c.beforeScanId?.let { id -> scans.firstOrNull { it.id == id }?.let { dateFmt.format(Date(it.at)) } } ?: "없음"}", style = MaterialTheme.typography.bodyLarge)
             Text("수리 뒤 검색을 고르면 코드가 사라졌는지 확인해요", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { scans.filter { it.id != c.beforeScanId }.take(6).forEach { s -> FilterChip(selected = c.afterScanId == s.id, onClick = { c = c.copy(afterScanId = s.id) }, label = { Text(dateFmt.format(Date(s.at))) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { scans.filter { it.id != c.beforeScanId }.take(6).forEach { s -> PickChip(selected = c.afterScanId == s.id, onClick = { c = c.copy(afterScanId = s.id) }, label = { Text(dateFmt.format(Date(s.at))) }) } }
         }
         Review(c) { c = it }
         if (AppGraph.COMMUNITY_OPEN) ShareCase(c) { msg = it }
@@ -257,12 +255,12 @@ private fun Review(c: RepairCase, set: (RepairCase) -> Unit) {
     PaneTitle("AI 진단 채점")
     if (c.diagnoses.isEmpty() && cand.isEmpty()) Note("고친 뒤 진짜 원인과 비교해 채점해 두면 어느 AI 가 잘 맞히는지 쌓여요.")
     c.diagnoses.forEach { d -> Block {
-        Text(d.who + if (d.selfReported) " (모델이 밝힌 이름)" else "", fontWeight = FontWeight.SemiBold)
+        Text(d.who + if (d.selfReported) " (모델이 밝힌 이름)" else "", fontWeight = FontWeight.Medium)
         if (d.summary.isNotBlank()) Text(d.summary, style = MaterialTheme.typography.bodyMedium)
         d.causes.forEachIndexed { i, cause -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(d.rightRank == i + 1, { edit(d) { it.copy(rightRank = if (d.rightRank == i + 1) null else i + 1) } }); Text("${i + 1}. $cause") } }
         Text("진짜 원인이 있던 줄을 고르고, 맞았는지 눌러 주세요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("hit" to "맞음", "partial" to "일부 맞음", "miss" to "틀림").forEach { (k, l) -> FilterChip(selected = d.verdict == k, onClick = { edit(d) { it.copy(verdict = if (d.verdict == k) null else k) } }, label = { Text(l) }) }
+            listOf("hit" to "맞음", "partial" to "일부 맞음", "miss" to "틀림").forEach { (k, l) -> PickChip(selected = d.verdict == k, onClick = { edit(d) { it.copy(verdict = if (d.verdict == k) null else k) } }, label = { Text(l) }) }
             TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses.filter { it.id != d.id })) }) { Text("빼기") }
         }
         OutlinedTextField(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, modifier = Modifier.fillMaxWidth())

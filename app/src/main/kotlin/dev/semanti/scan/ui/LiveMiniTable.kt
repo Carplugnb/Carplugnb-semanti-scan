@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +51,7 @@ fun LiveMiniTable(modifier: Modifier) {
     Column(modifier) {
         PaneTitle("센서데이터 (${defs.size})") {
             Box {
-                TextButton(onClick = { menu = true }) { Text("$preset ▾") }
+                Box(Modifier.padding(end = 8.dp)) { DropButton(preset) { menu = true } }
                 DropdownMenu(menu, { menu = false }) { Pids.presetNames(EngineKind.current).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { preset = p; menu = false }) } }
             }
         }
@@ -63,7 +61,7 @@ fun LiveMiniTable(modifier: Modifier) {
                 val d = defs[i]; val v = vals[d.key]
                 TableRow(i, minHeight = 38.dp) {
                     Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                    Text(v?.let { d.label(it.first) } ?: f(v?.first), Modifier.width(76.dp), fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1)
+                    Text(v?.let { d.label(it.first) } ?: f(v?.first), Modifier.width(76.dp), fontWeight = FontWeight.Medium, textAlign = TextAlign.End, maxLines = 1)
                     Text(d.unit, Modifier.width(56.dp).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     Text(f(v?.second), Modifier.width(60.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1)
                     Text(f(v?.third), Modifier.width(60.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, maxLines = 1)

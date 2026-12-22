@@ -2,7 +2,6 @@ package dev.semanti.scan.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -11,8 +10,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,7 +72,7 @@ fun ObdScreen(start: Int? = null) {
 
     ToolPage(
         keys = listOf(
-            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null) { read() },
+            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read() },
             FKey("고장코드 화면", Icons.Outlined.Search) { Ui.openScan(ScanRunner.Request(quick = true), null) },
             FKey("OBD 소거", Icons.Outlined.DeleteOutline, enabled = busy == null && !run.busy && s.dtcs.isNotEmpty(), hold = true, danger = true) {
                 if (AppGraph.lastReport.value == null) err = "소거 전에 고장코드를 한 번 검색해 주세요(지우기 전 기록을 남겨요)" else ScanRunner.clear(0x7E0 to "표준 OBD") { _, _ -> s.ready = null; s.dtcs = emptyList() }
@@ -98,15 +95,15 @@ fun ObdScreen(start: Int? = null) {
 private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>) {
     if (ready == null) { EmptyBody("시동을 켜거나 키를 ON 으로 두고 읽어 주세요", "경고등 · 고장코드 · 자기진단 완료 여부로 정기검사 통과 가능성을 봐요"); return }
     val v = Emission.check(ready, dtcs); val cs = MaterialTheme.colorScheme
-    val (bg, fg) = when (v.level) { "pass" -> cs.primaryContainer to cs.onPrimaryContainer; "warn" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
-    Surface(color = bg, contentColor = fg) { Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    val (bg, fg) = when (v.level) { "pass" -> cs.okContainer to cs.onOkContainer; "warn" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
+    Callout(bg, fg) {
+        Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall)
         v.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    } }
+    }
     TableHead { HeadCell("고장코드", Modifier.width(96.dp)); HeadCell("내용", Modifier.weight(1f)); HeadCell("종류", Modifier.width(56.dp)) }
     val list = dtcs.distinctBy { it.code + it.kind }
     if (list.isEmpty()) TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
-    list.forEachIndexed { i, d -> TableRow(i) { Text(d.code, Modifier.width(96.dp), fontWeight = FontWeight.Bold); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) } } }
+    list.forEachIndexed { i, d -> TableRow(i) { Text(d.code, Modifier.width(96.dp), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) } } }
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")
     if (dtcs.any { it.kind == Dtc.Kind.PERMANENT }) Note("영구 코드는 소거해도 안 지워져요. 고친 뒤 차가 스스로 정상이라고 확인하면 없어져요")
     Note("검사 기준은 나라·연식·연료마다 달라요. 이건 미리 보기예요.")
@@ -117,8 +114,8 @@ private fun Monitors(ready: List<Readiness>?, cycle: List<Readiness>) {
     if (ready == null) { EmptyBody("아직 읽지 않았어요", "차가 스스로 하는 점검(레디니스)이 끝났는지 봐요"); return }
     if (ready.isEmpty()) { EmptyBody("응답이 없어요", "키 ON 인지 확인하고 다시 읽어 주세요"); return }
     ready.forEach { r ->
-        TableHead { HeadCell("제어기 ${r.ecu}", Modifier.weight(1f)); HeadCell("지운 뒤", Modifier.width(72.dp)); HeadCell("이번 주행", Modifier.width(76.dp)) }
         KvRow(0, "엔진 경고등", if (r.mil) "켜짐" else "꺼짐", if (r.mil) Level.BAD else Level.OK, "확정 고장코드 ${r.dtcCount}개")
+        TableHead { HeadCell("제어기 ${r.ecu}", Modifier.weight(1f)); HeadCell("지운 뒤", Modifier.width(72.dp)); HeadCell("이번 주행", Modifier.width(76.dp)) }
         val now = cycle.firstOrNull { it.ecu == r.ecu }?.monitors.orEmpty().associateBy { it.name }
         r.monitors.filter { it.available }.forEachIndexed { i, m -> TableRow(i + 1, minHeight = 40.dp) {
             Text(m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -128,7 +125,7 @@ private fun Monitors(ready: List<Readiness>?, cycle: List<Readiness>) {
     Note("미완료는 고장이 아니라 아직 점검할 조건(냉간 시동, 정속 주행 등)이 안 된 거예요. 고장코드를 지우면 전부 미완료로 돌아가요.")
 }
 @Composable
-private fun Done(ok: Boolean, m: Modifier) = Text(if (ok) "완료" else "미완료", m, style = MaterialTheme.typography.labelLarge, color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+private fun Done(ok: Boolean, m: Modifier) = Text(if (ok) "완료" else "미완료", m, style = MaterialTheme.typography.labelLarge, color = if (ok) MaterialTheme.colorScheme.ok else MaterialTheme.colorScheme.tertiary)
 
 @Composable
 private fun Freeze(f: List<ObdService.FreezeFrame>?) {
@@ -158,8 +155,8 @@ private fun Tests(list: List<Mode06Result>?, o2: List<Map<String, Any?>>, failOn
         // 실화 수는 합격 범위가 0~65535 라 늘 '정상'으로 나와요. 세어진 수로 봐요
         val miss = m.mid in 0xA1..0xAD && (m.tid == 0x0B || m.tid == 0x0C)
         TableRow(i) {
-            Column(Modifier.weight(1f).padding(end = 6.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("${m.value}", Modifier.width(72.dp), fontWeight = FontWeight.SemiBold); Text(if (miss) "적을수록 좋음" else "${m.min}~${m.max}", Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text("${m.value}", Modifier.width(72.dp), fontWeight = FontWeight.Medium); Text(if (miss) "적을수록 좋음" else "${m.min}~${m.max}", Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
             LevelText(if (!m.pass) Level.BAD else if (near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(52.dp))
         }
     }

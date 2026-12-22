@@ -1,35 +1,27 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,11 +41,11 @@ import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.special.Special
 import dev.semanti.scan.core.special.SpecialFunction
 import dev.semanti.scan.core.special.SpecialRunner
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
 
 /** 특수 기능(리셋·학습·보정·재생) */
 @OptIn(ExperimentalLayoutApi::class)
@@ -102,8 +94,8 @@ fun SpecialScreen() {
     fun kind(id: String) = when { shown.any { it.category == id } -> 0; G.of(id)?.possible == true -> 1; G.of(id) != null -> 2; id in Special.UNSUPPORTED -> 4; else -> 3 }
     val list = Special.CATALOG.sortedBy { kind(it.id) }
 
-    Column(Modifier.fillMaxSize()) {
-        if (live) LiveMiniTable(Modifier.weight(0.7f).fillMaxWidth())
+    Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
+        if (live) { LiveMiniTable(Modifier.weight(0.7f).fillMaxWidth()); HorizontalDivider() }
         PaneTitle("부가기능 (${list.size})" + (if (focusHex != null && !allSystems) " · ${focus?.second}" else "")) {
             if (focusHex != null) TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템") }
         }
@@ -114,22 +106,23 @@ fun SpecialScreen() {
                 TableRow(i, selected = pick == c.id, minHeight = 48.dp, onClick = { pick = if (pick == c.id) null else c.id }) {
                     Text(if (k == 1) G.label(c.id, c.name) else c.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(when (k) { 0 -> "실행 가능 ${shown.count { it.category == c.id }}"; 1 -> "직접 하는 절차"; 2 -> "진단기 필요"; 3 -> "정의 필요"; else -> "미지원" }, Modifier.width(110.dp), style = MaterialTheme.typography.labelLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End, color = when (k) { 0 -> cs.primary; 1 -> cs.tertiary; else -> cs.onSurfaceVariant })
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End, color = when (k) { 0, 1 -> cs.ok; else -> cs.onSurfaceVariant })
                 }
             }
         }
         val c = list.firstOrNull { it.id == pick }
         if (c != null) {
             val mine = shown.filter { it.category == c.id }
+            Panel(Modifier.weight(1.2f).fillMaxWidth().padding(horizontal = EDGE).padding(top = 8.dp)) {
             PaneTitle(c.name) { TextButton(onClick = { pick = null }) { Text("닫기") } }
-            Column(Modifier.weight(1.2f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: "") + if (c.id in Special.UNSUPPORTED) " · " + Special.whyNot(c.id) else "", style = MaterialTheme.typography.bodyMedium)
                 mine.forEach { f ->
                     val v = Special.check(f)
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(f.name, fontWeight = FontWeight.SemiBold)
+                            Text(f.name, fontWeight = FontWeight.Medium)
                             Text("${f.ecu} · ${f.steps.size}단계 · " + when (f.engine) { "on" -> "시동 켠 상태"; "off" -> "시동 끈 상태(IG ON)"; else -> "시동 무관" } +
                                 (f.vehicles.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "") + (f.source.takeIf { it.isNotBlank() }?.let { " · 출처 $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
                         }
@@ -155,6 +148,7 @@ fun SpecialScreen() {
                     if (g.check.isNotBlank()) Text("확인: ${g.check}", style = MaterialTheme.typography.bodyMedium, color = cs.primary)
                     Text("여러 차에 두루 통하는 일반 절차예요. 정확한 조건은 취급설명서·정비지침서가 먼저예요.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
+            }
             }
         }
         FunctionKeys(listOf(

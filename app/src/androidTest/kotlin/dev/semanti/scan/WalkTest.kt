@@ -66,7 +66,10 @@ class WalkTest {
     private fun key(label: String) {
         fun bottom(t: String) = spots(By.pkg(pkg).text(t)).filter { it.y > d.displayHeight * 0.72 }.maxByOrNull { it.y }
         val b = bottom(label) ?: run { Thread.sleep(600); bottom(label) }
-        if (b != null) hit(b) else { hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); hit(spot(By.pkg(pkg).textStartsWith(label), 6000) ?: throw AssertionError("'기능' 안에 '$label' 가 없어요")) }
+        if (b != null) { hit(b); return }
+        // 메뉴가 펼쳐지는 동안에는 자리가 움직이고, 뒤 화면의 긴 알림 글도 같은 말로 시작할 수 있어요
+        fun item() = fresh(6000) { d.findObjects(By.pkg(pkg).textStartsWith(label)).filter { it.text.length <= label.length + 12 }.map { it.visibleCenter }.maxByOrNull { it.y } }
+        hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); item(); Thread.sleep(400); hit(item() ?: throw AssertionError("'기능' 안에 '$label' 가 없어요"))
     }
     private fun hold(label: String) { val c = fresh(8000) { d.findObjects(By.pkg(pkg).text(label)).map { it.visibleCenter }.maxByOrNull { it.y } } ?: throw AssertionError("길게 누를 '$label' 가 없어요"); d.swipe(c.x, c.y, c.x, c.y, 360); Thread.sleep(400) }
     private fun type(text: String, nth: Int = 0) { fresh(10_000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).getOrNull(nth)?.let { it.text = text; true } } ?: throw AssertionError("글 넣는 칸이 없어요"); Thread.sleep(500) }

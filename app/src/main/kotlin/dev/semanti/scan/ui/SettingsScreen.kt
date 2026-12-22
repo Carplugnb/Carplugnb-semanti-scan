@@ -30,31 +30,27 @@ import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.BluetoothDisabled
 import androidx.compose.material.icons.outlined.BluetoothSearching
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,7 +60,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -85,14 +80,14 @@ import dev.semanti.scan.core.obd.SensorDiagnosis.Level
 import dev.semanti.scan.core.update.UpdateInfo
 import dev.semanti.scan.core.vehicle.Brand
 import dev.semanti.scan.core.vehicle.VinReader
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private class Pane(val id: String, val title: String, val note: String, val icon: ImageVector)
 
@@ -126,9 +121,9 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
 
 @Composable
 private fun PaneList() = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-    PANES.forEachIndexed { i, p -> TableRow(i, minHeight = 64.dp, onClick = { Ui.openSettings(p.id) }) {
-        Icon(p.icon, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(p.title, style = MaterialTheme.typography.titleMedium); Text(p.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    PANES.forEachIndexed { i, p -> TableRow(i, minHeight = 72.dp, onClick = { Ui.openSettings(p.id) }) {
+        Icon(p.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(p.title, style = MaterialTheme.typography.bodyLarge); Text(p.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     } }
 }
@@ -153,14 +148,14 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
         val cb = object : ScanCallback() { override fun onScanResult(callbackType: Int, result: ScanResult) { val n = result.device.name ?: return; if (found.none { it.second == result.device.address }) found += n to result.device.address } }
         runCatching { sc.startScan(cb) }; scope.launch { delay(8000); runCatching { sc.stopScan(cb) }; scanning = false } }
     ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOfNotNull(
-        FKey(if (c.busy != null) "연결 중" else if (c.connected) "다시 연결" else "통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null) { link(false) },
+        FKey(if (c.busy != null) "연결 중" else if (c.connected) "다시 연결" else "통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null, main = true) { link(false) },
         if (type == AdapterType.BLE) FKey(if (scanning) "찾는 중" else "진단기 찾기", Icons.Outlined.BluetoothSearching, enabled = !scanning && allowed) { ble() } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("블루투스 설정", Icons.Outlined.Settings) { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }; tick++ } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("목록 새로", Icons.Outlined.Refresh) { tick++ } else null,
         FKey("어댑터 맞춤", Icons.Outlined.Tune, enabled = c.busy == null) { link(true) },
         FKey("통신 끊기", Icons.Outlined.BluetoothDisabled, enabled = c.connected) { AppGraph.disconnect() },
     )) {
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AdapterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t; s.adapterType = t }, label = { Text(t.label) }) } } }
+        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AdapterType.entries.forEach { t -> PickChip(selected = type == t, onClick = { type = t; s.adapterType = t }, label = { Text(t.label) }) } } }
         StatusLine(c.busy, c.error)
         if (!allowed && type in setOf(AdapterType.BT_CLASSIC, AdapterType.BLE)) Block {
             Text("블루투스 권한이 없어서 진단기를 볼 수 없어요", color = MaterialTheme.colorScheme.error)
@@ -182,8 +177,8 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
-                Line { Field("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; Field("포트", s.wifiPort, Modifier.width(120.dp), number = true) { s.wifiPort = it } } }
-            AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); Field("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
+                Line { SaveField("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; SaveField("포트", s.wifiPort, Modifier.width(120.dp), number = true) { s.wifiPort = it } } }
+            AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); SaveField("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
             AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요(기아 · 고장 P0300 · P0171 · C1611). 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
         }
         if (c.connected) { TableHead { HeadCell("연결 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
@@ -192,7 +187,7 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
         if (c.steps.isNotEmpty()) { TableHead { HeadCell("어댑터 맞춤", Modifier.weight(1f)); HeadCell("결과", Modifier.width(56.dp)) }
             c.steps.forEachIndexed { i, st -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${st.index}. ${st.title}"); if (st.detail.isNotBlank()) Text(st.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (st.chips.isNotEmpty()) Text(st.chips.joinToString("  ") { (n, ok) -> (if (ok) "O " else "X ") + n }, style = MaterialTheme.typography.bodySmall) }
-                Text(when (st.state) { CalibrationStep.State.OK -> "정상"; CalibrationStep.State.WARN -> "주의"; CalibrationStep.State.FAIL -> "실패"; else -> "…" }, Modifier.width(56.dp), style = MaterialTheme.typography.labelLarge, color = when (st.state) { CalibrationStep.State.OK -> MaterialTheme.colorScheme.primary; CalibrationStep.State.WARN -> MaterialTheme.colorScheme.tertiary; CalibrationStep.State.FAIL -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant }) } }
+                Text(when (st.state) { CalibrationStep.State.OK -> "정상"; CalibrationStep.State.WARN -> "주의"; CalibrationStep.State.FAIL -> "실패"; else -> "…" }, Modifier.width(56.dp), style = MaterialTheme.typography.labelLarge, color = when (st.state) { CalibrationStep.State.OK -> MaterialTheme.colorScheme.ok; CalibrationStep.State.WARN -> MaterialTheme.colorScheme.tertiary; CalibrationStep.State.FAIL -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant }) } }
             c.calibration?.let { Note("등급 ${it.profile.grade} · ${it.summary}") } }
     }
 }
@@ -211,11 +206,11 @@ private fun CarPane(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
         Block { OutlinedTextField(mv, { mv = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(17); if (mv.isBlank() || VinReader.valid(mv)) AppGraph.setManualVin(mv) }, label = { Text("차에서 저절로 안 읽힐 때만") }, singleLine = true, isError = !ok, modifier = Modifier.fillMaxWidth(),
             supportingText = { Text(if (!ok) "17자리, 영문 I·O·Q 는 안 들어가요 (${mv.length}/17)" else "앞유리 아래 · 운전석 문 기둥 · 자동차등록증에 있어요") }) }
         PaneTitle("제조사")
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { FilterChip(selected = brand.isEmpty(), onClick = { brand = ""; AppGraph.setBrand(null) }, label = { Text("자동 (차대번호)") }); Brand.entries.forEach { b -> FilterChip(selected = brand == b.name, onClick = { brand = b.name; AppGraph.setBrand(b) }, label = { Text(b.label) }) } } }
+        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PickChip(selected = brand.isEmpty(), onClick = { brand = ""; AppGraph.setBrand(null) }, label = { Text("자동 (차대번호)") }); Brand.entries.forEach { b -> PickChip(selected = brand == b.name, onClick = { brand = b.name; AppGraph.setBrand(b) }, label = { Text(b.label) }) } } }
         PaneTitle("진단 계산에 쓰는 값")
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Field("배기량 L (공기량 판정)", s.displacementL, Modifier.width(200.dp), number = true) { s.displacementL = it }; Field("실린더 수 (소리 분석)", s.cylinders, Modifier.width(200.dp), number = true) { s.cylinders = it }
-            Field("타이어 둘레 m (바퀴 차수)", s.tireCircM, Modifier.width(200.dp), number = true) { s.tireCircM = it }; Field("소리 시간차 보정 ms", s.nvhOffsetMs, Modifier.width(200.dp), number = true) { s.nvhOffsetMs = it }
+        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SaveField("배기량 L (공기량 판정)", s.displacementL, Modifier.width(200.dp), number = true) { s.displacementL = it }; SaveField("실린더 수 (소리 분석)", s.cylinders, Modifier.width(200.dp), number = true) { s.cylinders = it }
+            SaveField("타이어 둘레 m (바퀴 차수)", s.tireCircM, Modifier.width(200.dp), number = true) { s.tireCircM = it }; SaveField("소리 시간차 보정 ms", s.nvhOffsetMs, Modifier.width(200.dp), number = true) { s.nvhOffsetMs = it }
         }; Text("차종을 고르면 저절로 채워져요. 타이어 둘레는 도구 › 유틸리티 › 계산기에서 구할 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -234,7 +229,7 @@ private fun ViewPane(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
 }
 
 @Composable
-private fun Field(label: String, initial: String, modifier: Modifier = Modifier.fillMaxWidth(), secret: Boolean = false, number: Boolean = false, save: (String) -> Unit) {
+private fun SaveField(label: String, initial: String, modifier: Modifier = Modifier.fillMaxWidth(), secret: Boolean = false, number: Boolean = false, save: (String) -> Unit) {
     var v by remember { mutableStateOf(initial) }
     OutlinedTextField(v, { v = it; save(it) }, label = { Text(label) }, singleLine = true, modifier = modifier, visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default)
@@ -253,7 +248,7 @@ private fun UpdatePane(activity: MainActivity, tabs: List<String>, tab: Int, onT
     ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOfNotNull(
         when (x) { is AppUpdater.State.Available -> FKey("받기 ${x.info.size / 1048576}MB", Icons.Outlined.Download) { download(x.info) }; is AppUpdater.State.Ready -> FKey("설치", Icons.Outlined.InstallMobile) { install(x.file) }
             is AppUpdater.State.Failed -> x.info?.let { i -> FKey("다시 받기", Icons.Outlined.Download) { download(i) } }; else -> null },
-        FKey("업데이트 확인", Icons.Outlined.Refresh, enabled = !working) { scope.launch { withContext(Dispatchers.IO) { AppUpdater.check() } } })) {
+        FKey("업데이트 확인", Icons.Outlined.Refresh, enabled = !working, main = true) { scope.launch { withContext(Dispatchers.IO) { AppUpdater.check() } } })) {
         TableHead { HeadCell("버전", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "지금 버전", AppUpdater.current)
         val info = when (x) { is AppUpdater.State.Available -> x.info; is AppUpdater.State.Downloading -> x.info; is AppUpdater.State.Ready -> x.info; is AppUpdater.State.Failed -> x.info; else -> null }
@@ -290,7 +285,7 @@ private fun LogPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab:
                 activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(if (zip) "application/zip" else "text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "현장 기록 보내기"))
                 msg = "${f.name} (${f.length() / 1024}KB)" }.onFailure { err = "기록을 만들지 못했어요: ${it.message}" }
         } }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("기록 보내기", Icons.Outlined.Share, enabled = busy == null) { share(false) }, FKey("원본 전체", Icons.Outlined.FolderZip, enabled = busy == null) { share(true) },
+    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("기록 보내기", Icons.Outlined.Share, enabled = busy == null, main = true) { share(false) }, FKey("원본 전체", Icons.Outlined.FolderZip, enabled = busy == null) { share(true) },
         FKey("지우기", Icons.Outlined.DeleteOutline, hold = true, danger = true) { FieldLog.clear(); size = FieldLog.sizeBytes(); msg = "기록을 지웠어요" })) {
         if (remember { FieldLog.unseenCrash() }) Note("지난번에 앱이 갑자기 꺼졌어요. '기록 보내기'를 누르고 Claude 앱 채팅에 붙여 주면 원인을 찾을 수 있어요.", error = true)
         StatusLine(busy, err, msg)

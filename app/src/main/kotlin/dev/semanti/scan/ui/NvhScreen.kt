@@ -20,10 +20,8 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,14 +68,14 @@ private fun GuidedTab(activity: MainActivity, onTab: (Int) -> Unit) {
     val names = listOf("start" to "시동 걸 때", "idle" to "공회전", "rev" to "회전수 올릴 때", "drive" to "주행 중", "brake" to "제동할 때", "steering" to "핸들 돌릴 때")
     val req = remember(pick) { GuidePresets.build(pick) }
     ToolPage(tabs = NTABS, tab = 0, onTab = onTab, keys = listOf(
-        FKey("녹음 시작", Icons.Outlined.PlayArrow, enabled = busy == null) { if (!micOk(activity)) activity.askMic() else { busy = "안내를 따라 주세요"; err = null
+        FKey("녹음 시작", Icons.Outlined.PlayArrow, enabled = busy == null, main = true) { if (!micOk(activity)) activity.askMic() else { busy = "안내를 따라 주세요"; err = null
             scope.launch { val r = withContext(Dispatchers.IO) { runCatching { GuidedCapture.run(req) } }; busy = null; r.onSuccess { if (it["cancelled"] == true) err = it["reason"]?.toString() else res = it }.onFailure { err = it.message } } } },
         FKey("AI 진단", Icons.Outlined.SmartToy) { DiagRunner.start(symptom = when (pick) { "start" -> "s_startshake"; "idle" -> "s_idleshake"; "brake" -> "s_brakeshake"; "steering" -> "s_bump"; "drive" -> "s_drivenoise"; else -> "s_enginenoise" }); Ui.openAi() },
     )) {
         TableHead { HeadCell("언제 나는 소리·떨림인가요", Modifier.weight(1f)); HeadCell("시간", Modifier.width(56.dp)) }
-        names.forEachIndexed { i, (k, n) -> TableRow(i, selected = pick == k, onClick = { pick = k; res = null }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (pick == k) FontWeight.SemiBold else null); Text("${GuidePresets.build(k).seconds.toInt()}초", Modifier.width(56.dp)) } }
+        names.forEachIndexed { i, (k, n) -> TableRow(i, selected = pick == k, onClick = { pick = k; res = null }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (pick == k) FontWeight.Medium else null); Text("${GuidePresets.build(k).seconds.toInt()}초", Modifier.width(56.dp)) } }
         StatusLine(busy, err)
-        if (res == null) { PaneTitle("이렇게 해요"); req.steps.forEachIndexed { i, s -> TableRow(i) { Text("${i + 1}", Modifier.width(28.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary); Text(s, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
+        if (res == null) { PaneTitle("이렇게 해요"); req.steps.forEachIndexed { i, s -> TableRow(i) { Text("${i + 1}", Modifier.width(28.dp), fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary); Text(s, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
         res?.let { r ->
             r["startUp"].obj().takeIf { it.isNotEmpty() }?.let { s ->
                 PaneTitle("시동 흐름"); var i = 0
@@ -110,25 +108,25 @@ private fun SoundTab(activity: MainActivity, onTab: (Int) -> Unit) {
     var res by remember { mutableStateOf<Map<String, Any?>?>(null) }; var cmp by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var spot by remember { mutableStateOf<SoundProfile?>(null) }; var naming by remember { mutableStateOf(false) }
     ToolPage(tabs = NTABS, tab = 1, onTab = onTab, keys = listOf(
-        FKey(if (busy != null) "듣는 중" else "녹음", Icons.Outlined.Mic, enabled = busy == null) { if (!micOk(activity)) activity.askMic() else { busy = "듣는 중… 기기를 움직이지 마세요"; err = null; cmp = null
+        FKey(if (busy != null) "듣는 중" else "녹음", Icons.Outlined.Mic, enabled = busy == null, main = true) { if (!micOk(activity)) activity.askMic() else { busy = "듣는 중… 기기를 움직이지 마세요"; err = null; cmp = null
             scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.audio.captureAndAnalyze(sec.toDouble(), AppGraph.elm != null) } }; busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } } },
         FKey("${sec}초", Icons.Outlined.Timer) { sec = when (sec) { 2 -> 4; 4 -> 8; else -> 2 } },
         FKey("기준 저장", Icons.Outlined.Save, enabled = res != null) { naming = true },
         FKey(if (spot == null) "A 지점 저장" else "B 와 비교", Icons.Outlined.CompareArrows, enabled = res != null) { if (spot == null) spot = AppGraph.audio.lastProfile("A 지점") else { cmp = AppGraph.audio.lastProfile("B 지점")?.let { SoundCompare.spots(spot!!, it) }; spot = null } },
     )) {
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = sel == null, onClick = { sel = null; AppGraph.audio.selected = null }, label = { Text("이 기기 마이크") })
-            inputs.filter { it.type != android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC }.forEach { i -> FilterChip(selected = sel == i.id, onClick = { sel = i.id; AppGraph.audio.selected = i.id }, label = { Text(i.label) }) }
+        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PickChip(selected = sel == null, onClick = { sel = null; AppGraph.audio.selected = null }, label = { Text("이 기기 마이크") })
+            inputs.filter { it.type != android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC }.forEach { i -> PickChip(selected = sel == i.id, onClick = { sel = i.id; AppGraph.audio.selected = i.id }, label = { Text(i.label) }) }
             TextButton(onClick = { inputs = AppGraph.audio.inputs() }) { Text("이어폰 찾기") }
         } }
         StatusLine(busy, err, if (spot != null) "A 지점을 저장했어요. 다른 곳에 대고 녹음한 뒤 'B 와 비교'를 누르세요" else null)
-        cmp?.let { c -> PaneTitle("비교"); (c["verdict"] ?: c["closer"]?.let { "소리 나는 곳에 더 가까운 쪽: $it (${c["levelDeltaDb"]} dB 차이)" })?.let { Text(it.toString(), Modifier.padding(14.dp), style = MaterialTheme.typography.titleMedium) }
+        cmp?.let { c -> PaneTitle("비교"); (c["verdict"] ?: c["closer"]?.let { "소리 나는 곳에 더 가까운 쪽: $it (${c["levelDeltaDb"]} dB 차이)" })?.let { Text(it.toString(), Modifier.padding(horizontal = sidePad, vertical = 8.dp), style = MaterialTheme.typography.titleMedium) }
             c["louderBands"].arr().map { it.obj() }.forEachIndexed { i, b -> KvRow(i, b["band"].toString(), "+${b["deltaDb"]} dB") }; c["warnings"].arr().forEach { Note(it.toString()) } }
         val r = res
         if (r == null) EmptyBody("소리 나는 곳 가까이 기기를 두고 녹음하세요", "차가 연결돼 있으면 회전수·차속을 같이 읽어 엔진·바퀴 차수와 맞춰 봐요. 블루투스 이어폰을 무선 마이크로 쓸 수도 있어요(뜨겁거나 도는 부품 근처엔 두지 마세요)")
         else {
             val ps = r["peaks"].arr().map { it.obj() }
-            SpectrumBars(ps.map { (it["hz"] as Number).toDouble() to (it["db"] as Number).toDouble() }, Modifier.fillMaxWidth().height(110.dp).padding(12.dp))
+            Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) { SpectrumBars(ps.map { (it["hz"] as Number).toDouble() to (it["db"] as Number).toDouble() }, Modifier.fillMaxWidth().height(128.dp).padding(16.dp)) }
             Peaks("소리", r, "prominenceDb")
             r["orderPeaks"].arr().map { it.obj() }.takeIf { it.isNotEmpty() }?.let { ops -> TableHead { HeadCell("차수 (회전수에 맞춰 정렬)", Modifier.weight(1f)); HeadCell("세기", Modifier.weight(1f)) }; ops.forEachIndexed { i, p -> KvRow(i, "${p["order"]}차" + ((p["match"] as? String)?.let { " · $it" } ?: ""), "+${p["prominenceDb"]} dB") } }
             TableHead { HeadCell("측정 조건", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }; var i = 0

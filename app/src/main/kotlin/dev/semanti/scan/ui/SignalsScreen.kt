@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -29,11 +28,9 @@ import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,7 +108,7 @@ private fun MakerTab() {
     val hunt by SensorHunt.state.collectAsStateWithLifecycle(); val probing = hunt.job == SensorHunt.Job.PROBE
     LaunchedEffect(alive) { if (alive != null) onlyAlive = true }
     ToolPage(tabs = TABS, tab = 0, onTab = { SigState.tab = it }, scroll = false, keys = listOfNotNull(
-        if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("읽기 시작", Icons.Outlined.PlayArrow, enabled = picked.isNotEmpty() && set != null) { err = null; live = true },
+        if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("읽기 시작", Icons.Outlined.PlayArrow, enabled = picked.isNotEmpty() && set != null, main = true) { err = null; live = true },
         if (probing) FKey("확인 중지", Icons.Outlined.Stop) { SensorHunt.stop() } else FKey("응답 확인", Icons.Outlined.FactCheck, enabled = set != null && hunt.job == null) { live = false; err = null; msg = null; set?.let { SensorHunt.probe(it) } },
         FKey("그래프·녹화", Icons.AutoMirrored.Outlined.ShowChart, enabled = picked.isNotEmpty() && set != null) { live = false; LiveState.addMaker(picked.toList()); Ui.openLive(true) },
         FKey("답하는 것만", Icons.Outlined.FilterList, enabled = alive != null, selected = onlyAlive && alive != null) { onlyAlive = !onlyAlive },
@@ -122,7 +119,7 @@ private fun MakerTab() {
         StatusLine(hunt.step.takeIf { probing }, err ?: hunt.error.takeIf { mine }, msg ?: hunt.message.takeIf { mine }, if (probing) hunt.frac else null)
         if (set == null) { EmptyBody("이 차의 공개 정의가 아직 없어요", "차종을 고르면 저절로 받아요. 정의가 없는 차는 '항목 찾기'에서 이 차가 답하는 항목을 직접 찾을 수 있어요"); return@ToolPage }
         Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (${set.signalCount}개 항목)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (sys != null) FilterChip(selected = onlySys, onClick = { onlySys = !onlySys }, label = { Text("${sys.second}만") }); ObdbMap.GROUPS.forEach { (l, _) -> FilterChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (sys != null) PickChip(selected = onlySys, onClick = { onlySys = !onlySys }, label = { Text("${sys.second}만") }); ObdbMap.GROUPS.forEach { (l, _) -> PickChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
         val shown = remember(set, q, group, onlyAlive, alive, onlySys, sysHex) {
             val keys = ObdbMap.GROUPS.firstOrNull { it.first == group }?.second; val qq = q.trim().lowercase()
             set.find("").map { it to DtcKo.translate(it.second.name) }.filter { (cs, ko) ->
@@ -165,15 +162,15 @@ private fun FindTab() {
     val txOk = Regex("[0-9A-F]{3}|[0-9A-F]{8}").matches(tx)
     LaunchedEffect(tx, vehicle?.id) { if (txOk) SensorHunt.show(tx) }   // 이 차·이 제어기에서 전에 찾아 둔 결과
     ToolPage(tabs = TABS, tab = 1, onTab = { SigState.tab = it }, scroll = false, keys = listOf(
-        if (busy) FKey("멈추기", Icons.Outlined.Stop, danger = true) { SensorHunt.stop() } else FKey("찾기 시작", Icons.Outlined.Search, enabled = txOk && hunt.job == null) { SensorHunt.find(tx, mode) },
+        if (busy) FKey("멈추기", Icons.Outlined.Stop, danger = true) { SensorHunt.stop() } else FKey("찾기 시작", Icons.Outlined.Search, enabled = txOk && hunt.job == null, main = true) { SensorHunt.find(tx, mode) },
         FKey("뜻 추정", Icons.Outlined.Lightbulb, enabled = hunt.job == null && hits.isNotEmpty()) { SensorHunt.guess() })) {
         Block {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(tx, { SigState.tx = it.uppercase().trim().take(8) }, label = { Text("제어기 주소") }, singleLine = true, enabled = !busy, isError = !txOk, modifier = Modifier.widthIn(max = 140.dp))
-                (vehicle?.ecus.orEmpty().ifEmpty { listOf("7E0", "7E1", "7D1", "7A0") }).take(12).forEach { a -> FilterChip(selected = tx == a, enabled = !busy, onClick = { SigState.tx = a }, label = { Text(a) }) }
+                (vehicle?.ecus.orEmpty().ifEmpty { listOf("7E0", "7E1", "7D1", "7A0") }).take(12).forEach { a -> PickChip(selected = tx == a, enabled = !busy, onClick = { SigState.tx = a }, label = { Text(a) }) }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { DidScan.Mode.values().forEach { m -> val n = remember(m, conn.brand) { DidScan.plan(conn.brand, m).size }
-                FilterChip(selected = mode == m, enabled = !busy, onClick = { mode = m }, label = { Text("${m.label} · 약 ${maxOf(1, n / 600)}분") }) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { DidScan.Mode.values().forEach { m -> val n = remember(m, conn.brand) { DidScan.plan(conn.brand, m).size }
+                PickChip(selected = mode == m, enabled = !busy, onClick = { mode = m }, label = { Text("${m.label} · 약 ${maxOf(1, n / 600)}분") }) } }
         }
         StatusLine(hunt.step.takeIf { busy }, hunt.error.takeIf { mine }, hunt.message.takeIf { mine }, if (busy) hunt.frac else null)
         TableHead { HeadCell("요청", Modifier.width(96.dp)); HeadCell("응답 · 추정한 뜻", Modifier.weight(1f)); HeadCell("", Modifier.width(76.dp)) }
@@ -181,7 +178,7 @@ private fun FindTab() {
             if (hits.isEmpty()) item { if (busy) EmptyBody("찾는 대로 여기에 나와요", "다른 화면에 가 있어도 계속 찾아요. 멈춰도 그때까지 찾은 건 남아요") else  EmptyBody("아직 찾은 항목이 없어요", "세워 둔 차에서 키 ON(뜻 추정은 공회전)으로 하세요. 읽기 요청만 보내고 아무것도 쓰지 않아요. 엔진은 보통 7E0, 변속기는 7E1 이에요") }
             itemsIndexed(hits, key = { _, h -> h.request }) { i, h -> val gs = guesses[h.request].orEmpty()
                 TableRow(i) {
-                    Text("${h.request.take(2)} ${h.request.drop(2)}", Modifier.width(96.dp), fontWeight = FontWeight.SemiBold)
+                    Text("${h.request.take(2)} ${h.request.drop(2)}", Modifier.width(96.dp), fontWeight = FontWeight.Medium)
                     Column(Modifier.weight(1f)) { Text(h.body.toHex(" ").take(160), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall); gs.forEach { g -> Text("${g.label} · ${('A' + g.byteIndex)}번째 바이트 · ${g.formula} ${g.unit}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) } }
                     val saved = pids.any { it.header == tx && it.request == h.request }
                     TextButton(enabled = !saved, modifier = Modifier.width(76.dp), onClick = { val g = gs.firstOrNull()
@@ -205,7 +202,7 @@ private fun MineTab() {
     var err by remember { mutableStateOf<String?>(null) }
     fun read(l: List<CustomPid>) { busy = "읽는 중…"; err = null; scope.readCar({ e -> l.associate { p -> p.id to runCatching { "%.2f %s".format(p.read(e), p.unit) }.getOrElse { "읽지 못함: ${it.message}" } } }) { r -> busy = null; r.onSuccess { values = values + it }.onFailure { err = it.message } } }
     ToolPage(tabs = TABS, tab = 2, onTab = { SigState.tab = it }, keys = listOf(
-        FKey("전부 읽기", Icons.Outlined.Refresh, enabled = list.isNotEmpty() && busy == null) { read(list) },
+        FKey("전부 읽기", Icons.Outlined.Refresh, enabled = list.isNotEmpty() && busy == null, main = true) { read(list) },
         FKey("새로 만들기", Icons.Outlined.Add) { editing = CustomPid("p${System.currentTimeMillis()}", "", "", "7E0", "22", "A") })) {
         StatusLine(busy, err)
         TableHead { HeadCell("이름", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }

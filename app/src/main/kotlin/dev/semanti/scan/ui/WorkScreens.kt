@@ -1,75 +1,47 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.core.actuator.ActuatorRunner
 import dev.semanti.scan.core.actuator.ActuatorSafety
 import dev.semanti.scan.core.actuator.ActuatorTest
-import dev.semanti.scan.core.community.RepairCase
-import androidx.compose.material3.RadioButton
-import dev.semanti.scan.core.history.ScanHistory
 import dev.semanti.scan.core.json.Json
-import dev.semanti.scan.core.json.arr
-import dev.semanti.scan.core.json.obj
-import dev.semanti.scan.core.json.str
-import dev.semanti.scan.core.obd.ObdService
-import dev.semanti.scan.core.obd.Pids
-import dev.semanti.scan.core.obd.SystemResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 
 // ─────────────────────────── 강제구동 ───────────────────────────
@@ -119,8 +91,9 @@ fun ActuatorScreen() {
     // 끝나면 표의 작동상태 칸에 결과를 남겨요
     androidx.compose.runtime.LaunchedEffect(busy, log) { if (busy == null) acts.firstOrNull { lastState[it.id] == "작동 중" }?.let { lastState[it.id] = if (log.lastOrNull() == "완료") "완료" else "안 됨" } }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
         LiveMiniTable(Modifier.weight(0.42f).fillMaxWidth())
+        HorizontalDivider()
         PaneTitle("강제구동 (${acts.size})" + (if (focusHex != null && !allSystems) " · ${focus?.second}" else "")) {
             if (focusHex != null) TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템") }
         }
@@ -142,8 +115,8 @@ fun ActuatorScreen() {
             }
             item {
                 if (builtIn.isEmpty() && tests.isEmpty()) Text("이 차종에 맞는 제조사 구동 정의가 아직 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 확인된 정의(JSON)는 '정의 넣기'로 추가할 수 있어요.",
-                    Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                log.forEach { Text("· $it", Modifier.padding(horizontal = 12.dp, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
+                    Modifier.padding(horizontal = sidePad, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                log.forEach { Text("· $it", Modifier.padding(horizontal = sidePad, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
             }
         }
         val n = cur?.let { secs[it.id] ?: it.max.coerceAtMost(5) } ?: 0

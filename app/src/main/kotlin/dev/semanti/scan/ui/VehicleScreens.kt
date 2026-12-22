@@ -1,6 +1,5 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,24 +8,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,20 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.core.vehicle.Brand
-import dev.semanti.scan.core.vehicle.Models
 import dev.semanti.scan.core.vehicle.Catalog
 import dev.semanti.scan.core.vehicle.Engine
+import dev.semanti.scan.core.vehicle.Models
+import dev.semanti.scan.core.vehicle.VehicleRecord
 import dev.semanti.scan.core.vehicle.Vin
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.semanti.scan.core.vehicle.VehicleRecord
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * 차종 선택: 제조사 → 차종 → 연식 → 연료·엔진. 차량번호·주행거리·메모도 같이 적어 두면 차량 기록이 돼요.
@@ -107,9 +97,9 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 vinNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 
                 Step("1. 제조사")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Brand.entries.forEach { b ->
-                        FilterChip(selected = r.brand == b, onClick = {
+                        PickChip(selected = r.brand == b, onClick = {
                             if (r.brand != b) { r = r.copy(brand = b, model = "", generation = "", engineLabel = ""); modelQuery = "" }
                             customModel = Models.BY_BRAND[b] == null
                         }, label = { Text(b.label) })
@@ -121,58 +111,58 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                     if (all.size > 12) OutlinedTextField(modelQuery, { modelQuery = it.take(20) }, label = { Text("차종 찾기 (${all.size}개)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     val q = modelQuery.trim().replace(" ", "")
                     val list = if (q.isEmpty()) all else all.filter { it.replace(" ", "").contains(q, ignoreCase = true) || it == r.model }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        list.forEach { m -> FilterChip(selected = r.model == m && !customModel, onClick = {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        list.forEach { m -> PickChip(selected = r.model == m && !customModel, onClick = {
                             if (r.model != m) r = r.copy(model = m, generation = Catalog.generationFor(r.brand, m, r.year)?.code ?: "", engineLabel = "")
                             customModel = false
                         }, label = { Text(m) }) }
-                        FilterChip(selected = customModel, onClick = { customModel = true; r = r.copy(model = "", generation = "", engineLabel = ""); customEngine = true }, label = { Text("목록에 없음") })
+                        PickChip(selected = customModel, onClick = { customModel = true; r = r.copy(model = "", generation = "", engineLabel = ""); customEngine = true }, label = { Text("목록에 없음") })
                     }
                 }
                 if (customModel || Models.BY_BRAND[r.brand] == null)
                     OutlinedTextField(r.model, { r = r.copy(model = it.take(30)) }, label = { Text("차종 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (gens.isNotEmpty()) {
                     Step("3. 세대")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        gens.forEach { g -> FilterChip(selected = r.generation == g.code, onClick = {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        gens.forEach { g -> PickChip(selected = r.generation == g.code, onClick = {
                             r = r.copy(generation = g.code, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (g.code == r.generation) r.engineLabel else "")
                         }, label = { Text(g.label) }) }
                     }
                 }
                 Step(if (gens.isNotEmpty()) "4. 연식" else "3. 연식")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val ys = gen?.let { g -> Models.years().filter { g.covers(it) } } ?: Models.years()
-                    ys.forEach { y -> FilterChip(selected = r.year == y, onClick = {
+                    ys.forEach { y -> PickChip(selected = r.year == y, onClick = {
                         r = r.copy(year = y, generation = if (gen == null && gens.isNotEmpty()) Catalog.generationFor(r.brand, r.model, y)?.code ?: r.generation else r.generation)
                     }, label = { Text("$y") }) }
                 }
                 Step(if (gens.isNotEmpty()) "5. 엔진" else "4. 연료 · 엔진")
                 if (gen != null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        gen.engines.forEach { e -> FilterChip(selected = !customEngine && r.engineLabel == e.title, onClick = { pickEngine(e) }, label = { Text(e.title) }) }
-                        FilterChip(selected = customEngine, onClick = { customEngine = true; r = r.copy(engineLabel = "") }, label = { Text("직접 입력") })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        gen.engines.forEach { e -> PickChip(selected = !customEngine && r.engineLabel == e.title, onClick = { pickEngine(e) }, label = { Text(e.title) }) }
+                        PickChip(selected = customEngine, onClick = { customEngine = true; r = r.copy(engineLabel = "") }, label = { Text("직접 입력") })
                     }
                 } else if (gens.isNotEmpty()) {
                     Text("세대를 고르면 그 세대의 엔진이 나와요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (gen == null || customEngine) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Models.FUELS.forEach { f -> FilterChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Models.FUELS.forEach { f -> PickChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
                     }
                     if (Models.needsEngine(r.fuel)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             OutlinedTextField(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
-                            listOf(3, 4, 6, 8).forEach { c -> FilterChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
+                            listOf(3, 4, 6, 8).forEach { c -> PickChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
                         }
                     }
                 }
                 if (Models.needsEngine(r.fuel))
                     Text("기통 수는 소리·진동 분석에서 엔진 차수를 계산할 때 써요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Step("변속기")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
                     dev.semanti.scan.core.vehicle.Fit.TRANSMISSIONS.forEach { t ->
-                        FilterChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
+                        PickChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
                     }
                 }
                 Text("수동이면 변속기 제어기(TCU)를, 전기차면 엔진·변속기 제어기를 스캔에서 빼요. 고장코드 검색을 한 번 하면 이 차에 실제로 있는 시스템을 기억해요.",

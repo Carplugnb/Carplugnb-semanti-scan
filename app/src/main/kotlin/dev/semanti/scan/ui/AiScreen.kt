@@ -2,7 +2,6 @@ package dev.semanti.scan.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Splitscreen
 import androidx.compose.material3.AlertDialog
@@ -19,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,10 +40,10 @@ import dev.semanti.scan.ai.AiEngine
 import dev.semanti.scan.ai.LocalAgent
 import dev.semanti.scan.ai.LocalModels
 import dev.semanti.scan.bridge.BridgeService
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** 어떤 AI 를 쓸지 고르고 준비하는 칸(환경설정 › AI). 진단 화면의 'AI 바꾸기'도 여기로 와요 */
 @Composable
@@ -69,7 +66,7 @@ fun AiPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) ->
                 PaneTitle("Claude 앱 연결") { Switch(bridge.running, { on -> if (on) BridgeService.start(activity) else BridgeService.stop(activity) }, enabled = linked) }
                 KvRow(0, "상태", if (!linked) "연결 설정이 아직이에요" else bridge.detail.ifEmpty { if (bridge.running) "켜짐" else "꺼짐" })
                 var open by remember { mutableStateOf(!linked) }
-                if (open) { Block { BridgeSetupPanel() }; ManualLink() } else TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 6.dp)) { Text("연결 설정 다시 하기") }
+                if (open) { Block { BridgeSetupPanel() }; ManualLink() } else TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 4.dp)) { Text("연결 설정 다시 하기") }
                 ActivityTable()
             }
             mode == "in_app" -> {
@@ -96,7 +93,7 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
     TableHead { HeadCell("쓸 AI", Modifier.width(120.dp)); HeadCell("설명", Modifier.weight(1f)) }
     list.forEachIndexed { i, c -> val sel = mode == c.m && (c.b == null || backend == c.b)
         TableRow(i, selected = sel, minHeight = 56.dp, onClick = if (c.on) ({ if (c.b == "local" && AppGraph.settings.localModel.isEmpty() && rec != null) AppGraph.settings.localModel = rec.id; onPick(c.m, c.b) }) else null) {
-            Text(c.title, Modifier.width(120.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (c.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(c.title, Modifier.width(120.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = if (c.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(c.body, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (sel) Text("사용 중", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         } }
@@ -115,7 +112,7 @@ private fun LocalModelTable() {
                 Text(m.name + if (m == rec) " · 추천" else "", fontWeight = FontWeight.Medium)
                 Text("%.1fGB · 램 %dGB 이상 · %s".format(m.sizeMb / 1024.0, m.minRamGb, m.note), style = MaterialTheme.typography.bodySmall, color = if (ram < m.minRamGb) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mine?.error != null) Text("멈췄어요: ${mine.error} (다시 누르면 이어받아요)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                if (getting) { LinearProgressIndicator(progress = { if (mine!!.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                if (getting) { LinearProgressIndicator(progress = { if (mine!!.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     Text(when { mine!!.total == 1L -> "다 받았어요. 원본과 같은 파일인지 확인하는 중…"; mine.total > 0 -> "%d%% · %.1f / %.1f GB · 다른 화면으로 가도 계속 받아요".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9); else -> "연결하는 중…" }, style = MaterialTheme.typography.bodySmall) }
             }
             Column(Modifier.width(92.dp)) { when {
@@ -163,7 +160,7 @@ private fun ApiKey(has: Boolean, onSaved: () -> Unit) {
 @Composable
 private fun ManualLink() {
     val s = AppGraph.settings; var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }, modifier = Modifier.padding(horizontal = 6.dp)) { Text(if (open) "직접 넣기 접기" else "이미 만든 값이 있으면 직접 넣기") }
+    TextButton(onClick = { open = !open }, modifier = Modifier.padding(horizontal = 4.dp)) { Text(if (open) "직접 넣기 접기" else "이미 만든 값이 있으면 직접 넣기") }
     if (open) Block {
         @Composable fun f(l: String, v0: String, hide: Boolean, save: (String) -> Unit) { var v by remember { mutableStateOf(v0) }; OutlinedTextField(v, { v = it; save(it.trim()) }, label = { Text(l) }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = if (hide) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None) }
         f("다리 주소 (https://…workers.dev)", s.bridgeUrl, false) { s.bridgeUrl = it }; f("폰 토큰 (PHONE_TOKEN)", s.phoneToken, true) { s.phoneToken = it }; f("커넥터 비밀값 (MCP_SECRET)", s.mcpSecret, true) { s.mcpSecret = it }

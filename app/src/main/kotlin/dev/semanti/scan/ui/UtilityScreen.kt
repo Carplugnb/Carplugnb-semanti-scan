@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +47,7 @@ private fun Num(label: String, v: String, set: (String) -> Unit) =
     OutlinedTextField(v, { set(it.filter { c -> c.isDigit() || c == '.' || c == '-' }) }, label = { Text(label) }, singleLine = true, modifier = Modifier.width(150.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 
 @Composable
-private fun Result(t: String?) = Text(t ?: "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+private fun Result(t: String?) = Text(t ?: "", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
 private fun f(v: Double) = if (v.isInfinite() || v.isNaN()) "—" else if (kotlin.math.abs(v) >= 1000) "%,.1f".format(v) else "%.4g".format(v)
 
@@ -58,7 +56,7 @@ private fun f(v: Double) = if (v.isInfinite() || v.isNaN()) "—" else if (kotli
 private fun ColumnScope.UnitConverter() {
     var from by remember { mutableStateOf("kPa") }; var v by remember { mutableStateOf("100") }
     Block {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Units.ALL.forEach { u -> FilterChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Units.ALL.forEach { u -> PickChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
         Num("값 ($from)", v) { v = it }
     }
     TableHead { HeadCell("단위", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }
@@ -70,7 +68,7 @@ private fun ColumnScope.UnitConverter() {
 private fun ColumnScope.Calculators() {
     var vv by remember { mutableStateOf("12") }; var ii by remember { mutableStateOf("") }; var rr by remember { mutableStateOf("4") }
     Section("옴의 법칙 · 두 칸만 채우기") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("전압 V", vv) { vv = it }; Num("전류 A", ii) { ii = it }; Num("저항 Ω", rr) { rr = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("전압 V", vv) { vv = it }; Num("전류 A", ii) { ii = it }; Num("저항 Ω", rr) { rr = it } }
         val res = runCatching { ShopCalc.ohm(vv.toDoubleOrNull(), ii.toDoubleOrNull(), rr.toDoubleOrNull()) }
         Result(res.getOrNull()?.entries?.joinToString("   ") { "${f(it.value)} ${it.key}" } ?: res.exceptionOrNull()?.message)
     }
@@ -82,12 +80,12 @@ private fun ColumnScope.Calculators() {
     }
     var hz by remember { mutableStateOf("50") }; var on by remember { mutableStateOf("") }
     Section("주파수 · 주기 · 듀티") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("주파수 Hz", hz) { hz = it }; Num("켜진 시간 ms", on) { on = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("주파수 Hz", hz) { hz = it }; Num("켜진 시간 ms", on) { on = it } }
         hz.toDoubleOrNull()?.takeIf { it > 0 }?.let { h -> val p = ShopCalc.periodMs(h); Result("주기 ${f(p)} ms" + (on.toDoubleOrNull()?.let { "   ·   듀티 ${f(ShopCalc.duty(it, p))} %" } ?: "")) }
     }
     var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }
     Section("퍼센트") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num("A", a) { a = it }; Num("B", b) { b = it } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Num("A", a) { a = it }; Num("B", b) { b = it } }
         val x = a.toDoubleOrNull(); val y = b.toDoubleOrNull()
         if (x != null && y != null && y != 0.0 && x != 0.0) Result("A 는 B 의 ${f(ShopCalc.percent(x, y))} %   ·   A→B 변화 ${f(ShopCalc.change(x, y))} %")
     }
@@ -104,7 +102,7 @@ private fun ColumnScope.AbbrevDict() {
     var q by remember { mutableStateOf("") }
     Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (약어 · 영문 · 한글)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
     TableHead { HeadCell("약어", Modifier.width(88.dp)); HeadCell("뜻", Modifier.weight(1f)) }
-    Abbrev.search(q).forEachIndexed { i, e -> TableRow(i) { Text(e.abbr, Modifier.width(88.dp), fontWeight = FontWeight.Bold); Column(Modifier.weight(1f)) { Text(e.ko); Text(e.full, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+    Abbrev.search(q).forEachIndexed { i, e -> TableRow(i) { Text(e.abbr, Modifier.width(88.dp), fontWeight = FontWeight.Medium); Column(Modifier.weight(1f)) { Text(e.ko); Text(e.full, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
 }
 
 @Composable
@@ -116,7 +114,7 @@ private fun ColumnScope.Terms() {
         OutlinedTextField(q, { q = it }, label = { Text("찾기 (현장말이나 표준말)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     }
     TableHead { HeadCell("현장말", Modifier.weight(0.7f)); HeadCell("표준말", Modifier.weight(1f)) }
-    Jargon.TERMS.filter { q.isBlank() || it.field.contains(q) || it.standard.contains(q) || it.meaning.contains(q) }.forEachIndexed { i, t -> TableRow(i) { Text(t.field, Modifier.weight(0.7f).padding(end = 8.dp), fontWeight = FontWeight.SemiBold); Column(Modifier.weight(1f)) { Text(t.standard); Text(t.meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+    Jargon.TERMS.filter { q.isBlank() || it.field.contains(q) || it.standard.contains(q) || it.meaning.contains(q) }.forEachIndexed { i, t -> TableRow(i) { Text(t.field, Modifier.weight(0.7f).padding(end = 8.dp), fontWeight = FontWeight.Medium); Column(Modifier.weight(1f)) { Text(t.standard); Text(t.meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
 }
 
 /** 현장용어 덧붙이기 켜고 끄기 */

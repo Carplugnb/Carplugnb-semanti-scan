@@ -8,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,8 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,7 +42,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun StatusChip(text: String, ok: Boolean?) {
     AssistChip(onClick = {}, label = { Text(text) }, leadingIcon = {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(when (ok) { true -> Color(0xFF1E8E3E); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(when (ok) { true -> MaterialTheme.colorScheme.ok; false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.outline }))
     })
 }
 
@@ -114,7 +111,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 fun KeyValueRow(k: String, v: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(v, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
     }
