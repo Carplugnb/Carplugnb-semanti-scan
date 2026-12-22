@@ -13,14 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -89,12 +85,12 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
             vinNote = if (g.model.isBlank()) "${g.source}: 제조사·연식만 알 수 있었어요. 차종은 직접 골라 주세요 (고르면 같은 앞자리 차는 다음부터 자동)" else "${g.source}에서 채웠어요"
         }
     }
-    AlertDialog(onDismissRequest = onDone, title = { Text("차량 상세 입력") },
+    AskDialog(onDismissRequest = onDone, title = { Text("차량 상세 입력") },
         text = {
             Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 0. 차대번호 — 먼저 넣으면 아래 칸이 채워져요
                 Step("차대번호 (VIN)")
-                OutlinedTextField(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it.isLetterOrDigit() }.take(17)); vinNote = null }, label = { Text("17자리") },
+                Field(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it.isLetterOrDigit() }.take(17)); vinNote = null }, label = { Text("17자리") },
                     supportingText = { Text("차에서 읽히면 자동으로 들어가요") },
                     singleLine = true, textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,7 +105,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 Step("1. 제조사")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Brand.entries.forEach { b ->
-                        FilterChip(selected = r.brand == b, onClick = {
+                        PickChip(selected = r.brand == b, onClick = {
                             if (r.brand != b) { r = r.copy(brand = b, model = "", generation = "", engineLabel = ""); modelQuery = "" }
                             customModel = Models.BY_BRAND[b] == null
                         }, label = { Text(b.label) })
@@ -118,23 +114,23 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 Step("2. 차종")
                 Models.BY_BRAND[r.brand]?.let { all ->
                     // 차종이 많으면(현대·기아·BMW·벤츠…) 이름으로 찾기
-                    if (all.size > 12) OutlinedTextField(modelQuery, { modelQuery = it.take(20) }, label = { Text("차종 찾기 (${all.size}개)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (all.size > 12) Field(modelQuery, { modelQuery = it.take(20) }, label = { Text("차종 찾기 (${all.size}개)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     val q = modelQuery.trim().replace(" ", "")
                     val list = if (q.isEmpty()) all else all.filter { it.replace(" ", "").contains(q, ignoreCase = true) || it == r.model }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        list.forEach { m -> FilterChip(selected = r.model == m && !customModel, onClick = {
+                        list.forEach { m -> PickChip(selected = r.model == m && !customModel, onClick = {
                             if (r.model != m) r = r.copy(model = m, generation = Catalog.generationFor(r.brand, m, r.year)?.code ?: "", engineLabel = "")
                             customModel = false
                         }, label = { Text(m) }) }
-                        FilterChip(selected = customModel, onClick = { customModel = true; r = r.copy(model = "", generation = "", engineLabel = ""); customEngine = true }, label = { Text("목록에 없음") })
+                        PickChip(selected = customModel, onClick = { customModel = true; r = r.copy(model = "", generation = "", engineLabel = ""); customEngine = true }, label = { Text("목록에 없음") })
                     }
                 }
                 if (customModel || Models.BY_BRAND[r.brand] == null)
-                    OutlinedTextField(r.model, { r = r.copy(model = it.take(30)) }, label = { Text("차종 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Field(r.model, { r = r.copy(model = it.take(30)) }, label = { Text("차종 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (gens.isNotEmpty()) {
                     Step("3. 세대")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        gens.forEach { g -> FilterChip(selected = r.generation == g.code, onClick = {
+                        gens.forEach { g -> PickChip(selected = r.generation == g.code, onClick = {
                             r = r.copy(generation = g.code, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (g.code == r.generation) r.engineLabel else "")
                         }, label = { Text(g.label) }) }
                     }
@@ -142,27 +138,27 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 Step(if (gens.isNotEmpty()) "4. 연식" else "3. 연식")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val ys = gen?.let { g -> Models.years().filter { g.covers(it) } } ?: Models.years()
-                    ys.forEach { y -> FilterChip(selected = r.year == y, onClick = {
+                    ys.forEach { y -> PickChip(selected = r.year == y, onClick = {
                         r = r.copy(year = y, generation = if (gen == null && gens.isNotEmpty()) Catalog.generationFor(r.brand, r.model, y)?.code ?: r.generation else r.generation)
                     }, label = { Text("$y") }) }
                 }
                 Step(if (gens.isNotEmpty()) "5. 엔진" else "4. 연료 · 엔진")
                 if (gen != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        gen.engines.forEach { e -> FilterChip(selected = !customEngine && r.engineLabel == e.title, onClick = { pickEngine(e) }, label = { Text(e.title) }) }
-                        FilterChip(selected = customEngine, onClick = { customEngine = true; r = r.copy(engineLabel = "") }, label = { Text("직접 입력") })
+                        gen.engines.forEach { e -> PickChip(selected = !customEngine && r.engineLabel == e.title, onClick = { pickEngine(e) }, label = { Text(e.title) }) }
+                        PickChip(selected = customEngine, onClick = { customEngine = true; r = r.copy(engineLabel = "") }, label = { Text("직접 입력") })
                     }
                 } else if (gens.isNotEmpty()) {
                     Text("세대를 고르면 그 세대의 엔진이 나와요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (gen == null || customEngine) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Models.FUELS.forEach { f -> FilterChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
+                        Models.FUELS.forEach { f -> PickChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
                     }
                     if (Models.needsEngine(r.fuel)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedTextField(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
-                            listOf(3, 4, 6, 8).forEach { c -> FilterChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
+                            Field(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
+                            listOf(3, 4, 6, 8).forEach { c -> PickChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
                         }
                     }
                 }
@@ -172,15 +168,15 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
                     dev.semanti.scan.core.vehicle.Fit.TRANSMISSIONS.forEach { t ->
-                        FilterChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
+                        PickChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
                     }
                 }
                 Text("수동이면 변속기 제어기(TCU)를, 전기차면 엔진·변속기 제어기를 스캔에서 빼요. 고장코드 검색을 한 번 하면 이 차에 실제로 있는 시스템을 기억해요.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Step("차량 정보 (선택)")
-                OutlinedTextField(r.plate, { r = r.copy(plate = it.take(12)) }, label = { Text("차량번호") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(r.memo, { r = r.copy(memo = it.take(300)) }, label = { Text("메모 (고객·증상 등)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                Field(r.plate, { r = r.copy(plate = it.take(12)) }, label = { Text("차량번호") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Field(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Field(r.memo, { r = r.copy(memo = it.take(300)) }, label = { Text("메모 (고객·증상 등)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {

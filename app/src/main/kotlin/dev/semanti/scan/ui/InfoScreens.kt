@@ -20,9 +20,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,7 +79,7 @@ fun EcuInfoScreen() {
         scope.readCar({ e -> val u = UdsService(e); t.forEachIndexed { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { UdsExtras.ident(u, x) }.getOrElse { emptyList() }; scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to r } } }) { r -> busy = null; err = r.exceptionOrNull()?.message }
     }
     LaunchedEffect(Unit) { if (AppGraph.elm != null && place.system != null) read(listOf(tx)) }
-    ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
+    ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
         StatusLine(busy, err)
         TableHead { HeadCell("시스템", Modifier.weight(1f)); HeadCell("주소", Modifier.width(72.dp)); HeadCell("읽은 항목", Modifier.width(72.dp)) }
         list.forEachIndexed { i, (t, n) ->
@@ -117,8 +114,8 @@ fun DtcLookupScreen(activity: MainActivity) {
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
-            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · 촉매 · 캠축 센서)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS, Brand.CHEVROLET, Brand.RENAULT_KOREA, Brand.KGM, Brand.OTHER).forEach { b -> FilterChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == Brand.OTHER) "그 밖" else b.label) }) } }
+            Field(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · 촉매 · 캠축 센서)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS, Brand.CHEVROLET, Brand.RENAULT_KOREA, Brand.KGM, Brand.OTHER).forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == Brand.OTHER) "그 밖" else b.label) }) } }
         }
         if (busy) StatusLine("찾는 중…")
         LazyColumn(Modifier.weight(1f)) {
@@ -164,7 +161,7 @@ fun RecallScreen(activity: MainActivity) {
         }
     }
     ToolPage(keys = listOf(
-        FKey("국내 리콜", Icons.Outlined.ContentCopy) {
+        FKey("국내 리콜", Icons.Outlined.ContentCopy, main = true) {
             conn.vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KoreaRecall.URL)))
         },
@@ -174,11 +171,11 @@ fun RecallScreen(activity: MainActivity) {
         Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (conn.vin != null) " 차대번호는 복사해 뒀으니 붙여 넣으세요." else " 차대번호로 조회해요.")
         PaneTitle("미국 리콜 · 소비자 결함 신고 (NHTSA)")
         Block {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> FilterChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) } }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = 180.dp))
-                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = 100.dp, max = 140.dp))
-                OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = 220.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> PickChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = 180.dp))
+                Field(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = 100.dp, max = 140.dp))
+                Field(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = 220.dp))
             }
         }
         StatusLine(busy, err)
@@ -187,10 +184,10 @@ fun RecallScreen(activity: MainActivity) {
             @Suppress("UNCHECKED_CAST") val cp = r["complaints"] as Map<String, Any?>
             TableHead { HeadCell("리콜 ${recalls.size}건", Modifier.weight(1f)) }
             if (recalls.isEmpty()) TableRow(0) { Text("없음") }
-            recalls.forEachIndexed { i, x -> TableRow(i) { Column { Text("${x["component"]} · ${x["campaign"]}", fontWeight = FontWeight.Medium); Text("${x["summary"] ?: ""}\n조치: ${x["remedy"] ?: "-"}", style = MaterialTheme.typography.bodySmall, maxLines = 6) } } }
+            recalls.forEachIndexed { i, x -> TableRow(i) { Column { Text("${x["component"]} · ${x["campaign"]}", fontWeight = FontWeight.SemiBold); Text("${x["summary"] ?: ""}\n조치: ${x["remedy"] ?: "-"}", style = MaterialTheme.typography.bodySmall, maxLines = 6) } } }
             TableHead { HeadCell("소비자 신고 ${cp["total"]}건 중 거른 것 ${cp["matched"]}건", Modifier.weight(1f)) }
             @Suppress("UNCHECKED_CAST") (cp["topComponents"] as List<Map<String, Any?>>).takeIf { it.isNotEmpty() }?.let { tc -> Note("신고가 많은 부위: " + tc.joinToString(" · ") { "${it["component"]} ${it["count"]}" }) }
-            @Suppress("UNCHECKED_CAST") (cp["complaints"] as List<Map<String, Any?>>).forEachIndexed { i, c -> TableRow(i) { Column { Text("${c["components"]}", fontWeight = FontWeight.Medium); Text("${c["summary"] ?: ""}", style = MaterialTheme.typography.bodySmall, maxLines = 5) } } }
+            @Suppress("UNCHECKED_CAST") (cp["complaints"] as List<Map<String, Any?>>).forEachIndexed { i, c -> TableRow(i) { Column { Text("${c["components"]}", fontWeight = FontWeight.SemiBold); Text("${c["summary"] ?: ""}", style = MaterialTheme.typography.bodySmall, maxLines = 5) } } }
             Note("미국에 팔린 차 기준이고, 소비자 신고는 확인되지 않은 경험담(영어)이에요.")
         }
     }
@@ -210,21 +207,21 @@ fun VehicleRecordsScreen() {
     val shown = list.filter { q.isBlank() || listOf(it.plate, it.title, it.vin, it.memo).any { s -> s.contains(q, true) } }
     val cur = shown.firstOrNull { it.id == (sel ?: current?.id) }
     ToolPage(keys = listOf(
-        FKey("이 차 진단", Icons.Outlined.CarRepair, enabled = cur != null) { cur?.let { AppGraph.applyVehicle(it); Ui.goHome() } },
+        FKey("이 차 진단", Icons.Outlined.CarRepair, enabled = cur != null, main = true) { cur?.let { AppGraph.applyVehicle(it); Ui.goHome() } },
         FKey("고치기", Icons.Outlined.Edit, enabled = cur != null) { edit = cur },
         FKey("새 차 등록", Icons.Outlined.Add) { edit = VehicleRecord("v${System.currentTimeMillis()}") },
     )) {
-        Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (차량번호 · 차종 · 차대번호 · 메모)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+        Block { Field(q, { q = it }, label = { Text("찾기 (차량번호 · 차종 · 차대번호 · 메모)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
         TableHead { HeadCell("차량", Modifier.weight(1f)); HeadCell("지난 진단", Modifier.weight(1f)) }
         if (shown.isEmpty()) EmptyBody("차량 기록이 없어요", "한 번 진단한 차는 차대번호로 저절로 등록돼요")
         shown.forEachIndexed { i, v ->
             TableRow(i, selected = cur?.id == v.id, minHeight = 60.dp, onClick = { sel = v.id }) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(v.title + if (current?.id == v.id) "  (지금 차)" else "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    Text(listOfNotNull(v.plate.ifBlank { null }, v.engine.ifBlank { null }, v.mileageKm?.let { "%,dkm".format(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (v.vin.isNotBlank()) Text(v.vin, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(v.title + if (current?.id == v.id) "  (지금 차)" else "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    listOfNotNull(v.plate.ifBlank { null }, v.engine.ifBlank { null }, v.mileageKm?.let { "%,dkm".format(it) }).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    if (v.vin.isNotBlank()) Text(v.vin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Column(Modifier.weight(1f)) { Text(v.lastSummary.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2); Text(df.format(Date(v.updatedAt)) + if (v.memo.isNotBlank()) " · ${v.memo}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
+                Column(Modifier.weight(1f)) { Text(v.lastSummary.ifBlank { "아직 없음" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2); Text(df.format(Date(v.updatedAt)) + if (v.memo.isNotBlank()) " · ${v.memo}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
             }
         }
     }

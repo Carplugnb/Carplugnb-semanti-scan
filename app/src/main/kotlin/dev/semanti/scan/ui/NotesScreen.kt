@@ -23,15 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,20 +77,19 @@ internal fun NotesTab(activity: MainActivity, tabs: List<String>, tab: Int, onTa
             FKey("AI 에게 묻기", Icons.Outlined.SmartToy, enabled = q.isNotBlank() || note != null) { val ask = note?.let { "${it.title} 어떻게 봐?" } ?: q.trim(); Ui.openAi(); DiagRunner.ask(ask) },
         )) {
             if (wide || note == null) {
-                OutlinedTextField(q, { q = it }, label = { Text("증상·부품·시험 이름") }, placeholder = { Text("공회전에서만 연료 보정이 높아", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
+                Field(q, { q = it }, label = { Text("증상·부품·시험 이름") }, placeholder = { Text("공회전에서만 연료 보정이 높아", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
                     trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Outlined.Close, "지우기") } },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(area.isEmpty(), { area = "" }, { Text("전체") })
-                    c?.areas?.forEach { a -> FilterChip(area == a, { area = if (area == a) "" else a }, { Text(a) }) }
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 4.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PickChip(area.isEmpty(), { area = "" }, { Text("전체") })
+                    c?.areas?.forEach { a -> PickChip(area == a, { area = if (area == a) "" else a }, { Text(a) }) }
                 }
             }
             if (c == null) { StatusLine("수첩 여는 중"); return@ToolPage }
             if (wide) Row(Modifier.weight(1f).fillMaxWidth()) {
                 NoteList(list, open, q, Modifier.weight(0.42f).fillMaxHeight()) { open = it; focus.clearFocus() }
-                VerticalDivider()
-                Column(Modifier.weight(0.58f).fillMaxHeight()) { if (note != null) NotePane(note) else EmptyBody("왼쪽에서 고르세요", "무엇부터 보는지, 헛교환하기 쉬운 것, 판정 숫자가 적혀 있어요. 숫자는 두루 맞는 어림값이라 정비지침서 값이 있으면 그쪽이 먼저예요") }
-            } else if (note != null) NotePane(note) else NoteList(list, open, q, Modifier.weight(1f).fillMaxWidth()) { open = it; focus.clearFocus() }
+                Panel(Modifier.weight(0.58f).fillMaxHeight().padding(end = EDGE)) { if (note != null) NotePane(note) else EmptyBody("왼쪽에서 고르세요", "무엇부터 보는지, 헛교환하기 쉬운 것, 판정 숫자가 적혀 있어요. 숫자는 두루 맞는 어림값이라 정비지침서 값이 있으면 그쪽이 먼저예요") }
+            } else if (note != null) Panel(Modifier.weight(1f).fillMaxWidth().padding(horizontal = EDGE)) { NotePane(note) } else NoteList(list, open, q, Modifier.weight(1f).fillMaxWidth()) { open = it; focus.clearFocus() }
         }
     }
 }
@@ -106,15 +101,15 @@ private fun NoteList(list: List<CraftNote>, open: String?, q: String, modifier: 
     // 찾는 말이 바뀌면 맨 위부터 보여 줘요
     else key(q) { LazyColumn(Modifier.weight(1f), state = rememberLazyListState()) {
         itemsIndexed(list, key = { _, n -> n.title }) { i, n -> TableRow(i, selected = n.title == open, minHeight = 48.dp, onClick = { onPick(n.title) }) {
-            Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(term(n.title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium); Text(term(n.key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(term(n.title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold); Text(term(n.key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         } }
     } }
 }
 
 @Composable
 private fun ColumnScope.NotePane(n: CraftNote) = key(n.title) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(term(n.title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold); Text(n.area, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
+        Text(term(n.title), style = MaterialTheme.typography.headlineSmall); Text(n.area, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         NoteBody(n)
     }
 }
@@ -138,15 +133,16 @@ private val SENTENCE = Regex("(?<=[요다]\\.)\\s+")
 @Composable
 fun NoteDialog(title: String, onClose: () -> Unit) {
     val n = remember(title) { Craft.default.find(title) } ?: return
-    AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text("닫기") } }, title = { Text(term(n.title)) },
+    AskDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text("닫기") } }, title = { Text(term(n.title)) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) { NoteBody(n) } })
 }
 
-/** "정비 수첩 · 제목" 글 단추. 누르면 그 자리에서 띄워요 */
+/** "정비 수첩 · 제목" 칩. 누르면 그 자리에서 띄워요 */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NoteLinks(titles: List<String>, modifier: Modifier = Modifier) {
     if (titles.isEmpty()) return
     var open by remember { mutableStateOf<String?>(null) }
-    Column(modifier) { titles.forEach { t -> TextButton(onClick = { open = t }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("정비 수첩 · ${term(t)}") } } }
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) { titles.forEach { t -> LinkChip(onClick = { open = t }, label = { Text("정비 수첩 · ${term(t)}") }) } }
     open?.let { NoteDialog(it) { open = null } }
 }

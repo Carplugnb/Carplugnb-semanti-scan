@@ -1,14 +1,11 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,31 +55,21 @@ import dev.semanti.scan.core.obd.SystemResult
 import dev.semanti.scan.core.vehicle.Brand
 import dev.semanti.scan.core.vehicle.Fit
 
-/** 시스템 묶음 줄 색(칸 왼쪽 세로 막대) */
-@Composable
-fun groupBar(g: SystemGroup) = when (g) {
-    SystemGroup.POWERTRAIN -> MaterialTheme.colorScheme.primary
-    SystemGroup.CHASSIS -> MaterialTheme.colorScheme.secondary
-    SystemGroup.BODY -> MaterialTheme.colorScheme.tertiary
-    SystemGroup.NETWORK -> MaterialTheme.colorScheme.outline
-}
-
-/** 시스템 한 칸: 왼쪽 묶음 색 막대 · 이름 · 오른쪽 고장 개수(또는 상태) */
+/** 시스템 한 칸: 이름 · 오른쪽 고장 개수(또는 상태) */
 @Composable
 fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boolean = false, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Surface(onClick = onClick, color = if (selected) cs.primaryContainer else cs.surfaceContainerLow, shape = MaterialTheme.shapes.extraSmall) {
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(groupBar(SystemGroup.of(name, hex))))
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+    Surface(onClick = onClick, color = if (selected) cs.primaryContainer else cs.cell, shape = MaterialTheme.shapes.medium) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 6.dp)) {
                 Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!hex.startsWith("OBD")) Text(hex, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            Column(Modifier.width(66.dp).padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val n = result?.dtcs?.size ?: 0
-                if (n > 0) { Text("$n", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = systemStateColor(result!!)); Text(if (result.state == SystemResult.State.FAULT) "고장코드" else "과거", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant) }
+                if (n > 0) { if (result!!.state == SystemResult.State.FAULT) Badge("고장 $n", cs.error, cs.onError) else Badge("과거 $n", cs.secondaryContainer, cs.onSurfaceVariant) }
                 else Text(when (result?.state) { null -> "–"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" }, style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                    color = when (result?.state) { SystemResult.State.OK -> cs.primary; SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
+                    color = when (result?.state) { SystemResult.State.OK -> cs.ok; SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
             }
         }
     }
@@ -112,14 +98,11 @@ fun SystemSelectScreen() {
     fun search(q: Boolean, deep: Boolean, only: Set<Int>?) = Ui.openScan(dev.semanti.scan.ScanRunner.Request(q, deep, only), null)
 
     Column(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp),
+        LazyVerticalGrid(GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = EDGE),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { (g, list) ->
                 item(key = "h${g.name}", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp).background(groupBar(g))); Spacer(Modifier.width(8.dp))
-                        Text(g.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    }
+                    Text(g.label, Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium)
                 }
                 items(list, key = { it.first }) { (tx, name) -> SystemCard(name, "%03X".format(tx), st(tx)) { Ui.openSystem(tx, name) } }
             }
@@ -128,7 +111,7 @@ fun SystemSelectScreen() {
             }
         }
         FunctionKeys(listOf(
-            FKey("전체 검색", Icons.Outlined.Search) { search(false, false, null) },
+            FKey("전체 검색", Icons.Outlined.Search, main = true) { search(false, false, null) },
             FKey("선택 검색", Icons.Outlined.Checklist) { picking = true },
             FKey("엔진만", Icons.Outlined.Speed) { search(true, false, null) },
             FKey("정밀 검색", Icons.Outlined.ManageSearch) { search(false, true, null) },
@@ -165,14 +148,13 @@ fun SystemMenuScreen(sys: Pair<Int, String>?) {
     Column(Modifier.fillMaxSize()) {
         PaneTitle("$name  ·  $hex")
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            items.forEach { f ->
-                Row(Modifier.fillMaxWidth().clickable(onClick = f.go).height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(f.icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(16.dp))
+            items.forEachIndexed { i, f ->
+                TableRow(i, minHeight = 62.dp, onClick = f.go) {
+                    IconBox(f.icon); Spacer(Modifier.width(14.dp))
                     Text(f.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     if (f.note.isNotBlank()) Text(f.note, style = MaterialTheme.typography.labelLarge, color = if (f.title == "고장코드 진단" && state != null) systemStateColor(state) else MaterialTheme.colorScheme.onSurfaceVariant)
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                HorizontalDivider()
             }
             if (state != null && state.dtcs.isNotEmpty()) {
                 TableHead { HeadCell("고장코드", Modifier.width(100.dp)); HeadCell("고장코드명", Modifier.weight(1f)); HeadCell("상태", Modifier.width(56.dp)) }
@@ -180,10 +162,10 @@ fun SystemMenuScreen(sys: Pair<Int, String>?) {
                     Text(d.full, Modifier.width(100.dp), fontWeight = FontWeight.SemiBold); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) }
                 } }
             }
-            if (!conn.connected) Text("통신이 연결되지 않았어요. 위 차량 줄 오른쪽을 눌러 연결해 주세요.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            if (!conn.connected) Text("통신이 연결되지 않았어요. 위 차량 줄 오른쪽을 눌러 연결해 주세요.", Modifier.padding(horizontal = sidePad, vertical = 14.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
         FunctionKeys(listOf(
-            FKey("고장코드", Icons.Outlined.Search, onClick = items[0].go), FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, onClick = items[1].go),
+            FKey("고장코드", Icons.Outlined.Search, main = true, onClick = items[0].go), FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, onClick = items[1].go),
             FKey("강제구동", Icons.Outlined.PowerSettingsNew, onClick = items[2].go), FKey("부가기능", Icons.Outlined.Build, onClick = items[3].go),
         ))
     }

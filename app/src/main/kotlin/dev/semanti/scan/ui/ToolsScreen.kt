@@ -93,12 +93,12 @@ private fun ToolList() {
     val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = if (maxWidth > 900.dp) 8 else if (maxWidth > 560.dp) 5 else 3
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GROUPS.forEach { (g, items) ->
-                Text(g, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+                Text(g, Modifier.padding(start = 14.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium)
                 TileGrid(items, cols) { t, m ->
                     val no = remember(t.id, veh) { Fit.tool(t.id, veh) }.level == Fit.Level.NO
-                    IconTile(t.title + if (no) "\n해당 없음" else "", t.icon, m, dim = no) { Ui.openTool(t.id) }
+                    IconTile(t.title, t.icon, m, dim = no, note = if (no) "해당 없음" else "") { Ui.openTool(t.id) }
                 }
             }
         }

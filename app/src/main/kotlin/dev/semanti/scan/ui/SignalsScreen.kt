@@ -26,13 +26,9 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -111,7 +107,7 @@ private fun MakerTab() {
     val hunt by SensorHunt.state.collectAsStateWithLifecycle(); val probing = hunt.job == SensorHunt.Job.PROBE
     LaunchedEffect(alive) { if (alive != null) onlyAlive = true }
     ToolPage(tabs = TABS, tab = 0, onTab = { SigState.tab = it }, scroll = false, keys = listOfNotNull(
-        if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("읽기 시작", Icons.Outlined.PlayArrow, enabled = picked.isNotEmpty() && set != null) { err = null; live = true },
+        if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("읽기 시작", Icons.Outlined.PlayArrow, enabled = picked.isNotEmpty() && set != null, main = true) { err = null; live = true },
         if (probing) FKey("확인 중지", Icons.Outlined.Stop) { SensorHunt.stop() } else FKey("응답 확인", Icons.Outlined.FactCheck, enabled = set != null && hunt.job == null) { live = false; err = null; msg = null; set?.let { SensorHunt.probe(it) } },
         FKey("그래프·녹화", Icons.AutoMirrored.Outlined.ShowChart, enabled = picked.isNotEmpty() && set != null) { live = false; LiveState.addMaker(picked.toList()); Ui.openLive(true) },
         FKey("답하는 것만", Icons.Outlined.FilterList, enabled = alive != null, selected = onlyAlive && alive != null) { onlyAlive = !onlyAlive },
@@ -121,8 +117,8 @@ private fun MakerTab() {
         val mine = hunt.last == SensorHunt.Job.PROBE
         StatusLine(hunt.step.takeIf { probing }, err ?: hunt.error.takeIf { mine }, msg ?: hunt.message.takeIf { mine }, if (probing) hunt.frac else null)
         if (set == null) { EmptyBody("이 차의 공개 정의가 아직 없어요", "차종을 고르면 저절로 받아요. 정의가 없는 차는 '항목 찾기'에서 이 차가 답하는 항목을 직접 찾을 수 있어요"); return@ToolPage }
-        Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (${set.signalCount}개 항목)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (sys != null) FilterChip(selected = onlySys, onClick = { onlySys = !onlySys }, label = { Text("${sys.second}만") }); ObdbMap.GROUPS.forEach { (l, _) -> FilterChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
+        Block { Field(q, { q = it }, label = { Text("찾기 (${set.signalCount}개 항목)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (sys != null) PickChip(selected = onlySys, onClick = { onlySys = !onlySys }, label = { Text("${sys.second}만") }); ObdbMap.GROUPS.forEach { (l, _) -> PickChip(selected = group == l, onClick = { group = if (group == l) null else l }, label = { Text(l) }) } } }
         val shown = remember(set, q, group, onlyAlive, alive, onlySys, sysHex) {
             val keys = ObdbMap.GROUPS.firstOrNull { it.first == group }?.second; val qq = q.trim().lowercase()
             set.find("").map { it to DtcKo.translate(it.second.name) }.filter { (cs, ko) ->
@@ -145,7 +141,7 @@ private fun MakerTab() {
         }
     }
     if (naming) { var repo by remember { mutableStateOf(AppGraph.settings.obdbRepo) }
-        AlertDialog(onDismissRequest = { naming = false }, title = { Text("차종 정의 직접 받기") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("차종을 고르면 저절로 받아요. 다른 정의를 써 보려면 OBDb 저장소 이름을 넣으세요."); OutlinedTextField(repo, { repo = it }, placeholder = { Text("Kia-EV6") }, singleLine = true) } },
+        AskDialog(onDismissRequest = { naming = false }, title = { Text("차종 정의 직접 받기") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("차종을 고르면 저절로 받아요. 다른 정의를 써 보려면 OBDb 저장소 이름을 넣으세요."); Field(repo, { repo = it }, placeholder = { Text("Kia-EV6") }, singleLine = true) } },
             confirmButton = { Button(onClick = { naming = false; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.downloadSignalSet(repo) } }; msg = if (r.isSuccess) "'$repo' 정의를 받았어요" else null; err = r.exceptionOrNull()?.let { "받지 못했어요: ${it.message}" } } }) { Text("받기") } }, dismissButton = { TextButton(onClick = { naming = false }) { Text("취소") } }) }
 }
 
@@ -165,15 +161,15 @@ private fun FindTab() {
     val txOk = Regex("[0-9A-F]{3}|[0-9A-F]{8}").matches(tx)
     LaunchedEffect(tx, vehicle?.id) { if (txOk) SensorHunt.show(tx) }   // 이 차·이 제어기에서 전에 찾아 둔 결과
     ToolPage(tabs = TABS, tab = 1, onTab = { SigState.tab = it }, scroll = false, keys = listOf(
-        if (busy) FKey("멈추기", Icons.Outlined.Stop, danger = true) { SensorHunt.stop() } else FKey("찾기 시작", Icons.Outlined.Search, enabled = txOk && hunt.job == null) { SensorHunt.find(tx, mode) },
+        if (busy) FKey("멈추기", Icons.Outlined.Stop, danger = true) { SensorHunt.stop() } else FKey("찾기 시작", Icons.Outlined.Search, enabled = txOk && hunt.job == null, main = true) { SensorHunt.find(tx, mode) },
         FKey("뜻 추정", Icons.Outlined.Lightbulb, enabled = hunt.job == null && hits.isNotEmpty()) { SensorHunt.guess() })) {
         Block {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(tx, { SigState.tx = it.uppercase().trim().take(8) }, label = { Text("제어기 주소") }, singleLine = true, enabled = !busy, isError = !txOk, modifier = Modifier.widthIn(max = 140.dp))
-                (vehicle?.ecus.orEmpty().ifEmpty { listOf("7E0", "7E1", "7D1", "7A0") }).take(12).forEach { a -> FilterChip(selected = tx == a, enabled = !busy, onClick = { SigState.tx = a }, label = { Text(a) }) }
+                Field(tx, { SigState.tx = it.uppercase().trim().take(8) }, label = { Text("제어기 주소") }, singleLine = true, enabled = !busy, isError = !txOk, modifier = Modifier.widthIn(max = 140.dp))
+                (vehicle?.ecus.orEmpty().ifEmpty { listOf("7E0", "7E1", "7D1", "7A0") }).take(12).forEach { a -> PickChip(selected = tx == a, enabled = !busy, onClick = { SigState.tx = a }, label = { Text(a) }) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { DidScan.Mode.values().forEach { m -> val n = remember(m, conn.brand) { DidScan.plan(conn.brand, m).size }
-                FilterChip(selected = mode == m, enabled = !busy, onClick = { mode = m }, label = { Text("${m.label} · 약 ${maxOf(1, n / 600)}분") }) } }
+                PickChip(selected = mode == m, enabled = !busy, onClick = { mode = m }, label = { Text("${m.label} · 약 ${maxOf(1, n / 600)}분") }) } }
         }
         StatusLine(hunt.step.takeIf { busy }, hunt.error.takeIf { mine }, hunt.message.takeIf { mine }, if (busy) hunt.frac else null)
         TableHead { HeadCell("요청", Modifier.width(96.dp)); HeadCell("응답 · 추정한 뜻", Modifier.weight(1f)); HeadCell("", Modifier.width(76.dp)) }
@@ -205,7 +201,7 @@ private fun MineTab() {
     var err by remember { mutableStateOf<String?>(null) }
     fun read(l: List<CustomPid>) { busy = "읽는 중…"; err = null; scope.readCar({ e -> l.associate { p -> p.id to runCatching { "%.2f %s".format(p.read(e), p.unit) }.getOrElse { "읽지 못함: ${it.message}" } } }) { r -> busy = null; r.onSuccess { values = values + it }.onFailure { err = it.message } } }
     ToolPage(tabs = TABS, tab = 2, onTab = { SigState.tab = it }, keys = listOf(
-        FKey("전부 읽기", Icons.Outlined.Refresh, enabled = list.isNotEmpty() && busy == null) { read(list) },
+        FKey("전부 읽기", Icons.Outlined.Refresh, enabled = list.isNotEmpty() && busy == null, main = true) { read(list) },
         FKey("새로 만들기", Icons.Outlined.Add) { editing = CustomPid("p${System.currentTimeMillis()}", "", "", "7E0", "22", "A") })) {
         StatusLine(busy, err)
         TableHead { HeadCell("이름", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }
@@ -214,19 +210,19 @@ private fun MineTab() {
     }
     editing?.let { e0 ->
         var e by remember(e0.id) { mutableStateOf(e0) }; val problem = e.check()
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text("항목 정의") }, text = {
+        AskDialog(onDismissRequest = { editing = null }, title = { Text("항목 정의") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(e.name, { e = e.copy(name = it) }, label = { Text("이름") }, placeholder = { Text("변속기 오일 온도") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Field(e.name, { e = e.copy(name = it) }, label = { Text("이름") }, placeholder = { Text("변속기 오일 온도") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(e.header, { e = e.copy(header = it.uppercase().trim()) }, label = { Text("제어기 주소") }, singleLine = true, modifier = Modifier.widthIn(max = 140.dp))
-                    OutlinedTextField(e.request, { e = e.copy(request = it.uppercase().replace(" ", "")) }, label = { Text("요청") }, placeholder = { Text("2101") }, singleLine = true, modifier = Modifier.widthIn(max = 140.dp))
-                    OutlinedTextField(e.formula, { e = e.copy(formula = it) }, label = { Text("계산식") }, placeholder = { Text("(A*256+B)/10") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
-                    OutlinedTextField(e.unit, { e = e.copy(unit = it) }, label = { Text("단위") }, singleLine = true, modifier = Modifier.widthIn(max = 100.dp))
+                    Field(e.header, { e = e.copy(header = it.uppercase().trim()) }, label = { Text("제어기 주소") }, singleLine = true, modifier = Modifier.widthIn(max = 140.dp))
+                    Field(e.request, { e = e.copy(request = it.uppercase().replace(" ", "")) }, label = { Text("요청") }, placeholder = { Text("2101") }, singleLine = true, modifier = Modifier.widthIn(max = 140.dp))
+                    Field(e.formula, { e = e.copy(formula = it) }, label = { Text("계산식") }, placeholder = { Text("(A*256+B)/10") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
+                    Field(e.unit, { e = e.copy(unit = it) }, label = { Text("단위") }, singleLine = true, modifier = Modifier.widthIn(max = 100.dp))
                 }
                 Text("응답의 첫 데이터 바이트가 A, 다음이 B 예요. {A:7} 은 A 의 7번 비트예요.", style = MaterialTheme.typography.bodySmall)
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 values[e.id]?.let { Text("읽은 값: $it", style = MaterialTheme.typography.titleMedium) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedButton(enabled = problem == null, onClick = { read(listOf(e)) }) { Text("한 번 읽어 보기") }; TextButton(onClick = { AppGraph.saveCustomPids(list.filter { it.id != e.id }); editing = null }) { Text("삭제") } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SoftButton(enabled = problem == null, onClick = { read(listOf(e)) }) { Text("한 번 읽어 보기") }; TextButton(onClick = { AppGraph.saveCustomPids(list.filter { it.id != e.id }); editing = null }) { Text("삭제") } }
             }
         }, confirmButton = { Button(enabled = problem == null, onClick = { AppGraph.saveCustomPids(list.filter { it.id != e.id } + e); editing = null }) { Text("저장") } }, dismissButton = { TextButton(onClick = { editing = null }) { Text("취소") } })
     }

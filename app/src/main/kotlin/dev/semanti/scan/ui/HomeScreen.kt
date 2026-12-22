@@ -92,9 +92,10 @@ fun HomeScreen(activity: MainActivity) {
             val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
             // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
             val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 36.dp - 8.dp * (rows - 1)) / (rows + 1.3f)).coerceIn(92.dp, 216.dp)
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, height = unit * 1.3f, onClick = m.go) }
+            val unit = ((maxHeight - 8.dp * rows) / (rows + 1.2f)).coerceIn(92.dp, 190.dp)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 제일 많이 누르는 고장코드 검색만 진하게
+                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, big = true, soft = m !== main[1], height = unit * 1.2f, onClick = m.go) }
                 TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }
             }
         }
@@ -112,9 +113,9 @@ fun HomeScreen(activity: MainActivity) {
 @Composable
 private fun Notice(text: String, action: String, warn: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Surface(color = if (warn) cs.errorContainer else cs.secondaryContainer, contentColor = if (warn) cs.onErrorContainer else cs.onSecondaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.padding(top = 10.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f).padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+    Surface(color = if (warn) cs.errorContainer else cs.cell, contentColor = if (warn) cs.onErrorContainer else cs.onSurface, shape = MaterialTheme.shapes.large, modifier = Modifier.padding(bottom = 8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
             if (action.isNotBlank()) TextButton(onClick = onClick) { Text(action) }
         }
     }

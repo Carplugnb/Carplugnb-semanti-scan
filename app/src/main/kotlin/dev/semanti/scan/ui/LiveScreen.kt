@@ -50,20 +50,15 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -349,11 +344,11 @@ fun LiveScreen(activity: MainActivity) {
     val twoColOk = maxWidth > 840.dp; val maxH = maxHeight
     Column(Modifier.fillMaxSize()) {
         // 도구 줄: 그룹 고르기 · 항목 수/속도 · 보기 방식(텍스트/바/그래프/겹침)
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = EDGE).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             var gm by remember { mutableStateOf(false) }
             Box {
-                TextButton(onClick = { gm = true }) { Text((group?.removePrefix("u:") ?: "직접 고른 항목") + " ▾", maxLines = 1, fontWeight = FontWeight.SemiBold) }
-                DropdownMenu(gm, { gm = false }) {
+                DropButton(group?.removePrefix("u:") ?: "직접 고른 항목") { gm = true }
+                Menu(gm, { gm = false }) {
                     DropdownMenuItem(text = { Text("전체 항목") }, onClick = { gm = false; group = ALL_ITEMS; selected = supported.map { it.key }; fixedOnly = false })
                     Pids.presetNames(engine.kind).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { gm = false; group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }) }
                     userGroups.forEach { (n, keys) -> DropdownMenuItem(text = { Text("★ $n") }, onClick = { gm = false; group = "u:$n"; selected = keys }) }
@@ -363,20 +358,20 @@ fun LiveScreen(activity: MainActivity) {
                     DropdownMenuItem(text = { Text("사용자 그룹 관리") }, onClick = { gm = false; manageGroups = true })
                 }
             }
-            Text("(%d)  %.1f회/초%s%s%s".format(items.size, rate, if (paused) " · 정지" else "", if (recording) " · 기록 ${recRows}줄" else "", if (wiggle) " · 위글" else ""), Modifier.weight(1f),
+            Text("(%d)  %.1f회/초%s%s%s".format(items.size, rate, if (paused) " · 정지" else "", if (recording) " · 기록 ${recRows}줄" else "", if (wiggle) " · 위글" else ""), Modifier.weight(1f).padding(horizontal = 10.dp),
                 style = MaterialTheme.typography.labelMedium, maxLines = 1, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            listOf(Icons.AutoMirrored.Outlined.FormatListBulleted to "텍스트", Icons.AutoMirrored.Outlined.Notes to "바 그래프", Icons.AutoMirrored.Outlined.ShowChart to "그래프", Icons.Outlined.StackedLineChart to "겹침").forEachIndexed { i, (ic, d) ->
+            Row(Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.cell).padding(3.dp)) { listOf(Icons.AutoMirrored.Outlined.FormatListBulleted to "텍스트", Icons.AutoMirrored.Outlined.Notes to "바 그래프", Icons.AutoMirrored.Outlined.ShowChart to "그래프", Icons.Outlined.StackedLineChart to "겹침").forEachIndexed { i, (ic, d) ->
                 IconButton(onClick = { view = i }, colors = if (view == i) androidx.compose.material3.IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                    else androidx.compose.material3.IconButtonDefaults.iconButtonColors(), modifier = Modifier.size(40.dp)) { Icon(ic, d) }
-            }
+                    else androidx.compose.material3.IconButtonDefaults.iconButtonColors(), modifier = Modifier.size(36.dp)) { Icon(ic, d, Modifier.size(20.dp)) }
+            } }
         }
-        err?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = MaterialTheme.colorScheme.error) }
-        toast?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-        if (multi && selected.none { it.startsWith("c:") || it.startsWith("s:") }) Text("엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 '항목선택'이나 전체 도구 › 확장 센서에서 골라 주세요.", Modifier.padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        err?.let { Text(it, Modifier.padding(horizontal = sidePad, vertical = 4.dp), color = MaterialTheme.colorScheme.error) }
+        toast?.let { Text(it, Modifier.padding(horizontal = sidePad, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        if (multi && selected.none { it.startsWith("c:") || it.startsWith("s:") }) Text("엔진 말고 다른 제어기 값(변속기 오일 온도 등)은 '항목선택'이나 전체 도구 › 확장 센서에서 골라 주세요.", Modifier.padding(horizontal = sidePad, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // A·B 커서 비교
         if (cursor != null && (abMode || cursorB != null)) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
-                Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Surface(Modifier.padding(horizontal = EDGE, vertical = 4.dp), color = MaterialTheme.colorScheme.cell, shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     val b = cursorB
                     Text(if (b == null) "그래프를 한 번 더 누르면 B 지점이에요" else "A→B  %.2f초".format((b - cursor!!) / 1000.0), fontWeight = FontWeight.SemiBold)
                     if (b != null) series.take(6).forEach { s ->
@@ -390,8 +385,8 @@ fun LiveScreen(activity: MainActivity) {
         // 위글 테스트: 벗어난 구간만 보기
         if (wiggle && holeOnly) {
             val ev = series.flatMap { s -> limits[s.key]?.let { l -> Wiggle.events(data[s.key].orEmpty().filter { it.first >= resetAt }, l).map { s to it } }.orEmpty() }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Card(Modifier.padding(horizontal = EDGE, vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text("기준을 벗어난 구간 ${ev.size}개", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
                     ev.takeLast(8).forEach { (s, e) -> Text("${s.name}: ${if (e.below) "최저" else "최고"} ${fmt(e.peak)} ${itemOf(s.key)?.unit ?: ""} · %.1f초 동안".format((e.end - e.start) / 1000.0), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.clickable { if (!paused) { paused = true; frozenEnd = now }; cursor = e.start }) }
@@ -415,7 +410,6 @@ fun LiveScreen(activity: MainActivity) {
                         Row { repeat(2) { Box(Modifier.weight(1f)) { DataHead(true) } } }
                         Row(Modifier.weight(1f).verticalScroll(st)) {
                             Column(Modifier.weight(1f)) { series.take(half).forEachIndexed { i, s -> row(i, s, true) } }
-                            androidx.compose.material3.VerticalDivider(Modifier.height((half * 44).dp))
                             Column(Modifier.weight(1f)) { series.drop(half).forEachIndexed { i, s -> row(i, s, true) } }
                         }
                     }
@@ -423,44 +417,43 @@ fun LiveScreen(activity: MainActivity) {
                     DataHead(narrow)
                     // 고른 항목은 목록 밖 맨 위에 붙여 둬서, 아래로 내려도 계속 보여요
                     val top = series.filter { it.key in pinned }; val rest = series.filter { it.key !in pinned }
-                    if (top.isNotEmpty() && rest.isNotEmpty()) { Column(Modifier.heightIn(max = maxH * 0.45f).verticalScroll(androidx.compose.foundation.rememberScrollState())) { top.forEachIndexed { i, s -> row(i, s, narrow) } }; HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary) }
+                    if (top.isNotEmpty() && rest.isNotEmpty()) { Column(Modifier.heightIn(max = maxH * 0.45f).verticalScroll(androidx.compose.foundation.rememberScrollState())) { top.forEachIndexed { i, s -> row(i, s, narrow) } }; HorizontalDivider(Modifier.padding(horizontal = EDGE, vertical = 5.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.primary) }
                     val shown = rest.ifEmpty { top }; val ls = androidx.compose.foundation.lazy.rememberLazyListState()
                     // 항목 묶음이 바뀌면 맨 위부터(앞 항목이 화면 위로 숨지 않게)
                     LaunchedEffect(selected) { ls.scrollToItem(0) }
                     LazyColumn(Modifier.weight(1f), ls) { items(shown.size, key = { shown[it].key }) { i -> row(i, shown[i], narrow) } }
                 }
             }
-            2 -> LazyColumn(Modifier.fillMaxSize()) {
+            2 -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = EDGE), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // 고른 항목이 있으면 그것만 크게, 없으면 모두
                 val gs = series.filter { it.key in pinned }.ifEmpty { series }
                 items(gs, key = { it.key }) { s ->
                     val lim = limits[s.key]?.takeIf { wiggle }
-                    Row(Modifier.fillMaxWidth().height(if (gs.size <= 3) 170.dp else 116.dp)) {
-                        Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 4.dp)) {
+                    Row(Modifier.fillMaxWidth().height(if (gs.size <= 3) 176.dp else 122.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.cell)) {
+                        Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 6.dp)) {
                             Text(s.name, style = MaterialTheme.typography.labelLarge, color = s.color, maxLines = 1)
                             MultiChart(listOf(s), endT, windowMs, Modifier.fillMaxWidth().weight(1f), normalized = false, markers = markers, cursorT = cursor, onCursor = onCursor,
                                 cursorB = cursorB, limits = lim?.let { l -> val u = itemOf(s.key)?.unit ?: s.unit; l.min?.let { Units.convert(it, u, s.unit) } to l.max?.let { Units.convert(it, u, s.unit) } })
                         }
                         val st = Stats.of(slice(s.points, tNow - windowMs, tNow).map { it.second })
-                        Column(Modifier.width(112.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+                        Column(Modifier.width(112.dp).fillMaxHeight().padding(start = 6.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
                             // 상태를 말로 보여 주는 항목은 최소·최대가 뜻이 없어서 지금 상태만 보여요
                             val word = valueAt(s.points, tNow)?.let { Pids.find(s.key)?.label(it) }
                             if (word != null) { Spacer(Modifier.height(1.dp)); Text(word, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.End); Spacer(Modifier.height(1.dp)) }
                             else {
-                                Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                                Text("최대 ${st?.let { fmt(it.max) } ?: "–"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text((valueAt(s.points, tNow)?.let { fmt(it) } ?: "–") + " ${s.unit}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.labelMedium)
+                                Text("최소 ${st?.let { fmt(it.min) } ?: "–"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                    HorizontalDivider()
                 }
             }
-            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+            else -> BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = EDGE)) {
                 val wide = maxWidth > 700.dp
                 val shown = series.take(6)
                 val chart: @Composable (Modifier) -> Unit = { m ->
-                    Card(m, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Card(m, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cell), shape = MaterialTheme.shapes.large) {
                         MultiChart(shown, endT, windowMs, Modifier.fillMaxSize().padding(12.dp), normalized = true, markers = markers, cursorT = cursor, onCursor = onCursor, cursorB = cursorB)
                     }
                 }
@@ -503,11 +496,11 @@ fun LiveScreen(activity: MainActivity) {
     if (picker) {
         val tmp = remember { mutableStateListOf<String>().apply { addAll(selected) } }
         var q by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { picker = false },
+        AskDialog(onDismissRequest = { picker = false },
             title = { Text("항목 고르기 (${tmp.size})") },
             text = {
                 Column {
-                    OutlinedTextField(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소). 제조사 항목은 검색하면 나와요") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Field(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소). 제조사 항목은 검색하면 나와요") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyColumn(Modifier.heightIn(max = 440.dp)) {
                         val alive = AppGraph.signalAlive.value
                         val all = supported.map { Item(it.key, it.name, it.unit, "엔진(OBD)") } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) } +
@@ -526,12 +519,12 @@ fun LiveScreen(activity: MainActivity) {
     }
     if (saveGroup) {
         var n by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { saveGroup = false }, title = { Text("사용자 그룹 저장") },
-            text = { OutlinedTextField(n, { n = it.take(16) }, label = { Text("그룹 이름 (예: 변속 충격)") }, singleLine = true) },
+        AskDialog(onDismissRequest = { saveGroup = false }, title = { Text("사용자 그룹 저장") },
+            text = { Field(n, { n = it.take(16) }, label = { Text("그룹 이름 (예: 변속 충격)") }, singleLine = true) },
             confirmButton = { TextButton(enabled = n.isNotBlank(), onClick = { userGroups = userGroups.filter { it.first != n } + (n to selected); saveGroups(userGroups); group = "u:$n"; saveGroup = false }) { Text("저장") } },
             dismissButton = { TextButton(onClick = { saveGroup = false }) { Text("취소") } })
     }
-    if (manageGroups) AlertDialog(onDismissRequest = { manageGroups = false }, title = { Text("사용자 그룹 관리") },
+    if (manageGroups) AskDialog(onDismissRequest = { manageGroups = false }, title = { Text("사용자 그룹 관리") },
         text = {
             Column {
                 if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. '기능' › '지금 항목을 사용자 그룹으로 저장'")
@@ -547,7 +540,7 @@ fun LiveScreen(activity: MainActivity) {
         confirmButton = { TextButton(onClick = { manageGroups = false }) { Text("닫기") } })
     if (wiggleDlg) {
         val tmp = remember { mutableStateMapOf<String, Pair<String, String>>().apply { items.forEach { put(it.key, (limits[it.key]?.min?.toString() ?: "") to (limits[it.key]?.max?.toString() ?: "")) } } }
-        AlertDialog(onDismissRequest = { wiggleDlg = false }, title = { Text("위글 테스트") },
+        AskDialog(onDismissRequest = { wiggleDlg = false }, title = { Text("위글 테스트") },
             text = {
                 Column(Modifier.heightIn(max = 480.dp)) {
                     Text("배선·커넥터를 흔들면서 값이 튀는지 봐요. 기준을 벗어나면 소리와 진동으로 알려요(무음이면 안 들려요). 단위는 원래 단위예요.", style = MaterialTheme.typography.bodySmall)
@@ -557,8 +550,8 @@ fun LiveScreen(activity: MainActivity) {
                             val (mn, mx) = tmp[it0.key] ?: ("" to "")
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("${it0.name}", Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                                OutlinedTextField(mn, { v -> tmp[it0.key] = v to mx }, label = { Text("최소") }, singleLine = true, modifier = Modifier.width(84.dp))
-                                OutlinedTextField(mx, { v -> tmp[it0.key] = mn to v }, label = { Text("최대") }, singleLine = true, modifier = Modifier.width(84.dp))
+                                Field(mn, { v -> tmp[it0.key] = v to mx }, label = { Text("최소") }, singleLine = true, modifier = Modifier.width(84.dp))
+                                Field(mx, { v -> tmp[it0.key] = mn to v }, label = { Text("최대") }, singleLine = true, modifier = Modifier.width(84.dp))
                             }
                         }
                     }
@@ -572,7 +565,7 @@ fun LiveScreen(activity: MainActivity) {
     }
     if (recDlg) {
         var files by remember { mutableStateOf(recDir.listFiles()?.filter { it.extension == "csv" }?.sortedByDescending { it.lastModified() }.orEmpty()) }
-        AlertDialog(onDismissRequest = { recDlg = false }, title = { Text("저장데이터 분석") },
+        AskDialog(onDismissRequest = { recDlg = false }, title = { Text("저장데이터 분석") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     if (files.isEmpty()) item { Text("녹화한 기록이 없어요. ● 를 눌러 녹화하고 ■ 로 멈추면 저장돼요.") }
@@ -614,9 +607,9 @@ private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, pinned: Boo
                 val lo = ref?.min ?: st?.min ?: 0.0; val hi = ref?.max ?: st?.max ?: 1.0
                 val pad = (hi - lo).takeIf { it > 1e-9 }?.times(if (ref != null) 0.5 else 0.0) ?: 0.5
                 val frac = v?.let { ((it - lo + pad) / (hi - lo + 2 * pad).coerceAtLeast(1e-9)).toFloat().coerceIn(0.01f, 1f) } ?: 0f
-                Box(Modifier.fillMaxWidth(frac).height(28.dp).background((if (out) cs.error else cs.primary).copy(alpha = 0.28f)))
+                Box(Modifier.fillMaxWidth(frac).height(30.dp).clip(MaterialTheme.shapes.extraSmall).background((if (out) cs.error else cs.primary).copy(alpha = 0.16f)))
             }
-            Text(s.name, Modifier.padding(start = if (bar) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.SemiBold else null)
+            Text(s.name, Modifier.padding(start = if (bar) 10.dp else 0.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.SemiBold else null)
         }
         val label = v?.let { Pids.find(s.key)?.label(it) }
         if (label != null) Text(label, Modifier.width(144.dp).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -648,8 +641,8 @@ private fun ValueHeader(s: ChartSeries, t: Long, windowMs: Long) {
 
 @Composable
 private fun ValueTile(s: ChartSeries, t: Long, windowMs: Long, compact: Boolean = false) {
-    OutlinedCard {
-        Column(Modifier.padding(if (compact) 10.dp else 16.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cell), shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.fillMaxWidth().padding(if (compact) 14.dp else 16.dp)) {
             ValueHeader(s, t, windowMs)
             dev.semanti.scan.core.obd.RefRanges.current[s.key]?.let { r ->
                 val v = s.points.lastOrNull { it.first <= t }?.second
@@ -664,15 +657,15 @@ private fun ValueTile(s: ChartSeries, t: Long, windowMs: Long, compact: Boolean 
 
 @Composable
 fun DiagnosisCard(list: List<SensorDiagnosis.Finding>, onClose: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Card(Modifier.padding(horizontal = EDGE, vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cell), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("센서 진단 결과", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text("닫기") }
             }
             list.sortedBy { if (it.item == "진단 기준") -1 else listOf(SensorDiagnosis.Level.BAD, SensorDiagnosis.Level.WARN, SensorDiagnosis.Level.INFO, SensorDiagnosis.Level.OK).indexOf(it.level) }.forEach { f ->
                 Row(verticalAlignment = Alignment.Top) {
-                    Text(f.level.label, color = when (f.level) { SensorDiagnosis.Level.BAD -> MaterialTheme.colorScheme.error; SensorDiagnosis.Level.WARN -> MaterialTheme.colorScheme.tertiary; SensorDiagnosis.Level.OK -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurfaceVariant },
+                    Text(f.level.label, color = when (f.level) { SensorDiagnosis.Level.BAD -> MaterialTheme.colorScheme.error; SensorDiagnosis.Level.WARN -> MaterialTheme.colorScheme.tertiary; SensorDiagnosis.Level.OK -> MaterialTheme.colorScheme.ok; else -> MaterialTheme.colorScheme.onSurfaceVariant },
                         fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
                     Column(Modifier.weight(1f)) {
                         Text(f.item + " · " + f.detail, style = MaterialTheme.typography.bodyMedium)

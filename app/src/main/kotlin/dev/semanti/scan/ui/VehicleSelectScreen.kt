@@ -17,16 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab as M3Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,25 +100,25 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     }
 
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val (bar, _) = barColors()
-        Column(Modifier.fillMaxSize().background(bar).windowInsetsPadding(WindowInsets.safeDrawing).background(MaterialTheme.colorScheme.surface)) {
-            Row(Modifier.fillMaxWidth().background(bar)) { Text("차종 선택", Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = barColors().second, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
-            PaneTitle(listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.generation, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString(" / ").ifBlank { "왼쪽부터 차례로 고르세요" })
-            msg?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        DialogBars()
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Text("차종 선택", Modifier.padding(start = 20.dp, top = 14.dp), style = MaterialTheme.typography.titleLarge)
+            Text(listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.generation, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ").ifBlank { "왼쪽부터 차례로 고르세요" }, Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 10.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            msg?.let { Text(it, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > 600.dp) Row(Modifier.fillMaxSize().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (maxWidth > 600.dp) Row(Modifier.fillMaxSize().padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     brandCol(Modifier.weight(0.85f)); modelCol(Modifier.weight(1.15f))
-                    Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(6.dp)) { genCol(Modifier.weight(0.45f)); yearCol(Modifier.weight(0.55f)) }
-                    Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(6.dp)) { engCol(Modifier.weight(0.6f)); txCol(Modifier.weight(0.4f)) }
+                    Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(8.dp)) { genCol(Modifier.weight(0.45f)); yearCol(Modifier.weight(0.55f)) }
+                    Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(8.dp)) { engCol(Modifier.weight(0.6f)); txCol(Modifier.weight(0.4f)) }
                 } else Column(Modifier.fillMaxSize()) {
-                    ScrollableTabRow(step, edgePadding = 0.dp) { listOf("제조사", "차종", "세대·연식", "엔진·변속기").forEachIndexed { i, t -> M3Tab(step == i, { step = i }, text = { Text(t) }) } }
-                    Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TabStrip(listOf("제조사", "차종", "세대·연식", "엔진·변속기"), step) { step = it }
+                    Column(Modifier.weight(1f).padding(horizontal = EDGE), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         when (step) { 0 -> brandCol(Modifier.weight(1f)); 1 -> modelCol(Modifier.weight(1f)); 2 -> { genCol(Modifier.weight(0.45f)); yearCol(Modifier.weight(0.55f)) }; else -> { engCol(Modifier.weight(0.6f)); txCol(Modifier.weight(0.4f)) } }
                     }
                 }
             }
             FunctionKeys(listOf(
-                FKey("확인", Icons.Outlined.Check, enabled = r.brand != Brand.OTHER || r.model.isNotBlank()) { saveAndApplyVehicle(r); onDone() },
+                FKey("확인", Icons.Rounded.Check, enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), main = true) { saveAndApplyVehicle(r); onDone() },
                 FKey(if (busy) "읽는 중" else "VIN 자동", Icons.Outlined.QrCodeScanner, enabled = !busy) {
                     val vin = conn.vin ?: r.vin
                     if (vin.length != 17) msg = if (conn.connected) "차에서 차대번호를 못 읽었어요. '상세 입력'에서 17자리를 직접 넣을 수 있어요." else "통신을 연결하면 차대번호로 자동 선택해요. '상세 입력'에서 직접 넣어도 돼요."
@@ -148,16 +147,16 @@ private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selecte
     val cs = MaterialTheme.colorScheme
     val state = rememberLazyListState()
     LaunchedEffect(list) { val i = list.indexOf(selected); if (i > 3) state.scrollToItem(i - 2) }
-    Surface(modifier, color = cs.surfaceContainerLow, shape = MaterialTheme.shapes.extraSmall) {
-        Column(Modifier.fillMaxSize()) {
-            TableHead { HeadCell(title) }
+    Panel(modifier) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 6.dp)) {
+            Text(title, Modifier.padding(start = 12.dp, top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             if (list.isEmpty()) Text(empty, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = state) {
                 items(list) { x ->
                     val on = x == selected
-                    Row(Modifier.fillMaxWidth().background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onPick(x) }.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onPick(x) }.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(label(x), color = if (on) cs.onPrimary else cs.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = if (on) FontWeight.SemiBold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(label(x), color = if (on) cs.onPrimary else cs.onSurface, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

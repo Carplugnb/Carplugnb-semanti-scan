@@ -1,6 +1,5 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -28,12 +27,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -142,8 +138,8 @@ fun ActuatorScreen() {
             }
             item {
                 if (builtIn.isEmpty() && tests.isEmpty()) Text("이 차종에 맞는 제조사 구동 정의가 아직 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 확인된 정의(JSON)는 '정의 넣기'로 추가할 수 있어요.",
-                    Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                log.forEach { Text("· $it", Modifier.padding(horizontal = 12.dp, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
+                    Modifier.padding(horizontal = sidePad, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                log.forEach { Text("· $it", Modifier.padding(horizontal = sidePad, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
             }
         }
         val n = cur?.let { secs[it.id] ?: it.max.coerceAtMost(5) } ?: 0
@@ -157,15 +153,15 @@ fun ActuatorScreen() {
             cur?.takeIf { c -> tests.any { it.id == c.id } }?.let { c -> FKey("고른 정의 지우기", Icons.Outlined.DeleteOutline) { AppGraph.saveActuators(tests.filter { it.id != c.id }); pick = null } },
         ))
     }
-    if (info) AlertDialog(onDismissRequest = { info = false }, title = { Text("강제구동 주의사항") }, confirmButton = { TextButton(onClick = { info = false }) { Text("확인") } },
+    if (info) AskDialog(onDismissRequest = { info = false }, title = { Text("강제구동 주의사항") }, confirmButton = { TextButton(onClick = { info = false }) { Text("확인") } },
         text = { Text("정차한 상태에서만 실행돼요. '시작'은 길게 눌러야 하고, 정해진 시간이 지나면(오류가 나도) ECU 에 제어권을 자동으로 돌려줘요. 에어백 계통은 막혀 있고, 보안 접근이 필요한 항목은 지원하지 않아요." +
             if (builtIn.isNotEmpty()) "\n\n앱에 든 정의(${dev.semanti.scan.core.actuator.PublicActuators.SOURCE})는 국내 사양에서 아직 확인하지 못했어요. 처음엔 짧게 눌러 보세요." else "") })
-    if (importing) AlertDialog(onDismissRequest = { importing = false }, title = { Text("구동 정의 넣기") },
+    if (importing) AskDialog(onDismissRequest = { importing = false }, title = { Text("구동 정의 넣기") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("직접 확인했거나 공개 라이선스로 공유된 정의만 쓰세요.", style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { importing = false; importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
-                OutlinedTextField(paste, { paste = it }, label = { Text("또는 정의 JSON 붙여넣기") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                SoftButton(onClick = { importing = false; importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
+                Field(paste, { paste = it }, label = { Text("또는 정의 JSON 붙여넣기") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 Text("형식: {\"tests\":[{\"id\":\"fan_low\",\"name\":\"냉각팬 저속\",\"group\":\"냉각\",\"ecu\":\"7E0\",\"control\":\"2F<DID>03<값>\",\"release\":\"2F<DID>00\",\"maxSeconds\":5,\"engine\":\"off\",\"source\":\"출처\"}]}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

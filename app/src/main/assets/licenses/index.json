@@ -90,6 +90,13 @@
      ]
     },
     {
+     "name": "Pretendard (화면 글꼴)",
+     "by": "길형진 (github.com/orioncactus/pretendard)",
+     "license": "OFL-1.1",
+     "text": "ofl-pretendard.txt",
+     "covers": []
+    },
+    {
      "name": "usb-serial-for-android",
      "by": "Google Inc. · Mike Wakerly",
      "license": "MIT",

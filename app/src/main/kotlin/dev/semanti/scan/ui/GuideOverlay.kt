@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,7 @@ fun GuideOverlay() {
     val p = ph ?: return
     val ctx = LocalContext.current
     when (p) {
-        is GuidedCapture.Phase.Waiting -> AlertDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false),
+        is GuidedCapture.Phase.Waiting -> AskDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false),
             title = { Text(p.req.title) },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -69,7 +68,7 @@ fun GuideOverlay() {
                     v?.vibrate(android.os.VibrationEffect.createOneShot(300, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
                 }
             }
-            AlertDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
+            AskDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
                 title = { Text("녹음 중 · ${"%.0f".format((p.req.seconds - t).coerceAtLeast(0.0))}초 남음") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -80,7 +79,7 @@ fun GuideOverlay() {
                     }
                 }, confirmButton = {})
         }
-        is GuidedCapture.Phase.Analyzing -> AlertDialog(onDismissRequest = {}, title = { Text("분석하는 중…") },
+        is GuidedCapture.Phase.Analyzing -> AskDialog(onDismissRequest = {}, title = { Text("분석하는 중…") },
             text = { Text("소리·떨림·회전수를 맞춰 보고 있어요. AI 가 곧 결과를 설명해요.") }, confirmButton = {})
     }
 }

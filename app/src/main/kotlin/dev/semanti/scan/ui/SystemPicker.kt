@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.semanti.scan.core.obd.FullScan
 import dev.semanti.scan.core.obd.SystemGroup
@@ -44,7 +42,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
     var showAbsent by remember { mutableStateOf(false) }
     var sel by remember { mutableStateOf(initial.filter { id -> every.any { it.first == id } }.toSet().ifEmpty { all.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }.map { it.first }.toSet() }) }
     val groups = remember(all) { all.groupBy { (tx, name) -> SystemGroup.of(name, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal }) }
-    AlertDialog(onDismissRequest = { onDone(null) },
+    AskDialog(onDismissRequest = { onDone(null) },
         title = { Text("검색할 시스템 고르기") },
         text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
@@ -75,7 +73,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                                 Text(name, style = MaterialTheme.typography.bodyLarge)
                                 verdict[tx]?.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (verdict[tx]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
-                            Text("%03X".format(tx), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("%03X".format(tx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -88,7 +86,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                                 Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(verdict[tx]?.reason ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("%03X".format(tx), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("%03X".format(tx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

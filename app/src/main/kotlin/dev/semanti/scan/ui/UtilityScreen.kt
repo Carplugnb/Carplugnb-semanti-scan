@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +44,7 @@ private fun ColumnScope.Section(title: String, content: @Composable ColumnScope.
 
 @Composable
 private fun Num(label: String, v: String, set: (String) -> Unit) =
-    OutlinedTextField(v, { set(it.filter { c -> c.isDigit() || c == '.' || c == '-' }) }, label = { Text(label) }, singleLine = true, modifier = Modifier.width(150.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    Field(v, { set(it.filter { c -> c.isDigit() || c == '.' || c == '-' }) }, label = { Text(label) }, singleLine = true, modifier = Modifier.width(150.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 
 @Composable
 private fun Result(t: String?) = Text(t ?: "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -58,7 +56,7 @@ private fun f(v: Double) = if (v.isInfinite() || v.isNaN()) "—" else if (kotli
 private fun ColumnScope.UnitConverter() {
     var from by remember { mutableStateOf("kPa") }; var v by remember { mutableStateOf("100") }
     Block {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Units.ALL.forEach { u -> FilterChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Units.ALL.forEach { u -> PickChip(selected = from == u, onClick = { from = u }, label = { Text(u) }) } }
         Num("값 ($from)", v) { v = it }
     }
     TableHead { HeadCell("단위", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }
@@ -76,7 +74,7 @@ private fun ColumnScope.Calculators() {
     }
     var rs by remember { mutableStateOf("100, 100") }
     Section("병렬 · 직렬 저항") {
-        OutlinedTextField(rs, { rs = it }, label = { Text("저항들 Ω (쉼표로)") }, singleLine = true, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth())
+        Field(rs, { rs = it }, label = { Text("저항들 Ω (쉼표로)") }, singleLine = true, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth())
         val list = rs.split(',', ' ').mapNotNull { it.trim().toDoubleOrNull() }
         Result(runCatching { "병렬 ${f(ShopCalc.parallel(list))} Ω   ·   직렬 ${f(ShopCalc.series(list))} Ω" }.getOrElse { it.message ?: "" })
     }
@@ -93,7 +91,7 @@ private fun ColumnScope.Calculators() {
     }
     var tire by remember { mutableStateOf("225/45R17") }
     Section("타이어 1회전 거리") {
-        OutlinedTextField(tire, { tire = it }, label = { Text("규격") }, singleLine = true, modifier = Modifier.widthIn(max = 260.dp))
+        Field(tire, { tire = it }, label = { Text("규격") }, singleLine = true, modifier = Modifier.widthIn(max = 260.dp))
         val t = runCatching { ShopCalc.tire(tire) }
         Result(t.getOrNull()?.let { "지름 ${it.diameterMm} mm · 1회전 ${it.circumferenceM} m · km 당 ${it.revPerKm} 회전" } ?: t.exceptionOrNull()?.message)
     }
@@ -102,7 +100,7 @@ private fun ColumnScope.Calculators() {
 @Composable
 private fun ColumnScope.AbbrevDict() {
     var q by remember { mutableStateOf("") }
-    Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (약어 · 영문 · 한글)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+    Block { Field(q, { q = it }, label = { Text("찾기 (약어 · 영문 · 한글)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
     TableHead { HeadCell("약어", Modifier.width(88.dp)); HeadCell("뜻", Modifier.weight(1f)) }
     Abbrev.search(q).forEachIndexed { i, e -> TableRow(i) { Text(e.abbr, Modifier.width(88.dp), fontWeight = FontWeight.Bold); Column(Modifier.weight(1f)) { Text(e.ko); Text(e.full, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
 }
@@ -113,7 +111,7 @@ private fun ColumnScope.Terms() {
     Block {
         Line { Column(Modifier.weight(1f)) { Text("현장용어 덧붙이기", style = MaterialTheme.typography.titleMedium); Text("고장코드 설명과 AI 답에 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Switch(shop, { setShopTerms(it) }) }
-        OutlinedTextField(q, { q = it }, label = { Text("찾기 (현장말이나 표준말)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Field(q, { q = it }, label = { Text("찾기 (현장말이나 표준말)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     }
     TableHead { HeadCell("현장말", Modifier.weight(0.7f)); HeadCell("표준말", Modifier.weight(1f)) }
     Jargon.TERMS.filter { q.isBlank() || it.field.contains(q) || it.standard.contains(q) || it.meaning.contains(q) }.forEachIndexed { i, t -> TableRow(i) { Text(t.field, Modifier.weight(0.7f).padding(end = 8.dp), fontWeight = FontWeight.SemiBold); Column(Modifier.weight(1f)) { Text(t.standard); Text(t.meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }

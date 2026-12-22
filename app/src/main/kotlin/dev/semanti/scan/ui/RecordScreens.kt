@@ -22,10 +22,7 @@ import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,7 +97,7 @@ private fun ScanLog() {
         entries.forEachIndexed { i, e -> val on = e.id in picked
             TableRow(i, selected = on, onClick = { if (on) picked.remove(e.id) else { if (picked.size >= 2) picked.removeAt(0); picked += e.id } }) {
                 Checkbox(on, null, Modifier.width(44.dp)); Text(dateFmt.format(Date(e.at)), Modifier.width(100.dp), style = MaterialTheme.typography.bodyLarge)
-                Column(Modifier.weight(1f)) { Text(if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.Medium); Text(e.vin ?: "차대번호 없음", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { Text(if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.SemiBold); Text(e.vin ?: "차대번호 없음", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (on) AppGraph.history.load(e.id)?.let { m -> ScanHistory.codes(m).distinctBy { it.code + it.ecu }.take(20).forEach { c -> Row(Modifier.fillMaxWidth().padding(start = 54.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)) { Text(c.code, Modifier.width(96.dp), fontWeight = FontWeight.SemiBold); Text(DtcText.describe(c.code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
         }
@@ -111,14 +108,14 @@ private fun ScanLog() {
 private fun DiagLog() {
     val log by DiagRunner.log.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<Any?>(null) }
-    ToolPage(tabs = HTABS, tab = 1, onTab = { HistTab.tab = it }, keys = listOf(FKey("새 진단", Icons.Outlined.SmartToy) { DiagRunner.reset(); Ui.openAi() })) {
+    ToolPage(tabs = HTABS, tab = 1, onTab = { HistTab.tab = it }, keys = listOf(FKey("새 진단", Icons.Outlined.SmartToy, main = true) { DiagRunner.reset(); Ui.openAi() })) {
         TableHead { HeadCell("진단한 때", Modifier.width(100.dp)); HeadCell("문제 · 1순위", Modifier.weight(1f)) }
         if (log.isEmpty()) EmptyBody("지난 진단이 없어요", "AI 진단을 하면 근거와 확인한 시험까지 저절로 남아요")
         log.forEachIndexed { i, m ->
             val ps = m["problems"].arr().map { it.obj() }; val first = ps.firstOrNull(); val top = first?.get("causes").arr().firstOrNull().obj()
             TableRow(i, selected = open == m["id"], onClick = { open = if (open == m["id"]) null else m["id"] }) {
                 Text(dateFmt.format(Date((m["at"] as? Number)?.toLong() ?: 0)), Modifier.width(100.dp))
-                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: "문제 없음", fontWeight = FontWeight.SemiBold); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (open == m["id"]) ps.forEach { p -> Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.str("title") ?: "", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -147,16 +144,16 @@ private fun ReportTab(activity: MainActivity) {
     }
     fun uri(f: File) = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
     ToolPage(tabs = HTABS, tab = 2, onTab = { HistTab.tab = it }, keys = listOf(
-        FKey("보내기", Icons.Outlined.Share, enabled = picked != null) { make()?.let { f -> activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트 보내기")) } },
+        FKey("보내기", Icons.Outlined.Share, enabled = picked != null, main = true) { make()?.let { f -> activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트 보내기")) } },
         FKey("열어 보기", Icons.Outlined.Visibility, enabled = picked != null) { make()?.let { f -> runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), "text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } } },
     )) {
         TableHead { HeadCell("리포트로 만들 검색", Modifier.weight(1f)) }
         if (entries.isEmpty()) EmptyBody("저장된 검색이 없어요", "고장코드 검색을 먼저 해 주세요")
         entries.take(6).forEachIndexed { i, e -> TableRow(i, selected = picked == e.id, onClick = { ReportPick.id = e.id }) { RadioButton(picked == e.id, null); Text(dateFmt.format(Date(e.at)) + "  ·  고장 시스템 ${e.faults}", Modifier.padding(start = 8.dp)) } }
         Block {
-            OutlinedTextField(km, { km = it.filter(Char::isDigit) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.widthIn(max = 240.dp))
-            OutlinedTextField(shop, { shop = it }, label = { Text("점검자 · 업체") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(note, { note = it }, label = { Text("소견") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Field(km, { km = it.filter(Char::isDigit) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.widthIn(max = 240.dp))
+            Field(shop, { shop = it }, label = { Text("점검자 · 업체") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Field(note, { note = it }, label = { Text("소견") }, minLines = 3, modifier = Modifier.fillMaxWidth())
         }
         Note("브라우저에서 열고 'PDF로 저장'하면 고객용 진단서가 돼요.")
     }
@@ -178,17 +175,17 @@ fun RepairScreen() {
     }
     editing?.let { CaseEditor(it) { editing = null }; return }
     val board = remember(cases) { AppGraph.scoreboard() }
-    ToolPage(keys = listOf(FKey("새 기록", Icons.Outlined.Add) { editing = newCase() }, FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() })) {
+    ToolPage(keys = listOf(FKey("새 기록", Icons.Outlined.Add, main = true) { editing = newCase() }, FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() })) {
         TableHead { HeadCell("날짜", Modifier.width(92.dp)); HeadCell("고장코드 · 진짜 원인", Modifier.weight(1f)); HeadCell("확인", Modifier.width(56.dp)) }
         if (cases.isEmpty()) EmptyBody("정비 기록이 없어요", "AI 진단에서 '정비 기록'을 누르면 증상·코드·확인한 시험이 채워진 채로 시작돼요")
         cases.forEachIndexed { i, c -> TableRow(i, onClick = { editing = c }) {
             Text(dateFmt.format(Date(c.createdAt)), Modifier.width(92.dp))
-            Column(Modifier.weight(1f)) { Text(c.rootCause.ifBlank { "원인 아직 안 적음" }, fontWeight = FontWeight.Medium); Text(c.codes.joinToString().ifEmpty { c.symptoms.ifBlank { "코드 없음" } }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+            Column(Modifier.weight(1f)) { Text(c.rootCause.ifBlank { "원인 아직 안 적음" }, fontWeight = FontWeight.SemiBold); Text(c.codes.joinToString().ifEmpty { c.symptoms.ifBlank { "코드 없음" } }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
             Text(if (c.verified) "검증됨" else "", Modifier.width(56.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         } }
         if (board.isNotEmpty()) {
             TableHead { HeadCell("AI 성적표 (내가 채점한 것)", Modifier.weight(1f)); HeadCell("점수", Modifier.width(56.dp)) }
-            board.forEachIndexed { i, b -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${b["model"]}", fontWeight = FontWeight.Medium); Text("채점 ${b["graded"]}건 · 맞음 ${b["hit"]} · 일부 ${b["partial"]} · 틀림 ${b["miss"]} · 첫 후보가 정답 ${b["firstGuessRight"]}건", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Text("${b["score"]}", Modifier.width(56.dp), style = MaterialTheme.typography.titleMedium) } }
+            board.forEachIndexed { i, b -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${b["model"]}", fontWeight = FontWeight.SemiBold); Text("채점 ${b["graded"]}건 · 맞음 ${b["hit"]} · 일부 ${b["partial"]} · 틀림 ${b["miss"]} · 첫 후보가 정답 ${b["firstGuessRight"]}건", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Text("${b["score"]}", Modifier.width(56.dp), style = MaterialTheme.typography.titleMedium) } }
         }
     }
 }
@@ -207,14 +204,14 @@ private fun CaseEditor(c0: RepairCase, onDone: () -> Unit) {
             val (ok, why) = RepairCase.verify(c, c.beforeScanId?.let { AppGraph.history.load(it) }, c.afterScanId?.let { AppGraph.history.load(it) }, w ?: c.afterWarmups)
             c = c.copy(afterWarmups = w ?: c.afterWarmups, verified = ok); msg = why; busy = null
         } }
-    ToolPage(keys = listOf(FKey("저장", Icons.Outlined.Save) { AppGraph.saveCase(c); onDone() }, FKey("수리 검증", Icons.Outlined.Verified, enabled = busy == null) { verify() }, FKey("재검색", Icons.Outlined.Search) { AppGraph.saveCase(c); Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }, FKey("삭제", Icons.Outlined.DeleteOutline, hold = true, danger = true) { AppGraph.deleteCase(c.id); onDone() })) {
+    ToolPage(keys = listOf(FKey("저장", Icons.Outlined.Save, main = true) { AppGraph.saveCase(c); onDone() }, FKey("수리 검증", Icons.Outlined.Verified, enabled = busy == null) { verify() }, FKey("재검색", Icons.Outlined.Search) { AppGraph.saveCase(c); Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }, FKey("삭제", Icons.Outlined.DeleteOutline, hold = true, danger = true) { AppGraph.deleteCase(c.id); onDone() })) {
         StatusLine(busy, null, msg)
         Block {
-            @Composable fun field(label: String, v: String, lines: Int = 1, set: (String) -> Unit) = OutlinedTextField(v, set, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), minLines = lines)
+            @Composable fun field(label: String, v: String, lines: Int = 1, set: (String) -> Unit) = Field(v, set, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), minLines = lines)
             field("고장코드 (쉼표로)", c.codes.joinToString(", ")) { c = c.copy(codes = it.split(',', ' ').map { s -> s.trim().uppercase() }.filter { s -> s.length >= 5 }) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(c.model, { c = c.copy(model = it); AppGraph.settings.vehicleModel = it }, label = { Text("차종") }, singleLine = true, modifier = Modifier.widthIn(min = 200.dp))
-                OutlinedTextField(c.mileageKm?.toString() ?: "", { c = c.copy(mileageKm = it.filter(Char::isDigit).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.widthIn(min = 140.dp))
+                Field(c.model, { c = c.copy(model = it); AppGraph.settings.vehicleModel = it }, label = { Text("차종") }, singleLine = true, modifier = Modifier.widthIn(min = 200.dp))
+                Field(c.mileageKm?.toString() ?: "", { c = c.copy(mileageKm = it.filter(Char::isDigit).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.widthIn(min = 140.dp))
             }
             field("증상", c.symptoms, 2) { c = c.copy(symptoms = it) }
             field("점검한 것 · 측정값", c.checks, 3) { c = c.copy(checks = it) }
@@ -225,7 +222,7 @@ private fun CaseEditor(c0: RepairCase, onDone: () -> Unit) {
         Block {
             Text("수리 전: ${c.beforeScanId?.let { id -> scans.firstOrNull { it.id == id }?.let { dateFmt.format(Date(it.at)) } } ?: "없음"}", style = MaterialTheme.typography.bodyLarge)
             Text("수리 뒤 검색을 고르면 코드가 사라졌는지 확인해요", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { scans.filter { it.id != c.beforeScanId }.take(6).forEach { s -> FilterChip(selected = c.afterScanId == s.id, onClick = { c = c.copy(afterScanId = s.id) }, label = { Text(dateFmt.format(Date(s.at))) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { scans.filter { it.id != c.beforeScanId }.take(6).forEach { s -> PickChip(selected = c.afterScanId == s.id, onClick = { c = c.copy(afterScanId = s.id) }, label = { Text(dateFmt.format(Date(s.at))) }) } }
         }
         Review(c) { c = it }
         if (AppGraph.COMMUNITY_OPEN) ShareCase(c) { msg = it }
@@ -262,18 +259,18 @@ private fun Review(c: RepairCase, set: (RepairCase) -> Unit) {
         d.causes.forEachIndexed { i, cause -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(d.rightRank == i + 1, { edit(d) { it.copy(rightRank = if (d.rightRank == i + 1) null else i + 1) } }); Text("${i + 1}. $cause") } }
         Text("진짜 원인이 있던 줄을 고르고, 맞았는지 눌러 주세요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("hit" to "맞음", "partial" to "일부 맞음", "miss" to "틀림").forEach { (k, l) -> FilterChip(selected = d.verdict == k, onClick = { edit(d) { it.copy(verdict = if (d.verdict == k) null else k) } }, label = { Text(l) }) }
+            listOf("hit" to "맞음", "partial" to "일부 맞음", "miss" to "틀림").forEach { (k, l) -> PickChip(selected = d.verdict == k, onClick = { edit(d) { it.copy(verdict = if (d.verdict == k) null else k) } }, label = { Text(l) }) }
             TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses.filter { it.id != d.id })) }) { Text("빼기") }
         }
-        OutlinedTextField(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, modifier = Modifier.fillMaxWidth())
+        Field(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, modifier = Modifier.fillMaxWidth())
     } }
-    cand.take(4).forEachIndexed { i, d -> TableRow(i) { Column(Modifier.weight(1f)) { Text(d.who, fontWeight = FontWeight.Medium); Text(dateFmt.format(Date(d.at)) + " · " + d.causes.take(3).joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = 2) }; TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses + d)) }) { Text("붙이기") } } }
+    cand.take(4).forEachIndexed { i, d -> TableRow(i) { Column(Modifier.weight(1f)) { Text(d.who, fontWeight = FontWeight.SemiBold); Text(dateFmt.format(Date(d.at)) + " · " + d.causes.take(3).joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = 2) }; TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses + d)) }) { Text("붙이기") } } }
     Block {
-        if (!adding) OutlinedButton(onClick = { adding = true }) { Text("다른 곳에서 물어본 AI 진단 적기") }
+        if (!adding) SoftButton(onClick = { adding = true }) { Text("다른 곳에서 물어본 AI 진단 적기") }
         else { var model by remember { mutableStateOf("") }; var sum by remember { mutableStateOf("") }; var causes by remember { mutableStateOf("") }
-            OutlinedTextField(model, { model = it }, label = { Text("AI 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(sum, { sum = it }, label = { Text("한 말 요약") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(causes, { causes = it }, label = { Text("말한 원인 (한 줄에 하나, 가능성 높은 순)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Field(model, { model = it }, label = { Text("AI 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Field(sum, { sum = it }, label = { Text("한 말 요약") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            Field(causes, { causes = it }, label = { Text("말한 원인 (한 줄에 하나, 가능성 높은 순)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = model.isNotBlank() && causes.isNotBlank(), onClick = { set(c.copy(diagnoses = c.diagnoses + AiDiagnosis("dx_${System.currentTimeMillis()}", System.currentTimeMillis(), model.trim().take(60), "manual", false, c.vin11, c.codes, sum.trim(), causes.lines().map { it.trim().trimStart('-', '·', '*', ' ') }.filter { it.isNotEmpty() }.take(8)))); adding = false }) { Text("추가") }
                 TextButton(onClick = { adding = false }) { Text("취소") }

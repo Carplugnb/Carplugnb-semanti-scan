@@ -13,11 +13,8 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Splitscreen
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -112,7 +109,7 @@ private fun LocalModelTable() {
         val ready = remember(tick, dl) { LocalModels.isReady(ctx, m) }; val mine = dl?.takeIf { it.id == m.id }; val getting = mine != null && !mine.finished && mine.error == null; val using = ready && selected == m.id
         TableRow(i, selected = using, minHeight = 60.dp) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(m.name + if (m == rec) " · 추천" else "", fontWeight = FontWeight.Medium)
+                Text(m.name + if (m == rec) " · 추천" else "", fontWeight = FontWeight.SemiBold)
                 Text("%.1fGB · 램 %dGB 이상 · %s".format(m.sizeMb / 1024.0, m.minRamGb, m.note), style = MaterialTheme.typography.bodySmall, color = if (ram < m.minRamGb) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mine?.error != null) Text("멈췄어요: ${mine.error} (다시 누르면 이어받아요)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 if (getting) { LinearProgressIndicator(progress = { if (mine!!.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
@@ -137,9 +134,9 @@ private fun HomeServer(onSaved: () -> Unit) {
     Block {
         Text("1. 컴퓨터에 llama.cpp 를 설치해요.\n2. 아래 명령을 컴퓨터에서 실행해요(처음에 약 32GB 를 받아요).\n3. 컴퓨터의 와이파이 주소를 '서버 주소'에 넣어요.", style = MaterialTheme.typography.bodyMedium)
         Text(QWEN4_CMD, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-        OutlinedButton(onClick = { ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("cmd", QWEN4_CMD)) }) { Text("명령 복사") }
-        OutlinedTextField(url, { url = it }, label = { Text("서버 주소") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(model, { model = it }, label = { Text("모델 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        SoftButton(onClick = { ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("cmd", QWEN4_CMD)) }) { Text("명령 복사") }
+        Field(url, { url = it }, label = { Text("서버 주소") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Field(model, { model = it }, label = { Text("모델 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         androidx.compose.material3.Button(enabled = url.startsWith("http"), onClick = { s.aiBaseUrl = url.trim(); s.aiModel = model.trim().ifEmpty { "qwen4-35b-a3b" }; saved = "저장했어요"; onSaved() }) { Text("저장") }
         saved?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         Text("Ollama 나 LM Studio 처럼 OpenAI 호환 서버면 다른 모델도 돼요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -152,8 +149,8 @@ private fun ApiKey(has: Boolean, onSaved: () -> Unit) {
     PaneTitle("Claude API")
     Block {
         Text(if (has) "키가 저장돼 있어요. 바꾸려면 새 키를 넣으세요." else "console.anthropic.com 에서 만든 키를 붙여 넣으세요. 키는 이 기기에만 저장돼요.", style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(key, { key = it.trim() }, label = { Text("API 키") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation())
-        OutlinedTextField(model, { model = it.trim() }, label = { Text("모델") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Field(key, { key = it.trim() }, label = { Text("API 키") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation())
+        Field(model, { model = it.trim() }, label = { Text("모델") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Line { androidx.compose.material3.Button(enabled = (key.length > 20 || has) && model.startsWith("claude"), onClick = { if (key.isNotBlank()) s.apiKey = key; s.aiModel = model; key = ""; onSaved() }) { Text("저장") }
             if (has) TextButton(onClick = { s.apiKey = ""; onSaved() }) { Text("키 지우기") } }
     }
@@ -165,7 +162,7 @@ private fun ManualLink() {
     val s = AppGraph.settings; var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = !open }, modifier = Modifier.padding(horizontal = 6.dp)) { Text(if (open) "직접 넣기 접기" else "이미 만든 값이 있으면 직접 넣기") }
     if (open) Block {
-        @Composable fun f(l: String, v0: String, hide: Boolean, save: (String) -> Unit) { var v by remember { mutableStateOf(v0) }; OutlinedTextField(v, { v = it; save(it.trim()) }, label = { Text(l) }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = if (hide) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None) }
+        @Composable fun f(l: String, v0: String, hide: Boolean, save: (String) -> Unit) { var v by remember { mutableStateOf(v0) }; Field(v, { v = it; save(it.trim()) }, label = { Text(l) }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = if (hide) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None) }
         f("다리 주소 (https://…workers.dev)", s.bridgeUrl, false) { s.bridgeUrl = it }; f("폰 토큰 (PHONE_TOKEN)", s.phoneToken, true) { s.phoneToken = it }; f("커넥터 비밀값 (MCP_SECRET)", s.mcpSecret, true) { s.mcpSecret = it }
     }
 }
@@ -177,7 +174,7 @@ private fun ActivityTable() {
     TableHead { HeadCell("Claude 가 한 일", Modifier.weight(1f)); HeadCell("결과", Modifier.width(48.dp)) }
     if (items.isEmpty()) EmptyBody("아직 없어요", "연결한 뒤 Claude 앱에서 \"차 전체 진단해 줘\"처럼 말해 보세요")
     items.take(50).forEachIndexed { i, a -> TableRow(i) {
-        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + a.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
+        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.SemiBold); Text(fmt.format(Date(a.at)) + " · " + a.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
         Text(when { a.blocked -> "막음"; a.ok -> "완료"; else -> "실패" }, Modifier.width(48.dp), style = MaterialTheme.typography.labelLarge, color = if (a.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     } }
 }
@@ -189,13 +186,13 @@ fun ApprovalOverlay() {
     val pending = p ?: return
     var left by remember(pending.id) { mutableStateOf(((pending.deadline - System.currentTimeMillis()) / 1000).toInt()) }
     LaunchedEffect(pending.id) { while (left > 0) { delay(1000); left = ((pending.deadline - System.currentTimeMillis()) / 1000).toInt() } }
-    AlertDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
+    AskDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
         title = { Text("Claude 가 승인을 기다려요 · ${left.coerceAtLeast(0)}초") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(pending.title, style = MaterialTheme.typography.titleLarge); Text(pending.detail, style = MaterialTheme.typography.bodyLarge)
             if (pending.checks.isNotEmpty()) Text(pending.checks.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             HoldButton("길게 눌러 허용", Modifier.fillMaxWidth()) { ApprovalCenter.resolve(pending.id, true) }
-        } }, confirmButton = { OutlinedButton(onClick = { ApprovalCenter.resolve(pending.id, false) }) { Text("거부") } })
+        } }, confirmButton = { SoftButton(onClick = { ApprovalCenter.resolve(pending.id, false) }) { Text("거부") } })
 }
 
 /** 집 컴퓨터용 Qwen4-35B-A3B 실행 명령(llama.cpp, 도구 호출용 --jinja) */

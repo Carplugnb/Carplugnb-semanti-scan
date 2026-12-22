@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,14 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -114,15 +110,16 @@ fun SpecialScreen() {
                 TableRow(i, selected = pick == c.id, minHeight = 48.dp, onClick = { pick = if (pick == c.id) null else c.id }) {
                     Text(if (k == 1) G.label(c.id, c.name) else c.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(when (k) { 0 -> "실행 가능 ${shown.count { it.category == c.id }}"; 1 -> "직접 하는 절차"; 2 -> "진단기 필요"; 3 -> "정의 필요"; else -> "미지원" }, Modifier.width(110.dp), style = MaterialTheme.typography.labelLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End, color = when (k) { 0 -> cs.primary; 1 -> cs.tertiary; else -> cs.onSurfaceVariant })
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End, color = when (k) { 0, 1 -> cs.ok; else -> cs.onSurfaceVariant })
                 }
             }
         }
         val c = list.firstOrNull { it.id == pick }
         if (c != null) {
             val mine = shown.filter { it.category == c.id }
+            Panel(Modifier.weight(1.2f).fillMaxWidth().padding(horizontal = EDGE).padding(top = 8.dp)) {
             PaneTitle(c.name) { TextButton(onClick = { pick = null }) { Text("닫기") } }
-            Column(Modifier.weight(1.2f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(c.desc + (c.when_.takeIf { it.isNotBlank() && it != "—" }?.let { " · $it" } ?: "") + if (c.id in Special.UNSUPPORTED) " · " + Special.whyNot(c.id) else "", style = MaterialTheme.typography.bodyMedium)
                 mine.forEach { f ->
                     val v = Special.check(f)
@@ -156,6 +153,7 @@ fun SpecialScreen() {
                     Text("여러 차에 두루 통하는 일반 절차예요. 정확한 조건은 취급설명서·정비지침서가 먼저예요.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
             }
+            }
         }
         FunctionKeys(listOf(
             FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, selected = live) { live = !live },
@@ -169,13 +167,13 @@ fun SpecialScreen() {
             FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.openTool("actuator") },
         ))
     }
-    msg?.let { m -> AlertDialog(onDismissRequest = { msg = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { msg = null }) { Text("확인") } }) }
-    if (importing) AlertDialog(onDismissRequest = { importing = false }, title = { Text("부가기능 정의 넣기") },
+    msg?.let { m -> AskDialog(onDismissRequest = { msg = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { msg = null }) { Text("확인") } }) }
+    if (importing) AskDialog(onDismissRequest = { importing = false }, title = { Text("부가기능 정의 넣기") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("차종마다 주소와 순서가 달라서 정의(JSON)를 넣어야 실행돼요. 직접 확인했거나 공개 라이선스로 받은 정의만 쓰세요.", style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { importing = false; importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
-                OutlinedTextField(paste, { paste = it }, label = { Text("또는 JSON 붙여넣기") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                SoftButton(onClick = { importing = false; importer.launch(arrayOf("application/json", "text/*")) }) { Text("JSON 파일 불러오기") }
+                Field(paste, { paste = it }, label = { Text("또는 JSON 붙여넣기") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 Text("""형식: {"functions":[{"id":"sas_k5","name":"SAS 영점","category":"sas","ecu":"7D1","engine":"on","steps":[{"send":"31 01 xx xx","prompt":"핸들을 정중앙에"},{"send":"31 03 xx xx","expect":"71 03 xx xx 00","poll":true},{"send":"11 01"}],"vehicles":"차종","source":"출처"}]}""",
                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 Text("category: " + Special.CATALOG.joinToString { it.id }, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -185,7 +183,7 @@ fun SpecialScreen() {
         dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 
     ask?.let { (p, fut) ->
-        AlertDialog(onDismissRequest = {},
+        AskDialog(onDismissRequest = {},
             title = { Text("직접 해 주세요") },
             text = { Text(p, style = MaterialTheme.typography.titleMedium) },
             confirmButton = { TextButton(onClick = { fut.complete(true) }) { Text("했어요, 계속") } },

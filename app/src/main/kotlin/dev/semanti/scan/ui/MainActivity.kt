@@ -40,8 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 위쪽 띠가 늘 짙은 색이라 상태 표시줄 글자는 밝게
-        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge()   // 상태 표시줄 글자색은 ScanTheme 이 앱 밝기에 맞춰요
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
         handle(intent)
@@ -149,12 +148,11 @@ fun Root(activity: MainActivity) {
     val atRoot = place == Place()
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
-    val (barBg, _) = barColors()
-    // 스캐너처럼 위쪽 상태줄 → 차량 줄 → 본문(아래쪽 기능키는 화면마다) 순서로 쌓아요
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    // 스캐너처럼 제목 줄 → 차량 줄 → 본문(아래쪽 기능키는 화면마다) 순서로 쌓아요
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) { androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
         val side = WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
         ScanTopBar(titleOf(place), !atRoot, { Ui.back() }, { Ui.goHome() }, { Capture.shoot(activity, "screen") },
-            Modifier.background(barBg).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)))
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)))
         Box(Modifier.windowInsetsPadding(side)) { VehicleStrip(place.system?.second?.takeIf { place.tab != Tab.AI && place.tab != Tab.SETTINGS }) }
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
             // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터
@@ -174,6 +172,6 @@ fun Root(activity: MainActivity) {
                 }
             }
         }
-    }
+    } }
     if (picking) VehicleSelectScreen(AppGraph.currentVehicle.value) { Ui.selectVehicle.value = false }
 }

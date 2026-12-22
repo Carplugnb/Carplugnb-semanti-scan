@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -89,15 +87,15 @@ internal fun BridgeSetupPanel() {
                 msg = "만들어서 이 기기에 저장했어요."
             }) { Text("비밀값 만들기") }
             else {
-                OutlinedButton(onClick = { copySecret(ctx, "PHONE_TOKEN", token); msg = "폰 토큰을 복사했어요 → PHONE_TOKEN 칸에 붙여 넣으세요" }) { Text("폰 토큰 복사") }
-                OutlinedButton(onClick = { copySecret(ctx, "MCP_SECRET", secret); msg = "커넥터 비밀값을 복사했어요 → MCP_SECRET 칸에 붙여 넣으세요" }) { Text("커넥터 비밀값 복사") }
+                SoftButton(onClick = { copySecret(ctx, "PHONE_TOKEN", token); msg = "폰 토큰을 복사했어요 → PHONE_TOKEN 칸에 붙여 넣으세요" }) { Text("폰 토큰 복사") }
+                SoftButton(onClick = { copySecret(ctx, "MCP_SECRET", secret); msg = "커넥터 비밀값을 복사했어요 → MCP_SECRET 칸에 붙여 넣으세요" }) { Text("커넥터 비밀값 복사") }
             }
         }
         Text("2. Cloudflare 에 올리기", style = MaterialTheme.typography.titleSmall)
         Text("열린 화면에서 PHONE_TOKEN, MCP_SECRET 칸에 위에서 복사한 값을 넣고 배포를 눌러요.", style = MaterialTheme.typography.bodySmall)
         Button(enabled = ready, onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BridgeSetup.DEPLOY_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { msg = "브라우저를 열지 못했어요" } }) { Text("배포 화면 열기") }
         Text("3. 만들어진 주소 붙여 넣고 확인", style = MaterialTheme.typography.titleSmall)
-        OutlinedTextField(url, { url = it }, label = { Text("https://….workers.dev") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Field(url, { url = it }, label = { Text("https://….workers.dev") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(enabled = ready && url.isNotBlank() && !busy, onClick = {
             val u = BridgeSetup.cleanUrl(url); if (u.isEmpty()) { msg = "주소 형식이 아니에요" } else {
                 url = u; s.bridgeUrl = u; busy = true; msg = "확인 중…"
@@ -108,7 +106,7 @@ internal fun BridgeSetupPanel() {
         if (ready && url.isNotBlank()) {
             Text("4. Claude 앱에 등록", style = MaterialTheme.typography.titleSmall)
             Text("Claude 의 커넥터 설정에서 '사용자 지정 커넥터 추가'에 아래 주소를 넣어요. 주소 자체가 열쇠라 다른 사람에게 보여 주지 마세요.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { copySecret(ctx, "MCP", BridgeSetup.cleanUrl(url) + "/mcp/" + secret); msg = "커넥터 주소를 복사했어요" }) { Text("커넥터 주소 복사") }
+            SoftButton(onClick = { copySecret(ctx, "MCP", BridgeSetup.cleanUrl(url) + "/mcp/" + secret); msg = "커넥터 주소를 복사했어요" }) { Text("커넥터 주소 복사") }
         }
     }
 }

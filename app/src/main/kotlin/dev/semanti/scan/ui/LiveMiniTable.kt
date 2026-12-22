@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +51,8 @@ fun LiveMiniTable(modifier: Modifier) {
     Column(modifier) {
         PaneTitle("센서데이터 (${defs.size})") {
             Box {
-                TextButton(onClick = { menu = true }) { Text("$preset ▾") }
-                DropdownMenu(menu, { menu = false }) { Pids.presetNames(EngineKind.current).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { preset = p; menu = false }) } }
+                DropButton(preset) { menu = true }
+                Menu(menu, { menu = false }) { Pids.presetNames(EngineKind.current).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { preset = p; menu = false }) } }
             }
         }
         TableHead { HeadCell("센서명", Modifier.weight(1f)); HeadCell("센서값", Modifier.width(76.dp), TextAlign.End); HeadCell("단위", Modifier.width(56.dp).padding(start = 8.dp)); HeadCell("최소", Modifier.width(60.dp), TextAlign.End); HeadCell("최대", Modifier.width(60.dp), TextAlign.End) }

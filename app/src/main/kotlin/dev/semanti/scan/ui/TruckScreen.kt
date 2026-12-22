@@ -58,16 +58,16 @@ fun TruckScreen() {
     fun scan() { busy = "버스를 듣는 중…"; err = null; msg = null; scope.readCar({ e -> J1939.scan(e, 3.0) }) { r -> busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } }
     val faults = res?.let { r -> listOf("activeFaults", "previousFaults").sumOf { k -> r[k].arr().sumOf { it.obj()["dtcs"].arr().size } } } ?: 0
     ToolPage(keys = listOf(
-        FKey("고장코드 검색", Icons.Outlined.Search, enabled = agreed && busy == null && !live) { scan() },
+        FKey("고장코드 검색", Icons.Outlined.Search, enabled = agreed && busy == null && !live, main = true) { scan() },
         if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("센서데이터", Icons.Outlined.PlayArrow, enabled = agreed && busy == null) { err = null; live = true },
         FKey("소거 (DM11)", Icons.Outlined.DeleteOutline, enabled = agreed && busy == null && !live && faults > 0, hold = true, danger = true) { busy = "고장코드 소거 중…"; scope.readCar({ e -> J1939.clear(e) }) { r -> busy = null; r.onSuccess { msg = it; scan() }.onFailure { err = it.message } } },
     )) {
-        Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) { Column(Modifier.fillMaxWidth().padding(14.dp)) {
+        Callout(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) {
             Text("24V 차에 12V 전용 어댑터를 꽂으면 타 버려요", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("대형 트럭·버스는 대부분 24V 예요. 24V 지원이라고 적힌 어댑터나 24V→12V 변환 어댑터를 쓰세요. 포터·봉고·스타리아 같은 소형 상용차는 첫 화면의 차량 진단으로 하면 돼요.", style = MaterialTheme.typography.bodyMedium)
             conn.voltage?.let { v -> Text("지금 전압 %.1fV".format(v) + if (v > 16) " — 24V 계통이에요" else "", fontWeight = FontWeight.Bold) }
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(agreed, { agreed = it }); Text("24V 지원 어댑터(또는 변환 어댑터)를 쓰고 있어요") }
-        } }
+        }
         StatusLine(busy, err, msg)
         res?.str("voltageWarning")?.let { Note(it, error = true) }; res?.str("note")?.let { Note(it, error = true) }
         res?.let { r -> listOf("activeFaults" to "현재 고장 (DM1)", "previousFaults" to "과거 고장 (DM2)").forEach { (k, title) ->

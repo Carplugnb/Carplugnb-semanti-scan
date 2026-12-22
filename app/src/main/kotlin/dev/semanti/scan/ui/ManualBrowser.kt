@@ -31,12 +31,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -146,8 +143,8 @@ private fun SiteTab(activity: MainActivity) {
         FKey("보여 준 화면 지우기", enabled = shared != null) { AppGraph.manualPage.value = null; msg = "보여 준 화면을 지웠어요" },
         FKey("로그아웃(기록 지우기)") { CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url, KO_HEADERS); msg = "로그인 기록을 지웠어요" },
     )) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { sites.forEach { s -> FilterChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url, KO_HEADERS) }, label = { Text(s.name) }) } }
-        aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) -> Surface(color = MaterialTheme.colorScheme.tertiaryContainer) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) { sites.forEach { s -> PickChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url, KO_HEADERS) }, label = { Text(s.name) }) } }
+        aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) -> Surface(Modifier.padding(horizontal = EDGE), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer) { Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (aiPaused) "AI 탐색을 멈춰 뒀어요" else "AI 가 보는 중 · $what", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)); TextButton(onClick = { ManualController.paused.value = !aiPaused }) { Text(if (aiPaused) "다시 허용" else "AI 멈추기") } } } }
         StatusLine(null, err, msg)
         if (msg == null && err == null) Note("로그인은 직접 해요(비밀번호는 저장하지 않아요). 사이트 이용약관을 지켜 주세요.")
@@ -184,10 +181,10 @@ private fun SiteTab(activity: MainActivity) {
     }
     if (adding) {
         var name by remember { mutableStateOf("") }; var url by remember { mutableStateOf("https://") }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text("정비지침서 사이트 추가") }, text = {
+        AskDialog(onDismissRequest = { adding = false }, title = { Text("정비지침서 사이트 추가") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("이름") }, placeholder = { Text("KGM") }, singleLine = true)
-                OutlinedTextField(url, { url = it.trim() }, label = { Text("주소 (https://…)") }, singleLine = true)
+                Field(name, { name = it }, label = { Text("이름") }, placeholder = { Text("KGM") }, singleLine = true)
+                Field(url, { url = it.trim() }, label = { Text("주소 (https://…)") }, singleLine = true)
                 if (sites != DEFAULT_SITES) TextButton(onClick = { sites = DEFAULT_SITES; saveSites(sites); adding = false }) { Text("기본 목록으로 되돌리기") }
             }
         }, confirmButton = { Button(enabled = name.isNotBlank() && url.startsWith("https://") && url.length > 10, onClick = { val s = Site(name.trim(), url); sites = sites + s; saveSites(sites); current = s; web?.loadUrl(url, KO_HEADERS); adding = false }) { Text("추가") } },
@@ -217,11 +214,11 @@ private fun PdfTab(activity: MainActivity) {
     fun find() { hits = AppGraph.manual.search(q, 20) }
     val inApp = remember { (AiEngine.current(activity)?.smart ?: 0) >= 2 }
     ToolPage(tabs = MTABS, tab = 1, onTab = { ManTab.tab = it }, scroll = false, keys = listOf(
-        FKey("자료 넣기", Icons.Outlined.UploadFile, enabled = busy == null) { picker.launch(arrayOf("application/pdf", "text/*")) },
+        FKey("자료 넣기", Icons.Outlined.UploadFile, enabled = busy == null, main = true) { picker.launch(arrayOf("application/pdf", "text/*")) },
         FKey("찾기", Icons.Outlined.Search, enabled = q.isNotBlank() && docs.isNotEmpty()) { find() },
         FKey("AI 에게 묻기", Icons.Outlined.SmartToy, enabled = q.isNotBlank() && docs.isNotEmpty()) { if (inApp) { DiagRunner.ask(q); Ui.openAi() } else ClaudeLauncher.open(activity, "내 정비지침서(search_manual 도구)에서 '$q' 를 찾아서 쪽 번호와 함께 정리해 줘.") },
     )) {
-        Block { OutlinedTextField(q, { q = it }, label = { Text("찾을 말") }, placeholder = { Text("P0300 점화코일 저항") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { find() })) }
+        Block { Field(q, { q = it }, label = { Text("찾을 말") }, placeholder = { Text("P0300 점화코일 저항") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { find() })) }
         StatusLine(busy, err)
         LazyColumn(Modifier.weight(1f)) {
             val h = hits

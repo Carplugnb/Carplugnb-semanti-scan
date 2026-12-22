@@ -57,7 +57,7 @@ fun LicenseList() {
         TableHead { HeadCell(title, Modifier.weight(1f)); HeadCell("라이선스", Modifier.weight(0.5f)) }
         items.forEachIndexed { i, l -> TableRow(i, minHeight = 56.dp, onClick = { if (l.text != null) open = l else l.url?.let { u -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } } }) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(l.name, fontWeight = FontWeight.Medium)
+                Text(l.name, fontWeight = FontWeight.SemiBold)
                 Text(listOf(l.by, l.note).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(l.license, Modifier.weight(0.5f), style = MaterialTheme.typography.bodyMedium)
@@ -71,10 +71,11 @@ fun LicenseList() {
 @Composable
 fun TextFileDialog(title: String, sub: String, onClose: () -> Unit, load: () -> List<String>) = Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
     val lines by produceState<List<String>?>(null, title) { value = withContext(Dispatchers.IO) { runCatching(load).getOrElse { listOf("글을 열지 못했어요: ${it.message}") } } }
+    DialogBars()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column {
         PaneTitle(title) { TextButton(onClick = onClose) { Text("닫기") } }
         if (sub.isNotBlank()) Note(sub)
-        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) { LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) { LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             val l = lines; if (l == null) item { Text("여는 중…", style = MaterialTheme.typography.bodyMedium) } else items(l.size) { Text(l[it], style = MaterialTheme.typography.bodySmall) }
         } }
     } }

@@ -41,6 +41,11 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     lint { checkReleaseBuilds = false; abortOnError = false }
+    // 에뮬레이터 없이 화면을 그려 보는 검사(scripts/look.sh). 목록을 주지 않으면 돌지 않아요
+    testOptions.unitTests { isIncludeAndroidResources = true; all { t ->
+        t.maxHeapSize = "2g"; t.onlyIf { project.hasProperty("look") }; t.outputs.upToDateWhen { false }; t.testLogging.showStandardStreams = true
+        project.findProperty("look")?.let { t.systemProperty("look.list", it) }; t.systemProperty("look.out", layout.buildDirectory.dir("look").get().asFile.path)
+    } }
 }
 
 dependencies {
@@ -60,6 +65,10 @@ dependencies {
     // 기기 안 AI 모델(LiteRT-LM, 도구 호출). 0.17+ 는 Java 25 바이트코드라 AGP 8.7 로는 못 넣어서 0.16.1 로 고정
     // 0.16 은 지금 Hugging Face 에 올라온 Gemma 4 파일을 못 열어요(엔진 생성 실패). 0.19 에서 열리는 걸 확인했어요(0.20 부터는 자바 25 클래스라 지금 AGP 의 D8 이 못 읽어요)
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+
+    // 이 컴퓨터에서 화면을 그려 보는 검사(APK 에는 안 들어가요)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 
     // 데모 차량으로 화면을 실제로 눌러 보는 검사(CI 에뮬레이터 전용, APK 에는 안 들어가요)
     androidTestImplementation("androidx.test:runner:1.6.2")

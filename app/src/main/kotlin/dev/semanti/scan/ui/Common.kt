@@ -71,7 +71,7 @@ fun HoldButton(text: String, modifier: Modifier = Modifier, danger: Boolean = tr
         },
     ) {
         Box(Modifier.fillMaxHeight().drawBehind { drawRect(base, size = Size(size.width * progress.value, size.height)) }, contentAlignment = Alignment.Center) {
-            Text(text, color = if (progress.value > 0.5f) on else base, fontWeight = FontWeight.Medium,
+            Text(text, color = if (progress.value > 0.5f) on else base, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 20.dp))
         }
     }
@@ -116,6 +116,6 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) =
 fun KeyValueRow(k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(v, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Text(v, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     }
 }
