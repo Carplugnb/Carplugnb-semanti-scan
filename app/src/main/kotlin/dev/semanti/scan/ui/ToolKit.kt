@@ -1,5 +1,6 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,15 +71,20 @@ fun TabStrip(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) = BoxWithConstr
 @Composable
 fun Note(text: String, error: Boolean = false) = Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** 지금 하는 일·오류·결과 알림 */
+/** 지금 하는 일·오류·결과 알림. 아래로 밀어 둔 채 기능키를 눌러도 놓치지 않게, 알림이 생기면 그 자리가 보이도록 올라가요 */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun StatusLine(busy: String?, error: String? = null, message: String? = null, frac: Float? = null) {
-    if (busy != null) Column {
-        Text(busy, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
-        if (frac != null) LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+    val here = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(busy != null, error, message) { if (busy != null || error != null || message != null) here.bringIntoView() }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(here)) {
+        if (busy != null) {
+            Text(busy, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            if (frac != null) LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        error?.let { Note(it, error = true) }
+        message?.let { Text(it, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
     }
-    error?.let { Note(it, error = true) }
-    message?.let { Text(it, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
 }
 
 /** 표 한 줄: 이름 · 값 · 판정 */
