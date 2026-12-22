@@ -257,7 +257,7 @@ private fun Review(c: RepairCase, set: (RepairCase) -> Unit) {
     PaneTitle("AI 진단 채점")
     if (c.diagnoses.isEmpty() && cand.isEmpty()) Note("고친 뒤 진짜 원인과 비교해 채점해 두면 어느 AI 가 잘 맞히는지 쌓여요.")
     c.diagnoses.forEach { d -> Block {
-        Text("${d.model} · ${d.viaLabel}" + if (d.selfReported) " (모델이 밝힌 이름)" else "", fontWeight = FontWeight.SemiBold)
+        Text(d.who + if (d.selfReported) " (모델이 밝힌 이름)" else "", fontWeight = FontWeight.SemiBold)
         if (d.summary.isNotBlank()) Text(d.summary, style = MaterialTheme.typography.bodyMedium)
         d.causes.forEachIndexed { i, cause -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(d.rightRank == i + 1, { edit(d) { it.copy(rightRank = if (d.rightRank == i + 1) null else i + 1) } }); Text("${i + 1}. $cause") } }
         Text("진짜 원인이 있던 줄을 고르고, 맞았는지 눌러 주세요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -267,7 +267,7 @@ private fun Review(c: RepairCase, set: (RepairCase) -> Unit) {
         }
         OutlinedTextField(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, modifier = Modifier.fillMaxWidth())
     } }
-    cand.take(4).forEachIndexed { i, d -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${d.model} · ${d.viaLabel}", fontWeight = FontWeight.Medium); Text(dateFmt.format(Date(d.at)) + " · " + d.causes.take(3).joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = 2) }; TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses + d)) }) { Text("붙이기") } } }
+    cand.take(4).forEachIndexed { i, d -> TableRow(i) { Column(Modifier.weight(1f)) { Text(d.who, fontWeight = FontWeight.Medium); Text(dateFmt.format(Date(d.at)) + " · " + d.causes.take(3).joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = 2) }; TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses + d)) }) { Text("붙이기") } } }
     Block {
         if (!adding) OutlinedButton(onClick = { adding = true }) { Text("다른 곳에서 물어본 AI 진단 적기") }
         else { var model by remember { mutableStateOf("") }; var sum by remember { mutableStateOf("") }; var causes by remember { mutableStateOf("") }

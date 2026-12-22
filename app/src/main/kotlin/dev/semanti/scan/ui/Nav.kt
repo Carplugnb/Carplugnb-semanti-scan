@@ -32,7 +32,8 @@ data class Place(
     val screen get() = when (tab) {
         Tab.HOME -> "home:$step" + (if (step == Step.SYSTEM || step == Step.SCAN) ":${system?.first ?: ""}" else "")
         Tab.TOOLS -> "tool:" + (tool?.substringBefore(':') ?: "")
-        Tab.SETTINGS -> if (tool == null) "settings" else "settings:pane"
+        // 넓은 화면은 위쪽 탭으로 칸만 바뀌고, 폰은 목록에서 들어가요
+        Tab.SETTINGS -> if (tool == null || Ui.wide) "settings" else "settings:pane"
         else -> tab.name
     }
 }
@@ -44,6 +45,8 @@ object Ui {
     private val trail = ArrayDeque<Place>()
     /** 방금 앞으로 갔는지(화면이 밀려 들어오는 방향, 새로 연 화면은 맨 위부터) */
     var forward = true; private set
+    /** 환경설정을 목록 없이 탭으로 보여 줄 만큼 넓은지 */
+    var wide = false
 
     fun go(p: Place) {
         if (p == now.value) return
@@ -69,6 +72,9 @@ object Ui {
     fun openScan(req: ScanRunner.Request? = null, system: Pair<Int, String>? = now.value.system) {
         go(Place(step = Step.SCAN, system = system)); req?.let { ScanRunner.start(it) }
     }
+
+    /** 마지막으로 화면을 만진 때(화면 꺼짐 막기에 써요) */
+    @Volatile var touchedAt = System.currentTimeMillis()
 
     val selectVehicle = MutableStateFlow(false)      // 차종 선택 화면
     val dark = MutableStateFlow("system")

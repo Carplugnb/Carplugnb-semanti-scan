@@ -32,7 +32,7 @@ object DidScan {
     }
 
     fun run(uds: UdsService, tx: String, requests: List<String>, onProgress: (done: Int, total: Int, hits: Int) -> Unit = { _, _, _ -> },
-            cancelled: () -> Boolean = { false }, pauseMs: Long = 0): Outcome {
+            cancelled: () -> Boolean = { false }, pauseMs: Long = 0, onHit: (Hit) -> Unit = {}): Outcome {
         val hits = mutableListOf<Hit>()
         var sent = 0; var quietRun = 0; var everAnswered = false; var note: String? = null
         val skipService = mutableSetOf<String>()
@@ -44,7 +44,7 @@ object DidScan {
             if (r?.nrc == 0x21) { Thread.sleep(200); r = runCatching { uds.request(tx, req) }.getOrNull() }   // 바쁨 → 한 번 더
             sent++
             when {
-                r?.data != null -> { everAnswered = true; quietRun = 0; hits += Hit(req, r.data) }
+                r?.data != null -> { everAnswered = true; quietRun = 0; Hit(req, r.data).let { hits += it; onHit(it) } }
                 r?.nrc != null -> { everAnswered = true; quietRun = 0
                     // 서비스 자체를 모름(11) · 이 세션에선 서비스 안 됨(7F) → 그 서비스는 그만 물어요
                     if (r.nrc == 0x11 || r.nrc == 0x7F) skipService += svc }

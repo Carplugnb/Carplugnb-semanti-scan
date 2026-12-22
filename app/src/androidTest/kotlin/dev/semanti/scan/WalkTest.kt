@@ -131,7 +131,7 @@ class WalkTest {
         ui { Ui.openAi() }; Thread.sleep(500); type("배터리 괜찮아?"); desc("보내기"); until("답", 20_000) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.mine == false }
         assertTrue("전압을 읽고 답해야 해요: ${DiagRunner.state.value.chat.last().text}", DiagRunner.state.value.chat.last().read?.rows?.any { "V" in it.value } == true)
         type("수리비 얼마나 나와?"); desc("보내기"); until("고정 답") { DiagRunner.state.value.chat.last().let { !it.mine && "지어내" in it.text } }
-        val n = AppGraph.cases.value.size; key("정비 기록"); see("결국 진짜 원인"); see("P0300"); key("저장"); until("저장") { AppGraph.cases.value.size == n + 1 }; tapHas("P0300"); key("수리 검증"); until("검증 글", 8000) { has("수리 뒤") || has("검색") }; hold("삭제"); until("지우기") { AppGraph.cases.value.size == n }
+        val n = AppGraph.cases.value.size; key("정비 기록"); see("P0300"); see("결국 진짜 원인"); key("저장"); until("저장") { AppGraph.cases.value.size == n + 1 }; tapHas("P0300"); key("수리 검증"); until("검증 글", 8000) { has("수리 뒤") || has("검색") }; hold("삭제"); until("지우기") { AppGraph.cases.value.size == n }
     }
 
     @Test fun b03_symptomStart() {
@@ -178,7 +178,10 @@ class WalkTest {
     @Test fun e02_special() { freshCar(); tool("special"); tapHas("엔진오일 교환 주기 초기화"); see("확인:"); key("센서데이터"); see("센서명") }
 
     @Test fun e03_findItemsAndKeep() {
-        freshCar(); tool("signals:1"); val n = AppGraph.customPids.value.size; type("7B3"); key("찾기 시작"); until("찾은 항목", 120_000) { has("넣기") || !has("멈추기") }; if (has("멈추기")) key("멈추기"); tap("넣기"); until("내 항목에 넣기") { AppGraph.customPids.value.size == n + 1 }
+        freshCar(); tool("signals:1"); val n = AppGraph.customPids.value.size; type("7B3"); key("찾기 시작"); until("찾는 대로 나오기", 60_000) { SensorHunt.state.value.hits.isNotEmpty() }
+        // 다른 화면에 다녀와도 계속 찾고, 찾은 것이 그대로 있어야 해요
+        ui { Ui.goHome() }; Thread.sleep(600); assertTrue("다른 화면에 가면 멈춰요", SensorHunt.state.value.job != null || SensorHunt.state.value.message != null); tool("signals:1"); see("넣기")
+        if (SensorHunt.state.value.job != null) key("멈추기"); until("멈추기") { SensorHunt.state.value.job == null }; tap("넣기"); until("내 항목에 넣기") { AppGraph.customPids.value.size == n + 1 }
         tap("내 항목"); key("전부 읽기"); until("값 읽기", 15_000) { !has("읽는 중") }; tapHas("7B3"); see("항목 정의"); tap("삭제"); until("삭제") { AppGraph.customPids.value.size == n }
         key("새로 만들기"); see("계산식"); tap("취소")
     }
@@ -194,7 +197,7 @@ class WalkTest {
 
     // ── 자료 · 기록 ──
 
-    @Test fun f01_lookup() { tool("lookup"); type("P0420"); see("촉매"); type("캠축"); see("P0"); type("ZZZZ"); Thread.sleep(500); assertTrue(!has("P0420")) }
+    @Test fun f01_lookup() { tool("lookup"); type("P0420"); see("촉매"); type("캠축"); see("P0"); type("ZZZZ"); see("찾지 못했어요") }
 
     @Test fun f02_myManual() {
         AppGraph.manual.addDocument("시험 지침서", listOf("점화 계통. 점화코일 1차 저항 0.5~0.7 Ω. P0300 실화가 나오면 플러그 간극 1.0~1.1 mm 확인", "냉각 계통. 서모스탯 열림 온도 82도")); tool("manualweb:1"); see("시험 지침서"); type("점화코일 저항"); key("찾기"); see("찾은 곳"); see("0.5~0.7"); tap("닫기"); tap("빼기"); until("빼기") { AppGraph.manual.docs.isEmpty() }

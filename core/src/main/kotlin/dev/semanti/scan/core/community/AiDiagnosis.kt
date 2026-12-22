@@ -26,6 +26,8 @@ data class AiDiagnosis(
 ) {
     val verdictLabel get() = when (verdict) { "hit" -> "맞음"; "partial" -> "일부 맞음"; "miss" -> "틀림"; else -> "채점 전" }
     val viaLabel get() = when (via) { "claude_app" -> "Claude 앱"; "api" -> "Claude API"; "openai" -> "OpenAI 호환 서버"; "local" -> "기기 안 모델"; "rule" -> "앱 규칙"; else -> "직접 입력" }
+    /** 화면에 보일 이름: 모델 · 어디서 돌았는지(둘이 같으면 한 번만) */
+    val who get() = if (model == viaLabel) model else "$model · $viaLabel"
 
     fun toMap(): Map<String, Any?> = linkedMapOf("id" to id, "at" to at, "model" to model, "via" to via, "selfReported" to selfReported, "vin11" to vin11,
         "codes" to codes, "summary" to summary, "causes" to causes, "verdict" to verdict, "rightRank" to rightRank, "note" to note)

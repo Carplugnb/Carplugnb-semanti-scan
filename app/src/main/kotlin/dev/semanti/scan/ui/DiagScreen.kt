@@ -142,7 +142,7 @@ private fun StartPane(st: DiagRunner.State) {
             st.error?.let { Warn(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Big(if (fresh != null) "방금 검색한 결과로" else "고장코드로 진단", fresh?.let { "고장 시스템 ${it.faultCount}개" } ?: "전체 시스템을 읽고 시작해요", Modifier.weight(1f)) { DiagRunner.start() }
-                if (fresh != null) Big("다시 검색하고 진단", "전체 시스템을 새로 읽어요", Modifier.weight(1f)) { AppGraph.lastReport.value = null; DiagRunner.start() }
+                if (fresh != null) Big("다시 검색하고 진단", "처음부터 새로 읽어요", Modifier.weight(1f)) { AppGraph.lastReport.value = null; DiagRunner.start() }
             }
             OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.fillMaxWidth(), label = { Text("손님 말 · 증상") }, placeholder = { Text("비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
                 supportingText = { Text(if (note.isBlank()) "언제·어떤 상황에서 심한지 적으면 원인 순위에 반영돼요" else found?.let { "'${it.title}' 로 볼게요" } ?: "아래에서 증상을 하나 고르거나 조금 더 적어 주세요") })
@@ -282,7 +282,7 @@ private fun Head(st: DiagRunner.State, v: ProblemView) {
 /** 원인 순위 표. 줄을 누르면 왜 의심하는지와 확인 방법이 펼쳐져요 */
 @Composable
 private fun Causes(v: ProblemView) {
-    var open by remember(v.problem.id) { mutableStateOf<String?>(v.top.key) }
+    var open by remember(v.problem.id, v.top.key) { mutableStateOf<String?>(v.top.key) }   // 1번이 바뀌면 새 1번을 펼쳐요
     val max = v.top.p.coerceAtLeast(0.01)
     TableHead { HeadCell("", Modifier.width(28.dp)); HeadCell("의심 원인", Modifier.weight(1f)); HeadCell("의심 정도", Modifier.width(128.dp)) }
     v.shown.forEachIndexed { i, c ->

@@ -176,7 +176,8 @@ object SelfTest {
             val pr = dev.semanti.scan.core.vehicle.SignalProbe.run(uds, ps)
             check("응답 확인: 되는 것만 남김", pr.alive == setOf("7B3.7BB.220100") && pr.dead.size == 5 && pr.silentEcus == setOf("7A5"), pr)
             val D = dev.semanti.scan.core.uds.DidScan
-            val oc = D.run(uds, "7B3", listOf("2101", "2200FF", "220100", "220101"))
+            val told = mutableListOf<String>(); val oc = D.run(uds, "7B3", listOf("2101", "2200FF", "220100", "220101"), onHit = { told += it.request })
+            check("항목 찾기: 찾는 대로 바로 알려 줌", told == listOf("220100"), told)
             check("항목 찾기: 답한 항목만", oc.hits.map { it.request } == listOf("220100") && oc.hits[0].body.size == 4, oc.hits.map { it.toMap() } to oc.note)
             val none = D.run(uds, "7A5", D.plan(Brand.KIA, dev.semanti.scan.core.uds.DidScan.Mode.QUICK))
             check("항목 찾기: 답 없는 제어기는 바로 멈춤", none.hits.isEmpty() && none.sent <= 8 && none.note != null, none.sent to none.note)
@@ -786,6 +787,8 @@ object SelfTest {
             check("코일을 따라 옮겨 감 → 코일 확인됨", a1.view(mis.problem.id).top.let { it.id == "coil" && it.confirmed && it.level == "확인됨" }, a1.view(mis.problem.id).top)
             val a2 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "coil_swap", "o1"))
             check("그대로 있음 → 코일 배제, 다음 시험이 바뀜", a2.view(mis.problem.id).candidates.first { it.id == "coil" }.ruledOut && a2.view(mis.problem.id).tests.none { it.test.id == "coil_swap" }, a2.view(mis.problem.id).top)
+            val a3 = demo.answer(dev.semanti.scan.core.diag.Answer(mis.problem.id, "trim_2500", "leak")).view(mis.problem.id)
+            check("앱이 잰 값은 원인을 좁힐 뿐, '확인됨'은 직접 확인해야 됨", a3.top.id == "vleak" && !a3.top.confirmed && a3.top.level == "유력" && a3.tests.isNotEmpty() && !a3.settled, a3.top to a3.tests.map { it.title })
             check("되돌리기", a1.undo().view(mis.problem.id).top.p == mis.top.p)
             check("흡기 누설: 공회전에서만 희박", s("vleak").all().first().top.id == "vleak" && s("vleak").all().first().top.level == "유력")
             check("디젤: 연료 보정 이야기 없이 레일 압력으로", s("diesel").all().first().let { v -> v.evidence.none { "연료 보정" in it.text } && v.candidates.none { it.id in setOf("coil", "plug", "purge") } && v.top.id == "ffilter" }, s("diesel").all().first().top.name)

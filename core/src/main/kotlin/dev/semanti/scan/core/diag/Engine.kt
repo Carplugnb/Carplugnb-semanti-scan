@@ -191,7 +191,8 @@ object Ranker {
             if (n > 1) rs += Reason("코드·증상 ${n}가지를 한꺼번에 설명해요", 0.3 * n)
             ev.forEach { e -> val w = weightOf(e.w, k); if (w != 0.0) { x += w; if (abs(w) >= 0.25) rs += Reason(e.text, w) } }
             answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason("${t.title}: ${o.label}" + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w)
-                if (w >= 2.4) confirm += k; if (w <= -2.0) out += k } }
+                // 직접 확인한 결과(바꿔 끼우기·눈으로 보기)만 '확인됨'이에요. 앱이 잰 값은 원인을 좁힐 뿐이라 훨씬 뚜렷할 때만 쳐 줘요
+                if (w >= (if (t.auto) 3.0 else 2.4)) confirm += k; if (w <= -2.0) out += k } }
             s.aiVotes[p.id]?.indexOf(k)?.takeIf { it in 0..2 }?.let { x += AI_VOTE[it] * s.aiWeight }
             score[k] = x
         }

@@ -10,7 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -110,8 +110,8 @@ fun settingsTitle(pane: String?): String = PANES.firstOrNull { it.id == pane }?.
 /** 환경설정: 넓은 화면은 위쪽 탭, 폰은 목록에서 골라 들어가요 */
 @Composable
 fun SettingsScreen(activity: MainActivity, pane: String?) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth > 760.dp
+    Box(Modifier.fillMaxSize()) {
+        val wide = Ui.wide
         val id = pane ?: if (wide) "link" else null
         if (id == null) PaneList() else {
             val tabs = if (wide) PANES.map { it.title } else emptyList(); val tab = PANES.indexOfFirst { it.id == id }; val on: (Int) -> Unit = { Ui.setPane(PANES[it].id) }

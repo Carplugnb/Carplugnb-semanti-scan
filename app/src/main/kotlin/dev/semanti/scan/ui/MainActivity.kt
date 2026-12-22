@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
         askPermissions()
     }
 
+    override fun onUserInteraction() { super.onUserInteraction(); Ui.touchedAt = System.currentTimeMillis() }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {
@@ -121,14 +123,30 @@ private fun titleOf(p: Place): String = when (p.tab) {
     Tab.SETTINGS -> settingsTitle(p.tool)
 }
 
+/** 차에 연결해 쓰는 동안은 화면이 꺼지지 않아요. 손대지 않고 오래 두면(10분, 센서데이터는 1시간) 기기 설정대로 꺼져요 */
+@Composable
+private fun KeepAwake() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.LaunchedEffect(view) {
+        while (true) {
+            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null
+            val rest = (if (Ui.place.value.tab == Tab.LIVE) 60 else 10) * 60_000L
+            view.keepScreenOn = AppGraph.conn.value.connected && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
+            kotlinx.coroutines.delay(5000)
+        }
+    }
+}
+
 @Composable
 fun Root(activity: MainActivity) {
+    KeepAwake()
     val place by Ui.place.collectAsStateWithLifecycle()
     val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
     androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
     val atRoot = place == Place()
+    Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
     val (barBg, _) = barColors()
     // 스캐너처럼 위쪽 상태줄 → 차량 줄 → 본문(아래쪽 기능키는 화면마다) 순서로 쌓아요

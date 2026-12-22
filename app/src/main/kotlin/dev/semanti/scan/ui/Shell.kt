@@ -98,6 +98,7 @@ fun ScanTopBar(title: String, canBack: Boolean, onBack: () -> Unit, onHome: () -
 fun VehicleStrip(system: String?) {
     val c by AppGraph.conn.collectAsStateWithLifecycle()
     val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    val hunt by dev.semanti.scan.SensorHunt.state.collectAsStateWithLifecycle(); val place by Ui.place.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     val car = veh?.let { v -> listOf(v.brand.label.takeIf { v.brand != Brand.OTHER }, v.model, v.generation, v.year?.toString(), v.engineLabel.ifBlank { v.engine }) }
@@ -110,6 +111,11 @@ fun VehicleStrip(system: String?) {
                 Text((text.ifBlank { "차종을 선택하세요" }) + (system?.let { " / $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
+            // 다른 화면에 가 있어도 도는 일: 누르면 그 화면으로
+            hunt.job?.takeIf { place.tool?.startsWith("signals") != true }?.let { j ->
+                Box(Modifier.fillMaxHeight().clickable { Ui.openTool("signals:${j.tab}") }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { Text("${j.label} ${(hunt.frac * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = cs.primary, maxLines = 1) }
+                Spacer(Modifier.width(4.dp))
+            }
             if (c.connected) {
                 c.voltage?.let { v -> Text("%.1fV".format(v), style = MaterialTheme.typography.labelLarge, color = if (v < 11.8 || v > 16) cs.error else cs.onSurface); Spacer(Modifier.width(10.dp)) }
                 Box(Modifier.size(9.dp).clip(CircleShape).background(cs.primary)); Spacer(Modifier.width(5.dp))
