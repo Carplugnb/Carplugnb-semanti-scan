@@ -6,7 +6,10 @@ import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.ScanReport
 import dev.semanti.scan.core.obd.SystemResult
 import dev.semanti.scan.core.vehicle.Brand
+import dev.semanti.scan.core.uds.EcuHints
+import dev.semanti.scan.core.uds.Route
 import dev.semanti.scan.core.vehicle.Fit
+import dev.semanti.scan.core.vehicle.UnitSeen
 import dev.semanti.scan.core.vehicle.VehicleRecord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,17 +53,18 @@ object ScanRunner {
             AppGraph.ensureCar(e)
             val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
             // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
-            val cands = AppGraph.systems(brand ?: Brand.OTHER)
-            val skip = if (r.deep || r.only != null || e.truck != null && e.protocol.is29bit) emptySet() else Fit.skipOnScan(cands, AppGraph.currentVehicle.value)
+            val cands = AppGraph.systems(brand ?: Brand.OTHER); val car = e.truck == null
+            val skip = if (r.deep || r.only != null || !car && e.protocol.is29bit) emptySet() else Fit.skipOnScan(if (car) EcuHints.forBrand(brand).map { it.tx to it.name } else cands, AppGraph.currentVehicle.value)
             if (skip.isNotEmpty()) FieldLog.event("스캔", "이 차에 없는 시스템 건너뜀: " + skip.joinToString(",") { "%03X".format(it) })
             // 칸을 미리 늘어놓는 건 주소를 아는 차만. 상용차는 지난 검색에서 만난 제어기를 알 때만 그렇게 해요(없는 제어기 칸을 만들지 않게)
             val known = AppGraph.currentVehicle.value?.ecus.orEmpty()
             if (!r.quick && e.truck != null && (e.protocol.is29bit || !e.protocol.isCan)) { if (known.isNotEmpty() || r.only != null) state.update { s -> s.copy(plan = cands.map { (tx, n) -> "%03X".format(tx) to n }.filter { (h, _) -> if (r.only != null) h.toInt(16) in r.only else h in known }) } }
-            else if (!r.quick && e.protocol.isCan && !e.protocol.is29bit) state.update { s -> s.copy(plan = cands.filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
-            val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
+            else if (!r.quick && car && (e.home ?: e.protocol).isCan) state.update { s -> s.copy(plan = cands.filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
+            val met = if (car) AppGraph.currentVehicle.value?.units.orEmpty().associate { it.tx to (it.rx to it.name) } else emptyMap()
+            val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, met, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
             // 차가 아무 답도 안 했으면 결과로 남기지 않아요('고장코드 없음'처럼 보이지 않게). 지난 결과는 그대로 둬요
-            if (r.only == null && fresh.silent && !fresh.stopped) error(if (r.quick && e.heard) "엔진이 표준 OBD 에 답하지 않아요. 키 ON 인지 확인하고, 그대로면 '전체 다시 검색'을 눌러 주세요" else ScanReport.SILENT)
+            if (r.only == null && fresh.silent && !fresh.stopped) error(if (r.quick && e.heard) "엔진이 표준 OBD 에 답하지 않아요. 키 ON 인지 확인하고, 그대로면 '전체 다시 검색'을 눌러 주세요" else AppGraph.noAnswer())
             val out = merge(r, fresh)
             finish(r, out); quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
             state.value = State(message = if (out.stopped) "검색을 멈췄어요. 보지 못한 시스템은 '검색 안 함'으로 표시돼요" else null)
@@ -88,9 +92,10 @@ object ScanRunner {
             val codes = it.systems.flatMap { s -> s.dtcs.map { d -> d.full } } + it.obdDtcs.map { d -> d.full }
             // 끝까지 한 전체 스캔이면 실제로 응답한 제어기를 기억해요(다음부터 이 차에 있는 시스템만 골라 보여 줌)
             val full = !r.quick && r.only == null && !it.stopped && it.systems.isNotEmpty()
-            val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && (s.tx.length == 3 || AppGraph.conn.value.truck != null) }.map { s -> s.tx.uppercase() }
+            val met = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && (s.protocol != "OBD-II" || AppGraph.conn.value.truck != null) }; val seen = met.map { s -> s.tx.uppercase() }
+            val e = AppGraph.elm; val units = if (e == null || e.truck != null) emptyList() else met.map { s -> UnitSeen(s.tx.uppercase(), e.rxMap[s.tx.uppercase()] ?: Route.rxOf(s.tx.uppercase()), s.name) }
             val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) (if (it.systems.any { s -> s.state.read } || it.readiness.isNotEmpty()) "고장코드 없음" else v.lastSummary) else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
-                .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis()) else x }
+                .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis(), units = units) else x }
             AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, nv))
             AppGraph.vehicles.value.firstOrNull { x -> x.id == v.id }?.let { x -> AppGraph.currentVehicle.value = x }
         }
@@ -109,8 +114,9 @@ object ScanRunner {
         }
     }
 
-    /** 에어백(SRS) — 전체 소거에서 빼요 */
-    fun isAirbag(s: SystemResult) = s.tx.uppercase() in setOf("7D2", "7DA") || Regex("에어백|SRS|ACU|SDM", RegexOption.IGNORE_CASE).containsMatchIn(s.name)
+    /** 에어백(SRS) — 전체 소거에서 빼요. 7D2 는 현대·기아에서만 에어백이고 다른 회사는 다른 데 써서 이름으로 봐요 */
+    fun isAirbag(s: SystemResult) = AIRBAG.containsMatchIn(s.name) || s.tx.uppercase() in setOf("7D2", "7DA") && dev.semanti.scan.core.data.HkDtc.isHk(AppGraph.conn.value.brand)
+    private val AIRBAG = Regex("에어백|승객 감지|\\bSRS\\b|\\bACU\\b|\\bSDM\\b", RegexOption.IGNORE_CASE)
 
     /**
      * 고장코드 소거 → 바로 다시 읽어서 정말 없어졌는지 확인해요. 화면에서 길게 눌러야만 불려요.
@@ -128,7 +134,7 @@ object ScanRunner {
                 // 앞 차의 검색 결과로 이 차를 지우지 않게(다시 붙는 동안 차가 바뀌었을 수 있어요)
                 if (AppGraph.lastReport.value !== before || before.vin != null && AppGraph.conn.value.vin != null && before.vin != AppGraph.conn.value.vin) error("다른 차에 꽂혀 있어요. 이 차를 먼저 검색해 주세요")
                 val targets = before.systems.filter { hex == null || it.tx.equals(hex, true) }
-                val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) }
+                val todo = targets.filter { it.dtcs.isNotEmpty() && (hex != null || !isAirbag(it)) }
                 val bad = mutableListOf<String>()
                 todo.forEachIndexed { i, s -> state.update { it.copy(step = "${s.name} 소거", frac = 0.1f + 0.4f * i / todo.size) }
                     if (!runCatching { FullScan(e).clearOne(s.tx) }.getOrDefault(false)) bad += s.name }
@@ -153,7 +159,7 @@ object ScanRunner {
                 val back = after.values.filter { it.dtcs.isNotEmpty() }
                 val air = hex == null && targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
                 state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) (if (mute.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거했는데 ${mute.joinToString()} 이(가) 다시 읽을 때 답하지 않았어요. 잠시 뒤 재검색해서 확인하세요") else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
-                    (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()}" else "") + (if (air) " · 에어백은 건너뛰었어요(시스템 상세에서 따로 소거하세요)" else ""))
+                    (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()} — 시동을 끄고 키 ON 에서 다시 해 보세요. 요즘 차는 제조사 보안 때문에 전용 장비로만 지워지기도 해요" else "") + (if (air) " · 에어백은 건너뛰었어요(시스템 상세에서 따로 소거하세요)" else ""))
                 onDone(before, now)
             }.onFailure { state.value = State(error = "소거 실패: ${it.message}") }
         }

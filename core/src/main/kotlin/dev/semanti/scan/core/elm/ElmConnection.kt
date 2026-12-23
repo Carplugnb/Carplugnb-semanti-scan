@@ -82,6 +82,14 @@ class ElmConnection(
     @Volatile var listening: ObdProtocol? = null
     /** 대형 상용차로 붙었으면 그때 알아낸 통신 방법. 승용차면 null */
     @Volatile var truck: dev.semanti.scan.core.heavy.TruckLink? = null
+    /** 이 차의 제조사(알면). 제어기에 고장코드를 묻는 방법이 제조사마다 달라요 */
+    @Volatile var maker: dev.semanti.scan.core.vehicle.Brand? = null
+    /** 표준 OBD 가 통한 통신 방식. 제어기는 주소 길이가 다른 CAN 을 쓰기도 해서, 제어기에 물은 뒤 여기로 돌아와요 */
+    @Volatile var home: ObdProtocol? = null; private set
+    /** 제어기마다 지난번에 통한 고장코드 읽기 방법([dev.semanti.scan.core.uds.UdsService.readDtcs]) */
+    val dtcWays: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+    /** 열어 둔 진단 세션("7E0:03")과 마지막으로 쓴 시각. 5초쯤 안 물으면 제어기가 스스로 닫아요 */
+    val sessions: MutableMap<String, Long> = java.util.concurrent.ConcurrentHashMap()
     val header: String? get() = currentHeader
     /** 이 연결에서 차가 한 번이라도 답했는지. 키를 끈 채 붙으면 어댑터만 답하고 이건 false 예요 */
     @Volatile var heard = false; private set
@@ -231,7 +239,19 @@ class ElmConnection(
     }
 
     /**
-     * J1939 처럼 진단용이 아닌 CAN 프레임을 그대로 주고받게 바꿔요. 29비트 CAN(250k·500k)에서만 써요.
+     * 제어기 주소 길이에 맞는 CAN 방식으로 바꿔요(승용차). 속도는 이 차에서 통한 것 그대로예요.
+     * 표준 OBD 는 11비트인데 제어기는 29비트인 차(볼보·GM·폭스바겐 전기차 등)가 있고, 표준 OBD 만 K라인인 차도 있어요.
+     */
+    fun tune(x29: Boolean) {
+        val slow = (home ?: protocol).let { it == ObdProtocol.CAN_11_250 || it == ObdProtocol.CAN_29_250 }
+        val want = if (x29) (if (slow) ObdProtocol.CAN_29_250 else ObdProtocol.CAN_29_500) else if (slow) ObdProtocol.CAN_11_250 else ObdProtocol.CAN_11_500
+        if (protocol != want && !select(want)) throw ElmException("어댑터가 ${want.label} 을 지원하지 않아요")
+    }
+    /** 표준 OBD 가 통한 방식으로 돌아가요 */
+    private fun goHome() { home?.let { if (truck == null && protocol != it) select(it) } }
+
+    /**
+     * J1939 처럼 진단용이 아닌 CAN 프레임을 그대로 주고받게 바꿔요. 29비트 CAN(250k·500k)과, 확장 주소·TP 2.0 을 쓰는 11비트 차에서 써요.
      * 어댑터가 ISO-TP 로 풀려고 들면 방송 프레임이 "<DATA ERROR" 로 깨져 나와서 ATCAF0 이 필요해요.
      */
     fun enterRaw(p: ObdProtocol): Boolean = lock.withLock {
@@ -247,8 +267,12 @@ class ElmConnection(
     fun leaveRaw(): Unit = lock.withLock {
         if (!raw) return@withLock
         command("ATCAF1"); runCatching { command("ATCFC1"); command("ATV0") }
-        raw = false; forgetState()
+        raw = false; exact = false; forgetState()
     }
+
+    /** 데이터 길이를 준 만큼만(ATV1) 보낼지, 늘 8바이트로 채울지(ATV0). 날것 모드에서만 써요 */
+    private var exact = false
+    fun exactLength(on: Boolean) { if (raw && exact != on) { command(if (on) "ATV1" else "ATV0"); exact = on } }
 
     /** 29비트 ID 로 듣는 범위(ATCF/ATCM). 어댑터가 못 하면 false */
     fun rawFilter(filter: String, mask: String): Boolean {
@@ -288,13 +312,14 @@ class ElmConnection(
         }
         missedAt = System.currentTimeMillis()
         if (units.isEmpty() || !profile.extendedDiagnostics || !runCatching { select(ObdProtocol.CAN_11_500) }.getOrDefault(false)) return@withLock false
+        home = ObdProtocol.CAN_11_500
         val hit = units.any { tx -> runCatching {
             val rx = "%03X".format(tx + 8)
             setHeader("%03X".format(tx)); setRxFilter(rx); setTimeout(profile.obdTimeoutMs)
             request("3E00").second.any { it.source.equals(rx, true) }
         }.getOrDefault(false) }
         // 못 찾았으면 자동 찾기로 돌려놔요. 키를 켠 뒤 다시 물으면 어댑터가 찾아요
-        if (!hit) runCatching { command("ATSH 7DF"); setRxFilter(null); command("ATSP0"); forgetState(); protocol = ObdProtocol.AUTO }
+        if (!hit) { home = null; runCatching { command("ATSH 7DF"); setRxFilter(null); command("ATSP0"); forgetState(); protocol = ObdProtocol.AUTO } }
         hit
     }
 
@@ -303,11 +328,13 @@ class ElmConnection(
         if (!busUnknown) return
         val l = lines.map { it.replace(" ", "").uppercase() }
         if (l.any { Regex("7E[89A-F]0[0-9A-F][4-7].*").matches(it) }) protocol = ObdProtocol.CAN_11_500 else if (l.any { it.startsWith("18DAF1") }) protocol = ObdProtocol.CAN_29_500
+        if (!busUnknown) home = protocol
     }
 
     fun refreshProtocol(): ObdProtocol {
         val r = command("ATDPN")
         protocol = ObdProtocol.fromDpn(r.lines.firstOrNull().orEmpty())
+        home = protocol.takeIf { truck == null && it != ObdProtocol.AUTO && it != ObdProtocol.UNKNOWN }
         return protocol
     }
 
@@ -506,7 +533,7 @@ class ElmConnection(
 
     /** 일반 OBD 요청(기능 주소 7DF / 18DB33F1)로 되돌리기 */
     fun useFunctionalAddressing() {
-        leaveRaw()
+        leaveRaw(); goHome()
         // 제어기 하나에 맞춰 둔 흐름 제어(ATFCSM1)가 남아 있으면, 엔진이 길게 답할 때 엉뚱한 제어기로 '계속 보내'가 나가서 뒷부분이 안 와요
         if (fcUser) command("ATFCSM0")
         if (protocol.isCan) {

@@ -1,6 +1,7 @@
 package dev.semanti.scan.core.obd
 
 import dev.semanti.scan.core.data.HkDtc
+import dev.semanti.scan.core.data.MakerDtc
 import dev.semanti.scan.core.data.ObdEx
 import dev.semanti.scan.core.vehicle.Brand
 
@@ -20,7 +21,7 @@ object DtcSearch {
         val t = q.trim(); if (t.isEmpty()) return emptyList()
         // 상용차 코드: "SPN 3251", "3251", "SPN" 이라고 적으면 그쪽에서
         if (t.startsWith("SPN", true) || t.all { it.isDigit() } && t.length >= 2) return dev.semanti.scan.core.j1939.SpnText.search(t.replace(Regex("^SPN\\s*", RegexOption.IGNORE_CASE), ""), limit).map { Hit(it.first, it.second) }
-        val maker = HkDtc.codes(brand); val up = t.uppercase().replace(" ", "")
+        val maker = HkDtc.codes(brand).ifEmpty { MakerDtc.codes(brand) }; val up = t.uppercase().replace(" ", "")
         if (CODE.matches(up)) {
             val all = java.util.TreeMap(index); maker.forEach { (k, v) -> all.putIfAbsent(k, v) }
             return all.tailMap(up, true).entries.asSequence().takeWhile { it.key.startsWith(up.take(5)) }.take(limit).map { Hit(it.key, it.value) }.toList()

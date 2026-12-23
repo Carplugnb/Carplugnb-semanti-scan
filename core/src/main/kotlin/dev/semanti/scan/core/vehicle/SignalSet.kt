@@ -15,6 +15,7 @@ import dev.semanti.scan.core.uds.UdsService
  *
  * 한 command = (요청 주소 hdr, 응답 주소 rax, 서비스 22/21 + DID) 이고
  * 응답에서 서비스 바이트와 DID를 뗀 나머지의 비트 위치(bix)로 신호를 꺼내요.
+ * 제조사마다 주소를 적는 모양이 달라서, 읽을 때 앱이 쓰는 한 줄 주소([dev.semanti.scan.core.uds.Route])로 바꿔 둬요.
  */
 class SignalSet(val name: String, val commands: List<Command>) {
 
@@ -24,7 +25,21 @@ class SignalSet(val name: String, val commands: List<Command>) {
         val nullMin: Double?, val nullMax: Double?, val unit: String, val map: Map<String, String>?,
     )
     data class Signal(val id: String, val name: String, val path: String, val fmt: Format)
-    data class Command(val hdr: String, val rax: String?, val service: Int, val param: String, val signals: List<Signal>) {
+    /** 정의에 적힌 모델 연식 조건 */
+    data class Years(val from: Int?, val to: Int?, val list: List<Int>) {
+        fun covers(y: Int): Boolean = y in list || when {
+            from != null && to != null -> if (from <= to) y in from..to else y >= from || y <= to
+            from != null -> y >= from
+            to != null -> y <= to
+            else -> list.isEmpty()
+        }
+    }
+    /**
+     * @param hdr 요청 주소(7E0 · 18DA10F1 · 6F112 …)
+     * @param rax 정의에 따로 적힌 11비트 응답 주소. 없으면 그 길의 보통 규칙대로
+     * @param session 이 진단 세션을 열어야 값을 주는 항목(르노·닛산 C0, 폭스바겐 그룹 03)
+     */
+    data class Command(val hdr: String, val rax: String?, val service: Int, val param: String, val signals: List<Signal>, val session: String? = null, val years: Years? = null) {
         val request: String get() = "%02X".format(service) + param
         val key: String get() = "$hdr.${rax ?: "?"}.$request"
     }
@@ -34,6 +49,9 @@ class SignalSet(val name: String, val commands: List<Command>) {
     }
 
     val signalCount: Int get() = commands.sumOf { it.signals.size }
+
+    /** 이 연식에 해당하는 항목만. 연식을 모르면 전부 */
+    fun forYear(year: Int?): SignalSet = if (year == null || commands.all { it.years?.covers(year) != false }) this else SignalSet(name, commands.filter { it.years?.covers(year) != false })
 
     fun find(query: String): List<Pair<Command, Signal>> {
         val q = query.trim().lowercase()
@@ -46,7 +64,7 @@ class SignalSet(val name: String, val commands: List<Command>) {
     fun read(uds: UdsService, wanted: List<Pair<Command, Signal>>): List<Reading> {
         val out = mutableListOf<Reading>()
         for ((cmd, sigs) in wanted.groupBy({ it.first }, { it.second })) {
-            val r = runCatching { uds.request(cmd.hdr, cmd.request, cmd.rax) }.getOrNull()
+            val r = runCatching { uds.read(cmd.hdr, cmd.request, cmd.rax, cmd.session) }.getOrNull()
             val data = r?.data
             if (data == null) { sigs.forEach { out += Reading(it, null, r?.note ?: r?.nrc?.let { n -> "거부 %02X".format(n) } ?: "응답 없음") }; continue }
             val skip = 1 + cmd.param.length / 2
@@ -57,6 +75,21 @@ class SignalSet(val name: String, val commands: List<Command>) {
     }
 
     companion object {
+        /**
+         * 정의의 주소 조각들을 한 줄로: hdr "7E0" → 7E0, hdr "6F1" + eax "12" → 6F112, hdr "DA10" → 18DA10F1, pri "14" → 14DA10F1,
+         * hdr "FC00" → 17FC00[제어기], hdr "D016" + tst "35" → 1DD01635. 단체 주소(DBxx)와 K라인은 이 방식으로 못 물어서 null.
+         */
+        internal fun address(c: Map<String, Any?>): String? {
+            val h = c.str("hdr")?.uppercase() ?: return null; val proto = c.str("proto").orEmpty()
+            if (proto.startsWith("14230") || proto.startsWith("9141") || h.any { it !in '0'..'9' && it !in 'A'..'F' }) return null
+            if (h.length == 3) return h + c.str("eax")?.uppercase()?.padStart(2, '0').orEmpty()
+            if (h.length == 8) return h
+            if (h.length != 4 || h.startsWith("DB")) return null
+            val vw = h == "FC00"
+            val last = (c.str("tst") ?: if (vw) c.str("rax")?.takeLast(2) ?: return null else "F1").uppercase()
+            return (c.str("pri")?.uppercase() ?: if (vw) "17" else "18") + h + last
+        }
+
         fun parse(name: String, json: String): SignalSet {
             val root = Json.parse(json).obj()
             val cmds = root["commands"].arr().mapNotNull { c0 ->
@@ -72,7 +105,11 @@ class SignalSet(val name: String, val commands: List<Command>) {
                             d("mul") ?: 1.0, d("div") ?: 1.0, d("add") ?: 0.0, d("min"), d("max"), d("nullmin"), d("nullmax"),
                             f.str("unit") ?: "", f["map"]?.obj()?.mapValues { (_, v) -> (v.obj()["description"] ?: v).toString() }))
                 }
-                Command(c.str("hdr") ?: return@mapNotNull null, c.str("rax"), service, cmd.value.toString().uppercase(), signals)
+                val tx = address(c) ?: return@mapNotNull null
+                // 29비트의 응답 주소는 끝부분만 적혀 있기도 해서(DAF110 · 2AF111) 규칙으로 정해요
+                val rx = c.str("rax")?.uppercase()?.takeIf { tx.length != 8 && it.length == 3 }
+                val years = c["filter"]?.obj()?.let { f -> Years(f.int("from"), f.int("to"), f["years"].arr().mapNotNull { (it as? Number)?.toInt() }) }
+                Command(tx, rx, service, cmd.value.toString().uppercase(), signals, c.str("din")?.uppercase()?.takeIf { it.length == 2 }, years)
             }
             return SignalSet(name, cmds)
         }

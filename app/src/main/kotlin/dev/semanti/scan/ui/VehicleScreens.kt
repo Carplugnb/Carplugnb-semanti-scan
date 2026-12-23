@@ -97,27 +97,29 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 vinNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 
                 Step("1. 제조사")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Brand.entries.forEach { b ->
-                        PickChip(selected = r.brand == b, onClick = {
-                            if (r.brand != b) { r = r.copy(brand = b, model = "", generation = "", engineLabel = ""); modelQuery = "" }
-                            customModel = Models.BY_BRAND[b] == null
-                        }, label = { Text(b.label) })
-                    }
-                }
+                var picking by remember { mutableStateOf(false) }
+                DropButton(if (r.brand == Brand.OTHER) "제조사 고르기" else r.brand.label) { picking = true }
+                if (picking) MakerDialog(r.brand, onDone = { picking = false }) { b -> if (b != null) {
+                    if (r.brand != b) { r = r.copy(brand = b, model = "", generation = "", engineLabel = ""); modelQuery = "" }
+                    customModel = Models.BY_BRAND[b] == null
+                } }
                 Step("2. 차종")
                 Models.BY_BRAND[r.brand]?.let { all ->
                     // 차종이 많으면(현대·기아·BMW·벤츠…) 이름으로 찾기
                     if (all.size > 12) OutlinedTextField(modelQuery, { modelQuery = it.take(20) }, label = { Text("차종 찾기 (${all.size}개)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    val q = modelQuery.trim().replace(" ", "")
-                    val list = if (q.isEmpty()) all else all.filter { it.replace(" ", "").contains(q, ignoreCase = true) || it == r.model }
+                    val hit = remember(r.brand, modelQuery) { modelsOf(r.brand, modelQuery) }
+                    val list = (if (r.model in all && r.model !in hit.take(24)) listOf(r.model) else emptyList()) + hit.take(24)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         list.forEach { m -> PickChip(selected = r.model == m && !customModel, onClick = {
-                            if (r.model != m) r = r.copy(model = m, generation = Catalog.generationFor(r.brand, m, r.year)?.code ?: "", engineLabel = "")
+                            if (r.model != m) {
+                                if (r.model.isNotBlank()) { r = r.copy(fuel = "", displacementL = null, cylinders = null); dispText = "" }   // 앞에서 고른 차의 엔진이 따라가지 않게
+                                r = r.copy(model = m, generation = Catalog.generationFor(r.brand, m, r.year)?.code ?: "", engineLabel = "", fuel = if (Catalog.electricOnly(r.brand, m)) "전기" else r.fuel)
+                            }
                             customModel = false
                         }, label = { Text(m) }) }
                         PickChip(selected = customModel, onClick = { customModel = true; r = r.copy(model = "", generation = "", engineLabel = ""); customEngine = true }, label = { Text("목록에 없음") })
                     }
+                    if (hit.size > 24) Text("${hit.size - 24}개가 더 있어요. 이름을 치면 나와요(영어도 돼요).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (customModel || Models.BY_BRAND[r.brand] == null)
                     OutlinedTextField(r.model, { r = r.copy(model = it.take(30)) }, label = { Text("차종 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -137,17 +139,18 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                     }, label = { Text("$y") }) }
                 }
                 Step(if (gens.isNotEmpty()) "5. 엔진" else "4. 연료 · 엔진")
-                if (gen != null) {
+                val listed = gen?.engines?.isNotEmpty() == true      // 세계 목록의 차는 엔진이 안 적혀 있어요
+                if (gen != null && listed) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         gen.engines.forEach { e -> PickChip(selected = !customEngine && r.engineLabel == e.title, onClick = { pickEngine(e) }, label = { Text(e.title) }) }
                         PickChip(selected = customEngine, onClick = { customEngine = true; r = r.copy(engineLabel = "") }, label = { Text("직접 입력") })
                     }
-                } else if (gens.isNotEmpty()) {
+                } else if (gen == null && gens.any { it.engines.isNotEmpty() }) {
                     Text("세대를 고르면 그 세대의 엔진이 나와요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (gen == null || customEngine) {
+                if (gen == null || !listed || customEngine) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Models.FUELS.forEach { f -> PickChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
+                        (if (Catalog.electricOnly(r.brand, r.model)) listOf("전기") else Models.FUELS).forEach { f -> PickChip(selected = r.fuel == f, onClick = { r = r.copy(fuel = f) }, label = { Text(f) }) }
                     }
                     if (Models.needsEngine(r.fuel)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

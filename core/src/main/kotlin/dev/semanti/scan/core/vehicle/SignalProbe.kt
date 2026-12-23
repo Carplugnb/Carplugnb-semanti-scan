@@ -24,7 +24,7 @@ object SignalProbe {
             for (c in list) {
                 if (cancelled()) { stopped = true; break }
                 if (!answered && quiet >= 3) { dead += c.key; done++; continue }   // 이 제어기는 응답이 없어요 → 나머지는 건너뜀
-                val r = runCatching { uds.request(c.hdr, c.request, c.rax) }.getOrNull()
+                val r = runCatching { uds.read(c.hdr, c.request, c.rax, c.session) }.getOrNull()
                 when {
                     r?.data != null -> { alive += c.key; answered = true }
                     r?.nrc != null -> { answered = true; if (r.nrc in SOFT) alive += c.key else dead += c.key }

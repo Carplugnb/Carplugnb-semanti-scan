@@ -375,7 +375,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
             else if (tx != null && !d.isSpn && !dev.semanti.scan.core.heavy.KLine.isTx(tx)) OutlinedButton(onClick = { scope.launch { extra = "읽는 중…"; extra = withContext(Dispatchers.IO) { faultData(tx, d) } } }) { Text("고장상황 · 발생 횟수") }
             if (d.code.startsWith("P030")) OutlinedButton(onClick = { Ui.openTool("obd:3") }) { Text("실린더별 실화") }
             OutlinedButton(onClick = { askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. 이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.") }) { Text("지침서에서 찾기") }
-            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.label} ${d.code}")))) } }) { Text("웹에서 찾기") }
+            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())))) } }) { Text("웹에서 찾기") }
         }
         extra?.let { Text(it, style = ty.bodyMedium) }
         Bulletins(activity, d.code)
@@ -433,7 +433,7 @@ private fun UnsureCode(activity: MainActivity, d: Dtc) {
     val scope = rememberCoroutineScope(); val ty = MaterialTheme.typography; val cs = MaterialTheme.colorScheme
     var guess by remember(d.code) { mutableStateOf<String?>(null) }; var asking by remember(d.code) { mutableStateOf(false) }; var msg by remember(d.code) { mutableStateOf<String?>(null) }
     fun ask() {
-        if (!dev.semanti.scan.ai.AiQuick.available(activity)) { ClaudeLauncher.open(activity, "${AppGraph.conn.value.brand.label} 차에서 ${d.full} 코드가 떴는데 앱 자료에 뜻이 없어. 이 제조사에서 이 코드의 뜻을 아는 대로 알려 주고, 확실하지 않으면 확실하지 않다고 말해 줘. 맞는 뜻을 찾으면 save_dtc_note 로 한 줄(80자 이내) 저장해 줘."); return }
+        if (!dev.semanti.scan.ai.AiQuick.available(activity)) { ClaudeLauncher.open(activity, "${AppGraph.conn.value.brand.short} 차에서 ${d.full} 코드가 떴는데 앱 자료에 뜻이 없어. 이 제조사에서 이 코드의 뜻을 아는 대로 알려 주고, 확실하지 않으면 확실하지 않다고 말해 줘. 맞는 뜻을 찾으면 save_dtc_note 로 한 줄(80자 이내) 저장해 줘."); return }
         asking = true; msg = "AI 에게 묻는 중…"
         scope.launch { val v = AppGraph.currentVehicle.value
             val r = withContext(Dispatchers.IO) { runCatching { dev.semanti.scan.ai.AiQuick.dtcMeaning(activity.applicationContext, DtcText.key(d.code), AppGraph.conn.value.brand.label, listOfNotNull(v?.model, v?.generation, v?.year?.toString(), v?.engine).filter { it.isNotBlank() }.joinToString(" ")) } }

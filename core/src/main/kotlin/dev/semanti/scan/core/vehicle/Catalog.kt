@@ -1,7 +1,7 @@
 package dev.semanti.scan.core.vehicle
 
 /**
- * 정밀 차종 목록: 제조사 → 차종 → 세대(코드·생산 연식) → 엔진(연료·배기량·기통·엔진 이름).
+ * 정밀 차종 목록: 제조사 → 차종 → 세대(코드·생산 연식) → 엔진(연료·배기량·기통·엔진 이름). 여기에 없는 세계 차종은 [WorldCatalog] 에서 이어져요.
  * 공개된 국내 판매 제원을 바탕으로 2010년 전후 이후 주력 차종 위주로 넣었어요. 빠지거나 틀린 건 '직접 입력'으로 고쳐 쓰면
  * 그 차대번호(VIN) 앞자리와 같이 이 기기에 기억돼요(VinBook).
  */
@@ -245,9 +245,16 @@ object Catalog {
         g(C, "다마스 · 라보", "다마스", 1991, 2021, lpg(0.8, 3, "0.8 LPG")),
     ) + ImportCatalog.LIST
 
-    fun brands(): List<Brand> = ALL.map { it.brand }.distinct()
-    fun models(b: Brand): List<String> = ALL.filter { it.brand == b }.map { it.model }.distinct()
-    fun generations(b: Brand, model: String): List<Generation> = ALL.filter { it.brand == b && it.model == model }.sortedByDescending { it.from }
+    private val precise: Map<Brand, Map<String, List<Generation>>> by lazy { ALL.groupBy { it.brand }.mapValues { (_, l) -> l.groupBy { it.model } } }
+    fun brands(): List<Brand> = Brand.entries.filter { it in precise || WorldCatalog.cars(it).isNotEmpty() }
+    /** 정밀 목록의 차종이 먼저, 이어서 세계 목록의 차종 */
+    fun models(b: Brand): List<String> = (precise[b]?.keys.orEmpty() + WorldCatalog.cars(b).map { it.name }).toList()
+    /** 새 세대부터. 세계 목록에서 온 세대는 엔진 목록이 비어 있어요(전기차로만 나온 차는 '전기') */
+    fun generations(b: Brand, model: String): List<Generation> = (precise[b]?.get(model).orEmpty() + WorldCatalog.find(b, model)?.gens.orEmpty()).sortedByDescending { it.from }.let { l ->
+        if (electric(l)) l.map { g -> if (g.engines.isEmpty()) g.copy(engines = listOf(ev())) else g } else l }
+    private fun electric(l: List<Generation>) = l.flatMap { it.engines }.let { e -> e.isNotEmpty() && e.all { it.fuel == "전기" } }
+    /** 전기차로만 나온 차종인지(연료를 따로 고를 필요가 없어요) */
+    fun electricOnly(b: Brand, model: String): Boolean = WorldCatalog.find(b, model)?.electric == true || electric(generations(b, model))
     /** 연식으로 세대 고르기(겹치면 최신 세대) */
     fun generationFor(b: Brand, model: String, year: Int?): Generation? =
         generations(b, model).let { gs -> year?.let { y -> gs.firstOrNull { it.covers(y) } } ?: gs.singleOrNull() }
@@ -256,5 +263,5 @@ object Catalog {
     fun isTruck(b: Brand, model: String): Boolean = ALL.any { it.truck && it.brand == b && it.model == model }
     /** 단자 배선이 일반 진단기와 달라 전용 젠더가 있어야 하는 차: 2004~2007년 마이티·카운티(D4DD) */
     fun needsPinAdapter(r: VehicleRecord?): Boolean = isTruck(r) && r!!.model in setOf("마이티", "카운티") && ("D4DD" in r.engineLabel || r.engineLabel.isBlank() && r.year in 2004..2007)
-    fun find(b: Brand, model: String, code: String): Generation? = ALL.firstOrNull { it.brand == b && it.model == model && it.code == code }
+    fun find(b: Brand, model: String, code: String): Generation? = generations(b, model).firstOrNull { it.code == code }
 }

@@ -12,6 +12,7 @@ import dev.semanti.scan.core.obd.Pids
 import dev.semanti.scan.core.obd.ScanReport
 import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.obd.SystemResult
+import dev.semanti.scan.core.uds.EcuHints
 import kotlin.math.sqrt
 
 /** 몇 초 동안 모은 값의 요약 */
@@ -70,7 +71,7 @@ object Collector {
         r.systems.forEach { s -> s.dtcs.forEach { d -> out.putIfAbsent(s.tx + d.full, CodeFact(d.code, d.full, d.state(), s.tx, s.name, d.description)) } }
         val rank = listOf("영구", "확정", "대기")
         r.obdDtcs.sortedBy { rank.indexOf(it.state()) }.forEach { d ->
-            val dup = out.values.any { it.code == d.code && (d.isSpn || it.tx in setOf("7E0", "7E1", "7E8", "7E9")) }
+            val dup = out.values.any { it.code == d.code && (d.isSpn || it.tx in setOf("7E0", "7E1", "7E8", "7E9") || EcuHints.isDrive(it.system)) }
             if (!dup) out.putIfAbsent("OBD" + d.code, CodeFact(d.code, d.full, d.state(), "7E0", "엔진(표준 OBD)", d.description))
         }
         return out.values.toList()
@@ -137,9 +138,16 @@ object Collector {
         val v = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm
         return Facts(vehicle, guess, displacementL, odo, codes, ff?.dtc, ff?.values?.associate { it.def.key to it.value }.orEmpty(), idle, emptyMap(), misfireOf(m06.orEmpty()), m06.orEmpty(), v,
-            (rep?.systems?.filter { it.state.answered }?.map { it.tx }.orEmpty() + (if (rep?.readiness.isNullOrEmpty()) emptyList() else listOf("OBD"))).toSet(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(),
+            (rep?.systems?.filter { it.state.answered }?.map { seat(it) }.orEmpty() + (if (rep?.readiness.isNullOrEmpty()) emptyList() else listOf("OBD"))).toSet(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { seat(it) }?.toSet().orEmpty(),
             findings, symptom, note, secs)
     }
+
+    /**
+     * 진단 규칙은 상대 제어기를 현대·기아 주소로 적어요([Rules.LOST]). 다른 제조사는 같은 일을 하는 제어기의 주소가 달라서 이름으로 찾아 그 자리에 놓고,
+     * 주소만 우연히 같은 다른 제어기(포드의 7C6 은 후측방 레이더)는 섞이지 않게 표시해요.
+     */
+    internal fun seat(s: SystemResult): String = SEATS.firstOrNull { s.name.startsWith(it.first) && !s.name.startsWith("엔진룸") }?.second ?: if (s.tx in Rules.LOST.values) "x" + s.tx else s.tx
+    private val SEATS = listOf("엔진" to "7E0", "변속기" to "7E1", "ABS" to "7D1", "바디" to "7A0", "에어백" to "7D2", "계기판" to "7C6", "전동 조향" to "7D4", "조향(" to "7D4", "하이브리드" to "7E2", "모터" to "7E3", "구동 모터" to "7E3", "배터리" to "7E4", "구동 배터리" to "7E4")
 
     /** 실린더별 실화 수(최근 10주행 평균 0B 와 이번 주행 0C 중 큰 값) */
     fun misfireOf(r: List<Mode06Result>, tid: Int? = null): Map<Int, Int> = r.filter { it.mid in 0xA2..0xAD && (if (tid == null) it.tid == 0x0B || it.tid == 0x0C else it.tid == tid) }

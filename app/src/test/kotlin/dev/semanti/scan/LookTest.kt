@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit
  * 에뮬레이터 없이 이 컴퓨터에서 진짜 화면을 그려 PNG 로 저장하고(scripts/look.sh), 깨진 곳을 찾아 audit.txt 에 적어요.
  * 한 줄에 하나: 파일이름 크기[@글씨배율] 화면 [기다릴 초] [브랜드] [누를 곳 x,y(dp) …]
  * 누를 곳 대신 film:x,y:장수:간격ms 를 쓰면 누른 뒤의 움직임을 프레임으로 찍어요(파일이름-01.png …).
+ * tap:글자 는 그 글이 적힌 곳을 누르고(빈칸은 _), type:몇째:글자 는 그 입력칸에 글을 넣고, wait:ms 는 한 번 그린 뒤 그만큼 더 기다려요.
  * turn:번수:간격ms 는 그 화면을 연 채 눕혔다 세우기를 되풀이해요. 돌리는 순간 앱이 꺼지면 어느 화면인지 audit.txt 에 남아요.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +75,7 @@ class LookTest {
             val c = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("shot", l[0][2])).setup(); spin(7000)
             l.forEach { a -> val name = a[0]; val shot = a[2]; val b0 = a.getOrNull(4)?.let { dev.semanti.scan.core.vehicle.Brand.valueOf(it) }
                 if ("truck:" !in shot) { AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름") }   // "truck:화면" 은 데모 24V 상용차 그대로
+                if (shot.endsWith("#select")) { c.newIntent(Intent().putExtra("shot", "home")); spin(400) }   // 앞에서 고르던 창을 닫고 처음부터
                 c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
                 a.firstOrNull { it.startsWith("roll:") }?.split(":")?.let { q -> repeat(q[1].toInt()) { i -> val end = System.currentTimeMillis() + 60; while (System.currentTimeMillis() < end) Thread.sleep(5); repeat(q[2].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }; save(v, File(out, "%s-%02d.png".format(name, i))) } }   // 누르지 않고 화면을 연 순간부터 찍어요
                 a.firstOrNull { it.startsWith("turn:") }?.split(":")?.let { t -> spin(1200); turn(c, sz, t[1].toInt(), t[2].toLong())?.let { audit.append("$name\t$sz\t돌리면 꺼짐\t$it\n"); println("돌리면 꺼짐 $name $it") } }
@@ -81,6 +83,9 @@ class LookTest {
                 val nap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); spin(300); v.draw(Canvas(nap)); spin((a.getOrElse(3) { "2.5" }.toDouble() * 1000).toLong()); v.draw(Canvas(nap)); nap.recycle(); spin(300)
                 a.drop(5).filter { !it.startsWith("roll:") && !it.startsWith("turn:") }.forEach { p -> if (p.startsWith("film:")) { val q = p.split(":"); val (x, y) = q[1].split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y)
                         repeat(q[2].toInt()) { i -> save(v, File(out, "%s-%02d.png".format(name, i))); repeat(q[3].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }; spin(600) }
+                    else if (p.startsWith("tap:")) { if (!Audit.tap(dialog() ?: v, p.removePrefix("tap:").replace('_', ' '))) { println("못 누름 $name $p"); audit.append("$name\t$sz\t못 누름\t$p\n") }; spin(900) }
+                    else if (p.startsWith("wait:")) { val w = dialog() ?: v; val b = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888); w.draw(Canvas(b)); spin(p.removePrefix("wait:").toLong()); w.draw(Canvas(b)); b.recycle(); spin(200) }   // 자리 잡기는 그릴 때 하니까 한 번 그리고 기다려요
+                    else if (p.startsWith("type:")) { val q = p.split(":", limit = 3); Audit.type(dialog() ?: v, q[1].toInt(), q[2].replace('_', ' ')); spin(900) }
                     else { val (x, y) = p.split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y); spin(900) } }
                 save(v, File(out, "$name.png")); println("그림 $name ${v.width}x${v.height}")
                 Audit.check(listOfNotNull(dialog() ?: v), texts).forEach { audit.append(name).append('\t').append(sz).append('\t').append(it).append('\n') }
@@ -97,6 +102,13 @@ private object Audit {
     private fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { walk(it) }
     private fun name(n: SemanticsNode): String = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: n.children.firstNotNullOfOrNull { name(it).ifBlank { null } } ?: ""
     private fun up(n: SemanticsNode) = generateSequence(n.parent) { it.parent }
+    private fun own(n: SemanticsNode) = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: "").replace("\uFEFF", "")
+    private fun all(v: View) = roots(v).flatMap { walk(it.semanticsOwner.unmergedRootSemanticsNode) }
+
+    /** 글이 적힌 곳 누르기: 딱 맞는 것 먼저, 없으면 그 글로 시작하는 것 */
+    fun tap(v: View, text: String): Boolean { val l = all(v); val n = l.firstOrNull { own(it) == text } ?: l.firstOrNull { own(it).startsWith(text) } ?: return false
+        return generateSequence(n) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }?.invoke() ?: false }
+    fun type(v: View, i: Int, text: String) { all(v).filter { it.config.contains(SemanticsActions.SetText) }[i].config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(text)) }
     private fun word(a: Char, b: Char) = !a.isWhitespace() && !b.isWhitespace() && (a == '\uFEFF' || b == '\uFEFF' || (a.isLetterOrDigit() && b.isLetterOrDigit()))
 
     fun check(views: List<View>, texts: Map<String, TextLayoutResult>): List<String> {

@@ -3,7 +3,7 @@ package dev.semanti.scan.core.vehicle
 /**
  * 차종 → OBDb(github.com/OBDb, CC BY-SA 4.0) 신호 정의 저장소 이름. 차종을 고르면 그 차의 확장 센서 정의
  * (변속기 오일 온도, 실린더별 실화·노크 지각, 배터리 센서, EV 배터리 등)를 자동으로 받아요.
- * 2026-12 에 실제로 있는 저장소만 넣었어요. 없는 차종은 null.
+ * 2026-12 에 실제로 있는 저장소만 넣었어요. 여기에 없는 차종은 세계 목록([WorldCatalog])에 적힌 저장소를, 그것도 없으면 제조사 공통 정의를 참고로 써요.
  */
 object ObdbMap {
     private val H = mapOf(
@@ -83,16 +83,33 @@ object ObdbMap {
         ),
     )
 
-    /** 이 차에 쓸 정의 후보(앞에서부터 시도). 정확한 것 → 형제 차종 순서 */
+    /** 제조사마다 여러 차종의 정의를 모아 둔 저장소. 항목이 있는 것만 */
+    private val MAKER: Map<Brand, String> = mapOf(
+        Brand.HYUNDAI to "Hyundai", Brand.KIA to "Kia", Brand.GENESIS to "Genesis", Brand.RENAULT_KOREA to "Renault", Brand.CHEVROLET to "Chevrolet", Brand.BMW to "BMW", Brand.MINI to "MINI", Brand.ROLLS_ROYCE to "Rolls-Royce",
+        Brand.MERCEDES to "Mercedes-Benz", Brand.SMART to "Smart", Brand.AUDI to "Audi", Brand.VOLKSWAGEN to "Volkswagen", Brand.PORSCHE to "Porsche", Brand.SKODA to "Skoda", Brand.SEAT to "SEAT", Brand.CUPRA to "CUPRA", Brand.BENTLEY to "Bentley",
+        Brand.LAMBORGHINI to "Lamborghini", Brand.TOYOTA to "Toyota", Brand.LEXUS to "Lexus", Brand.DAIHATSU to "Daihatsu", Brand.SUZUKI to "Suzuki", Brand.HONDA to "Honda", Brand.ACURA to "Acura", Brand.NISSAN to "Nissan", Brand.INFINITI to "INFINITI",
+        Brand.MAZDA to "Mazda", Brand.SUBARU to "Subaru", Brand.MITSUBISHI to "Mitsubishi", Brand.FORD to "Ford", Brand.LINCOLN to "Lincoln", Brand.JEEP to "Jeep", Brand.CHRYSLER to "Chrysler", Brand.DODGE to "Dodge", Brand.RAM to "RAM",
+        Brand.CADILLAC to "Cadillac", Brand.GMC to "GMC", Brand.BUICK to "Buick", Brand.HOLDEN to "Holden", Brand.VOLVO to "Volvo", Brand.POLESTAR to "Polestar", Brand.LOTUS to "Lotus", Brand.LAND_ROVER to "Land-Rover", Brand.JAGUAR to "Jaguar",
+        Brand.PEUGEOT to "Peugeot", Brand.CITROEN to "Citroen", Brand.DS to "DS", Brand.FIAT to "FIAT", Brand.MASERATI to "Maserati", Brand.ALFA_ROMEO to "Alfa-Romeo", Brand.RENAULT to "Renault", Brand.DACIA to "Dacia",
+        Brand.BYD to "BYD", Brand.MG to "MG", Brand.GREAT_WALL to "Haval", Brand.GAC to "GAC", Brand.CHANGAN to "Changan", Brand.TATA to "Tata")
+
+    /** 이 차에 쓸 정의 후보(앞에서부터 시도). 정확한 것 → 형제 차종 → 제조사 공통 순서 */
     fun candidates(r: VehicleRecord?): List<Ref> {
-        if (r == null || r.model.isBlank()) return emptyList()
+        if (r == null || r.model.isBlank() || Catalog.isTruck(r)) return emptyList()
         val p = Fit.power(r)
         val out = mutableListOf<Ref>()
         exactFor(r)?.let { out += Ref(it, true) }
+        if (out.isEmpty()) WorldCatalog.find(r.brand, r.model)?.repos?.let { m ->
+            val key = when (p) { Fit.Power.HEV -> "HEV"; Fit.Power.PHEV -> "PHEV"; Fit.Power.EV -> "EV"; else -> "" }
+            (m[key] ?: m[""])?.let { out += Ref(it, true) }
+            // 이 갈래 정의가 없으면 같은 차의 다른 갈래 것이라도 참고로
+            if (out.isEmpty()) m.values.firstOrNull()?.let { out += Ref(it, false, "같은 차종의 다른 동력 방식 정의") }
+        }
         if (r.brand == Brand.KIA && r.model == "스포티지" && (p == Fit.Power.HEV || p == Fit.Power.PHEV))
             out.add(0, Ref(if (p == Fit.Power.PHEV) "Kia-Sportage-PHEV" else "Kia-Sportage-HEV", true))
         if (r.brand == Brand.HYUNDAI && r.model == "아이오닉" && p == Fit.Power.PHEV) out.add(0, Ref("Hyundai-IONIQ-PlugIn-Hybrid", true))
         if (p != Fit.Power.EV || r.model == "EV4") SIBLING[r.brand]?.get(r.model)?.forEach { (repo, why) -> out += Ref(repo, false, why) }
+        MAKER[r.brand]?.let { out += Ref(it, false, "${r.brand.short} 여러 차종의 정의를 모은 것") }
         return out.distinctBy { it.repo }
     }
 

@@ -136,7 +136,7 @@ object Cluster {
         val known = !DtcText.unsure(c.code)
         val desc = c.desc.ifBlank { DtcText.describe(c.code) }
         val t = desc.substringBefore(" — ").take(40)
-        val net = dev.semanti.scan.core.obd.SystemGroup.ofCode(c.code) == dev.semanti.scan.core.obd.SystemGroup.NETWORK
+        val net = dev.semanti.scan.core.obd.SystemGroup.ofCode(c.code, c.system) == dev.semanti.scan.core.obd.SystemGroup.NETWORK
         return Family("g_" + c.code, if (known) t else "${c.code} (뜻을 모르는 코드)", listOf(c.code to c.code), FuelCond.ALL, 6, if (known) partName(t) else "${c.code} 관련 부품",
             if (known) "이 코드는 앱의 정비 규칙에 없어서 일반 순서로 봐요. 정비지침서의 코드별 점검 절차가 먼저예요" else "제조사 전용 코드일 수 있어요. 정비지침서에서 코드를 찾아보는 게 먼저예요",
             if (net) mapOf("modpow" to 2.0, "can" to 1.6, "lowv" to 1.6, "modecu" to 0.8) else mapOf("_wire" to 2.2, "_sensor" to 2.2, "_power" to 0.8, "lowv" to 0.5, "_ecu" to 0.4))

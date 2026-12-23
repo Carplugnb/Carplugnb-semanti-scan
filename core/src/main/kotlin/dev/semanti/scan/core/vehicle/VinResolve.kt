@@ -63,6 +63,16 @@ object VinResolve {
         "TRAX" to "트랙스 크로스오버", "TRAILBLAZER" to "트레일블레이저", "MALIBU" to "말리부", "SPARK" to "스파크",
     )
 
+    /** 미국에서 파는 이름(리콜 조회용): 국내 이름과 다른 차는 따로, 나머지는 영어 이름 그대로 */
+    fun usName(r: VehicleRecord?): String = when {
+        r == null || r.model.isBlank() -> ""
+        r.brand == Brand.KIA && r.model == "K5" -> if ((r.year ?: 2021) < 2021) "Optima" else "K5"
+        r.brand == Brand.KIA && r.model == "카니발" -> if ((r.year ?: 2022) < 2022) "Sedona" else "Carnival"
+        else -> US_ONLY[r.brand to r.model] ?: WorldCatalog.english(r.brand, r.model)
+    }
+    private val US_ONLY = mapOf((Brand.HYUNDAI to "아반떼") to "Elantra", (Brand.HYUNDAI to "그랜저") to "Azera", (Brand.KIA to "K3") to "Forte", (Brand.KIA to "포르테") to "Forte", (Brand.KIA to "K7") to "Cadenza",
+        (Brand.KIA to "K9") to "K900", (Brand.KIA to "로체") to "Optima", (Brand.KIA to "프라이드") to "Rio", (Brand.KIA to "카렌스") to "Rondo", (Brand.KIA to "오피러스") to "Amanti")
+
     fun fuelFromNhtsa(primary: String?, electrification: String?): String = when {
         electrification?.contains("PHEV", true) == true || electrification?.contains("Plug", true) == true -> "하이브리드"
         electrification?.contains("HEV", true) == true -> "하이브리드"
@@ -79,7 +89,10 @@ object VinResolve {
         val model = r["Model"]?.trim().orEmpty()
         val year = r["ModelYear"]?.toIntOrNull()
         if (model.isBlank() && year == null) return null
-        val kr = US_TO_KR[model.uppercase()] ?: model
+        // 앞자리만으로 제조사를 모르면 자료에 적힌 제조사로
+        val made = r["Make"]?.takeIf { it.isNotBlank() }?.let { m -> Brand.entries.firstOrNull { it.en.equals(m.trim(), true) } }
+        @Suppress("NAME_SHADOWING") val info = if (info.brand == Brand.OTHER && made != null) info.copy(brand = made) else info
+        val kr = US_TO_KR[model.uppercase()]?.takeIf { it in Catalog.models(info.brand) } ?: WorldCatalog.byEnglish(info.brand, model) ?: model
         val disp = r["DisplacementL"]?.toDoubleOrNull()?.let { Math.round(it * 10) / 10.0 }
         val cyl = r["EngineCylinders"]?.toIntOrNull()
         val fuel = fuelFromNhtsa(r["FuelTypePrimary"], r["ElectrificationLevel"])

@@ -113,12 +113,17 @@ fun DtcLookupScreen(activity: MainActivity) {
         if (hits.size == 1) open = hits.first().code
     }
     ToolPage(keys = listOf(
-        FKey("웹에서 찾기", Icons.Outlined.Language, enabled = open != null) { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${brand.label} $open")))) },
+        FKey("웹에서 찾기", Icons.Outlined.Language, enabled = open != null) { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${brand.query} $open".trim())))) },
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
             OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · SPN 3251 · 촉매)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS, Brand.CHEVROLET, Brand.RENAULT_KOREA, Brand.KGM, Brand.OTHER).forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == Brand.OTHER) "그 밖" else b.label) }) } }
+            var picking by remember { mutableStateOf(false) }; val near = listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                near.forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(b.label) }) }
+                if (brand in near) PickChip(selected = false, onClick = { picking = true }, label = { Text("다른 제조사") }) else DropButton(if (brand == Brand.OTHER) "제조사 모름" else brand.label) { picking = true }
+            }
+            if (picking) MakerDialog(brand, onDone = { picking = false }) { b -> brand = b ?: Brand.OTHER }
         }
         if (busy) StatusLine("찾는 중…")
         LazyColumn(Modifier.weight(1f)) {
@@ -147,8 +152,8 @@ fun DtcLookupScreen(activity: MainActivity) {
 fun RecallScreen(activity: MainActivity) {
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var make by rememberSaveable { mutableStateOf(when (conn.brand.name) { "KIA" -> "KIA"; "GENESIS" -> "GENESIS"; else -> "HYUNDAI" }) }
-    var model by rememberSaveable { mutableStateOf("") }
+    var brand by rememberSaveable { mutableStateOf(conn.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand?.takeIf { it != Brand.OTHER } ?: Brand.HYUNDAI) }; val make = brand.en.uppercase()
+    var model by rememberSaveable { mutableStateOf(AppGraph.currentVehicle.value?.takeIf { it.brand == brand }.let { dev.semanti.scan.core.vehicle.VinResolve.usName(it) }) }
     var year by rememberSaveable { mutableStateOf((conn.modelYear ?: AppGraph.currentVehicle.value?.year)?.toString() ?: "") }
     var kw by rememberSaveable { mutableStateOf(AppGraph.lastReport.value?.obdDtcs?.map { it.code }?.distinct()?.joinToString(" ") ?: "") }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -174,9 +179,11 @@ fun RecallScreen(activity: MainActivity) {
         Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (conn.vin != null) " 차대번호는 복사해 뒀으니 붙여 넣으세요." else " 차대번호로 조회해요.")
         PaneTitle("미국 리콜 · 소비자 결함 신고 (NHTSA)")
         Block {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> PickChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) } }
+            var picking by remember { mutableStateOf(false) }
+            DropButton(brand.label) { picking = true }
+            if (picking) MakerDialog(brand, onDone = { picking = false }) { b -> if (b != null && b != Brand.OTHER && b != brand) { brand = b; model = "" } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = col(180)))
+                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("영어 이름") }, singleLine = true, modifier = Modifier.widthIn(min = col(180)))
                 OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = col(100), max = col(140)))
                 OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = col(220)))
             }

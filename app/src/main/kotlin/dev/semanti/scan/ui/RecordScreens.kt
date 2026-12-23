@@ -145,7 +145,7 @@ private fun ReportTab(activity: MainActivity) {
     var note by remember { mutableStateOf(DiagRunner.state.value.let { s -> s.session?.let { d -> s.view?.let { v -> dev.semanti.scan.core.diag.Advisor.plainCustomer(d, v) } } } ?: "") }
     fun make(): File? {
         val rep = picked?.let { AppGraph.history.load(it) } ?: return null; val c = AppGraph.conn.value
-        val vehicle = AppGraph.currentVehicle.value?.title ?: listOf(c.brand.label.takeIf { c.brand.name != "OTHER" }, AppGraph.settings.vehicleModel, c.modelYear?.toString()).filterNotNull().filter { it.isNotBlank() }.joinToString(" ")
+        val vehicle = AppGraph.currentVehicle.value?.title ?: listOf(c.brand.short.takeIf { c.brand.name != "OTHER" }, AppGraph.settings.vehicleModel, c.modelYear?.toString()).filterNotNull().filter { it.isNotBlank() }.joinToString(" ")
         val extra = buildList { if (km.isNotBlank()) add("주행거리" to "$km km"); if (shop.isNotBlank()) add("점검" to shop); if (note.isNotBlank()) add("소견" to note) }
         return File(File(activity.cacheDir, "exports").apply { mkdirs() }, "진단리포트_${System.currentTimeMillis()}.html").apply { writeText(ReportHtml.render(rep, vehicle, extra)) }
     }

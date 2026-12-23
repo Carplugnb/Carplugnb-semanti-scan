@@ -203,7 +203,9 @@ private fun CarPane() {
         Block { OutlinedTextField(mv, { mv = it.uppercase().filter { ch -> ch in 'A'..'Z' || ch.isDigit() }.take(17); if (mv.isBlank() || VinReader.valid(mv)) AppGraph.setManualVin(mv) }, label = { Text("차에서 저절로 안 읽힐 때만") }, singleLine = true, keyboardOptions = CODE_KEYS, isError = !ok, modifier = Modifier.fillMaxWidth(),
             supportingText = { Text(if (!ok) "17자리, 영문 I·O·Q 는 안 들어가요 (${mv.length}/17)" else "앞유리 아래 · 운전석 문 기둥 · 자동차등록증에 있어요") }) }
         PaneTitle("제조사")
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PickChip(selected = brand.isEmpty(), onClick = { brand = ""; AppGraph.setBrand(null) }, label = { Text("자동 (차대번호)") }); Brand.entries.forEach { b -> PickChip(selected = brand == b.name, onClick = { brand = b.name; AppGraph.setBrand(b) }, label = { Text(b.label) }) } } }
+        var picking by remember { mutableStateOf(false) }; val chosen = brand.takeIf { it.isNotEmpty() }?.let { n -> Brand.entries.firstOrNull { it.name == n } }
+        Block { DropButton(chosen?.label ?: "자동 (차대번호)") { picking = true } }
+        if (picking) MakerDialog(chosen, "자동 (차대번호)", { picking = false }) { b -> brand = b?.name ?: ""; AppGraph.setBrand(b) }
         PaneTitle("진단 계산에 쓰는 값")
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SaveField("배기량 L (공기량 판정)", s.displacementL, Modifier.width(200.dp), number = true) { s.displacementL = it }; SaveField("실린더 수 (소리 분석)", s.cylinders, Modifier.width(200.dp), number = true) { s.cylinders = it }

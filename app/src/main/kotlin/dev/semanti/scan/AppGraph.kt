@@ -266,18 +266,23 @@ object AppGraph {
         conn.update { it.copy(busy = "차와 통신 찾는 중", error = null) }
         val volt = runCatching { e.batteryVoltage() }.getOrNull()
         try {
-            if (!runCatching { e.findCar() }.getOrDefault(false)) { conn.update { it.copy(error = ScanReport.SILENT, voltage = volt) }; error(ScanReport.SILENT) }
+            if (!runCatching { e.findCar() }.getOrDefault(false)) { conn.update { it.copy(error = noAnswer(), voltage = volt) }; error(noAnswer()) }
             identify(e, conn.value.adapterLabel, null, volt)
             // 어댑터 맞춤 화면에 남아 있던 '통신하지 못했어요'도 바로잡아요
             conn.update { c -> c.copy(steps = c.steps.map { s -> when (s.index) { 6 -> s.copy(detail = e.protocol.label, state = CalibrationStep.State.OK); 7 -> if (c.vin != null) s.copy(detail = c.vin, state = CalibrationStep.State.OK) else s; else -> s } }) }
         } finally { conn.update { it.copy(busy = null) } }
     }
 
+    /** 차가 답하지 않을 때 할 말. 고른 차가 원래 안 되는 차면 그 까닭도 */
+    fun noAnswer(): String = ScanReport.SILENT + dev.semanti.scan.core.vehicle.Support.limit(currentVehicle.value)?.let { ". $it" }.orEmpty()
+
     /** 붙은 차가 어떤 차인지: 차대번호 → 제조사 → 차량 기록 */
     private fun identify(e: ElmConnection, label: String, report: CalibrationReport?, volt: Double?) {
         // 차가 답하지 않으면(키 OFF) 차대번호를 묻느라 기다리지 않아요
         val silent = !Volts.truck && !e.heard
         knownCar = if (silent) null else e
+        // 제조사마다 제어기 주소와 통신 방식이 달라요. 골라 둔 차가 있으면 그 제조사로 시작해요
+        e.maker = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: currentVehicle.value?.brand?.takeIf { it != Brand.OTHER }
         val auto = report?.vin?.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }?.let { dev.semanti.scan.core.vehicle.VinReader.Result(it, "OBD Mode 09") }
             ?: if (silent) null else runCatching { dev.semanti.scan.core.vehicle.VinReader.read(e) }.getOrNull()
         if (!silent) leaveOldCar(e, auto?.vin)
@@ -296,7 +301,7 @@ object AppGraph {
         }
         val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi?.brand ?: Brand.OTHER
         conn.update {
-            it.copy(adapterLabel = label, connected = true, busy = null, protocol = e.truck?.label ?: e.protocol.label, truck = e.truck, error = if (Volts.truck && e.truck == null) HeavySearch.FAILED else if (silent) ScanReport.SILENT else null, grade = e.profile.grade,
+            it.copy(adapterLabel = label, connected = true, busy = null, protocol = e.truck?.label ?: e.protocol.label, truck = e.truck, error = if (Volts.truck && e.truck == null) HeavySearch.FAILED else if (silent) noAnswer() else null, grade = e.profile.grade,
                 clone = e.profile.cloneSuspected, voltage = runCatching { e.batteryVoltage() }.getOrNull(), vin = vin, vinSource = vinSource, brand = brand,
                 modelYear = vi?.modelYear, calibration = report ?: it.calibration)
         }
@@ -323,8 +328,14 @@ object AppGraph {
         if (e.truck?.likeCar == true && vin != null && !Catalog.isTruck(currentVehicle.value) && volt != null && !Volts.is24(volt)) {
             e.truck = null; Volts.truck = false; conn.update { it.copy(truck = null, protocol = e.protocol.label) }
         }
-        rememberLink(e.truck)
+        rememberLink(e.truck); knowUnits(e)
         conn.value.let { c -> FieldLog.event(if (silent) "연결됨(차는 답 없음)" else "연결됨", "${c.adapterLabel} · ${c.protocol} · 등급 ${c.grade} · 클론 의심 ${c.clone} · ${c.voltage}V · VIN ${c.vin ?: "없음"}(${c.vinSource ?: "-"}) · ${c.brand.label} ${c.modelYear ?: ""}") }
+    }
+
+    /** 이 차의 제조사와, 지난 검색에서 알아낸 제어기 주소를 연결에 알려 줘요. 검색을 다시 하지 않아도 제어기 하나하나에 바로 물을 수 있어요 */
+    private fun knowUnits(e: ElmConnection) {
+        e.maker = conn.value.brand.takeIf { it != Brand.OTHER } ?: currentVehicle.value?.brand?.takeIf { it != Brand.OTHER }
+        if (e.truck == null) currentVehicle.value?.units?.forEach { e.rxMap.putIfAbsent(it.tx, it.rx) }
     }
 
     /** 상용차 통신 방식 찾기. 지난번에 통한 방식이 있으면 그것부터 확인해요 */
@@ -359,12 +370,14 @@ object AppGraph {
     val truckTried = MutableStateFlow<List<Pair<String, String>>>(emptyList())
 
     /** 엔진 제어기의 주소인지(화면·검색 정리용) */
-    fun isEngine(tx: String) = dev.semanti.scan.core.heavy.HeavyEcus.isEngine(tx, conn.value.truck?.iso == true)
+    fun isEngine(tx: String) = dev.semanti.scan.core.heavy.HeavyEcus.isEngine(tx, conn.value.truck?.iso == true) ||
+        !Volts.truck && tx.toIntOrNull(16)?.let { dev.semanti.scan.core.uds.EcuHints.isEngine(it, conn.value.brand) } == true
     /** 고른 차에서 검색할 수 있는 시스템(주소, 이름). 상용차는 통신 방법에 따라 주소가 달라요 */
     fun systems(brand: Brand, v: dev.semanti.scan.core.vehicle.VehicleRecord? = currentVehicle.value): List<Pair<Int, String>> {
         val link = conn.value.truck ?: v?.takeIf { Catalog.isTruck(it) }?.let { TruckLink.parse(it.link) ?: TruckLink(dev.semanti.scan.core.elm.ObdProtocol.CAN_29_500, dev.semanti.scan.core.elm.Dialect.WWH) }
         val base = dev.semanti.scan.core.obd.FullScan.candidates(brand, link)
-        if (link == null) return base
+        // 승용차: 이 차에서 만났던 제어기 가운데 제조사 목록에 없는 것도 고를 수 있게
+        if (link == null) return base + v?.units.orEmpty().mapNotNull { u -> u.tx.toIntOrNull(16)?.takeIf { t -> base.none { it.first == t } }?.let { it to u.name } }
         // 지난 검색에서 만난 제어기가 목록에 없으면 더해요
         return base + lastReport.value?.systems.orEmpty().filter { s -> s.tx.length > 3 && base.none { "%03X".format(it.first).equals(s.tx, true) } }.mapNotNull { s -> s.tx.toIntOrNull(16)?.let { it to s.name } }
     }
@@ -402,7 +415,7 @@ object AppGraph {
     fun setBrand(b: Brand?) {
         settings.brandOverride = b?.name ?: ""
         val auto = conn.value.vin?.let { Vin.decode(it).brand } ?: Brand.OTHER
-        conn.update { it.copy(brand = b ?: auto) }
+        conn.update { it.copy(brand = b ?: auto) }; elm?.let { knowUnits(it) }
     }
 
 
@@ -414,12 +427,15 @@ object AppGraph {
         File(app.filesDir, "obdb.json").writeText(text)
         runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("$name.json").writeText(text) }   // 차종별 보관(오프라인에서 차 바꿀 때)
         settings.obdbRepo = name
-        signalSet.value = ss
+        useSignalSet(ss)
     }
+    /** 받은 정의 전체. 화면에는 지금 차의 연식에 해당하는 항목만 내놔요 */
+    @Volatile private var signalAll: SignalSet? = null
+    private fun useSignalSet(s: SignalSet?, year: Int? = currentVehicle.value?.year) { signalAll = s; signalSet.value = s?.forYear(year) }
 
     /** 확장 센서 정의 상태(화면 표시용) */
     val signalStatus = MutableStateFlow("")
-    /** 지금 쓰는 정의가 어디서 왔는지(형제 차종이면 exact=false) */
+    /** 지금 쓰는 정의가 어디서 왔는지(형제 차종이나 제조사 공통이면 exact=false) */
     val signalRef = MutableStateFlow<dev.semanti.scan.core.vehicle.ObdbMap.Ref?>(null)
     /** '응답 확인'으로 이 차에서 답한 요청들(없으면 아직 확인 안 함) */
     val signalAlive = MutableStateFlow<Set<String>?>(null)
@@ -437,7 +453,7 @@ object AppGraph {
         FieldLog.event("확장 센서", if (alive == null) "응답 확인 지움" else "응답 확인: ${alive.size}개 요청이 답함 ($repo)")
     }
 
-    /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 정확한 정의 → 형제 차종 정의 순서로, 받아 둔 게 있으면 그걸 써요 */
+    /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 정확한 정의 → 형제 차종 → 제조사 공통 순서로, 받아 둔 게 있으면 그걸 써요 */
     fun ensureSignalSet(r: dev.semanti.scan.core.vehicle.VehicleRecord?) {
         val cands = dev.semanti.scan.core.vehicle.ObdbMap.candidates(r)
         if (cands.isEmpty()) {
@@ -446,8 +462,8 @@ object AppGraph {
             return
         }
         fun label(ref: dev.semanti.scan.core.vehicle.ObdbMap.Ref) = if (ref.exact) "${ref.repo} · ${signalSet.value?.signalCount}개 항목"
-            else "${r?.model}: 형제 차종 정의(${ref.repo})를 참고로 쓰고 있어요 — ${ref.why}. '응답 확인'을 눌러 이 차에서 되는 것만 남기세요."
-        cands.firstOrNull { it.repo == settings.obdbRepo && signalSet.value != null }?.let { signalRef.value = it; loadAlive(it.repo, r); signalStatus.value = label(it); return }
+            else "${r?.model}: 딱 맞는 정의가 없어 ${ref.repo} 정의를 참고로 써요 — ${ref.why}. '응답 확인'을 눌러 이 차에서 되는 것만 남기세요."
+        cands.firstOrNull { it.repo == settings.obdbRepo && signalAll?.name == it.repo }?.let { useSignalSet(signalAll, r?.year); signalRef.value = it; loadAlive(it.repo, r); signalStatus.value = label(it); return }
         kotlin.concurrent.thread(name = "obdb") {
             var used: dev.semanti.scan.core.vehicle.ObdbMap.Ref? = null; var netFail = false
             for (ref in cands) {
@@ -458,7 +474,7 @@ object AppGraph {
                 val ss = runCatching { SignalSet.parse(ref.repo, text) }.getOrNull() ?: continue
                 if (ss.signalCount < 5) continue      // 저장소는 있는데 아직 비어 있는 차종 → 다음 후보
                 runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("${ref.repo}.json").writeText(text); File(app.filesDir, "obdb.json").writeText(text) }
-                settings.obdbRepo = ref.repo; signalSet.value = ss; used = ref; break
+                settings.obdbRepo = ref.repo; useSignalSet(ss, r?.year); used = ref; break
             }
             signalRef.value = used
             if (used != null) loadAlive(used.repo, r)
@@ -472,7 +488,7 @@ object AppGraph {
 
     private fun loadCachedSignalSet() {
         val f = File(app.filesDir, "obdb.json")
-        if (f.exists() && settings.obdbRepo.isNotEmpty()) signalSet.value = runCatching { SignalSet.parse(settings.obdbRepo, f.readText()) }.getOrNull()
+        if (f.exists() && settings.obdbRepo.isNotEmpty()) useSignalSet(runCatching { SignalSet.parse(settings.obdbRepo, f.readText()) }.getOrNull())
     }
 
     fun rpmAndSpeed(): Pair<Double?, Double?> {
@@ -566,6 +582,7 @@ object AppGraph {
         if (r.brand != Brand.OTHER && !keepConnection) settings.brandOverride = r.brand.name
         if (r.vin.isNotBlank() && conn.value.vin == null && !keepConnection) settings.manualVin = r.vin
         conn.update { it.copy(brand = if (r.brand != Brand.OTHER) r.brand else it.brand, modelYear = r.year ?: it.modelYear) }
+        elm?.let { knowUnits(it) }
         ensureSignalSet(r)
     }
     fun deleteVehicle(id: String) { saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }

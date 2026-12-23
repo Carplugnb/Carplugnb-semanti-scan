@@ -45,7 +45,8 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 
 ### Scan tool
 
-- **Code scan** — generic OBD-II (stored / pending / permanent) plus the diagnostic addresses of the decoded make (Hyundai/Kia/Genesis, Renault, GM, VW group, Toyota, Mercedes), 29-bit CAN discovery, BMW extended addressing (experimental) and UDS `0x19` with KWP `0x18` fallback. Scan everything, only the systems you tick, or every 11-bit address.
+- **Code scan** — generic OBD-II (stored / pending / permanent) plus the other control units of the car (ABS, airbag, gearbox, body…), using each maker's own addresses and transport: 11- and 29-bit CAN, extended addressing (BMW, Toyota), VW TP 2.0, GMLAN, UDS `0x19` with KWP `0x18` fallback. Scan everything, only the systems you tick, or every address. See [Which cars work](#which-cars-work).
+- **Vehicle list** — 96 makers and about 2,000 models, searchable in Korean and English. A readable VIN sets the maker and year.
 - **Code details** — meaning, common causes and what to check, freeze frame and counters, links to manufacturer bulletins at NHTSA. A code the app does not know is shown as unknown.
 - **Live data** — every PID the car supports (including multi-value ones such as wide-band O2, DPF, VGT and rail pressure targets), as text, bars, single graphs or one overlay; pin, pause and scrub, markers, wiggle test, CSV recording and replay, and a 10-second sensor diagnosis with separate rules for diesel.
 - **OBD-II** — emissions inspection pre-check, monitors, freeze frame, Mode 06 with misfire counts per cylinder, calibration IDs.
@@ -53,6 +54,19 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 - **Actuator tests and special functions** — OBD Mode 08, public lamp/defogger definitions for four EV models, and definitions you load yourself; otherwise the built-in guide explains how to do the job without a scan tool, where that is possible.
 - **Battery and charging** (rest, cranking and charging voltage), **sound and vibration** (peaks matched to engine and wheel orders with live rpm and speed, before/after and spot A/B comparison, Bluetooth earbuds as a probe mic), **system information** (part numbers, software, Mode 09).
 - **24 V trucks and buses** — pick a Hyundai or Kia truck or bus (Mighty, Mega Truck, Pavise, Xcient, County, Universe, Granbird and others) and the app finds what the vehicle speaks (OBD-II, WWH-OBD for Euro VI, SAE J1939 broadcasts or K-line), then code scan, clearing, live data and guided diagnosis work as on a car. SPN + FMI codes are explained; air pressure, AdBlue and gearbox values are included. Tested on simulated trucks only, **not yet on a real one**. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; a 12 V-only adapter burns out.**
+
+### Which cars work
+
+| | Engine (generic OBD-II) | Other control units (ABS, airbag, gearbox, body…) |
+|---|---|---|
+| Hyundai/Kia/Genesis · Renault/Nissan/Mitsubishi · Toyota/Lexus · Honda · Ford/Mazda/Jaguar Land Rover · Volvo/Polestar (from about 2007) · VW group (from about 2004) · GM/Opel · Peugeot/Citroën · Jeep/Chrysler/Fiat · BMW/MINI (from about 2007) · Mercedes · MG (52 makers) | Yes | Asked directly from the maker's address table (5–30 s) |
+| Other makers (KG Mobility, Subaru, Suzuki, BYD, GWM, Geely, Chery, Tata…) | Yes | Found by sweeping every address on the first scan (about a minute), then remembered for that car. Names come from the unit itself or are marked as guesses |
+| European cars older than the years above | Mostly | No — older K-line or proprietary protocols an ELM327 cannot speak |
+| Cars before 1996, Tesla | Mostly not | No |
+
+The address tables come from public sources and were **checked on simulated cars of each maker, not on real ones yet**. A [vehicle report](.github/ISSUE_TEMPLATE/vehicle-report.md) from a real car is the most useful contribution.
+
+Out of reach for an ELM327: comfort units that live only on GM's single-wire CAN or Ford's MS-CAN, units that answer only over Ethernet (DoIP), and clearing or actuating behind a security gateway (Jeep/Chrysler from 2018 and others).
 
 ### Reference and records
 

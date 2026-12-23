@@ -12,6 +12,7 @@ import androidx.test.uiautomator.StaleObjectException
 import dev.semanti.scan.ui.LiveState
 import dev.semanti.scan.ui.MainActivity
 import dev.semanti.scan.ui.Place
+import dev.semanti.scan.ui.Tab
 import dev.semanti.scan.ui.Ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -227,6 +228,11 @@ class WalkTest {
 
     @Test fun f04_vehicles() {
         home(); key("차종 선택"); see("차종 선택"); tap("현대"); tapHas("쏘나타"); back(); home(); tool("vehicles"); see("지난 진단")
+        // 제조사를 몰라도 영어 이름으로 찾아 고르고, 안 되는 차는 고를 때 알려 줘요
+        home(); key("차종 선택"); see("차종 선택"); type("corolla"); tapHas("코롤라"); see("E210"); home()
+        key("차종 선택"); see("차종 선택"); type("model 3"); tapHas("모델 3"); see("표준 OBD-II 에 답하지"); home()
+        ui { Ui.goHome(); Ui.jump(Place(tab = Tab.SETTINGS, tool = "car")) }; tapHas("자동 (차대번호)"); see("제조사 고르기"); type("sko", 0); tap("스코다"); until("제조사 고르기") { AppGraph.conn.value.brand == dev.semanti.scan.core.vehicle.Brand.SKODA }
+        ui { AppGraph.setBrand(null) }; until("자동으로 되돌리기") { AppGraph.conn.value.brand != dev.semanti.scan.core.vehicle.Brand.SKODA }
     }
 
     @Test fun f05_recallAndUtility() {

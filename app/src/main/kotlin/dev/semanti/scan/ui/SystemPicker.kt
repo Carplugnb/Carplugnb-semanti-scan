@@ -51,7 +51,8 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
         text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
                 Text(if (brand == Brand.OTHER) "제조사를 모르면 표준 주소만 보여요. 차종을 고르거나 차대번호를 읽으면 그 제조사의 시스템 목록이 나와요."
-                    else "${brand.label} 제어기 목록이에요. 엔진을 고르면 표준 OBD 고장코드·레디니스도 같이 봐요.",
+                    else if (dev.semanti.scan.core.uds.EcuHints.needsSweep(brand) && vehicle?.units.isNullOrEmpty()) "${dev.semanti.scan.core.diag.Advisor.josa(brand.short, "은", "는")} 공개된 제어기 주소가 적어 흔한 자리만 보여요. 전체 검색을 한 번 하면 이 차의 제어기를 찾아 여기에 기억해요."
+                    else "${brand.short} 제어기 목록이에요. 엔진을 고르면 표준 OBD 고장코드·레디니스도 같이 봐요.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (vehicle != null && (absent.isNotEmpty() || vehicle.ecus.isNotEmpty())) Text(
                     listOfNotNull(vehicle.title, vehicle.ecus.takeIf { it.isNotEmpty() }?.let { "지난 고장코드 검색에서 ${it.size}개 응답" }, absent.takeIf { it.isNotEmpty() }?.let { "이 차에 없는 ${it.size}개는 뺐어요" }).joinToString(" · "),

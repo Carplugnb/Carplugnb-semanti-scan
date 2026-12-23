@@ -1,5 +1,7 @@
 package dev.semanti.scan.core.obd
 
+import dev.semanti.scan.core.uds.MakerCode
+
 /** 고장코드 하나 */
 data class Dtc(
     val code: String,            // P0300
@@ -14,8 +16,8 @@ data class Dtc(
     val isSpn: Boolean get() = code.startsWith("SPN")
 
     val full: String get() = if (ftb != null && ftb != "00") "$code-$ftb" else code
-    /** 표의 좁은 칸에 적을 코드. 상용차 코드는 길어서 두 줄로 나눠요 */
-    val cell: String get() = if (isSpn) full.replace(" FMI ", "\nFMI ") else full
+    /** 표의 좁은 칸에 적을 코드. 상용차 코드는 길어서 두 줄로 나누고, 제조사 고유 번호(BMW 480A12)는 번호만 적어요 */
+    val cell: String get() = if (isSpn) full.replace(" FMI ", "\nFMI ") else if (MakerCode.of(code) != null) full.substringAfter(' ') else full
 
     /** UDS 상태 바이트 풀이 (ISO 14229 DTCStatusMask) */
     fun statusFlags(): List<String> {
@@ -30,13 +32,14 @@ data class Dtc(
         Kind.PENDING -> "대기"
         Kind.PERMANENT -> "영구"
         Kind.STORED -> "확정"
-        Kind.UDS -> status?.let { s -> when { s and 0x01 != 0 -> "현재"; s and 0x08 != 0 -> "과거"; s and 0x04 != 0 -> "대기"; else -> "기록" } } ?: "현재"
+        Kind.UDS -> status?.let { s -> when { s and 0x01 != 0 -> "현재"; s and 0x08 != 0 -> "과거"; s and 0x04 != 0 -> "대기"; else -> "기록" } } ?: "확정"      // 옛 방식(토요타 13 등)은 상태를 안 알려 줘요
     }
     /** 경고등 요청(bit7) · 이번 주행 진단 미완료(bit6) — UDS 만 알 수 있어요 */
     val milRequested: Boolean? get() = status?.let { it and 0x80 != 0 }
     val testIncompleteThisCycle: Boolean? get() = status?.let { it and 0x40 != 0 }
 
-    val description: String get() = DtcText.describe(code)
+    /** 폭스바겐 그룹 옛 코드는 뒤 두 자리가 고장 종류(04 = 신호·통신 없음)라 뜻에 붙여요 */
+    val description: String get() = DtcText.describe(code) + (MakerCode.vagKind(ftb)?.takeIf { MakerCode.of(code)?.first == "VAG" }?.let { " · $it" } ?: "")
 
     fun toMap(): Map<String, Any?> = buildMap {
         put("code", full)

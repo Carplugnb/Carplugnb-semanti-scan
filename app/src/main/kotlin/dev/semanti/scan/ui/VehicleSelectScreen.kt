@@ -1,7 +1,6 @@
 package dev.semanti.scan.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -18,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
@@ -44,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -53,6 +51,7 @@ import dev.semanti.scan.AppGraph
 import dev.semanti.scan.core.vehicle.Brand
 import dev.semanti.scan.core.vehicle.Catalog
 import dev.semanti.scan.core.vehicle.Models
+import dev.semanti.scan.core.vehicle.Support
 import dev.semanti.scan.core.vehicle.VehicleRecord
 import dev.semanti.scan.core.vehicle.Vin
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +72,7 @@ fun saveAndApplyVehicle(picked: VehicleRecord) {
 
 /**
  * 차종 선택: 제조사 │ 차종 │ 세대·연식 │ 엔진 을 칸으로 나눠 왼쪽부터 골라요(스캐너의 차종 선택 화면).
+ * 제조사 칸의 찾기에는 차종 이름을 바로 쳐도 돼요.
  * 좁은 화면에선 같은 순서를 한 칸씩. 목록에 없는 차·차량번호·메모는 '상세 입력'에서.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +87,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     var msg by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var step by remember { mutableIntStateOf(0) }
+    var find by remember { mutableStateOf("") }; var findModel by remember(r.brand) { mutableStateOf("") }
     fun edited(n: VehicleRecord): VehicleRecord = if (initial != null && n.id == initial.id && initial.model.isNotBlank() && (n.brand != initial.brand || n.model != initial.model))
         VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = n.brand, model = n.model, generation = n.generation, year = n.year) else n
 
@@ -95,16 +96,25 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     val years = gen?.let { g -> Models.years().filter { g.covers(it) } } ?: Models.years()
 
     val steps = narrowWindow || shortWindow   // 한 단계씩 고르는 배치(칸 이름은 탭에 있어요)
-    val brandCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "제조사", Brand.entries.toList(), { it.label }, r.brand, m) { b -> if (b != r.brand) r = edited(r.copy(brand = b, model = "", generation = "", engineLabel = "", year = null)); step = 1 } }
-    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "차종", Models.BY_BRAND[r.brand].orEmpty(), { it }, r.model, m, "이 제조사는 목록이 없어요.\n'상세 입력'에서 직접 적어 주세요", { if (Catalog.isTruck(r.brand, it)) "24V" else "" }) { x ->
-        if (x != r.model) r = edited(r.copy(model = x, generation = Catalog.generations(r.brand, x).singleOrNull()?.code ?: Catalog.generationFor(r.brand, x, r.year)?.code ?: "", engineLabel = "")); step = 2 } }
+    // 다른 차를 고르면 앞에서 고른 연료·배기량이 따라가지 않게 비워요
+    fun pickModel(b: Brand, x: String) {
+        if (b != r.brand || x != r.model) { val ev = Catalog.electricOnly(b, x); val y = r.year.takeIf { b == r.brand }
+            r = edited(r.copy(brand = b, model = x, generation = Catalog.generations(b, x).singleOrNull()?.code ?: Catalog.generationFor(b, x, y)?.code ?: "", year = y, engineLabel = if (ev) "전기" else "", fuel = if (ev) "전기" else "", displacementL = null, cylinders = null, transmission = "")) }
+        msg = Support.note(r); step = 2
+    }
+    val brandCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "제조사", m, { FindField(find, { find = it }, if (steps) "제조사나 차종 찾기" else if (LocalConfiguration.current.screenWidthDp < 1100) "찾기" else "제조사·차종") }) {
+        MakerList(r.brand, find, onModel = { b, x -> pickModel(b, x); find = "" }) { b -> if (b != null && b != r.brand) { r = edited(r.copy(brand = b, model = "", generation = "", engineLabel = "", year = null, fuel = "", displacementL = null, cylinders = null, transmission = "")); msg = null }; find = ""; step = 1 }
+    } }
+    val models = remember(r.brand, findModel) { modelsOf(r.brand, findModel) }; val many = remember(r.brand) { Catalog.models(r.brand).size > 15 }
+    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "차종", models, { it }, r.model, m, if (findModel.isNotBlank()) "맞는 차종이 없어요. '상세 입력'에서 직접 적어도 돼요" else "제조사를 먼저 고르세요.\n목록에 없는 차는 '상세 입력'에서 직접 적어 주세요", { if (Catalog.isTruck(r.brand, it)) "24V" else "" }, { modelSub(r.brand, it) },
+        if (many) ({ FindField(findModel, { findModel = it }, "차종 찾기") }) else null) { x -> pickModel(r.brand, x) } }
     val genCol: @Composable (Modifier) -> Unit = { m -> Zone("세대", gens.map { it.code }, { c -> gens.first { it.code == c }.label }, r.generation, m, if (r.model.isBlank()) "차종을 먼저 고르세요" else "세대 정보 없음") { c ->
-        val g = gens.first { it.code == c }; r = r.copy(generation = c, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (c == r.generation) r.engineLabel else "") } }
+        val g = gens.first { it.code == c }; r = r.copy(generation = c, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (c == r.generation || g.engines.isEmpty()) r.engineLabel else g.engines.singleOrNull()?.takeIf { it.fuel == "전기" }?.title ?: ""); msg = Support.note(r) } }
     val yearCol: @Composable (Modifier) -> Unit = { m -> Zone("연식", years, { "$it" }, r.year, m) { y ->
-        r = r.copy(year = y, generation = if (gen == null && gens.isNotEmpty()) Catalog.generationFor(r.brand, r.model, y)?.code ?: r.generation else r.generation); step = 3 } }
+        r = r.copy(year = y, generation = if (gen == null && gens.isNotEmpty()) Catalog.generationFor(r.brand, r.model, y)?.code ?: r.generation else r.generation); msg = Support.note(r); step = 3 } }
     val engCol: @Composable (Modifier) -> Unit = { m ->
-        if (gen != null) Zone("엔진", gen.engines, { it.title }, gen.engines.firstOrNull { it.title == r.engineLabel }, m) { e -> r = r.copy(engineLabel = e.title, fuel = e.fuel, displacementL = e.displacementL, cylinders = e.cylinders) }
-        else Zone("연료", if (r.model.isBlank()) emptyList() else Models.FUELS, { it }, r.fuel, m, "차종을 먼저 고르세요") { f -> r = r.copy(fuel = f) }
+        if (gen != null && gen.engines.isNotEmpty()) Zone("엔진", gen.engines, { it.title }, gen.engines.firstOrNull { it.title == r.engineLabel }, m) { e -> r = r.copy(engineLabel = e.title, fuel = e.fuel, displacementL = e.displacementL, cylinders = e.cylinders) }
+        else Zone("연료", if (r.model.isBlank()) emptyList() else if (Catalog.electricOnly(r.brand, r.model)) listOf("전기") else Models.FUELS, { it }, r.fuel, m, "차종을 먼저 고르세요") { f -> r = r.copy(fuel = f) }
     }
     val txCol: @Composable (Modifier) -> Unit = { m ->
         val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
@@ -114,7 +124,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogBars()
         val bar = MaterialTheme.colorScheme.surfaceContainer; val short = shortWindow; val rail = short && !narrowWindow; val slot = remember { KeySlot() }
-        val picked = listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.gen, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ")
+        val picked = listOf(r.brand.short.takeIf { r.brand != Brand.OTHER }, r.model, r.gen, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ")
         // 두 칸씩 고르는 단계: 낮은 창에서는 옆으로, 폰을 세우면 위아래로 나눠요
         val pair: @Composable (Float, @Composable (Modifier) -> Unit, @Composable (Modifier) -> Unit) -> Unit = { part, one, two ->
             if (short) Row(Modifier.fillMaxSize()) { one(Modifier.weight(part)); VerticalDivider(); two(Modifier.weight(1 - part)) } else Column(Modifier.fillMaxSize()) { one(Modifier.weight(part)); HorizontalDivider(); two(Modifier.weight(1 - part)) }
@@ -164,29 +174,26 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     if (detail) VehicleSelectDialog(r) { detail = false; onDone() }
 }
 
-/** 고르기 목록 하나: 머리글 + 목록. 열 때 고른 줄이 보이게 */
+/** 고르기 칸 하나: 머리글 + (있으면) 찾기 + 목록. 태블릿은 칸마다 카드, 휴대전화는 화면 가득한 목록 */
 @Composable
-private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selected: T?, modifier: Modifier, empty: String = "", mark: (T) -> String = { "" }, onPick: (T) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val state = rememberLazyListState()
-    LaunchedEffect(list) { val i = list.indexOf(selected); if (i > 3) state.scrollToItem(i - 2) }
-    // 태블릿은 칸마다 카드, 휴대전화는 화면 가득한 목록
+private fun Zone(title: String, modifier: Modifier, find: (@Composable () -> Unit)?, list: @Composable () -> Unit) {
     val body: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
-            if (title.isNotEmpty()) Text(title, Modifier.padding(start = 16.dp, top = if (shortWindow) 8.dp else 16.dp, bottom = if (shortWindow) 4.dp else 8.dp), style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant)
-            if (list.isEmpty()) Text(empty, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = state) {
-                items(list) { x ->
-                    val on = x == selected
-                    Row(Modifier.fillMaxWidth().background(if (on) cs.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent).clickable { onPick(x) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(label(x), Modifier.weight(1f), color = if (on) cs.onSecondaryContainer else cs.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        mark(x).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium, color = if (on) cs.onSecondaryContainer else cs.onSurfaceVariant) }
-                        if (on) Icon(Icons.Filled.Check, null, tint = cs.onSecondaryContainer)
-                    }
-                }
-            }
+            if (title.isNotEmpty()) Text(title, Modifier.padding(start = 16.dp, top = if (shortWindow) 8.dp else 16.dp, bottom = if (shortWindow) 4.dp else 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            find?.let { f -> Box(Modifier.padding(start = 12.dp, end = 12.dp, top = if (title.isEmpty()) 8.dp else 0.dp, bottom = 4.dp)) { f() } }
+            Box(Modifier.weight(1f)) { list() }
         }
     }
     if (!narrowWindow && !shortWindow) Panel(modifier) { body() } else Box(modifier.fillMaxWidth()) { body() }
+}
+
+/** 이름 목록 칸. 열 때 고른 줄이 보이게 */
+@Composable
+private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selected: T?, modifier: Modifier, empty: String = "", mark: (T) -> String = { "" }, sub: (T) -> String = { "" }, find: (@Composable () -> Unit)? = null, onPick: (T) -> Unit) = Zone(title, modifier, find) {
+    val state = rememberLazyListState()
+    // 목록이 바뀌거나 고른 것이 지워지면 처음부터. 누른 줄은 그 자리에 둬요
+    val none = selected !in list
+    LaunchedEffect(list, none) { val i = list.indexOf(selected); if (i < 0) state.scrollToItem(0) else if (state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(maxOf(0, i - 2)) }
+    if (list.isEmpty()) Text(empty, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    LazyColumn(Modifier.fillMaxSize(), state = state) { items(list) { x -> PickRow(label(x), sub(x), mark(x), x == selected) { onPick(x) } } }
 }

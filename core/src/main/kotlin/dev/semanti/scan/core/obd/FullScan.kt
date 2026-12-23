@@ -5,9 +5,11 @@ import dev.semanti.scan.core.heavy.HeavyEcus
 import dev.semanti.scan.core.heavy.KLine
 import dev.semanti.scan.core.heavy.TruckLink
 import dev.semanti.scan.core.j1939.J1939
-import dev.semanti.scan.core.uds.BmwExt
 import dev.semanti.scan.core.uds.EcuHints
+import dev.semanti.scan.core.uds.Route
+import dev.semanti.scan.core.uds.UdsExtras
 import dev.semanti.scan.core.uds.UdsService
+import dev.semanti.scan.core.vehicle.Brand
 
 /** 전체 스캔 결과: 시스템(ECU)마다 상태와 고장코드 */
 data class SystemResult(val tx: String, val name: String, val state: State, val protocol: String?, val dtcs: List<Dtc>, val note: String? = null) {
@@ -47,11 +49,12 @@ data class ScanReport(
  */
 class FullScan(private val elm: ElmConnection) {
     /**
-     * @param only 고른 제어기(11bit 요청 주소)만 검색('시스템 선택'). null 이면 전체.
+     * @param only 고른 제어기(요청 주소)만 검색('시스템 선택'). null 이면 전체.
      *             엔진(7E0)을 고르지 않았으면 표준 OBD 고장코드·레디니스도 건너뛰어 빨라요.
+     * @param known 지난 검색에서 이 차가 답한 제어기(요청 주소 → 응답 주소). 자료가 없는 제조사도 두 번째부터는 여기만 물어 빨라요
      */
-    fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, only: Set<Int>? = null, brandHint: dev.semanti.scan.core.vehicle.Brand? = null,
-            exclude: Set<Int> = emptySet(), stop: () -> Boolean = { false }, onSystem: (SystemResult) -> Unit = {},
+    fun run(vin: String?, quick: Boolean = false, deep: Boolean = false, only: Set<Int>? = null, brandHint: Brand? = null,
+            exclude: Set<Int> = emptySet(), known: Map<String, Pair<String, String>> = emptyMap(), stop: () -> Boolean = { false }, onSystem: (SystemResult) -> Unit = {},
             onProgress: (String, Float) -> Unit = { _, _ -> }): ScanReport {
         val t0 = System.currentTimeMillis()
         var stopped = false
@@ -63,7 +66,7 @@ class FullScan(private val elm: ElmConnection) {
         val truck = elm.truck; val iso = truck?.iso == true
         onProgress("표준 고장코드", 0.05f)
         // 상용차: 표준 진단에 답하는 차만 표준 코드를 읽어요. 방송만 하는 차는 아래에서 장치별로 봐요
-        val withObd = (only == null || only.any { HeavyEcus.isEngine(it, iso) }) && (truck == null || truck.dialect != dev.semanti.scan.core.elm.Dialect.J1939 && !truck.unitsOnly)
+        val withObd = (only == null || only.any { HeavyEcus.isEngine(it, iso) || truck == null && EcuHints.isEngine(it, brandHint) }) && (truck == null || truck.dialect != dev.semanti.scan.core.elm.Dialect.J1939 && !truck.unitsOnly)
         val dtcs = if (!withObd) emptyList() else buildList {
             addAll(runCatching { obd.readDtcs(Dtc.Kind.STORED) }.getOrElse { emptyList() })
             addAll(runCatching { obd.readDtcs(Dtc.Kind.PENDING) }.getOrElse { emptyList() })
@@ -74,7 +77,7 @@ class FullScan(private val elm: ElmConnection) {
 
         val systems = mutableListOf<SystemResult>()
         fun put(r: SystemResult) { systems += r; onSystem(r) }
-        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER } ?: brandHint
+        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != Brand.OTHER } ?: brandHint
         if (truck?.kline == true && !quick) {
             // K라인 중형 트럭·버스: 제어기를 하나씩 깨워서 KWP2000 으로
             try {
@@ -86,49 +89,61 @@ class FullScan(private val elm: ElmConnection) {
             } catch (_: Stopped) { stopped = true }
         } else if (truck != null && (truck.ask == null || quick)) {
             // 방송만 하는 차, 또는 엔진만 빨리 보기: 아래 J1939 에서
-        } else if (!quick && elm.protocol.isCan && elm.profile.extendedDiagnostics) {
+        } else if (!quick && truck != null && elm.protocol.isCan && elm.profile.extendedDiagnostics) {
             val uds = UdsService(elm)
-            val hints = EcuHints.forBrand(brand).filter { it.tx !in exclude }.let { h -> if (only == null) h else (h.filter { it.tx in only } + only.filter { t -> h.none { it.tx == t } }.map { EcuHints.Hint(it, EcuHints.nameFor(it, brand) ?: "ECU %03X".format(it)) }) }
+            val hints = EcuHints.shownFor(brand).filter { it.tx !in exclude }.let { h -> if (only == null) h else (h.filter { it.tx in only } + only.filter { t -> h.none { it.tx == t } }.map { EcuHints.Hint(it, EcuHints.nameFor(it, brand) ?: "ECU %03X".format(it)) }) }
             try {
             check()
-            val hits = if (elm.protocol.is29bit) uds.scan29(if (truck == null) emptyList() else HeavyEcus.PROBE.filter { a -> only == null || "18DA%02XF1".format(a).toInt(16) in only }) { i, n -> check(); onProgress("ECU 찾기(29bit) $i/$n", 0.15f + 0.3f * i / n) }
+            val hits = if (elm.protocol.is29bit) uds.scan29(HeavyEcus.PROBE.filter { a -> only == null || "18DA%02XF1".format(a).toInt(16) in only }) { i, n -> check(); onProgress("ECU 찾기(29bit) $i/$n", 0.15f + 0.3f * i / n) }
                 else uds.scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) }) { i, n -> check(); onProgress("ECU 찾기 $i/$n", 0.15f + 0.3f * i / n) }
             val extra = if (deep && only == null && !elm.protocol.is29bit) uds.sweep(hits.map { it.tx }.toSet()) { i, n -> check(); onProgress("정밀 스캔 $i/$n", 0.45f + 0.15f * i / n) } else emptyList()
-            val all = (hits + extra).filter { only == null || elm.protocol.is29bit && truck == null || (it.tx.toIntOrNull(16) ?: -1) in only }
+            val all = (hits + extra).filter { only == null || (it.tx.toIntOrNull(16) ?: -1) in only }
             all.forEachIndexed { i, h ->
                 check()
-                val name = if (truck != null && elm.protocol.is29bit) HeavyEcus.name(HeavyEcus.addr(h.tx) ?: -1, !iso) else if (elm.protocol.is29bit) EcuHints.ADDR29[h.tx.substring(4, 6).toIntOrNull(16) ?: -1]?.let { "$it (29bit ${h.tx.substring(4, 6)})" } ?: "ECU ${h.tx}"
-                    else EcuHints.nameFor(h.tx.toInt(16), brand) ?: "ECU ${h.tx}"
+                val name = if (elm.protocol.is29bit) HeavyEcus.name(HeavyEcus.addr(h.tx) ?: -1, !iso) else EcuHints.nameFor(h.tx.toInt(16), brand) ?: "ECU ${h.tx}"
                 onProgress("$name 고장코드", 0.6f + 0.33f * (i + 1) / all.size)
-                put(runCatching {
-                    val (proto, list) = uds.readDtcs(h.tx)
-                    udsResult(h.tx, name, proto, list)
-                }.getOrElse { SystemResult(h.tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) })
-            }
-            if (only == null && brand == dev.semanti.scan.core.vehicle.Brand.BMW && !elm.protocol.is29bit) {
-                onProgress("BMW 확장 주소(실험)", 0.95f)
-                BmwExt.scan(elm).forEach { b ->
-                    val d = b.dtcs.orEmpty()
-                    systems += SystemResult("BMW%02X".format(b.target), "${b.name} (BMW)", if (b.dtcs == null) SystemResult.State.ERROR else if (d.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, "BMW 확장 주소", d, b.note)
-                }
+                put(readUnit(uds, h.tx, name))
             }
             if (!elm.protocol.is29bit) {
                 val found = all.map { it.tx }.toSet()
-                hints.filter { "%03X".format(it.tx) !in found }.forEach {
-                    put(SystemResult("%03X".format(it.tx), it.name, SystemResult.State.NO_RESPONSE, null, emptyList()))
-                }
+                hints.filter { it.hex !in found }.forEach { put(SystemResult(it.hex, it.name, SystemResult.State.NO_RESPONSE, null, emptyList())) }
             }
             } catch (_: Stopped) {
                 // 멈추면 아직 못 본 시스템은 '정상'이 아니라 '검색 안 함'으로 남겨요
                 stopped = true
-                hints.filter { h -> systems.none { it.tx.equals("%03X".format(h.tx), true) } }.forEach { put(SystemResult("%03X".format(it.tx), it.name, SystemResult.State.SKIPPED, null, emptyList())) }
+                hints.filter { h -> systems.none { it.tx.equals(h.hex, true) } }.forEach { put(SystemResult(it.hex, it.name, SystemResult.State.SKIPPED, null, emptyList())) }
             }
-        } else {
+        } else if (!quick && truck == null && elm.profile.extendedDiagnostics && (elm.protocol.isCan || EcuHints.canBesideKline(brand))) {
+            // 승용차: 제조사마다 다른 주소와 통신 방식을 오가며 제어기를 찾고, 하나씩 고장코드를 읽어요
+            val uds = UdsService(elm); val sweep = deep || only == null && known.isEmpty() && EcuHints.needsSweep(brand)
+            var asked = EcuHints.shownFor(brand).filter { it.tx !in exclude && (only == null || it.tx in only) }
+            try {
+                check()
+                val f = uds.find(brand, only, exclude, known.mapValues { it.value.first }, sweep) { what, p -> check(); onProgress(what, if (what.startsWith("제어기 찾기")) 0.15f + 0.3f * p else 0.45f + 0.15f * p) }
+                asked = emptyList()
+                f.hits.forEachIndexed { i, h ->
+                    check()
+                    val hint = EcuHints.hintFor(h.tx.toInt(16), brand)?.takeIf { !it.name.startsWith("제어기 ") }
+                    val listed = hint?.name?.takeIf { hint.sure } ?: known[h.tx]?.second?.ifBlank { null }
+                    onProgress("${listed ?: "제어기 ${Route.shown(h.tx)}"} 고장코드", 0.6f + 0.33f * (i + 1) / f.hits.size)
+                    // 목록에 없는 제어기는 스스로 적어 둔 시스템 이름을 물어서 이름을 붙여요
+                    val name = (listed ?: UdsExtras.nameOf(uds, h.tx) ?: hint?.let { "${it.name}(추정)" } ?: "제어기 ${Route.shown(h.tx)}")
+                        .let { k -> if (systems.any { it.name == k }) "$k ${Route.shown(h.tx)}" else k }      // 한 제어기가 두 주소로 답하기도 해요
+                    put(readUnit(uds, h.tx, name))
+                }
+                if (elm.home?.isCan != false || f.hits.isNotEmpty()) f.silent.forEach { h -> if (systems.none { it.tx == h.hex }) put(SystemResult(h.hex, h.name, SystemResult.State.NO_RESPONSE, null, emptyList())) }
+            } catch (_: Stopped) {
+                // 멈추면 아직 못 본 시스템은 '정상'이 아니라 '검색 안 함'으로 남겨요
+                stopped = true
+                (asked + EcuHints.shownFor(brand).filter { it.tx !in exclude && (only == null || it.tx in only) }).distinctBy { it.tx }.filter { h -> systems.none { it.tx.equals(h.hex, true) } }.forEach { put(SystemResult(it.hex, it.name, SystemResult.State.SKIPPED, null, emptyList())) }
+            } finally { runCatching { elm.exclusive { useFunctionalAddressing() } } }
+        }
+        if (if (truck == null) quick || systems.isEmpty() && !stopped else !quick && !truck.kline && truck.ask != null && !(elm.protocol.isCan && elm.profile.extendedDiagnostics)) {
             // 확장 진단이 안 되면 표준 OBD 응답 ECU만 보여줘요
             val ecus = (dtcs.map { it.ecu } + ready.map { it.ecu }).distinct()
             ecus.forEach { e ->
                 val mine = dtcs.filter { it.ecu == e }
-                systems += SystemResult(e, if (e == "7E8") "엔진(OBD)" else "OBD $e", if (mine.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", mine)
+                systems += SystemResult(e, ObdService.nameOf(e), if (mine.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", mine)
             }
         }
         var heard = emptySet<Int>()
@@ -157,6 +172,9 @@ class FullScan(private val elm: ElmConnection) {
 
     private class Stopped : RuntimeException()
 
+    private fun readUnit(uds: UdsService, tx: String, name: String): SystemResult = runCatching { val (proto, list) = uds.readDtcs(tx); udsResult(tx, name, proto, list) }
+        .getOrElse { SystemResult(tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) }
+
     private fun nodeResult(n: J1939.Node): SystemResult {
         val list = n.codes()
         return SystemResult(HeavyEcus.j1939Tx(n.sa), n.name, if (list.any { isActive(it) }) SystemResult.State.FAULT else SystemResult.State.OK, "J1939", list,
@@ -165,12 +183,12 @@ class FullScan(private val elm: ElmConnection) {
 
     companion object {
         /** 시스템 선택 화면에 보여줄 후보: 브랜드별로 알려진 제어기 주소와 이름 */
-        fun candidates(brand: dev.semanti.scan.core.vehicle.Brand?, truck: TruckLink? = null): List<Pair<Int, String>> = if (truck != null && (truck.kline || truck.ask == null || truck.ask.is29bit)) when {
+        fun candidates(brand: Brand?, truck: TruckLink? = null): List<Pair<Int, String>> = if (truck != null && (truck.kline || truck.ask == null || truck.ask.is29bit)) when {
             truck.kline -> KLine.ADDRS.map { (a, n) -> KLine.tx(a).toInt(16) to n }.distinctBy { it.second }
             truck.iso && truck.ask != null -> EcuHints.ADDR29.filterKeys { it != 0x11 }.map { (a, n) -> "18DA%02XF1".format(a).toInt(16) to n }
             else -> listOf(0x00, 0x03, 0x0B, 0x17, 0x21, 0x3D, 0x3E, 0x2A, 0x2F, 0x13, 0x10, 0x19, 0x33, 0xE8, 0xEE).map { a -> (if (truck.ask == null) HeavyEcus.j1939Tx(a) else "18DA%02XF1".format(a)).toInt(16) to HeavyEcus.name(a, true) }
         } else
-            EcuHints.forBrand(brand).reversed().distinctBy { it.tx }.reversed().map { it.tx to it.name }   // 같은 주소가 겹치면 제조사 이름을 남겨요
+            EcuHints.shownFor(brand).map { it.tx to it.name }
     }
 
     /**

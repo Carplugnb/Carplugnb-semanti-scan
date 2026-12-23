@@ -328,7 +328,7 @@ fun LiveScreen(activity: MainActivity) {
     }
     fun stopRecording(share: Boolean = true) {
         recording = false
-        val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.label) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
+        val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.short) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
         val f = File(recDir, "$name.csv").apply { writeText(recBuf.toString()) }
         dev.semanti.scan.FieldLog.event("녹화 저장", "$name · ${recRows}줄" + if (share) "" else " (화면을 떠나서 자동 저장)")
         Ui.snack("저장데이터 '$name' 저장(${recRows}줄) · 저장데이터 키로 다시 볼 수 있어요")

@@ -104,7 +104,7 @@ object SelfTest {
         val report = FullScan(elm).run(sim.vin)
         check("고장 시스템 2 (엔진·ABS)", report.faultCount == 2, report.systems.map { it.name + ":" + it.state })
         check("계기판 기록만 → 정상", report.systems.first { it.tx == "7C6" }.state.name == "OK")
-        check("응답 없음 10", report.silentCount == 10, report.silentCount)
+        check("응답 없음 14", report.silentCount == 14, report.silentCount)
 
         println("== 도구 (MCP·A모드 공통)")
         var approve = false
@@ -285,6 +285,8 @@ object SelfTest {
         truckTests { n, c, d -> check(n, c, d) }
         println("== 키를 끈 채 꽂은 차 · 표준 OBD 를 안 하는 차")
         keyOffTests { n, c, d -> check(n, c, d) }
+        println("== 세계 제조사: 주소와 통신 방식이 다른 가상 차들")
+        worldTests { n, c, d -> check(n, c, d) }
 
         println("== 다리 인사")
         run {
@@ -488,7 +490,7 @@ object SelfTest {
             check("정밀 차종: 연식으로 세대 고르기", g?.code == "DL3" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "쏘나타", 2016)?.code == "LF")
             check("정밀 차종: 기타 빼고 모든 제조사에 차종", dev.semanti.scan.core.vehicle.Brand.entries.filter { it != dev.semanti.scan.core.vehicle.Brand.OTHER }.all { cat.models(it).isNotEmpty() }, dev.semanti.scan.core.vehicle.Brand.entries.filter { cat.models(it).isEmpty() })
             check("정밀 차종: 세대마다 엔진·연식 정상", cat.ALL.size > 300 && cat.ALL.all { it.engines.isNotEmpty() && it.from >= 1990 && (it.to == null || it.to >= it.from) })
-            check("정밀 차종: 고를 수 있는 차종은 모두 세대가 있음", dev.semanti.scan.core.vehicle.Models.BY_BRAND.all { (b, l) -> l.all { cat.generations(b, it).isNotEmpty() } })
+            check("정밀 차종: 고르는 목록 맨 앞에 정밀 목록의 차종", cat.ALL.groupBy { it.brand }.all { (b, l) -> val n = l.map { it.model }.distinct(); dev.semanti.scan.core.vehicle.Models.BY_BRAND[b]?.take(n.size) == n })
             check("정밀 차종: 같은 차종 세대 이름 겹침 없음", cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.all { it.value.size == 1 }, cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.filter { it.value.size > 1 }.keys)
             check("정밀 차종: 수입차 연식으로 세대", cat.generationFor(dev.semanti.scan.core.vehicle.Brand.BMW, "5시리즈", 2020)?.code == "G30" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.MERCEDES, "E클래스", 2024)?.code == "W214")
             check("정밀 차종: 연료·배기량으로 엔진", dev.semanti.scan.core.vehicle.VinResolve.pickEngine(g!!, "LPG", 2.0)?.code?.contains("L2.0") == true)
@@ -554,11 +556,11 @@ object SelfTest {
             check("확장 센서 정의 찾기", O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")) == "Kia-K5" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "JF")) == "Kia-Optima" &&
                 O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "코나", "전기")) == "Hyundai-Kona-Electric" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KGM, "토레스")) == null)
             check("확장 센서: 형제 차종 빌려 쓰기", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이")).let { it.firstOrNull()?.repo == "Kia-Picanto" && !it.first().exact && it.first().why.isNotBlank() } &&
-                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이", "전기")).isEmpty() && O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")).first().exact &&
+                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이", "전기")).let { l -> l.none { it.exact } && l.none { it.repo == "Kia-Picanto" } } && O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")).first().exact &&
                 O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")).first().repo == "Kia-Sportage-HEV" &&
                 O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.RENAULT_KOREA, "XM3 · 아르카나")).first().repo == "Renault-Captur", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")))
-            val cat2 = dev.semanti.scan.core.vehicle.Catalog
-            check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> cat2.models(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> cat2.models(b).filter { O.repoFor(rec(b, it)) == null } })
+            val cat2 = dev.semanti.scan.core.vehicle.Catalog; fun home(b: dev.semanti.scan.core.vehicle.Brand) = cat2.ALL.filter { it.brand == b }.map { it.model }.distinct()   // 국내에 나온 차만
+            check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> home(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> home(b).filter { O.repoFor(rec(b, it)) == null } })
         }
         run {
             val V = dev.semanti.scan.core.vehicle.VehicleRecord::class

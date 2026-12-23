@@ -13,7 +13,7 @@ object Fit {
     val TRANSMISSIONS = listOf("자동", "수동", "DCT", "CVT", "감속기")
     /** 대형 상용차는 수동 뼈대에 자동 클러치를 단 AMT 가 많아요 */
     private val TRUCK_TRANSMISSIONS = listOf("수동", "AMT(자동화 수동)", "자동", "감속기")
-    fun transmissions(r: VehicleRecord?) = if (Catalog.isTruck(r)) TRUCK_TRANSMISSIONS else TRANSMISSIONS
+    fun transmissions(r: VehicleRecord?) = when { power(r) == Power.EV || power(r) == Power.FCEV -> listOf("감속기"); Catalog.isTruck(r) -> TRUCK_TRANSMISSIONS; else -> TRANSMISSIONS }
 
     fun power(r: VehicleRecord?): Power {
         if (r == null) return Power.UNKNOWN
@@ -31,7 +31,7 @@ object Fit {
 
     private val ENGINE = Regex("엔진|ECM|ECU 엔진|Engine|DME|PCM", RegexOption.IGNORE_CASE)
     private val TRANS = Regex("변속기|TCM|TCU|Transmission|EGS|DCT", RegexOption.IGNORE_CASE)
-    private val HYBRID = Regex("하이브리드|HEV|HCU|VCU|모터|MCU|BMS|배터리 ?관리|OBC|충전|EV|인버터|LDC|연료전지|FCU", RegexOption.IGNORE_CASE)
+    private val HYBRID = Regex("하이브리드|HEV|HCU|VCU|모터|MCU|BMS|배터리 ?관리|구동 배터리|OBC|충전|EV|인버터|LDC|DC-DC|연료전지|FCU", RegexOption.IGNORE_CASE)
     private val CHARGE = Regex("OBC|충전|Charger", RegexOption.IGNORE_CASE)
     private val GLOW = Regex("예열|Glow|DPF|SCR|요소수", RegexOption.IGNORE_CASE)
 

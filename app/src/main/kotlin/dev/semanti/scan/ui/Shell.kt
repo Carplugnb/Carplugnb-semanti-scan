@@ -145,7 +145,7 @@ private fun VehicleInfo(system: String?, modifier: Modifier, fill: Boolean) {
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme; val ty = MaterialTheme.typography
     // 차 이름은 진하게, 세대·연식·엔진은 옅게
-    val name = veh?.let { v -> listOf(v.brand.label.takeIf { v.brand != Brand.OTHER }, v.model) } ?: listOf(c.brand.label.takeIf { c.brand != Brand.OTHER })
+    val name = veh?.let { v -> listOf(v.brand.short.takeIf { v.brand != Brand.OTHER }, v.model) } ?: listOf(c.brand.short.takeIf { c.brand != Brand.OTHER })
     val more = veh?.let { v -> listOf(v.gen, v.year?.toString(), v.engineLabel.ifBlank { v.engine }) } ?: listOf(c.modelYear?.toString())
     val head = name.filterNot { it.isNullOrBlank() }.joinToString(" "); val tail = (more + system.takeIf { !fill }).filterNot { it.isNullOrBlank() }.joinToString("  ")
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {

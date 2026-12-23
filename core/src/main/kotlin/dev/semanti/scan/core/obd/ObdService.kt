@@ -41,7 +41,12 @@ class ObdService(private val elm: ElmConnection) {
          * 상용차 방송 값은 보내는 곳이 항목마다 달라서(공기압·계기판) 항목별로 하나씩 골라요.
          */
         fun engineOnly(list: List<PidValue>): List<PidValue> = if (list.any { it.ecu == "7E8" }) list.filter { it.ecu == "7E8" }
-            else list.groupBy { it.def.key }.values.map { v -> v.firstOrNull { it.ecu == "00" || it.ecu.endsWith("10") } ?: v.first() }
+            else list.groupBy { it.def.key }.values.map { v -> v.minByOrNull { engineRank(it.ecu) }!! }
+        /** 29비트 차에서 엔진일 만한 순서: 00·10 이 대부분, 혼다 신형은 0E, GM 신형은 11 */
+        internal fun engineRank(ecu: String): Int = if (ecu == "7E8") 0 else if (ecu == "00") 1 else ENGINES.indexOfFirst { ecu.endsWith(it) }.let { if (it < 0) 9 else it + 2 }
+        private val ENGINES = listOf("10", "0E", "11")
+        /** 표준 OBD 로만 만난 제어기의 이름 */
+        fun nameOf(ecu: String): String = when { ecu == "7E8" || ecu.length != 3 && engineRank(ecu) < 9 -> "엔진(OBD)"; ecu == "7E9" || ecu.endsWith("18") || ecu.endsWith("1E") || ecu.endsWith("1D") -> "변속기(OBD)"; else -> "OBD $ecu" }
     }
     /** 현재 값 응답에서 데이터만(41 PID … 또는 62 F4 PID …) */
     private fun now(m: EcuMessage, pid: Int): IntArray? = if (!wwh) body(m, 1, pid) else m.data.map { it.toInt() and 0xFF }.let { d -> if (d.size >= 3 && d[0] == 0x62 && d[1] == 0xF4 && d[2] == pid) d.drop(3).toIntArray() else null }
@@ -222,7 +227,7 @@ class ObdService(private val elm: ElmConnection) {
     fun engineGuess(): EngineGuess {
         if (!elm.engineProbed) {
             val ready = runCatching { readiness() }.getOrElse { emptyList() }
-            val engine = ready.firstOrNull { it.ecu == "7E8" || it.ecu == "00" || it.ecu.endsWith("10") } ?: ready.firstOrNull()
+            val engine = ready.minByOrNull { engineRank(it.ecu) }
             if (engine != null) {
                 elm.compressionIgnition = engine.diesel
                 elm.obdFuelType = runCatching { req(hexOf(0x51)) }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> now(m, 0x51)?.firstOrNull() }

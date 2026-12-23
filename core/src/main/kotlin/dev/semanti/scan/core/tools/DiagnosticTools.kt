@@ -456,17 +456,18 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("ecu_scan", "ECU 찾기",
-            "Find diagnostic ECUs by sending TesterPresent (3E 00); read-only. range=brand probes the known addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes), full sweeps 0x700-0x7F7 and learns non-+8 response ids when the adapter supports masks (~20-60 s). 29-bit CAN cars use functional discovery automatically. Learned response ids are reused by uds_* tools.",
+            "Find diagnostic ECUs by sending TesterPresent (3E 00); read-only. range=brand asks the addresses that make is known to use, in its own transport: 11-bit (7E0), 29-bit (18DA10F1, 14DA11F1, 17FC0076, 1DD01630), extended addressing (BMW/MINI 6F112 = CAN 6F1 + ECU 12, Toyota 7502A) and VW-group TP 2.0 (20003 = unit 03, 2003-2012 cars). range=full also sweeps every diagnostic address (~1 min); use it for makes without address data. Pass the returned ecu string unchanged to the uds_* tools.",
             Schema.obj("range" to Schema.str("brand or full", listOf("brand", "full")))) { a ->
             val brand = host.status()["brand"]?.toString()?.let { b -> dev.semanti.scan.core.vehicle.Brand.entries.firstOrNull { it.label == b || it.name == b } }
-            val hints = EcuHints.forBrand(brand)
-            val hits = if (a.str("range") == "full") uds().sweep() else uds().scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) })
+            // 상용차는 통신 방식이 달라서 예전처럼 정해진 주소를, 승용차는 제조사에 맞는 길로
+            val hints = EcuHints.forBrand(brand); val full = a.str("range") == "full"; val e = host.elm ?: throw ElmException("Adapter not connected")
+            val hits = if (e.truck == null) uds().find(brand, sweep = full).hits else if (full) uds().sweep() else uds().scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) })
             hits.map { mapOf("ecu" to it.tx, "rx" to it.rx, "guess" to (it.tx.toIntOrNull(16)?.let { t -> EcuHints.nameFor(t, brand) } ?: "?"), "reply" to it.response) }
         })
 
         reg.add(ToolSpec("uds_read_dtcs", "ECU 고장코드",
-            "Read manufacturer DTCs from one ECU (e.g. ecu=7D1 for ABS on Hyundai/Kia). Tries UDS 19 02 then KWP 18 02. Returns code, failure-type byte and decoded status flags.",
-            Schema.obj("ecu" to Schema.str("Request CAN id, hex (e.g. 7E0, 7D1)"), "status_mask" to Schema.str("Hex status mask, default FF"),
+            "Read manufacturer DTCs from one ECU (e.g. ecu=7D1 for ABS on Hyundai/Kia; use the ecu string from ecu_scan or the scan report on other makes). Tries the methods that make uses (UDS 19 02, KWP 18/17/13, GMLAN A9). Returns code, failure-type byte and decoded status flags. Codes like 'BMW 480A12' or 'VAG 01314' are maker-native numbers, not P/C/B/U codes.",
+            Schema.obj("ecu" to Schema.str("ECU address, hex (e.g. 7E0, 7D1, 18DA10F1, 6F112)"), "status_mask" to Schema.str("Hex status mask, default FF"),
                 required = listOf("ecu"))) { a ->
             val (proto, list) = uds().readDtcs(a.str("ecu")!!, a.str("status_mask")?.toIntOrNull(16) ?: 0xFF)
             mapOf("ecu" to a.str("ecu"), "protocol" to proto, "dtcs" to list.map { it.toMap() })
@@ -503,7 +504,7 @@ object DiagnosticTools {
             val speed = obd().readPids(listOfNotNull(Pids.find("speed"))).firstOrNull()?.value
             if (speed != null && speed > 0) throw SecurityException("차가 움직이는 중이라 지울 수 없어요")
             val ecu = a.str("ecu")!!
-            val name = EcuHints.nameFor(ecu.toInt(16)) ?: "ECU $ecu"
+            val name = EcuHints.nameFor(ecu.toInt(16), host.elm?.maker) ?: "ECU $ecu"
             if (!gate.request("$name 고장코드 소거", a.str("reason") ?: "AI 요청", listOf("차속 ${speed?.toInt() ?: "?"} km/h"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             uds().clearDtcs(ecu).toMap()
         })

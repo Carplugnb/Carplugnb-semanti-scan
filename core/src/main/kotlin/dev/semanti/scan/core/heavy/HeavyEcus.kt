@@ -42,5 +42,5 @@ object HeavyEcus {
     /** 29비트 주소가 가리키는 제어기 번호 */
     fun addr(tx: String): Int? = if (tx.length == 8) tx.substring(4, 6).toIntOrNull(16) else null
     /** 화면에 적을 주소: "18DA0BF1" → "0B" */
-    fun shown(tx: String): String = addr(tx)?.let { "%02X".format(it) } ?: if (KLine.isTx(tx)) tx.substring(2, 4) else tx
+    fun shown(tx: String): String = if (KLine.isTx(tx)) tx.substring(2, 4) else dev.semanti.scan.core.uds.Route.shown(tx)
 }
