@@ -54,12 +54,15 @@ import dev.semanti.scan.core.vehicle.Brand
 import dev.semanti.scan.core.vehicle.Catalog
 import dev.semanti.scan.core.vehicle.Models
 import dev.semanti.scan.core.vehicle.VehicleRecord
+import dev.semanti.scan.core.vehicle.Vin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 차량 기록에 저장하고 이 차로 진단 시작(차종 선택 화면과 상세 입력 창이 같이 써요) */
-fun saveAndApplyVehicle(r: VehicleRecord) {
+fun saveAndApplyVehicle(picked: VehicleRecord) {
+    // 아직 앞 차에 연결된 채 다음 차를 고르기도 해요. 앞 차의 차대번호가 고른 차와 어긋나면 붙이지 않아요
+    val r = if (picked.vin.isNotBlank() && picked.vin == AppGraph.conn.value.vin && Vin.contradicts(picked.vin, picked)) picked.copy(vin = "", vinSource = "") else picked
     val rec = r.copy(updatedAt = System.currentTimeMillis(), vinSource = if (r.vinSource.isBlank() && r.vin.isNotBlank()) "직접 고름" else r.vinSource)
     // 고치는 중이면(같은 기록) 그대로 바꿔 넣어요 — 지운 칸도 지운 대로. 새 기록은 VIN·번호판이 같은 기록과 합쳐요
     val list = AppGraph.vehicles.value

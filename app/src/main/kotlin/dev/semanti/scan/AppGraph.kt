@@ -224,7 +224,7 @@ object AppGraph {
             // 차량 기록: VIN 으로 예전에 본 차면 차종·엔진을 불러오고, 처음 본 차면 새로 등록해요
             if (vin != null) {
                 // 차대번호 없이 미리 골라 둔 차(차종 선택)가 있으면 그 기록에 VIN 을 붙여요
-                val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() && !Vin.contradicts(vin, it.brand) }
+                val old = vehicles.value.firstOrNull { it.vin == vin } ?: currentVehicle.value?.takeIf { it.vin.isBlank() && !Vin.contradicts(vin, it) }
                 // 예전에 브랜드가 잘못 붙은 채 저장된 기록(차종은 아직 안 고른 것)은 VIN 제조사로 바로잡아요
                 val oldBrand = old?.let { if (it.model.isBlank() && vi != null && Vin.contradicts(vin, it.brand)) vi.brand else it.brand }
                 var rec = (old?.copy(vin = vin, year = old.year ?: vi?.modelYear, brand = oldBrand ?: old.brand) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = brand, year = vi?.modelYear))

@@ -59,6 +59,10 @@ object Vin {
         val allowed = SURE.firstOrNull { v.startsWith(it.first) }?.second ?: return false
         return picked !in allowed
     }
+    /** 승용차에만 쓰는 앞자리 */
+    private val CAR_ONLY = setOf("KMH", "KMT", "KMU", "KNA", "KND", "KNE", "KNM", "KPT", "5NP", "5NM", "5XY", "5XX")
+    /** 고른 차까지 견줘요: 승용차 앞자리인데 24V 상용차를 골랐으면 다른 차예요 */
+    fun contradicts(vin: String, picked: VehicleRecord): Boolean = contradicts(vin, picked.brand) || Catalog.isTruck(picked) && vin.trim().uppercase().take(3) in CAR_ONLY
 
     /** 앞 3글자(WMI) → 제조사 이름(공개된 WMI 배정). 앞에서부터 긴 것부터 맞춰요 */
     private val MAKER: List<Pair<String, String>> = listOf(

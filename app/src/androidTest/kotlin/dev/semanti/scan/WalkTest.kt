@@ -312,10 +312,10 @@ class WalkTest {
             home(); key("차종 선택"); see("제조사"); tap("현대"); tapHas("엑시언트"); key("확인"); see("24V 차예요"); see("변환 젠더"); tap("확인")
             until("가상 트럭 연결", 90_000) { AppGraph.conn.value.let { it.connected && it.truck != null && it.busy == null } }; see("상용차 통신"); see("해당 없음")
             tap("고장코드 검색"); until("전체 검색", 120_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }
-            see("브레이크 ABS"); see("변속기"); tap("고장코드"); tapHas("SPN 1087"); see("브레이크 공기압"); see("SAE J1939"); back()
+            see("브레이크 ABS"); see("변속기"); tap("고장코드"); tapHas("SPN 1087"); see("브레이크 공기압"); see("SAE J1939"); if (inst.targetContext.resources.configuration.screenWidthDp < 840) back()
             hold("전체 소거"); until("전체 소거", 90_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value!!.faultCount == 0 }; see("고장코드가 없어요")
             ui { Ui.openLive() }; see("엔진 회전수", 40_000); tapHas("전체 항목"); tap("공기 브레이크"); see("공기"); until("공기압 값", 30_000) { has("848") }
-            tool("truck"); see("통신 방식"); see("WWH-OBD"); key("다시 찾기"); until("다시 찾기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; key("방송 듣기"); see("방송하는 장치", 60_000)
+            tool("truck"); see("통신 방식"); see("WWH-OBD"); key("다시 찾기"); Thread.sleep(1500); until("다시 찾기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; key("방송 듣기"); see("방송하는 장치", 60_000)
             tool("battery"); see("진단 단자 전압"); key("측정 시작"); see("크랭킹", 25_000); see("판정")
             listOf("obd", "nvh", "actuator", "special", "signals:0", "ecuinfo", "lookup", "history:0", "history:2", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
             // 키를 끈 차: 까닭을 말해 주고, 키를 켜면 다시 찾아요

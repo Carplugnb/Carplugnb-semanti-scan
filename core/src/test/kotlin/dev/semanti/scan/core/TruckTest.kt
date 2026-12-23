@@ -169,6 +169,8 @@ fun truckTests(check: (String, Boolean, Any?) -> Unit) {
     dev.semanti.scan.core.vehicle.VehicleRecord("t", brand = Brand.HYUNDAI, model = "엑시언트", generation = "엑시언트", year = 2022, link = "7/WWH/7/0").let { v ->
         ok("차량 기록에 통신 방식을 적고 되읽음", dev.semanti.scan.core.vehicle.VehicleRecord.fromMap(dev.semanti.scan.core.json.Json.parse(dev.semanti.scan.core.json.Json.stringify(v.toMap())).let { @Suppress("UNCHECKED_CAST") (it as Map<String, Any?>) }) == v && TruckLink.parse(v.link)?.dialect == Dialect.WWH && v.title == "현대 엑시언트 2022", v.title)
     }
+    dev.semanti.scan.core.vehicle.VehicleRecord("t", brand = Brand.HYUNDAI, model = "엑시언트").let { v -> val V = dev.semanti.scan.core.vehicle.Vin
+        ok("앞 차의 차대번호가 다음에 고른 상용차에 붙지 않음", V.contradicts("KNAGT41AXM5123456", v) && V.contradicts("KMHL14JA5MA000001", v) && !V.contradicts("KMFGA17PPLC123456", v) && !V.contradicts("KMHL14JA5MA000001", v.copy(model = "쏘나타"))) }
     // 데모: 페달을 밟으면 회전수가 오르고, 시동을 걸면 전압이 떨어졌다 올라와요
     FakeTruck(Kind.EURO6).let { t ->
         val e = ElmConnection(t); AdapterCalibrator(e).run("가상 트럭", findCar = false); HeavySearch(e).run()
