@@ -62,7 +62,12 @@ abstract class Hand {
         hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); item(); Thread.sleep(400); hit(item() ?: throw AssertionError("'기능' 안에 '$label' 가 없어요"))
     }
     protected fun hold(label: String) { val c = fresh(8000) { d.findObjects(By.pkg(pkg).text(label)).map { it.visibleCenter }.maxByOrNull { it.y } } ?: throw AssertionError("길게 누를 '$label' 가 없어요"); d.swipe(c.x, c.y, c.x, c.y, 360); Thread.sleep(400) }
-    protected fun type(text: String, nth: Int = 0) { fresh(10_000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).getOrNull(nth)?.let { it.text = text; true } } ?: throw AssertionError("글 넣는 칸이 없어요"); Thread.sleep(500) }
+    /** 글 적는 칸에 넣기. 칸이 화면 아래에 있으면 밀어 올려요 */
+    protected fun type(text: String, nth: Int = 0) {
+        fun put(ms: Long) = fresh(ms) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).getOrNull(nth)?.let { it.text = text; true } }
+        if (put(5000) == null) { val w = d.displayWidth; val h = d.displayHeight; if ((1..6).none { d.swipe(w / 2, h * 3 / 5, w / 2, h * 3 / 10, 24); Thread.sleep(400); put(300) != null }) throw AssertionError("글 넣는 칸이 없어요") }
+        Thread.sleep(500)
+    }
     protected fun back() { d.pressBack(); Thread.sleep(700) }
     protected fun home() { ui { Ui.selectVehicle.value = false; Ui.goHome() }; Thread.sleep(500) }
     protected fun tool(id: String) { ui { Ui.goHome(); Ui.openTool(id) }; Thread.sleep(700) }

@@ -56,7 +56,7 @@ class KeysTest : Hand() {
         freshCar(); AppGraph.lastReport.value = null; scanned(); ui { Ui.goHome(); Ui.openScan(null, null) }; Thread.sleep(600); tap("고장코드"); tapHas("C1611"); see("상세")
         tapHas("고장상황 · 발생 횟수"); until("제어기에 저장된 고장상황", 15_000) { has("고장상황:") }
         // 내가 적은 설명이 표에도 나오고, 지우면 원래대로
-        tapHas("설명 적기"); see("C1611 설명"); type("시험으로 적은 설명"); tapTop("저장"); see("시험으로 적은 설명"); tapHas("설명 고치기"); type(""); tapTop("저장"); until("설명 지우기", 5000) { !has("시험으로 적은 설명") }
+        tapHas("설명 적기"); see("C1611 설명"); type("시험으로 적은 설명"); tapTop("저장"); until("적은 설명이 표에", 6000) { has("시험으로 적은 설명") }; tapHas("설명 고치기"); type(""); tapTop("저장"); until("설명 지우기", 5000) { !has("시험으로 적은 설명") }
         // 이 시스템만 소거하면 다른 시스템의 코드는 남아야 해요
         see("길게 눌러 이 시스템 소거"); hold("길게 눌러 이 시스템 소거"); until("한 시스템만 소거", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value!!.systems.none { s -> s.dtcs.any { it.code == "C1611" } } }
         assertTrue("다른 시스템 코드까지 지워졌어요", codes().contains("P0300")); freshCar(); AppGraph.lastReport.value = null
@@ -67,8 +67,11 @@ class KeysTest : Hand() {
         freshCar(); home(); var got: ToolResult? = null
         fun ask() = thread { got = null; got = AppGraph.tools.call("obd_clear_dtcs", mapOf("reason" to "시험")) }
         var t = ask(); see("AI 가 승인을 기다려요"); tap("거부"); t.join(8000); assertTrue("거부했는데 지웠다고 해요: ${got?.text}", got!!.isError); assertTrue("거부했는데 코드가 지워졌어요", codes().contains("P0300"))
-        t = ask(); see("길게 눌러 허용"); tap("길게 눌러 허용"); Thread.sleep(1500); assertTrue("짧게 눌렀는데 허용됐어요", ApprovalCenter.current.value != null && t.isAlive)
-        hold("길게 눌러 허용"); t.join(30_000); assertFalse("허용했는데 안 됐어요: ${got?.text}", got!!.isError); assertTrue("허용했는데 코드가 남았어요", codes().isEmpty()); freshCar(); AppGraph.lastReport.value = null
+        t = ask(); see("길게 눌러 허용"); tap("길게 눌러 허용"); Thread.sleep(2500); assertTrue("짧게 눌렀는데 허용됐어요", ApprovalCenter.current.value != null && t.isAlive)
+        hold("길게 눌러 허용"); t.join(30_000); assertFalse("허용했는데 안 됐어요: ${got?.text}", got!!.isError); assertTrue("허용했는데 코드가 남았어요", codes().isEmpty())
+        // 바닥의 '길게 누르기' 키도 톡 건드려서는 아무 일도 없어야 해요(기기에서 애니메이션을 꺼 뒀을 때 바로 실행되던 적이 있어요)
+        freshCar(); AppGraph.lastReport.value = null; scanned(); ui { Ui.goHome(); Ui.openScan(null, null) }; Thread.sleep(700); key("전체 소거"); Thread.sleep(2000); assertFalse("톡 건드렸는데 지우기 시작했어요", ScanRunner.state.value.busy); assertTrue(codes().contains("P0300"))
+        tool("actuator"); tapHas("증발가스 누설 검사"); key("시작"); Thread.sleep(1500); assertFalse("톡 건드렸는데 구동을 시작했어요", has("작동 중") || has("준비 중")); AppGraph.lastReport.value = null
     }
 
     // ── 센서데이터 ──
@@ -109,9 +112,11 @@ class KeysTest : Hand() {
     }
 
     @Test fun k07_soundCompare() {
-        freshCar(); AppGraph.saveProfiles(emptyList()); tool("nvh:1"); key("녹음"); until("녹음", 30_000) { has("측정 조건") }
+        freshCar(); AppGraph.saveProfiles(emptyList()); tool("nvh:1")
+        fun can(k: String) = Ui.slots["main"]!!.shown?.keys?.any { it.label == k && it.enabled } == true
+        key("녹음"); until("녹음", 30_000) { can("기준 저장") && can("녹음") }
         key("기준 저장"); see("기준으로 저장"); type("시험 기준"); tapTop("저장"); until("기준 저장") { AppGraph.soundProfiles.value.any { it.label == "시험 기준" } }; tapHas("시험 기준"); see("비교")
-        key("A 지점 저장"); see("A 지점을 저장했어요"); key("녹음"); Thread.sleep(1500); until("B 녹음", 30_000) { has("측정 조건") && !has("듣는 중") }; key("B 와 비교"); see("가까운 쪽"); tapHas("지우기"); until("기준 지우기") { AppGraph.soundProfiles.value.isEmpty() }
+        key("A 지점 저장"); see("A 지점을 저장했어요"); key("녹음"); until("B 녹음 시작", 5000) { !can("녹음") }; until("B 녹음", 30_000) { can("녹음") && can("B 와 비교") }; key("B 와 비교"); see("가까운 쪽"); tapHas("지우기"); until("기준 지우기") { AppGraph.soundProfiles.value.isEmpty() }
     }
 
     @Test fun k08_batteryStopAndDiagnose() {
@@ -124,7 +129,7 @@ class KeysTest : Hand() {
     @Test fun k09_specialDefinition() {
         freshCar(); AppGraph.saveSpecials(emptyList()); tool("special"); key("정의 넣기"); see("부가기능 정의 넣기")
         type("""{"functions":[{"id":"sas_t","name":"SAS 영점(시험)","category":"sas","ecu":"7D1","engine":"any","steps":[{"send":"22F190"},{"send":"3101FF01","prompt":"핸들을 정중앙에 두세요"},{"send":"3103FF01","expect":"7103FF0100","poll":true,"timeoutS":5},{"send":"1101"}]}]}""")
-        tap("추가"); see("정의 1개를 넣었어요"); tap("확인"); tapHas("조향각 센서(SAS)"); see("SAS 영점(시험)"); tap("단계 보기"); see("핸들을 정중앙에")
+        tap("추가"); see("정의 1개를 넣었어요"); tap("확인"); see("조향각 센서(SAS)"); see("SAS 영점(시험)"); tap("단계 보기"); see("핸들을 정중앙에")
         see("길게 눌러 실행"); hold("길게 눌러 실행"); see("직접 해 주세요"); tap("했어요, 계속"); see("완료", 30_000)
         // 사람이 중단하면 거기서 멈춰야 해요
         Thread.sleep(800); see("길게 눌러 실행"); hold("길게 눌러 실행"); see("직접 해 주세요"); tap("중단"); see("중단했어요", 15_000); tapHas("지우기"); until("정의 지우기") { AppGraph.specials.value.isEmpty() }
@@ -267,7 +272,9 @@ class KeysTest : Hand() {
         // 값이 늘 바뀌는 화면이 많아서 숫자는 빼고 견줘요
         fun shown(): String = fresh(1500) { d.findObjects(By.pkg(pkg)).mapNotNull { o -> ((o.text ?: o.contentDescription)?.takeIf { it.isNotBlank() } ?: if (o.isCheckable) "칸" else null)?.let { it + if (o.isChecked || o.isSelected) "*" else "" } }.joinToString("|") }.orEmpty().replace(Regex("[0-9.,%]+"), "#")
         for ((name, go) in places) {
-            ready(); enter(go); val ks = Ui.slots[slot]?.shown?.let { it.keys + it.more }?.filter { it.enabled }?.map { it.label to it.hold } ?: emptyList()
+            fun now() = Ui.slots[slot]?.shown?.let { k -> (k.keys + k.more).map { it.label } }
+            ready(); enter(go); var was = now(); for (i in 1..8) { Thread.sleep(500); val n = now(); if (n == was) break; was = n }   // 탭을 옮겨 여는 화면은 키가 한 번 바뀌어요
+            val ks = Ui.slots[slot]?.shown?.let { it.keys + it.more }?.filter { it.enabled }?.map { it.label to it.hold } ?: emptyList()
             if (ks.isEmpty()) log.appendText("$name\t(키 없음)\n")
             for ((label, hold) in ks) {
                 ready(); enter(go); val before = shown() + Ui.place.value; val t = System.currentTimeMillis()
