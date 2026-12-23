@@ -6,7 +6,7 @@
 set -x
 PKG=dev.semanti.scan
 part=${2:-all}; mkdir -p walk
-case "$part" in walk) pick="-e class $PKG.WalkTest";; keys) pick="-e class $PKG.FirstRunTest,$PKG.KeysTest";; *) pick="-e notClass $PKG.MotionTest,$PKG.BtTest";; esac   # 움직임 녹화(MotionTest)와 블루투스(BtTest)는 scripts/motion.sh · bt.sh 가 따로 해요
+case "$part" in walk) pick="-e class $PKG.WalkTest";; keys) pick="-e class $PKG.FirstRunTest,$PKG.KeysTest";; *) pick="-e notClass $PKG.MotionTest,$PKG.BtTest,$PKG.AiTest";; esac   # 움직임 녹화 · 블루투스 · 기기 안 AI 는 scripts/motion.sh · bt.sh · ai.sh 가 따로 해요
 if [ -n "$ONLY" ]; then
   want=$(echo "$ONLY" | tr -d ' ' | tr ',' '\n' | { case "$part" in walk) grep '^WalkTest';; keys) grep -E '^(KeysTest|FirstRunTest)';; *) cat;; esac; } | sed "s/^/$PKG./" | paste -sd, -)
   if [ -z "$want" ]; then echo "ALL OK" > walk/summary.txt; exit 0; fi
