@@ -137,6 +137,7 @@ private object Audit {
                 val t = r.layoutInput.text.text; (0 until r.lineCount - 1).forEach { i -> val e = r.getLineEnd(i); if (e in 1 until t.length && word(t[e - 1], t[e])) out += "낱말 끊김\t" + s.take(60) }
             }
             val leaves = all.filter { it.config.contains(SemanticsProperties.Text) && it.boundsInRoot.width > 1 && it.boundsInRoot.height > 1 }
+            all.forEach { n -> n.config.getOrNull(SemanticsProperties.EditableText)?.text?.takeIf { '\uFEFF' in it }?.let { out += "화면 읽기에 이음표\t" + it.take(40) } }
             all.forEach { n ->
                 val click = n.config.contains(SemanticsActions.OnClick) && !n.config.contains(SemanticsProperties.Disabled); val text = n.config.contains(SemanticsProperties.Text); if (!click && !text) return@forEach
                 val full = Rect(n.positionInRoot, androidx.compose.ui.geometry.Size(n.size.width.toFloat(), n.size.height.toFloat())); val b = n.boundsInRoot

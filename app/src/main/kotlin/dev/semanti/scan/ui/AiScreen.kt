@@ -174,7 +174,7 @@ private fun ActivityTable() {
     TableHead { HeadCell("Claude 가 한 일", Modifier.weight(1f)); HeadCell("결과", Modifier.width(col(48))) }
     if (items.isEmpty()) EmptyBody("아직 없어요", "연결한 뒤 Claude 앱에서 \"차 전체 진단해 줘\"처럼 말해 보세요")
     items.take(50).forEachIndexed { i, a -> TableRow(i) {
-        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + a.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
+        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + (if (a.summary.trimStart().take(1) in setOf("{", "[")) "%.1f초 걸림".format(a.ms / 1000.0) else a.summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
         Text(when { a.blocked -> "막음"; a.ok -> "완료"; else -> "실패" }, Modifier.width(col(48)), style = MaterialTheme.typography.labelLarge, color = if (a.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     } }
 }

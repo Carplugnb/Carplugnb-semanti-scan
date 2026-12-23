@@ -40,7 +40,7 @@ interface VehicleHost {
     fun communitySearch(code: String, wmi: String?): Any? = null
     /** AI 가 직접 다루는 정비지침서 브라우저. 앱이 아니면 null */
     fun manualBrowser(): ManualBrowser? = null
-    /** 사용자가 정비지침서 브라우저에서 'AI에게 보여 주기'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
+    /** 사용자가 정비지침서 브라우저에서 'AI 정리'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
     fun manualPage(): Map<String, Any?>? = null
     /** 인터넷 GET(공개 API용). 없으면 null */
     val httpGet: dev.semanti.scan.core.data.Nhtsa.Get? get() = null
@@ -280,7 +280,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("manual_page", "보여 준 정비지침서 화면",
             "The single service-manual page the user explicitly chose to show you from the app's manual browser (text only, their own login). " +
             "Use it to answer about that procedure/spec, quote only the few lines that matter, and do not reproduce the page at length. Empty if they have not shared one.",
-            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 첫 화면 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
+            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 첫 화면 › 정비지침서에서 화면을 열고 'AI 정리'를 눌러 달라고 해 주세요.") })
 
         val guard = ManualGuard()
         reg.add(ToolSpec("manual_browser", "정비지침서 탐색",

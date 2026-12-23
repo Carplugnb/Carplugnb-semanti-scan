@@ -152,7 +152,7 @@ private fun StartPane(st: DiagRunner.State) {
                 Big(if (fresh != null) "방금 검색한 결과로" else "고장코드로 진단", fresh?.let { "고장 시스템 ${it.faultCount}개" } ?: "전체 시스템을 읽고 시작해요", Modifier.weight(1f), main = true) { DiagRunner.start() }
                 if (fresh != null) Big("다시 검색하고 진단", "처음부터 새로 읽어요", Modifier.weight(1f)) { AppGraph.lastReport.value = null; DiagRunner.start() }
             }
-            OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.fillMaxWidth(), visualTransformation = KoWrap, label = { Text("손님 말 · 증상") }, placeholder = { Text("비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
+            OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.typed(note).fillMaxWidth(), visualTransformation = KoWrap, label = { Text("손님 말 · 증상") }, placeholder = { Text("비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
                 supportingText = { Text(if (note.isBlank()) "언제·어떤 상황에서 심한지 적으면 원인 순위에 반영돼요" else found?.let { "'${it.title}' 로 볼게요" } ?: "아래에서 증상을 하나 고르거나 조금 더 적어 주세요") })
             if (note.isNotBlank()) Button(enabled = found != null, onClick = { DiagRunner.start(note = note) }) { Text("이 증상으로 진단") }
             SYMPTOMS.forEach { (g, ids) ->
@@ -525,7 +525,7 @@ private fun AskBar(st: DiagRunner.State) {
 private fun CustomerDialog(activity: MainActivity, text: String) {
     var t by remember(text) { mutableStateOf(text) }
     AlertDialog(onDismissRequest = { DiagRunner.closeCustomer() }, properties = STAY, title = { Text("손님에게 보낼 설명") },
-        text = { OutlinedTextField(t, { t = it }, visualTransformation = KoWrap, modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)) },
+        text = { OutlinedTextField(t, { t = it }, visualTransformation = KoWrap, modifier = Modifier.typed(t).fillMaxWidth().heightIn(min = 160.dp)) },
         confirmButton = { Button(onClick = { activity.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, t), "보내기")); DiagRunner.closeCustomer() }) { Text("보내기") } },
         dismissButton = { TextButton(onClick = { activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("설명", t)); DiagRunner.closeCustomer() }) { Text("복사") } })
 }

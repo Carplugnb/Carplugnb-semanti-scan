@@ -288,6 +288,14 @@ object SelfTest {
         println("== 세계 제조사: 주소와 통신 방식이 다른 가상 차들")
         worldTests { n, c, d -> check(n, c, d) }
 
+        println("== 센서 이름 찾기")
+        run {
+            fun f(q: String) = Pids.ALL.filter { Pids.matches(q, it.name, it.key, it.unit) }.map { it.key }.toSet()
+            check("흔히 부르는 말로도 찾음", listOf("산소" to "o2_b1s2", "O2" to "o2_b1s1", "수온" to "coolant", "알피엠" to "rpm", "맵센서" to "map", "연료 보정" to "ltft1", "연료보정 b1" to "stft1", "악셀" to "pedal_d", "진각" to "timing", "유온" to "oil_temp", "터보" to "vgt_act").all { (q, k) -> k in f(q) },
+                listOf("산소", "수온", "맵센서", "연료보정 b1", "악셀").associateWith { f(it) })
+            check("엉뚱한 것은 안 나옴", "coolant" !in f("산소") && "rpm" !in f("온도") && f("없는말").isEmpty())
+        }
+
         println("== http 는 집 안 주소로만")
         check("집 안 주소", listOf("192.168.0.2", "10.0.0.5", "172.20.1.1", "127.0.0.1", "localhost", "mypc", "mypc.local", "100.101.102.103", "[fe80::1]", "fd12::3").all { dev.semanti.scan.core.agent.Lan.isLocal(it) })
         check("바깥 주소", listOf("8.8.8.8", "172.32.0.1", "192.169.0.1", "example.com", "192.168.0.2.example.com", "api.anthropic.com", "2606:4700::1", "100.128.0.1").none { dev.semanti.scan.core.agent.Lan.isLocal(it) })
@@ -893,6 +901,8 @@ object SelfTest {
                 "차 전체 진단해 줘" to "DIAGNOSE", "시동 걸 때 떨리는데 원인 찾아 줘" to "DIAGNOSE", "고장코드 지워 줘" to "CLEAR", "냉각팬 돌려 봐" to "ACTUATOR", "리콜 있어?" to "RECALL", "신호 대기할 때 부르르 떨려" to "DIAGNOSE", "실화 어느 실린더야?" to "MISFIRE", "레일 압력 얼마야" to "PIDS")
             val wrong = want.filter { (q, n) -> R.route(q)?.need != N[n] }.map { it.first + "→" + R.route(it.first)?.need }
             check("질문 14가지를 알맞은 읽기로 보냄", wrong.isEmpty(), wrong)
+            val mixed = mapOf("비 오는 날 신호 대기할 때 부르르 떨리다가 시동이 꺼질 것 같아요" to "s_idleshake", "비 오는 날 신호 대기할 때 부르르 떨려요" to "s_idleshake", "떨리다가 시동이 꺼져요" to "s_stall", "아침에 시동 걸면 한참 덜덜 떨려요" to "s_startshake")
+            check("여러 증상이 섞인 말", mixed.all { (q, id) -> R.symptomOf(q)?.id == id }, mixed.keys.map { it + "→" + R.symptomOf(it)?.id })
             check("증상 말 알아듣기", R.symptomOf("시동 걸 때 떨려요")?.id == "s_startshake" && R.symptomOf("브레이크 밟을 때 핸들이 떨려")?.id == "s_brakeshake" && R.symptomOf("언덕에서 힘이 없어요")?.id == "s_lowpower" && R.symptomOf("에어컨이 안 시원해")?.id == "s_ac",
                 listOf("시동 걸 때 떨려요", "브레이크 밟을 때 핸들이 떨려", "언덕에서 힘이 없어요", "에어컨이 안 시원해").map { R.symptomOf(it)?.id })
             val says = mapOf("신호 대기할 때 부르르 떨려" to "s_idleshake", "고속도로 달릴 때 핸들이 떨려" to "s_highshake", "브레이크 밟으면 끼익 소리 나" to "s_brakenoise", "시동이 한참 돌다가 걸려" to "s_hardstart", "아침마다 배터리가 방전돼" to "s_battery",

@@ -111,7 +111,7 @@ private fun SoundTab(activity: MainActivity) {
             scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.audio.captureAndAnalyze(sec.toDouble(), AppGraph.elm != null) } }; busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } } },
         FKey("${sec}초", Icons.Outlined.Timer) { sec = when (sec) { 2 -> 4; 4 -> 8; else -> 2 } },
         FKey("기준 저장", Icons.Outlined.Save, enabled = res != null) { naming = true },
-        FKey(if (spot == null) "A 지점 저장" else "B 와 비교", Icons.Outlined.CompareArrows, enabled = res != null) { if (spot == null) spot = AppGraph.audio.lastProfile("A 지점") else { cmp = AppGraph.audio.lastProfile("B 지점")?.let { SoundCompare.spots(spot!!, it) }; spot = null } },
+        FKey(if (spot == null) "A 지점 저장" else "B 와 비교", Icons.Outlined.CompareArrows, enabled = res != null) { if (spot == null) { spot = AppGraph.audio.lastProfile("A 지점"); if (spot != null) Ui.snack("A 지점을 저장했어요. 다른 곳에 대고 녹음한 뒤 'B 와 비교'를 누르세요") } else { cmp = AppGraph.audio.lastProfile("B 지점")?.let { SoundCompare.spots(spot!!, it) }; spot = null } },
     )) {
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PickChip(selected = sel == null, onClick = { sel = null; AppGraph.audio.selected = null }, label = { Text("이 기기 마이크") })

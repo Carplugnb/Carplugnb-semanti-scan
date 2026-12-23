@@ -1,7 +1,6 @@
 package dev.semanti.scan.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,6 +56,16 @@ fun StatusChip(text: String, ok: Boolean?) {
     })
 }
 
+/**
+ * 길게 누르는 동안 채워지다가 다 차면 실행해요. 시간은 애니메이션이 아니라 시계로 재요.
+ * 기기에서 애니메이션을 꺼 두면(접근성 › 애니메이션 삭제) 애니메이션은 곧바로 끝나서, 그걸로 재면 톡 건드리기만 해도 실행돼요.
+ */
+internal suspend fun fillWhileHeld(progress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, ms: Long = 1200, done: () -> Unit) {
+    val t0 = android.os.SystemClock.uptimeMillis()
+    while (true) { val f = (android.os.SystemClock.uptimeMillis() - t0) / ms.toFloat(); if (f >= 1f) break; progress.snapTo(f); androidx.compose.runtime.withFrameNanos { } }
+    progress.snapTo(1f); done(); progress.snapTo(0f)
+}
+
 /** 길게 눌러야 실행되는 버튼(지우기·승인). 1.2초 동안 채워져요. */
 @Composable
 fun HoldButton(text: String, modifier: Modifier = Modifier, danger: Boolean = true, onConfirmed: () -> Unit) {
@@ -70,10 +79,7 @@ fun HoldButton(text: String, modifier: Modifier = Modifier, danger: Boolean = tr
         modifier = modifier.minimumInteractiveComponentSize().heightIn(min = 40.dp).semantics { role = Role.Button; onLongClick(text) { click(); true } }.pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown()
-                val job = scope.launch {
-                    progress.animateTo(1f, tween(1200, easing = LinearEasing))
-                    click(); progress.snapTo(0f)
-                }
+                val job = scope.launch { fillWhileHeld(progress) { click() } }
                 waitForUpOrCancellation()
                 job.cancel(); scope.launch { progress.animateTo(0f, tween(150)) }
             }

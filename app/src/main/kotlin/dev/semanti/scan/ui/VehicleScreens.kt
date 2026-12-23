@@ -172,7 +172,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 Step("차량 정보 (선택)")
                 OutlinedTextField(r.plate, { r = r.copy(plate = it.take(12)) }, label = { Text("차량번호") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, keyboardOptions = NUMBER_KEYS, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(r.memo, { r = r.copy(memo = it.take(300)) }, label = { Text("메모 (고객·증상 등)") }, visualTransformation = KoWrap, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(r.memo, { r = r.copy(memo = it.take(300)) }, label = { Text("메모 (고객·증상 등)") }, visualTransformation = KoWrap, minLines = 2, modifier = Modifier.typed(r.memo).fillMaxWidth())
             }
         },
         confirmButton = {

@@ -38,10 +38,10 @@ object Pids {
         PidDef(0x0F, "iat", "흡기 온도", "°C", 1) { it[0] - 40.0 },
         PidDef(0x10, "maf", "공기 유량", "g/s", 2) { ab(it) / 100.0 },
         PidDef(0x11, "throttle", "스로틀", "%", 1) { it[0] * 100.0 / 255 },
-        PidDef(0x14, "o2_b1s1", "O2 B1S1", "V", 2) { it[0] / 200.0 },
-        PidDef(0x15, "o2_b1s2", "O2 B1S2", "V", 2) { it[0] / 200.0 },
-        PidDef(0x18, "o2_b2s1", "O2 B2S1", "V", 2) { it[0] / 200.0 },
-        PidDef(0x19, "o2_b2s2", "O2 B2S2", "V", 2) { it[0] / 200.0 },
+        PidDef(0x14, "o2_b1s1", "산소센서 B1S1", "V", 2) { it[0] / 200.0 },
+        PidDef(0x15, "o2_b1s2", "산소센서 B1S2", "V", 2) { it[0] / 200.0 },
+        PidDef(0x18, "o2_b2s1", "산소센서 B2S1", "V", 2) { it[0] / 200.0 },
+        PidDef(0x19, "o2_b2s2", "산소센서 B2S2", "V", 2) { it[0] / 200.0 },
         PidDef(0x1F, "runtime", "시동 후 시간", "s", 2) { ab(it).toDouble() },
         PidDef(0x21, "mil_distance", "경고등 켜진 뒤 거리", "km", 2) { ab(it).toDouble() },
         PidDef(0x22, "frp_rel", "연료 레일 압력(상대)", "kPa", 2) { ab(it) * 0.079 },
@@ -150,6 +150,17 @@ object Pids {
         byKey[t]?.let { return it }
         dev.semanti.scan.core.j1939.J1939.EXTRA[t]?.let { return it }
         return t.removePrefix("0x").toIntOrNull(16)?.let { get(it) }
+    }
+    /** 표에 적힌 이름 말고도 흔히 부르는 말로 찾을 수 있게: 이름에 앞의 말이 있으면 뒤의 말로도 찾아져요 */
+    private val ALSO = listOf(
+        "산소센서" to "o2 람다 lambda 공연비", "공연비" to "산소센서 o2 람다 lambda afs", "람다" to "산소센서 공연비 o2 lambda", "회전수" to "알피엠 rpm", "차속" to "속도 speed", "냉각수" to "수온 물온도 ect",
+        "흡기 압력" to "맵센서 map 진공", "공기 유량" to "maf 공기량 에어플로", "흡기 온도" to "iat", "스로틀" to "쓰로틀 tps", "페달" to "악셀 액셀 엑셀", "점화 시기" to "진각", "연료 보정" to "트림 stft ltft",
+        "레일 압력" to "커먼레일 연료압력 연료압", "과급압" to "부스트 터보", "VGT" to "터보 가변", "웨이스트게이트" to "터보", "DPF" to "매연 필터", "전압" to "배터리 볼트", "오일 온도" to "유온", "퍼지" to "캐니스터 pcsv", "외기" to "바깥 온도",
+    )
+    /** 항목 찾기: 띄어쓰기와 대소문자는 따지지 않고, 여러 낱말이면 모두 맞는 것만 */
+    fun matches(q: String, name: String, key: String = "", unit: String = ""): Boolean {
+        val hay = (listOf(name, key, unit) + ALSO.filter { it.first in name }.map { it.second }).joinToString(" ").lowercase().replace(" ", "")
+        return q.lowercase().split(' ').filter { it.isNotBlank() }.all { it in hay }
     }
     /** find 와 같지만 PID 번호로 물으면 그 PID 에 든 값을 전부 줘요 */
     fun findAll(token: String): List<PidDef> = token.trim().lowercase().let { t -> (byKey[t] ?: dev.semanti.scan.core.j1939.J1939.EXTRA[t])?.let { listOf(it) } ?: t.removePrefix("0x").toIntOrNull(16)?.let { of(it) } ?: emptyList() }

@@ -6,7 +6,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -283,7 +282,7 @@ private fun Key(k: FKey, modifier: Modifier, short: Boolean, late: Boolean = fal
     val touch = if (!k.enabled) Modifier.semantics { disabled() } else if (!k.hold) Modifier.clickable(role = Role.Button) { click() } else Modifier.pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
-            val job = scope.launch { progress.animateTo(1f, tween(1200, easing = LinearEasing)); click(); progress.snapTo(0f) }
+            val job = scope.launch { fillWhileHeld(progress) { click() } }
             waitForUpOrCancellation(); job.cancel(); scope.launch { progress.animateTo(0f, tween(150)) }
         }
     }

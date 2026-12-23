@@ -650,7 +650,7 @@ batt 3 ground 1.6 starter 1.8 startckt 1.6 immo 0.9 bsw 0.7 inhib 0.7
 lpump 2 fprelay 1.6 cranksens 1.8 immo 1.2 plug 1 coil 0.6 camsens 0.6 comp 0.6 chain 0.7 fquality 0.8 ffilter 0.8 railreg 0.7 hpump 0.6 fair 0.7 glow 0.6
 @s_hardstart | 시동이 늦게 걸려요 | 시동 지연,늦게 걸,오래 걸,한참,여러 번,시동+늦,시동+오래,시동+한참,시동+힘들 | 모두 | 두세 번 돌려야 걸리거나 한참 돌아야 걸려요
 batt 1.8 lpump 1.4 injleak 1.2 plug 1.1 ect 0.8 glow 1.4 fair 0.9 ffilter 0.9 camsens 0.8 cranksens 0.6 purge 0.7 ground 0.7
-@s_startshake | 시동 걸 때 떨려요 | 시동 걸 때 떨,시동걸때,시동 직후 떨,걸 때 떨,시동 걸면 떨,시동+떨,시동+덜덜,시동+진동 | 모두 | 걸리는 순간이나 직후 몇 초 동안 심하게 떨려요
+@s_startshake | 시동 걸 때 떨려요 | 시동 걸 때 떨,시동걸때,시동 직후 떨,걸 때 떨,시동 걸면 떨,시동+떨,시동+덜덜,시동+진동,시동+덜덜+떨,시동+한참+떨 | 모두 | 걸리는 순간이나 직후 몇 초 동안 심하게 떨려요
 mount 2.6 injleak 1.4 plug 1.4 coil 1 glow 1.2 inj 1 batt 0.7 comp 0.7 lifter 0.5 thr 0.6 hgasket 0.4
 @s_idleshake | 공회전 때 떨려요 | 공회전 떨,신호 대기,정차 중 떨,부르르,부조,찐빠,아이들,공회전+떨,정차+떨,신호+떨,서 있+떨,덜덜,떨려,진동 | 모두 | 서 있을 때 떨리고 달리면 덜해요
 coil 1.8 plug 1.8 mount 2 thr 1.4 vleak 1.2 inj 1.2 pcv 0.6 egro 0.7 comp 0.6 purge 0.5
