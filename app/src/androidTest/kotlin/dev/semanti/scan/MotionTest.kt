@@ -66,7 +66,8 @@ class MotionTest {
         listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { runCatching { inst.uiAutomation.grantRuntimePermission(pkg, "android.permission.$it") } }
         AppGraph.settings.adapterType = AdapterType.DEMO
         inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); ui { Ui.selectVehicle.value = false; Ui.goHome() }   // 앞 녹화가 도중에 끝나도 첫 화면부터
-        find(40_000) { d.findObject(By.pkg(pkg).text("고장코드 검색"))?.visibleCenter }; if (!AppGraph.conn.value.connected) AppGraph.connect(false); ui { Ui.goHome() }; Thread.sleep(1500)
+        // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
+        find(40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.findObject(By.pkg(pkg).text("고장코드 검색"))?.visibleCenter }; if (!AppGraph.conn.value.connected) AppGraph.connect(false); ui { Ui.goHome() }; Thread.sleep(1500)
     }
 
     @After fun natural() { runCatching { d.setOrientationNatural() } }

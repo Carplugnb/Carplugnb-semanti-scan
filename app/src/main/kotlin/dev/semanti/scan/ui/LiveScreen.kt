@@ -235,7 +235,9 @@ fun LiveScreen(activity: MainActivity) {
         if (live.isNotEmpty()) supported = live
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
         // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
-        if (group == ALL_ITEMS || !touched) { if (live.isNotEmpty()) { group = ALL_ITEMS; selected = supported.map { it.key } }; touched = true }
+        // 앞 차에만 있던 항목(상용차 공기압 등)만 골라 둔 채 다른 차에 붙었을 때도 바꿔요
+        val gone = live.isNotEmpty() && selected.none { k -> k[1] == ':' || live.any { it.key == k } }
+        if (group == ALL_ITEMS || !touched || gone) { if (live.isNotEmpty()) { group = ALL_ITEMS; selected = supported.map { it.key } }; touched = true }
         else group?.takeIf { it in Pids.presetNames(engine.kind) }?.let { g -> selected = Pids.preset(g, engine.kind, live.map { it.pid }.toSet()).filter { k -> live.isEmpty() || live.any { it.key == k } } }
         L.checkedFor = e
     }
@@ -251,10 +253,11 @@ fun LiveScreen(activity: MainActivity) {
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
         var lastPub = 0L; var rowsPending = 0
-        var silentRounds = 0
+        var silentRounds = 0; var cut = false
         while (isActive) {
             val e = AppGraph.elm
-            if (e == null) { err = "어댑터가 연결되지 않았어요"; delay(1000); continue }
+            if (e == null) { err = "어댑터가 연결되지 않았어요"; cut = true; silentRounds = 0; delay(1000); continue }
+            if (cut) { cut = false; err = null }   // 다시 붙었으면 앞의 알림은 지워요
             // 키를 끈 채 붙어 있으면 값을 묻는 대신 차를 다시 찾아요. 켜지면 저절로 이어서 읽어요
             if (asleep) {
                 val r = withContext(Dispatchers.IO) { runCatching { AppGraph.ensureCar(e) } }
@@ -292,7 +295,7 @@ fun LiveScreen(activity: MainActivity) {
             if (t - lastPub >= 80) {
                 pend.forEach { (k, l) -> data[k] = ((data[k] ?: emptyList()) + l).let { x -> if (x.first().first < tm - 330_000) x.dropWhile { it.first < tm - 330_000 } else x } }
                 pend.clear(); if (rowsPending > 0) { recRows += rowsPending; rowsPending = 0 }
-                now = t; rate = 1000.0 / (t - t0).coerceAtLeast(1); lastPub = t
+                now = t; rate = if (vals.isEmpty()) 0.0 else 1000.0 / (t - t0).coerceAtLeast(1); lastPub = t
             }
             delay(30)
         }
