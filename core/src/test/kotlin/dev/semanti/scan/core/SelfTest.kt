@@ -238,7 +238,7 @@ object SelfTest {
             mapOf("startedAt" to 2L, "obdDtcs" to listOf(mapOf("ecu" to "7E8", "code" to "P0171")), "systems" to emptyList<Any>()))
         check("비교: 사라짐·새로 생김", cmp["cleared"].toString().contains("P0300") && cmp["new"].toString().contains("P0171"), cmp)
         val case = dev.semanti.scan.core.community.RepairCase("c1", 0, "KNAGT41AXM5", "기아", "K5", 2021, 80000, listOf("P0300"), "공회전 떨림", "3번 코일 저항 무한대", "3번 점화코일", "점화코일 단선")
-        val after = mapOf("obdDtcs" to emptyList<Any>(), "systems" to emptyList<Any>())
+        val after = mapOf("obdDtcs" to emptyList<Any>(), "systems" to listOf(mapOf("ecu" to "7E0", "state" to "정상")))
         check("검증: 워밍업 부족", !dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 1).first)
         check("검증: 통과", dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 4).first)
         check("공개용에 VIN 11자리만", case.toPublic()["vin11"] == "KNAGT41AXM5" && !case.toPublic().containsKey("beforeScanId"))
@@ -283,6 +283,8 @@ object SelfTest {
 
         println("== 24V 상용차")
         truckTests { n, c, d -> check(n, c, d) }
+        println("== 키를 끈 채 꽂은 차 · 표준 OBD 를 안 하는 차")
+        keyOffTests { n, c, d -> check(n, c, d) }
 
         println("== 다리 인사")
         run {

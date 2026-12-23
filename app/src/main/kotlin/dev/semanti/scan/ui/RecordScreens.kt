@@ -90,8 +90,9 @@ private fun ScanLog() {
     )) {
         cmp?.let { r ->
             PaneTitle("전후 비교") { TextButton(onClick = { cmp = null }) { Text("닫기") } }
-            listOf("cleared" to "사라진 코드 (고쳐짐)", "new" to "새로 생긴 코드", "remaining" to "그대로 남은 코드").forEach { (k, t) ->
+            listOf("cleared" to "사라진 코드 (고쳐짐)", "unchecked" to "확인 못 한 코드 (답이 없었음)", "new" to "새로 생긴 코드", "remaining" to "그대로 남은 코드").forEach { (k, t) ->
                 @Suppress("UNCHECKED_CAST") val l = r[k] as List<Map<String, Any?>>
+                if (k == "unchecked" && l.isEmpty()) return@forEach
                 TableHead { HeadCell("$t ${l.size}", Modifier.weight(1f)) }
                 if (l.isEmpty()) TableRow(0, minHeight = 36.dp) { Text("없음", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 l.forEachIndexed { i, c -> TableRow(i, minHeight = 36.dp) { Text("${c["code"]}", Modifier.width(col(96)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c["code"].toString()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } }
@@ -102,7 +103,7 @@ private fun ScanLog() {
         entries.forEachIndexed { i, e -> val on = e.id in picked
             TableRow(i, selected = on, onClick = { if (on) picked.remove(e.id) else { if (picked.size >= 2) picked.removeAt(0); picked += e.id } }) {
                 Checkbox(on, null, Modifier.width(col(44))); val stack = stackRows; if (!stack) Text(dateFmt.format(Date(e.at)), Modifier.width(col(100)), style = MaterialTheme.typography.bodyLarge)
-                Column(Modifier.weight(1f)) { if (stack) Text(dateFmt.format(Date(e.at)), style = MaterialTheme.typography.bodyMedium); Text(if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.Medium); LongText(e.vin ?: "차대번호 없음", MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { if (stack) Text(dateFmt.format(Date(e.at)), style = MaterialTheme.typography.bodyMedium); Text(if (e.silent) "차가 답하지 않음" else if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.Medium); LongText(e.vin ?: "차대번호 없음", MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             val codes = remember(e.id, on) { if (on) AppGraph.history.load(e.id)?.let { m -> ScanHistory.codes(m).distinctBy { it.code + it.ecu }.take(20) } else null }
             Reveal(codes) { l -> Column(Modifier.padding(vertical = 8.dp)) { l.forEach { c -> Row(Modifier.fillMaxWidth().padding(start = sidePad + (if (stackRows) 0.dp else col(44)), end = sidePad, top = 4.dp, bottom = 4.dp)) { Text(c.code, Modifier.width(col(100)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c.code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } } }
@@ -121,7 +122,7 @@ private fun DiagLog() {
             val ps = m["problems"].arr().map { it.obj() }; val first = ps.firstOrNull(); val top = first?.get("causes").arr().firstOrNull().obj()
             TableRow(i, selected = open == m["id"], onClick = { open = if (open == m["id"]) null else m["id"] }) {
                 Text(dateFmt.format(Date((m["at"] as? Number)?.toLong() ?: 0)), Modifier.width(col(100)))
-                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: if (m["quiet"] == true) "읽은 값 없음" else "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Reveal(open == m["id"]) { Column { ps.forEach { p -> Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.str("title") ?: "", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

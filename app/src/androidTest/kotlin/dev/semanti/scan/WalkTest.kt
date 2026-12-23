@@ -328,6 +328,19 @@ class WalkTest {
         }
     }
 
+    /** 키를 끈 채 꽂은 승용차: '고장코드 없음'이라고 하지 않고 까닭을 말해 주며, 키를 켜면 다시 연결하지 않아도 이어져요 */
+    @Test fun t02_keyOff() {
+        AppGraph.demoKeyOff = true; AppGraph.lastReport.value = null
+        try {
+            AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("진단기 연결", AppGraph.conn.value.connected); home(); see("차가 답하지 않아요"); see("다시 찾기")
+            tap("고장코드 검색"); until("답이 없다고 알려 주기", 40_000) { ScanRunner.state.value.error != null }; see("차가 답하지 않아요"); assertEquals("답이 없던 검색은 결과로 남기지 않아요", null, AppGraph.lastReport.value)
+            tool("obd"); see("차가 답하지 않아요"); ui { LiveState.data.clear(); Ui.goHome(); Ui.openLive() }; see("차가 답하지 않아요")
+            AppGraph.demoCar!!.ignition = true
+            until("키를 켠 뒤 저절로 값이 나오기", 40_000) { LiveState.data["rpm"]?.isNotEmpty() == true }; assertTrue("차대번호까지 이어서 읽기", AppGraph.conn.value.vin != null); home(); until("알림 닫기", 5000) { !has("차가 답하지 않아요") }
+            tap("고장코드 검색"); until("키를 켠 뒤 검색", 60_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }; assertTrue("ABS·에어백까지 찾기", AppGraph.lastReport.value!!.systems.count { it.state.answered } >= 7)
+        } finally { AppGraph.demoKeyOff = false; freshCar(); AppGraph.lastReport.value = null }
+    }
+
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */
     @Test fun h01_openEverything() {
         scanned()

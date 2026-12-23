@@ -95,7 +95,8 @@ object DiagnosticTools {
             Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep all 11-bit addresses"))) { a ->
             val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
             val rep = FullScan(e).run(vin, a.bool("quick") ?: false, a.bool("deep") ?: false).toMap()
-            val id = runCatching { host.history?.save(rep) }.getOrNull()
+            // 차가 답하지 않은 검색은 기록에 남기지 않아요('고장 없음' 기록처럼 보여서)
+            val id = if (dev.semanti.scan.core.history.ScanHistory.silent(rep)) null else runCatching { host.history?.save(rep) }.getOrNull()
             rep + mapOf("savedAs" to id)
         })
 
@@ -125,7 +126,7 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("scan_compare", "스캔 비교 (수리 전후)",
-            "Compare two saved scans by (ECU, code): cleared / new / remaining. Defaults to the two newest scans (older = before).",
+            "Compare two saved scans by (ECU, code): cleared / unchecked (that ECU was not read in the newer scan, so unknown — do NOT call it fixed) / new / remaining. Defaults to the two newest scans (older = before).",
             Schema.obj("before_id" to Schema.str("Older scan id"), "after_id" to Schema.str("Newer scan id"))) { a ->
             val h = host.history ?: throw ElmException("스캔 기록을 쓸 수 없어요")
             val list = h.list()

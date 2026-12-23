@@ -32,7 +32,8 @@ data class Mode06Result(val ecu: String, val mid: Int, val tid: Int, val unitId:
 class ObdService(private val elm: ElmConnection) {
     // 유로6 대형차는 같은 값을 UDS 로 물어요: PID 0C → 22 F40C(ISO 27145). J1939 만 하는 차는 묻지 않고 방송을 들어요
     private val wwh get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.WWH
-    private val broadcast get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939
+    /** 묻지 않고 방송만 듣는 상용차인지 */
+    val broadcast get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939
     private fun hexOf(pid: Int) = if (wwh) "22F4%02X".format(pid) else "01%02X".format(pid)
     companion object {
         /**
@@ -123,9 +124,10 @@ class ObdService(private val elm: ElmConnection) {
                     }
                 }
             }
-            if (done) elm.multiPidOk = true else if (elm.multiPidOk == null) elm.multiPidOk = false
+            if (done) elm.multiPidOk = true
         }
-        if (!done) out += readPidsOne(batch)
+        // 하나씩 물으면 되는데 한꺼번에는 안 됐을 때만 '안 되는 차'로 기억해요. 키가 꺼져 답이 없었던 건 빼고요
+        if (!done) { val one = readPidsOne(batch); out += one; if (one.isNotEmpty() && elm.protocol.isCan && byPid.size > 1 && elm.multiPidOk == null) elm.multiPidOk = false }
         if (single.isNotEmpty()) out += readPidsOne(single)
         return out
     }

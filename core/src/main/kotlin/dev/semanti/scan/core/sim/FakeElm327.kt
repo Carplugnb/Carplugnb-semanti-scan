@@ -32,6 +32,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         val staleAfterOverflow: Boolean = false, // BUFFER FULL 뒤 다음 응답 맨 앞에 못 받은 프레임 찌꺼기가 섞여 나옴(스타리아에서 봄)
         val kwpOn: String? = null,            // 이 ECU 는 KWP2000: 19 는 11, 18 02 는 12(하위 기능 없음), 18 00 FF 00 에만 답함(KMF 상용차 ABS)
         val deafOn: String? = null,           // 이 ECU 는 3E·19·18 을 전부 11 로 거절(두 차의 7D2)
+        val slowSearch: Long = 0,             // 키가 꺼져 있을 때 통신 방식을 이만큼(ms) 찾다가 포기함. 그동안 글자를 받으면 멈춰요
+        val noObd: Boolean = false,           // 표준 OBD(7DF)에 아무도 답하지 않음(일부 전기차). 어댑터의 자동 찾기도 실패해요
     ) {
         companion object {
             /** 2026-12-21 현장 기록의 어댑터 + 디젤 차를 한데 모은 것 — 기능 전체를 이 차로 돌려 봐요 */
@@ -39,6 +41,11 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
                 pendingStuck = false, staleAfterOverflow = true, kwpOn = "7D1", deafOn = "7D2")
         }
     }
+    @Volatile override var ignition = true
+    /** 어댑터가 이 차의 통신 방식을 이미 찾았는지. 키를 끈 채로는 못 찾아요 */
+    private var found = false; private var fixed = false; private var searchEnd = 0L
+    /** 통신 방식을 오래 찾는 어댑터: 다 찾았으면 포기한 답을 내놓아요 */
+    private fun searched() { if (searchEnd != 0L && System.currentTimeMillis() >= searchEnd) { searchEnd = 0; out.write("UNABLE TO CONNECT\r\r>".toByteArray(Charsets.US_ASCII)) } }
     /** 데모에서 측정 시험을 보여 줄 때: 가속 페달(0~100) 흉내. 40 이면 약 2500rpm */
     @Volatile override var demoPedal = 0.0
     @Volatile private var crankAt = 0L
@@ -79,6 +86,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
 
     @Synchronized override fun write(data: ByteArray) {
         if (monitoring) { monitoring = false; out.write("\rSTOPPED\r\r>".toByteArray(Charsets.US_ASCII)); return }
+        searched(); if (searchEnd != 0L) { searchEnd = 0; out.write("\rSTOPPED\r\r>".toByteArray(Charsets.US_ASCII)); return }
         inBuf.append(String(data, Charsets.US_ASCII))
         while (true) {
             val i = inBuf.indexOf("\r"); if (i < 0) break
@@ -96,8 +104,9 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
                 .let { if (monTick % 5 == 0) it + ("545" + "0000000000000000") else it }
             out.write(lines.joinToString("\r", postfix = "\r") { l -> if (spaces) (l.substring(0, 3) + " " + l.substring(3).chunked(2).joinToString(" ")) else l }.toByteArray(Charsets.US_ASCII))
         }
+        searched()
         val bytes = out.toByteArray()
-        if (bytes.isEmpty()) return 0
+        if (bytes.isEmpty()) { if (searchEnd != 0L) Thread.sleep(minOf(timeoutMs, 20)); return 0 }
         val n = minOf(buffer.size, bytes.size)
         System.arraycopy(bytes, 0, buffer, 0, n)
         out.reset(); out.write(bytes, n, bytes.size - n)
@@ -121,10 +130,13 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
         if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
         val req = c.chunked(2).map { it.toInt(16) }
+        if (!ignition && !found && !fixed && quirks.slowSearch > 0) { out.write("SEARCHING...\r".toByteArray(Charsets.US_ASCII)); searchEnd = System.currentTimeMillis() + quirks.slowSearch; return }
+        if (!ignition || quirks.noObd && !fixed) { emit(if (found || fixed) listOf("NO DATA") else listOf("SEARCHING...", "UNABLE TO CONNECT"), raw); return }
+        found = true
         val replies = mutableListOf<Pair<String, List<Int>>>() // (출처, 데이터)
         if (header == "7DF") {
-            obd(req, "7E8", true)?.let { replies += "7E8" to it }
-            obd(req, "7E9", false)?.let { replies += "7E9" to it }
+            if (!quirks.noObd) obd(req, "7E8", true)?.let { replies += "7E8" to it }
+            if (!quirks.noObd) obd(req, "7E9", false)?.let { replies += "7E9" to it }
         } else {
             val rx = ecus[header]
             if (rx != null) {
@@ -150,12 +162,13 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private fun at(a: String, raw: String): String {
         when {
             a == "Z" -> { echo = true; spaces = true; headers = false; header = "7DF"; rxFilter = null; maskF = null; maskM = null; adaptive = true; stHex = 0x32
-                fcUser = false; return "\r\rELM327 v1.5" }
+                fcUser = false; found = false; fixed = false; return "\r\rELM327 v1.5" }
             a == "I" -> return "ELM327 v1.5"
             a == "E0" -> echo = false; a == "E1" -> echo = true
             a == "S0" -> spaces = false; a == "S1" -> spaces = true
             a == "H0" -> headers = false; a == "H1" -> headers = true
-            a == "DPN" -> return "A6"
+            a == "DPN" -> return if (fixed) "6" else if (found || ignition && !quirks.noObd) "A6" else "A0"
+            a.startsWith("SP") -> { found = false; fixed = a.substring(2).trim().trimStart('A') != "0" }
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
             a == "RV" -> return "%.1fV".format(rv())
             a.startsWith("SH") -> header = a.substring(2).trim()

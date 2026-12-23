@@ -11,7 +11,10 @@ import dev.semanti.scan.core.uds.UdsService
 
 /** 전체 스캔 결과: 시스템(ECU)마다 상태와 고장코드 */
 data class SystemResult(val tx: String, val name: String, val state: State, val protocol: String?, val dtcs: List<Dtc>, val note: String? = null) {
-    enum class State(val label: String) { FAULT("고장"), OK("정상"), NO_RESPONSE("응답 없음"), ERROR("읽기 실패"), SKIPPED("검색 안 함") }
+    enum class State(val label: String) { FAULT("고장"), OK("정상"), NO_RESPONSE("응답 없음"), ERROR("읽기 실패"), SKIPPED("검색 안 함");
+        /** 제어기가 답은 했는지 */ val answered get() = this == FAULT || this == OK || this == ERROR
+        /** 고장코드를 실제로 읽었는지. 아니면 코드가 안 보여도 '없다'고 하면 안 돼요 */ val read get() = this == FAULT || this == OK
+    }
     fun toMap() = mapOf("ecu" to tx, "name" to name, "state" to state.label, "protocol" to protocol,
         "dtcs" to dtcs.map { it.toMap() }, "note" to note)
 }
@@ -24,12 +27,18 @@ data class ScanReport(
     val faultCount get() = systems.count { it.state == SystemResult.State.FAULT }
     val okCount get() = systems.count { it.state == SystemResult.State.OK }
     val silentCount get() = systems.count { it.state == SystemResult.State.NO_RESPONSE }
+    /** 차가 아무 답도 안 한 검색. '고장코드 없음'이 아니라 '모름'이에요 */
+    val silent get() = systems.none { it.state.answered } && obdDtcs.isEmpty() && readiness.isEmpty()
     fun toMap() = mapOf(
         "startedAt" to startedAt, "seconds" to seconds, "vin" to vin, "protocol" to protocol,
         "summary" to mapOf("fault" to faultCount, "ok" to okCount, "noResponse" to silentCount),
         "obdDtcs" to obdDtcs.map { it.toMap() }, "readiness" to readiness.map { it.toMap() },
         "systems" to systems.map { it.toMap() },
-    )
+    ) + if (silent) mapOf("note" to SILENT) else emptyMap()
+    companion object {
+        /** 차가 답하지 않을 때 화면·AI 답에 쓰는 말 */
+        const val SILENT = "차가 답하지 않아요. 키 ON(시동)인지, 진단기가 끝까지 꽂혔는지 확인하고 다시 해 주세요"
+    }
 }
 
 /**
@@ -47,6 +56,9 @@ class FullScan(private val elm: ElmConnection) {
         val t0 = System.currentTimeMillis()
         var stopped = false
         fun check() { if (stop()) throw Stopped() }
+        // 키를 끈 채 붙었다가 이제 켰을 수 있어요. 통신 방식을 모르면 제어기를 하나도 못 찾으니 먼저 알아 둬요
+        if (elm.busUnknown) onProgress("차와 통신 찾기", 0.02f)
+        if (!runCatching { elm.awake() }.getOrDefault(false)) return ScanReport(t0, (System.currentTimeMillis() - t0) / 1000.0, vin, elm.protocol.label, emptyList(), emptyList(), emptyList())
         val obd = ObdService(elm)
         val truck = elm.truck; val iso = truck?.iso == true
         onProgress("표준 고장코드", 0.05f)
@@ -183,7 +195,9 @@ class FullScan(private val elm: ElmConnection) {
         if (tx == "OBD" || tx == "7E8") {
             val obd = ObdService(elm)
             val list = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { obd.readDtcs(k) }.getOrElse { emptyList() } }
-            return SystemResult(tx, name, if (list.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", list)
+            // 코드가 안 왔으면, 정말 없는 건지 차가 답을 안 한 건지 확인해요
+            val state = if (list.isNotEmpty()) SystemResult.State.FAULT else if (runCatching { obd.readiness() }.getOrElse { emptyList() }.isEmpty()) SystemResult.State.NO_RESPONSE else SystemResult.State.OK
+            return SystemResult(tx, name, state, "OBD-II", list)
         }
         if (HeavyEcus.isJ1939(tx)) return runCatching {
             val sa = HeavyEcus.addr(tx)!!

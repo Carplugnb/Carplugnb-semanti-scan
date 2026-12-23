@@ -104,7 +104,7 @@ private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>) {
     }
     CodeHead(false, "내용", "종류")
     val list = dtcs.tidy()
-    if (list.isEmpty()) TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
+    if (list.isEmpty() && v.level != "unknown") TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
     list.forEachIndexed { i, d -> CodeRow(i, d, null) }
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")
     if (dtcs.any { it.kind == Dtc.Kind.PERMANENT }) Note("영구 코드는 소거해도 안 지워져요. 고친 뒤 차가 스스로 정상이라고 확인하면 없어져요")

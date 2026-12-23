@@ -73,11 +73,12 @@ class MainActivity : ComponentActivity() {
                 AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.settings.truckQuiet = "1"; AppGraph.disconnect(); AppGraph.lastReport.value = null
                 saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("shot24", plate = "81가3921", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "엑시언트", generation = "엑시언트", year = 2022, fuel = "디젤", engineLabel = "디젤 12.7", displacementL = 12.7, cylinders = 6))
             }
+            // "#off" 는 키를 끈 차: 차가 답하지 않을 때의 화면
+            val off = shot.endsWith("#off")
+            if (off != AppGraph.demoKeyOff) { AppGraph.demoKeyOff = off; AppGraph.disconnect(); AppGraph.lastReport.value = null; dev.semanti.scan.DiagRunner.reset() }
             if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
             val e = AppGraph.elm
-            // "#off" 는 키를 끈 상용차: 차가 답하지 않을 때의 화면
-            if (shot.endsWith("#off")) { (AppGraph.demoCar as? dev.semanti.scan.core.sim.FakeTruck)?.ignition = false; e?.let { runCatching { AppGraph.ensureTruck(it, again = true) } } }
-            if (e != null && AppGraph.lastReport.value == null) runCatching {
+            if (e != null && AppGraph.lastReport.value == null && !off) runCatching {
                 val r = dev.semanti.scan.core.obd.FullScan(e).run(AppGraph.conn.value.vin)
                 AppGraph.lastReport.value = r; AppGraph.history.save(r.toMap())
             }

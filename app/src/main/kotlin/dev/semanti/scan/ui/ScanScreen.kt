@@ -240,7 +240,13 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             // 표준 OBD 칸은 검색하는 동안에도 자리를 지켜요(끝나는 순간 다른 칸이 밀리지 않게)
                             val obdPlan = plan.any { AppGraph.isEngine(it.first) } && conn.truck?.let { it.unitsOnly || it.dialect == dev.semanti.scan.core.elm.Dialect.J1939 } != true && (group == null || group == SystemGroup.POWERTRAIN)
-                            if ((obdOk || obdPlan) && filter < 2 && query.isBlank()) item(key = "OBD") { SystemCard(obdSys.name, "OBD", obdSys.takeIf { !obdPlan }, selected == "OBD", wait = if (!obdPlan) null else if (run.frac < 0.14f) "읽는 중" else "읽음") { if (!obdPlan) { selected = "OBD"; selCode = null } } }
+                            val obdCard = (obdOk || obdPlan) && filter < 2 && query.isBlank()
+                            // 보여 줄 칸이 없으면 빈 화면 대신 까닭을 적어요
+                            if (shown.isEmpty() && !obdCard && !run.busy) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                                val (big, small) = when { query.isNotBlank() -> "'$query' 에 맞는 시스템이 없어요" to ""; cells.isEmpty() -> emptyText(r, null); filter == 1 && group == null -> "고장코드가 있는 시스템이 없어요" to ""; else -> "여기에 해당하는 시스템이 없어요" to "" }
+                                EmptyBody(big, small)
+                            }
+                            if (obdCard) item(key = "OBD") { SystemCard(obdSys.name, "OBD", obdSys.takeIf { !obdPlan }, selected == "OBD", wait = if (!obdPlan) null else if (run.frac < 0.14f) "읽는 중" else "읽음") { if (!obdPlan) { selected = "OBD"; selCode = null } } }
                             items(shown, key = { it.tx }) { c -> SystemCard(c.name, c.tx, c.result, selected == c.tx, Modifier.animateItem(), wait = if (!run.running) null else if (c.name == now) "읽는 중" else "대기") { if (c.result != null) { selected = c.tx; selCode = null } } }
                         }
                     } else {

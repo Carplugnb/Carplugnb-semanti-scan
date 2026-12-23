@@ -221,14 +221,17 @@ fun LiveScreen(activity: MainActivity) {
     }
 
     // 처음 열면 이 차에 있는 항목부터 물어요. 그동안 임시 목록을 보여 줬다가 통째로 바꾸지 않고, 확인하는 중이라고 알려요
-    val checking = AppGraph.elm.let { it != null && L.checkedFor !== it } && !touched && !paused
+    var asleep by remember { mutableStateOf(false) }   // 진단기는 붙었는데 차가 답하지 않는 중(키 OFF)
+    val checking = AppGraph.elm.let { it != null && L.checkedFor !== it } && !touched && !paused && !asleep
     // 지원 항목 알아내기(연결마다 한 번)
-    LaunchedEffect(AppGraph.elm) {
+    LaunchedEffect(AppGraph.elm, asleep) {
         val e = AppGraph.elm ?: return@LaunchedEffect
+        if (asleep) return@LaunchedEffect
         // 오래 떠나 있었으면 그래프를 새로 그려요(빈 시간이 긴 직선으로 이어지지 않게)
         if (!paused && System.currentTimeMillis() - L.lastValue > 5_000) data.clear()
         if (L.checkedFor === e) return@LaunchedEffect
-        val live = withContext(Dispatchers.IO) { runCatching { AppGraph.ensureTruck(e) }; runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
+        if (withContext(Dispatchers.IO) { runCatching { AppGraph.ensureCar(e) } }.onFailure { err = it.message }.isFailure) { asleep = true; return@LaunchedEffect }
+        val live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
         if (live.isNotEmpty()) supported = live
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
         // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
@@ -252,6 +255,12 @@ fun LiveScreen(activity: MainActivity) {
         while (isActive) {
             val e = AppGraph.elm
             if (e == null) { err = "어댑터가 연결되지 않았어요"; delay(1000); continue }
+            // 키를 끈 채 붙어 있으면 값을 묻는 대신 차를 다시 찾아요. 켜지면 저절로 이어서 읽어요
+            if (asleep) {
+                val r = withContext(Dispatchers.IO) { runCatching { AppGraph.ensureCar(e) } }
+                if (r.isSuccess) { err = null; asleep = false; delay(50) } else { err = r.exceptionOrNull()?.message; delay(3000) }
+                continue
+            }
             val t0 = System.currentTimeMillis()
             val vals = withContext(Dispatchers.IO) {
                 val m = HashMap<String, Double>()

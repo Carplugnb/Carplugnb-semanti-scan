@@ -47,7 +47,8 @@ object ScanRunner {
         try {
             if (AppGraph.elm == null) AppGraph.connect(false)
             val e = AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")
-            AppGraph.ensureTruck(e)
+            state.update { it.copy(step = "차와 통신 확인") }
+            AppGraph.ensureCar(e)
             val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
             // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
             val cands = AppGraph.systems(brand ?: Brand.OTHER)
@@ -59,6 +60,8 @@ object ScanRunner {
             else if (!r.quick && e.protocol.isCan && !e.protocol.is29bit) state.update { s -> s.copy(plan = cands.filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
             val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
+            // 차가 아무 답도 안 했으면 결과로 남기지 않아요('고장코드 없음'처럼 보이지 않게). 지난 결과는 그대로 둬요
+            if (r.only == null && fresh.silent && !fresh.stopped) error(ScanReport.SILENT)
             val out = merge(r, fresh)
             finish(r, out); quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
             state.value = State(message = if (out.stopped) "검색을 멈췄어요. 보지 못한 시스템은 '검색 안 함'으로 표시돼요" else null)
@@ -87,7 +90,7 @@ object ScanRunner {
             // 끝까지 한 전체 스캔이면 실제로 응답한 제어기를 기억해요(다음부터 이 차에 있는 시스템만 골라 보여 줌)
             val full = !r.quick && r.only == null && !it.stopped && it.systems.isNotEmpty()
             val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && (s.tx.length == 3 || AppGraph.conn.value.truck != null) }.map { s -> s.tx.uppercase() }
-            val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
+            val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) (if (it.systems.any { s -> s.state.read } || it.readiness.isNotEmpty()) "고장코드 없음" else v.lastSummary) else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
                 .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis()) else x }
             AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, nv))
             AppGraph.vehicles.value.firstOrNull { x -> x.id == v.id }?.let { x -> AppGraph.currentVehicle.value = x }
@@ -99,7 +102,7 @@ object ScanRunner {
         if (state.value.busy) return
         scope.launch {
             state.value = State(running = true, step = "$name 재검색", frac = 0.5f)
-            val one = runCatching { FullScan(AppGraph.elm ?: error("진단기가 연결되지 않았어요")).scanOne(tx, name) }
+            val one = runCatching { FullScan((AppGraph.elm ?: error("진단기가 연결되지 않았어요")).also { AppGraph.ensureCar(it) }).scanOne(tx, name) }
             one.onSuccess { sr ->
                 AppGraph.lastReport.value?.let { r -> AppGraph.lastReport.value = if (tx == "OBD") r.copy(obdDtcs = sr.dtcs) else r.copy(systems = if (r.systems.any { it.tx == tx }) r.systems.map { if (it.tx == tx) sr else it } else r.systems + sr) }
                 state.value = State(message = "$name: " + if (sr.state == SystemResult.State.OK) "고장코드 없음" else if (sr.dtcs.isNotEmpty()) "고장코드 ${sr.dtcs.size}개" else sr.state.label)
@@ -138,13 +141,17 @@ object ScanRunner {
                 state.update { it.copy(step = "다시 읽어 확인하는 중", frac = 0.6f) }
                 Thread.sleep(600)
                 val fs = FullScan(e)
-                val after = fs.scanMany(todo.map { it.tx to it.name })
+                val first = fs.scanMany(todo.map { it.tx to it.name })
+                // 지운 직후에는 바빠서 답을 못 하는 제어기가 있어요. 조금 기다렸다가 그런 곳만 한 번 더 물어요
+                val late = first.values.filter { !it.state.read }
+                val after = if (late.isEmpty()) first else { Thread.sleep(1500); first + fs.scanMany(late.map { it.tx to it.name }) }
+                val mute = after.values.filter { !it.state.read }.map { it.name }
                 val obdNow = if (before.obdDtcs.isNotEmpty() && (hex == null || AppGraph.isEngine(hex))) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
                 val now = before.copy(startedAt = System.currentTimeMillis(), systems = before.systems.map { after[it.tx] ?: it }, obdDtcs = obdNow)
                 AppGraph.lastReport.value = now; runCatching { AppGraph.history.save(now.toMap()) }
                 val back = after.values.filter { it.dtcs.isNotEmpty() }
                 val air = hex == null && targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
-                state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
+                state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) (if (mute.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거했는데 ${mute.joinToString()} 이(가) 다시 읽을 때 답하지 않았어요. 잠시 뒤 재검색해서 확인하세요") else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
                     (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()}" else "") + (if (air) " · 에어백은 건너뛰었어요(시스템 상세에서 따로 소거하세요)" else ""))
                 onDone(before, now)
             }.onFailure { state.value = State(error = "소거 실패: ${it.message}") }

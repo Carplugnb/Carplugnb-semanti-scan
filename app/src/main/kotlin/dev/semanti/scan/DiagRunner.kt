@@ -101,6 +101,8 @@ object DiagRunner {
         val out = runCatching {
             if (AppGraph.elm == null) AppGraph.connect(false)
             val e = AppGraph.elm
+            // 키를 끈 채 붙어 있으면 다시 찾아봐요. 그래도 답이 없으면 증상을 고른 때만 증상으로 이어 가요
+            if (e != null) runCatching { AppGraph.ensureCar(e) }.onFailure { if (sym == null && report == null) throw it }
             if (e == null) {
                 // 차 없이도 증상·지난 코드로는 볼 수 있어요
                 val codes = (report ?: AppGraph.lastReport.value)
@@ -179,7 +181,7 @@ object DiagRunner {
         if (state.value.phase == Phase.READING) return
         scope.launch {
             stop = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
-            val f = runCatching { Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
+            val f = runCatching { AppGraph.ensureCar(e); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
             state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = it) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
             save()
         }
@@ -258,6 +260,7 @@ object DiagRunner {
             val read = r?.takeIf { it.need != Need.DIAGNOSE }?.let { x ->
                 state.update { it.copy(aiBusy = "${x.need.label} 읽는 중") }
                 if (AppGraph.elm == null && x.need != Need.CODE) runCatching { AppGraph.connect(false) }
+                else if (x.need != Need.CODE && x.need != Need.BATTERY) AppGraph.elm?.let { e -> runCatching { AppGraph.ensureCar(e) } }
                 runCatching { Reads.run(AppGraph.elm, x, freshReport(), AppGraph.settings.displacementL.toDoubleOrNull(), AppGraph.currentVehicle.value?.title ?: "") }.getOrElse { e -> ReadOut(x.need.label, "읽지 못했어요: ${e.message}", emptyList()) }
             }
             if (r != null && r.need != Need.DIAGNOSE && read == null) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }

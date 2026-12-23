@@ -14,6 +14,8 @@ interface DemoCar {
     fun demoCrank()
     /** 시동을 꺼 둔 것처럼 배터리 전압만 보여요 */
     fun demoRest() {}
+    /** 키를 켜 뒀는지. 끄면 전압만 재지고 제어기는 아무 답도 안 해요 */
+    var ignition: Boolean
 }
 
 /**
@@ -36,7 +38,7 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
 
     @Volatile override var latencyMs = latencyMs
     /** 키 ON 인지. 꺼지면 아무도 답하지 않아요 */
-    @Volatile var ignition = true
+    @Volatile override var ignition = true
     /** 버스 속도와 다른 속도로 보낸 횟수(차 통신을 방해할 수 있는 일) */
     var wrongSpeedSends = 0; private set
     var clearRequests = 0; private set

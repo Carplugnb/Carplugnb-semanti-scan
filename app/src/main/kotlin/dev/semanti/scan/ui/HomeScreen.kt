@@ -90,6 +90,8 @@ fun HomeScreen(activity: MainActivity) {
         Reveal(c.error.takeIf { !c.connected && c.busy == null }) { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
         // 24V 상용차: 붙었는데 말이 안 통하면 다시 찾기로, 고른 차가 승용차인데 24V 가 재지면 바로 알려 줘요
         Reveal(c.error.takeIf { c.connected && truck && c.busy == null }) { Notice(it, "통신 찾기", true) { Ui.openTool("truck") } }
+        // 승용차: 진단기는 붙었는데 차가 답하지 않을 때(대부분 키 OFF)
+        Reveal(c.error.takeIf { c.connected && !truck && c.busy == null }) { Notice(it, "다시 찾기", true) { scope.launch(Dispatchers.IO) { AppGraph.elm?.let { e -> runCatching { AppGraph.ensureCar(e) } } } } }
         Reveal("24V 차에 꽂혀 있어요. 12V 전용 진단기라면 바로 빼 주세요. 24V용이면 차종을 상용차로 골라 주세요.".takeIf { c.connected && !truck && (c.voltage ?: 0.0) > 18 }) { Notice(it, "차종 선택", true) { Ui.selectVehicle.value = true } }
         // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
         if (demo) Notice(if (c.connected || c.busy != null) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }

@@ -150,7 +150,7 @@ fun Line(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth()
 fun <T> CoroutineScope.readCar(block: (ElmConnection) -> T, needCar: Boolean = true, onDone: (Result<T>) -> Unit) = launch {
     val r = withContext(Dispatchers.IO) { runCatching {
         if (AppGraph.elm == null) AppGraph.connect(false)
-        block((AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")).also { if (needCar) AppGraph.ensureTruck(it) })
+        block((AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")).also { if (needCar) AppGraph.ensureCar(it) })
     } }
     onDone(r)
 }

@@ -83,6 +83,15 @@ class ElmConnection(
     /** 대형 상용차로 붙었으면 그때 알아낸 통신 방법. 승용차면 null */
     @Volatile var truck: dev.semanti.scan.core.heavy.TruckLink? = null
     val header: String? get() = currentHeader
+    /** 이 연결에서 차가 한 번이라도 답했는지. 키를 끈 채 붙으면 어댑터만 답하고 이건 false 예요 */
+    @Volatile var heard = false; private set
+    /** 승용차의 통신 방식을 아직 모르는지. 키를 끈 채 붙은 연결이 그래요 */
+    val busUnknown get() = truck == null && !raw && (protocol == ObdProtocol.AUTO || protocol == ObdProtocol.UNKNOWN)
+    /** 통신 방식을 찾다가 답을 못 받은 때. 답 없는 차에 물을 때마다 어댑터가 5~12초씩 다시 찾아서, 잠깐은 또 묻지 않아요 */
+    @Volatile private var missedAt = 0L
+    private val justMissed get() = System.currentTimeMillis() - missedAt < 2_000
+    /** 차가 답하는지. 통신 방식을 모르면 지금 찾아요(방금 못 찾았으면 또 기다리지 않아요) */
+    fun awake(): Boolean = !busUnknown || !justMissed && findCar()
     /** 지금 설정돼 있는 송신 헤더(ATSH)와 수신 필터(ATCRA) — 같은 걸 또 보내지 않으려고 기억해요 */
     private var currentHeader: String? = null
     private var currentPriority: String? = null    // 29비트 ID 의 맨 앞 바이트(ATCP)
@@ -115,8 +124,29 @@ class ElmConnection(
 
     fun <T> exclusive(block: ElmConnection.() -> T): T = lock.withLock { block() }
 
+    /** 답을 기다리다 포기한 명령이 있는지. 뒤늦게 온 답을 다음 명령의 답으로 읽으면 그 뒤가 전부 어긋나요 */
+    private var overdue = false
+    /** 아직 찾는 중이면 멈추게 하고(ELM 은 아무 글자나 받으면 멈춰요) 뒤늦은 답은 버려요 */
+    private fun settle() {
+        overdue = false
+        transport.write(" ".toByteArray(Charsets.US_ASCII))
+        val buf = ByteArray(512); val sb = StringBuilder(); val end = System.currentTimeMillis() + 1_500
+        while (System.currentTimeMillis() < end && '>' !in sb) {
+            val n = transport.read(buf, 100); if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
+            for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
+        }
+        while (transport.read(buf, 30) > 0) { /* 남은 글자 */ }
+        trafficLog.add("== 늦은 답 정리: " + sb.toString().filter { it >= ' ' }.take(60))
+    }
+
+    /** 통신 방식을 찾는 데 주는 시간 */
+    var searchMs = 15_000L
+    /** 어댑터가 통신 방식부터 찾아야 하는 요청. 안 맞는 방식까지 다 해 보느라 너무 길어지면 멈추고 '답 없음'으로 봐요 */
+    fun search(hex: String): ElmReply = try { command(hex, searchMs) } catch (_: ElmTimeout) { ElmReply(hex, listOf("UNABLE TO CONNECT"), "", searchMs) }
+
     /** 명령 하나 보내고 '>' 까지 받기 */
     fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs): ElmReply = lock.withLock {
+        if (overdue) settle()
         val start = System.nanoTime()
         // 리셋·기본값·프로토콜 바꾸기·흐름 제어 명령 뒤에는 흐름 제어 설정을 다시 보내야 해요
         cmd.uppercase().replace(" ", "").let { u ->
@@ -131,7 +161,8 @@ class ElmConnection(
             val left = deadline - System.currentTimeMillis()
             if (left <= 0) {
                 trafficLog.add("<< (시간 초과) ${sb.toString().trim()}")
-                throw ElmException("어댑터 응답 시간 초과: $cmd")
+                overdue = true
+                throw ElmTimeout("어댑터 응답 시간 초과: $cmd")
             }
             val n = transport.read(buf, minOf(left, 200))
             if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
@@ -147,8 +178,9 @@ class ElmConnection(
         val lines = clean(raw, cmd)
         val elapsed = (System.nanoTime() - start) / 1_000_000
         trafficLog.add("<< " + lines.joinToString(" | ") + "  (${elapsed}ms)")
-        track(cmd.replace(" ", "").uppercase())
-        ElmReply(cmd, lines, raw, elapsed)
+        val c = cmd.replace(" ", "").uppercase()
+        track(c)
+        ElmReply(cmd, lines, raw, elapsed).also { if (!heard && it.ok && lines.isNotEmpty() && c.length >= 2 && c.all { ch -> ch in '0'..'9' || ch in 'A'..'F' }) heard = true }
     }
 
     /** 어댑터 상태를 바꾸는 명령을 누가 보내든(맞춤·도구 포함) 기억해 둔 상태가 어긋나지 않게 따라가요 */
@@ -232,9 +264,41 @@ class ElmConnection(
         currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = true; flowControlHeader = null
         rxPristine = true   // ATSP 는 필터를 건드리지 않아요
         // 차와 통신해 봐야 프로토콜이 정해져요. 시동 꺼져 있으면 UNABLE TO CONNECT 가 날 수 있어요.
-        val probe = command("0100", 12_000)
+        val probe = search("0100")
         refreshProtocol()
         probe
+    }
+
+    /**
+     * 차와 통신 다시 찾기(승용차). 키를 끈 채 붙었다가 나중에 켠 경우에 불러요.
+     * 어댑터의 자동 찾기(0100)에 답이 없으면, 표준 OBD 를 안 하는 차(일부 전기차)일 수 있어서 CAN 500k 로 두고 제어기에 직접 물어봐요.
+     * @param units 그때 물어볼 제어기(11bit 요청 주소)
+     * @param auto false 면 자동 찾기는 방금 해 봤으니 건너뛰어요
+     */
+    fun findCar(units: List<Int> = UNITS, auto: Boolean = true): Boolean = lock.withLock {
+        if (auto) {
+            // 제어기 하나에 맞춰 둔 주소·필터가 남아 있으면 엉뚱한 곳에 묻게 돼요
+            if (currentHeader != null) runCatching { command("ATSH 7DF") }
+            runCatching { setRxFilter(null) }
+            val r = runCatching { probe() }.getOrNull(); if (r?.ok == true && r.lines.isNotEmpty()) { guessBus(r.lines); return@withLock true }
+        }
+        missedAt = System.currentTimeMillis()
+        if (units.isEmpty() || !profile.extendedDiagnostics || !runCatching { select(ObdProtocol.CAN_11_500) }.getOrDefault(false)) return@withLock false
+        val hit = units.any { tx -> runCatching {
+            val rx = "%03X".format(tx + 8)
+            setHeader("%03X".format(tx)); setRxFilter(rx); setTimeout(profile.obdTimeoutMs)
+            request("3E00").second.any { it.source.equals(rx, true) }
+        }.getOrDefault(false) }
+        // 못 찾았으면 자동 찾기로 돌려놔요. 키를 켠 뒤 다시 물으면 어댑터가 찾아요
+        if (!hit) runCatching { command("ATSH 7DF"); setRxFilter(null); command("ATSP0"); forgetState(); protocol = ObdProtocol.AUTO }
+        hit
+    }
+
+    /** 통신 방식 번호(ATDPN)를 제대로 안 알려 주는 어댑터: 응답 머리글 모양으로 알아봐요 */
+    private fun guessBus(lines: List<String>) {
+        if (!busUnknown) return
+        val l = lines.map { it.replace(" ", "").uppercase() }
+        if (l.any { Regex("7E[89A-F]0[0-9A-F][4-7].*").matches(it) }) protocol = ObdProtocol.CAN_11_500 else if (l.any { it.startsWith("18DAF1") }) protocol = ObdProtocol.CAN_29_500
     }
 
     fun refreshProtocol(): ObdProtocol {
@@ -445,6 +509,8 @@ class ElmConnection(
             setHeader(if (protocol.is29bit) "18DB33F1" else "7DF")
             setRxFilter(null)
         }
+        // 통신 방식을 아직 모르면 기본 주소로 두고 어댑터가 찾게 해요
+        else if (busUnknown) { if (currentHeader != null) { command("ATSH 7DF"); currentHeader = null } }
         // K라인: 제어기 하나에 맞춰 둔 주소로 남아 있으면 엔진에 물어도 답이 없어요. 통신을 닫고 단체 주소(33)로 다시 열어요
         else if (currentHeader != null) {
             val h = if (protocol == ObdProtocol.ISO9141) "686AF1" else "C033F1"
@@ -456,8 +522,13 @@ class ElmConnection(
 
     /** 바이트 요청을 보내고 ECU별 메시지로 묶어서 돌려줘요 */
     fun request(hex: String, timeoutMs: Long = profile.commandTimeoutMs): Pair<ElmReply, List<EcuMessage>> {
-        val r = command(hex, timeoutMs)
-        if (!r.ok) return r to emptyList()
+        // 통신 방식을 모르면 이 요청으로 어댑터가 찾기 시작해요. 찾는 동안 기다렸다가, 답이 온 순간 방식을 알아 둬야 응답을 풀 수 있어요
+        val late = busUnknown
+        if (late && justMissed) return ElmReply(hex, listOf("NO DATA"), "", 0) to emptyList()
+        // K라인은 쉬었다 물으면 통신을 다시 여느라 몇 초 걸려요
+        val r = if (late) search(hex) else command(hex, if (protocol.isCan) timeoutMs else maxOf(timeoutMs, 8_000))
+        if (!r.ok) { if (late) missedAt = System.currentTimeMillis(); return r to emptyList() }
+        if (late) { refreshProtocol(); guessBus(r.lines) }
         return r to ResponseParser.parse(r.lines, protocol)
     }
 
@@ -487,6 +558,7 @@ class ElmConnection(
      * 바쁜 버스에서는 어댑터가 "BUFFER FULL" 을 내고 혼자 멈춰요 — 시간이 남았으면 다시 듣기 시작해요.
      */
     fun listenRaw(startCmd: String, seconds: Double, enough: (String) -> Boolean = { false }): Pair<List<String>, Boolean> = lock.withLock {
+        if (overdue) settle()
         trafficLog.add(">> $startCmd (${seconds}s)")
         val sb = StringBuilder(); val buf = ByteArray(1024)
         val end = System.currentTimeMillis() + (seconds * 1000).toLong()
@@ -528,6 +600,11 @@ class ElmConnection(
     fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false; flowControlHeader = null; currentPriority = null }
 
     fun close() { runCatching { transport.close() } }
+
+    companion object {
+        /** 표준 OBD 에 답이 없을 때 직접 물어볼 제어기: 엔진 · 전기차 제어기 · 배터리 · 게이트웨이 · 바디 · 계기판 · ABS */
+        val UNITS = listOf(0x7E0, 0x7E2, 0x7E4, 0x770, 0x7A0, 0x7C6, 0x7D1)
+    }
 }
 
 /** 원본 송수신 기록(최근 N줄). AI에게 보여 주거나 디버깅용. */

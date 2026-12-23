@@ -223,8 +223,10 @@ private fun NothingPane(st: DiagRunner.State) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("고장코드도 벗어난 값도 없어요", style = MaterialTheme.typography.headlineSmall)
-                Text("느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요.", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                // 읽은 게 없으면 '이상 없음'이라고 하지 않아요
+                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
+                Text(when { f == null || f.quiet -> "그래서 이상이 있는지 아직 알 수 없어요. 키 ON(시동)과 진단기를 확인하고 다시 측정하거나, 느껴지는 증상을 골라 주세요."
+                    f.idle.isEmpty() -> "센서값은 읽지 못했어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SYMPTOMS.flatMap { it.second }.mapNotNull { Kb.default.byId[it] }.forEach { s -> SuggestionChip(onClick = { DiagRunner.start(symptom = s.id) }, label = { Text(s.title) }) }
                 }

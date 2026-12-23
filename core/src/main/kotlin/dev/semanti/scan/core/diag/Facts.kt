@@ -39,6 +39,8 @@ data class Facts(
     val findings: List<SensorDiagnosis.Finding> = emptyList(), val symptom: String? = null, val note: String = "", val seconds: Double = 0.0,
 ) {
     val kind get() = engine.kind
+    /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
+    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()
     val rpm get() = idle["rpm"]?.avg
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
@@ -103,7 +105,14 @@ object Collector {
             onStep(Step(id, title, State.RUN))
             return runCatching(block).fold({ (v, txt) -> onStep(Step(id, title, State.DONE, txt)); v }, { onStep(Step(id, title, State.FAIL, it.message?.take(80) ?: "읽지 못했어요")); null })
         }
+        // 키를 끈 채면 하나하나 물어 봐야 다 기다리기만 해요. 전압만 재고 바로 알려 줘요
+        if (!runCatching { elm.awake() }.getOrDefault(false)) {
+            listOf("codes", "sensors").forEach { id -> onStep(Step(id, PLAN.first { it.first == id }.second, State.FAIL, "차가 답하지 않아요")) }
+            val x = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
+            return Facts(vehicle, EngineGuess.of(EngineKind.recordFuel()), displacementL, mileageKm, report?.let { codesOf(it) }.orEmpty(), adapterV = x, symptom = symptom, note = note)
+        }
         val rep = step("codes") { val r = report ?: scan?.invoke() ?: FullScan(elm).run(runCatching { o.readVin() }.getOrNull()); val n = codesOf(r).size; r to if (n == 0) "고장코드 없음" else "${n}개" }
+        if (rep?.silent == true) onStep(Step("codes", "고장코드", State.FAIL, "답한 시스템이 없어요"))
         val codes = rep?.let { codesOf(it) }.orEmpty()
         val guess = runCatching { o.engineGuess() }.getOrDefault(EngineGuess.UNKNOWN)
         val ff = if (stop() || codes.none { it.code.startsWith("P") }) { onStep(Step("freeze", "고장 순간 기록", State.SKIP, if (stop()) SKIPPED else "해당 없음")); null } else step("freeze") {
@@ -128,7 +137,7 @@ object Collector {
         val v = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm
         return Facts(vehicle, guess, displacementL, odo, codes, ff?.dtc, ff?.values?.associate { it.def.key to it.value }.orEmpty(), idle, emptyMap(), misfireOf(m06.orEmpty()), m06.orEmpty(), v,
-            rep?.systems?.filter { it.state != SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(),
+            (rep?.systems?.filter { it.state.answered }?.map { it.tx }.orEmpty() + (if (rep?.readiness.isNullOrEmpty()) emptyList() else listOf("OBD"))).toSet(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(),
             findings, symptom, note, secs)
     }
 

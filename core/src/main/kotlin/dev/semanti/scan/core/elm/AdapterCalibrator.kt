@@ -86,7 +86,7 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         // 6. 차량 통신 방식
         emit(CalibrationStep(6, "차량 통신 방식", "찾는 중… (시동 또는 IG ON 필요)", CalibrationStep.State.RUNNING))
         conn.command("ATAT1"); conn.command("ATSP0")
-        val probe = conn.command("0100", 12_000)
+        val probe = conn.search("0100")
         val proto = conn.refreshProtocol()
         val protoOk = probe.ok && proto != ObdProtocol.UNKNOWN
         emit(CalibrationStep(6, "차량 통신 방식", if (protoOk) proto.label else "차와 통신하지 못했어요 (${probe.error ?: "응답 없음"})",
