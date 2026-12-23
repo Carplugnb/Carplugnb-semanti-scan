@@ -149,8 +149,7 @@ fun Line(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth()
 /** 진단기에서 무언가 읽기: 연결이 끊겨 있으면 먼저 붙여 보고, 결과나 이유를 돌려줘요 */
 fun <T> CoroutineScope.readCar(block: (ElmConnection) -> T, needCar: Boolean = true, onDone: (Result<T>) -> Unit) = launch {
     val r = withContext(Dispatchers.IO) { runCatching {
-        if (AppGraph.elm == null) AppGraph.connect(false)
-        block((AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")).also { if (needCar) AppGraph.ensureCar(it) })
+        block(AppGraph.link().also { if (needCar) AppGraph.ensureCar(it) })
     } }
     onDone(r)
 }

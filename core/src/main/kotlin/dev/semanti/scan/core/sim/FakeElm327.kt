@@ -10,7 +10,7 @@ import kotlin.random.Random
  * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
  */
 class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private val noMode09Vin: Boolean = false,
-                 private val quirks: Quirks = Quirks()) : ElmTransport, DemoCar {
+                 private val quirks: Quirks = Quirks(), val vin: String = "KNAGT41AXM5123456") : ElmTransport, DemoCar {
     /** 한 번 묻고 답하는 데 걸리는 시간. 느린 블루투스 진단기를 흉내 낼 때 늘려요 */
     @Volatile override var latencyMs = latencyMs
     /**
@@ -42,6 +42,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         }
     }
     @Volatile override var ignition = true
+    /** 진단기를 뽑은 것처럼: 보내기도 받기도 실패해요 */
+    @Volatile var unplugged = false
     /** 어댑터가 이 차의 통신 방식을 이미 찾았는지. 키를 끈 채로는 못 찾아요 */
     private var found = false; private var fixed = false; private var searchEnd = 0L
     /** 통신 방식을 오래 찾는 어댑터: 다 찾았으면 포기한 답을 내놓아요 */
@@ -76,7 +78,6 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     @Volatile private var monitoring = false
     private var monTick = 0
     private val rnd = Random(7)
-    val vin = "KNAGT41AXM5123456"
 
     private val ecus = mapOf(
         "7E0" to "7E8", "7E1" to "7E9", "713" to "77D", "7D1" to "7D9", "7D2" to "7DA", "7D4" to "7DC", "7C6" to "7CE", "7B3" to "7BB",
@@ -85,6 +86,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         0x21, 0x2E, 0x2F, 0x30, 0x31, 0x33, 0x40, 0x42, 0x43, 0x44, 0x45, 0x46, 0x49, 0x4C, 0x5C, 0x60, 0x80, 0xA0, 0xA6)
 
     @Synchronized override fun write(data: ByteArray) {
+        if (unplugged) throw java.io.IOException("Broken pipe")
         if (monitoring) { monitoring = false; out.write("\rSTOPPED\r\r>".toByteArray(Charsets.US_ASCII)); return }
         searched(); if (searchEnd != 0L) { searchEnd = 0; out.write("\rSTOPPED\r\r>".toByteArray(Charsets.US_ASCII)); return }
         inBuf.append(String(data, Charsets.US_ASCII))
@@ -97,6 +99,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     }
 
     @Synchronized override fun read(buffer: ByteArray, timeoutMs: Long): Int {
+        if (unplugged) return -1
         if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
             monTick++
             val rpm = 3248 + rnd.nextInt(-40, 40)

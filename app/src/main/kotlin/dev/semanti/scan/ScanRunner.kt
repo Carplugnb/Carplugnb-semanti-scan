@@ -45,8 +45,7 @@ object ScanRunner {
         state.value = State(running = true, step = "시작")
         FieldLog.event("스캔", if (r.quick) "엔진만" else if (r.only != null) "선택 ${r.only.size}개: " + r.only.joinToString(",") { "%03X".format(it) } else if (r.deep) "정밀" else "전체")
         try {
-            if (AppGraph.elm == null) AppGraph.connect(false)
-            val e = AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")
+            val e = AppGraph.link()
             state.update { it.copy(step = "차와 통신 확인") }
             AppGraph.ensureCar(e)
             val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
@@ -102,7 +101,7 @@ object ScanRunner {
         if (state.value.busy) return
         scope.launch {
             state.value = State(running = true, step = "$name 재검색", frac = 0.5f)
-            val one = runCatching { FullScan((AppGraph.elm ?: error("진단기가 연결되지 않았어요")).also { AppGraph.ensureCar(it) }).scanOne(tx, name) }
+            val one = runCatching { FullScan(AppGraph.link().also { AppGraph.ensureCar(it) }).scanOne(tx, name) }
             one.onSuccess { sr ->
                 AppGraph.lastReport.value?.let { r -> AppGraph.lastReport.value = if (tx == "OBD") r.copy(obdDtcs = sr.dtcs) else r.copy(systems = if (r.systems.any { it.tx == tx }) r.systems.map { if (it.tx == tx) sr else it } else r.systems + sr) }
                 state.value = State(message = "$name: " + if (sr.state == SystemResult.State.OK) "고장코드 없음" else if (sr.dtcs.isNotEmpty()) "고장코드 ${sr.dtcs.size}개" else sr.state.label)
@@ -125,7 +124,9 @@ object ScanRunner {
         scope.launch {
             state.value = State(clearing = true, step = if (focus != null) "${focus.second} 고장코드 소거" else "전체 고장코드 소거", frac = 0.1f)
             runCatching {
-                val e = AppGraph.elm ?: error("진단기가 연결되지 않았어요")
+                val e = AppGraph.link(); AppGraph.ensureCar(e)
+                // 앞 차의 검색 결과로 이 차를 지우지 않게(다시 붙는 동안 차가 바뀌었을 수 있어요)
+                if (AppGraph.lastReport.value !== before || before.vin != null && AppGraph.conn.value.vin != null && before.vin != AppGraph.conn.value.vin) error("다른 차에 꽂혀 있어요. 이 차를 먼저 검색해 주세요")
                 val targets = before.systems.filter { hex == null || it.tx.equals(hex, true) }
                 val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) }
                 val bad = mutableListOf<String>()

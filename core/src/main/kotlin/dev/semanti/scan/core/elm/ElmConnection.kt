@@ -124,15 +124,19 @@ class ElmConnection(
 
     fun <T> exclusive(block: ElmConnection.() -> T): T = lock.withLock { block() }
 
+    /** 진단기를 뽑았거나 무선이 끊겨서 더는 쓸 수 없는 연결인지 */
+    @Volatile var dead = false; private set
+    private fun send(b: ByteArray) = try { transport.write(b) } catch (x: Exception) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }
+
     /** 답을 기다리다 포기한 명령이 있는지. 뒤늦게 온 답을 다음 명령의 답으로 읽으면 그 뒤가 전부 어긋나요 */
     private var overdue = false
     /** 아직 찾는 중이면 멈추게 하고(ELM 은 아무 글자나 받으면 멈춰요) 뒤늦은 답은 버려요 */
     private fun settle() {
         overdue = false
-        transport.write(" ".toByteArray(Charsets.US_ASCII))
+        send(" ".toByteArray(Charsets.US_ASCII))
         val buf = ByteArray(512); val sb = StringBuilder(); val end = System.currentTimeMillis() + 1_500
         while (System.currentTimeMillis() < end && '>' !in sb) {
-            val n = transport.read(buf, 100); if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
+            val n = transport.read(buf, 100); if (n < 0) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }
             for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
         }
         while (transport.read(buf, 30) > 0) { /* 남은 글자 */ }
@@ -153,7 +157,7 @@ class ElmConnection(
             if (u == "ATZ" || u == "ATD" || u == "ATWS" || u == "ATPC" || u.startsWith("ATSP") || u.startsWith("ATTP") || u.startsWith("ATFC")) flowControlHeader = null
         }
         trafficLog.add(">> $cmd")
-        transport.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
+        send((cmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder()
         val buf = ByteArray(512)
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -165,7 +169,7 @@ class ElmConnection(
                 throw ElmTimeout("어댑터 응답 시간 초과: $cmd")
             }
             val n = transport.read(buf, minOf(left, 200))
-            if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
+            if (n < 0) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }
             if (n == 0) continue
             for (k in 0 until n) {
                 val b = buf[k].toInt() and 0xFF
@@ -563,11 +567,11 @@ class ElmConnection(
         val sb = StringBuilder(); val buf = ByteArray(1024)
         val end = System.currentTimeMillis() + (seconds * 1000).toLong()
         var full = false; var running = false; var from = 0; var starts = 0
-        fun begin() { from = sb.length; transport.write((startCmd + "\r").toByteArray(Charsets.US_ASCII)); running = true; starts++ }
+        fun begin() { from = sb.length; send((startCmd + "\r").toByteArray(Charsets.US_ASCII)); running = true; starts++ }
         begin()
         while (System.currentTimeMillis() < end) {
             val n = transport.read(buf, minOf(100, maxOf(1, end - System.currentTimeMillis())))
-            if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
+            if (n < 0) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }
             for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
             if (n > 0 && sb.indexOf(">", from) >= 0) {   // 어댑터가 혼자 멈췄어요
                 running = false
@@ -578,7 +582,7 @@ class ElmConnection(
             } else if (enough(sb.toString())) break
         }
         if (running) {
-            transport.write("\r".toByteArray(Charsets.US_ASCII))   // 아무 글자나 보내면 멈춰요
+            send("\r".toByteArray(Charsets.US_ASCII))   // 아무 글자나 보내면 멈춰요
             val at = sb.length; val stopEnd = System.currentTimeMillis() + 3000
             while (System.currentTimeMillis() < stopEnd) {
                 val n = transport.read(buf, 100)

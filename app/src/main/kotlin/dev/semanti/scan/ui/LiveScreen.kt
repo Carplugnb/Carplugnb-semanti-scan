@@ -136,7 +136,7 @@ object LiveState {
     var paused by mutableStateOf(false); var frozenEnd by mutableStateOf(0L); var cursor by mutableStateOf<Long?>(null); var cursorB by mutableStateOf<Long?>(null); var abMode by mutableStateOf(false); val markers = mutableStateListOf<Long>()
     var wiggle by mutableStateOf(false); var holeOnly by mutableStateOf(false); val limits = mutableStateMapOf<String, Wiggle.Limit>()
     /** 어느 연결에서 확인한 지원 항목인지(차를 바꿔 꽂으면 다시 확인) */
-    var checkedFor by mutableStateOf<Any?>(null); var lastValue = 0L
+    var checkedFor by mutableStateOf<Any?>(null); var lastValue = 0L; var car = ""
 
     /** 확장 센서에서 고른 제조사 항목을 실시간 화면으로 */
     fun addMaker(ids: List<String>) { val k = ids.map { "s:$it" }; selected = (selected.filter { !it.startsWith("s:") }.let { l -> if (group == ALL_ITEMS) l.take(6) else l } + k).distinct(); group = null; touched = true; paused = false; view = 0 }
@@ -231,6 +231,7 @@ fun LiveScreen(activity: MainActivity) {
         if (!paused && System.currentTimeMillis() - L.lastValue > 5_000) data.clear()
         if (L.checkedFor === e) return@LaunchedEffect
         if (withContext(Dispatchers.IO) { runCatching { AppGraph.ensureCar(e) } }.onFailure { err = it.message }.isFailure) { asleep = true; return@LaunchedEffect }
+        AppGraph.carKey.value.let { k -> if (L.car != k) { if (!paused) data.clear(); L.car = k } }   // 앞 차의 그래프에 이 차의 값을 잇지 않아요
         val live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
         if (live.isNotEmpty()) supported = live
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
@@ -256,7 +257,12 @@ fun LiveScreen(activity: MainActivity) {
         var silentRounds = 0; var cut = false
         while (isActive) {
             val e = AppGraph.elm
-            if (e == null) { err = "어댑터가 연결되지 않았어요"; cut = true; silentRounds = 0; delay(1000); continue }
+            if (e == null) {
+                // 시동을 걸 때나 진단기가 흔들려 끊긴 거면 이 화면에 있는 동안 다시 붙여 봐요
+                val lost = AppGraph.lost; err = if (lost) "진단기와 연결이 끊겨서 다시 붙이는 중이에요" else "어댑터가 연결되지 않았어요"; cut = true; silentRounds = 0
+                if (lost) withContext(Dispatchers.IO) { AppGraph.connect(false) }
+                if (AppGraph.elm == null) delay(if (lost) 4000 else 1000); continue
+            }
             if (cut) { cut = false; err = null }   // 다시 붙었으면 앞의 알림은 지워요
             // 키를 끈 채 붙어 있으면 값을 묻는 대신 차를 다시 찾아요. 켜지면 저절로 이어서 읽어요
             if (asleep) {

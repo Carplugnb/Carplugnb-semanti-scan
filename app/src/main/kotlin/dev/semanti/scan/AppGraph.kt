@@ -156,11 +156,13 @@ object AppGraph {
     @Volatile var demoCar: DemoCar? = null; private set
     /** 검사용: 다음에 붙는 데모 차의 키를 끈 채로 */
     @Volatile var demoKeyOff = false
+    /** 검사용: 다음에 붙는 데모 차의 차대번호(다른 차에 꽂은 것처럼) */
+    @Volatile var demoVin: String? = null
     private fun openTransport(): ElmTransport {
         val s = settings; demoCar = null
         return when (s.adapterType) {
             // 상용차를 골라 두면 데모도 24V 상용차로
-            AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else FakeElm327(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it }
+            AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
             AdapterType.BLE -> BleUartTransport(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
@@ -180,7 +182,7 @@ object AppGraph {
 
     /** 어댑터 연결. 처음이거나 forceCalibrate 면 "어댑터 맞춤"을 하고 결과를 어댑터별로 저장해요. 백그라운드 스레드에서 불러요. */
     @Synchronized fun connect(forceCalibrate: Boolean) {
-        disconnect()
+        close()
         conn.update { it.copy(busy = "연결 중…", error = null, steps = emptyList(), adapterLabel = settings.adapterType.label) }
         FieldLog.event("연결", "${settings.adapterType.label}" + if (forceCalibrate) " · 어댑터 맞춤 다시" else "")
         try {
@@ -206,12 +208,49 @@ object AppGraph {
                 // 자동 찾기에 답이 없으면 제어기에 직접 물어봐요(표준 OBD 를 안 하는 차). 그래도 없으면 키가 꺼진 거예요
                 if (!e.heard && e.findCar(auto = false)) { step(CalibrationStep(6, "차량 통신 방식", e.protocol.label + " · 제어기에 직접 물어 찾음", CalibrationStep.State.OK)); report = report?.copy(steps = conn.value.steps, protocol = e.protocol) }
             }
-            elm = e
+            elm = e; lost = false
             identify(e, t.name, report, volt)
+            watch(e)
         } catch (ex: Exception) {
             FieldLog.event("오류", "연결 실패: ${ex.message ?: ex.javaClass.simpleName}")
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
         }
+    }
+
+    /** 진단기를 뽑았거나 무선이 끊겨서 끊어진 상태인지(사용자가 끊은 게 아니라) */
+    @Volatile var lost = false; private set
+    const val LOST = "진단기와 연결이 끊겼어요. 뽑았다면 다시 꽂고 연결해 주세요"
+    @Synchronized private fun dropped(e: ElmConnection) {
+        if (elm !== e) return
+        FieldLog.event("오류", "진단기와 연결이 끊김"); close(); lost = true; conn.update { it.copy(busy = null, error = LOST) }
+    }
+    /** 붙어 있는 동안 5초마다 전압을 새로 고치고, 진단기가 빠졌으면 바로 알려요 */
+    private fun watch(e: ElmConnection) = kotlin.concurrent.thread(name = "link-watch", isDaemon = true) {
+        var miss = 0
+        while (elm === e) {
+            Thread.sleep(5_000); if (elm !== e) break
+            val r = runCatching { e.batteryVoltage() }
+            r.getOrNull()?.let { v -> miss = 0; if (elm === e) conn.update { it.copy(voltage = v) } }
+            if (r.exceptionOrNull() is dev.semanti.scan.core.elm.ElmTimeout) miss++   // 전압은 어댑터가 늘 답하는 명령이에요
+            if (e.dead || miss >= 2) { dropped(e); break }
+        }
+    }
+    /** 지금 쓸 연결. 없거나 끊겼으면 다시 붙여요. 다른 차에 옮겨 꽂았을 때도 이 길로 새로 붙어요 */
+    fun link(): ElmConnection {
+        elm?.let { if (it.dead) dropped(it) }
+        if (elm == null) connect(false)
+        return elm ?: error(conn.value.error ?: "진단기가 연결되지 않았어요")
+    }
+
+    /** 지금 붙은 차를 가리키는 값: 차대번호, 모르면 연결마다 다른 값. 앞 차에서 읽은 것을 이 차의 것으로 보여 주지 않는 데 써요 */
+    val carKey = MutableStateFlow("")
+    /** 다른 차에 꽂았으면 앞 차의 결과를 비워요. 남겨 두면 앞 차의 고장코드로 이 차를 보거나 소거하게 돼요(진단 기록에는 남아 있어요) */
+    private fun leaveOldCar(e: ElmConnection, vin: String?) {
+        val r = lastReport.value
+        // 차대번호를 견줄 수 없으면 오래된 결과만 비워요(같은 차에 다시 붙은 것일 수 있어서)
+        if (r != null && (if (vin != null && r.vin != null) vin != r.vin else System.currentTimeMillis() - r.startedAt > 20 * 60_000)) lastReport.value = null
+        DiagRunner.leaveOldCar(vin)
+        carKey.value = vin ?: "link" + System.identityHashCode(e)
     }
 
     /** 차대번호·차종까지 알아본 연결. 키를 끈 채 붙었으면 null 로 두고, 켠 뒤에 이어서 알아봐요 */
@@ -241,6 +280,7 @@ object AppGraph {
         knownCar = if (silent) null else e
         val auto = report?.vin?.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }?.let { dev.semanti.scan.core.vehicle.VinReader.Result(it, "OBD Mode 09") }
             ?: if (silent) null else runCatching { dev.semanti.scan.core.vehicle.VinReader.read(e) }.getOrNull()
+        if (!silent) leaveOldCar(e, auto?.vin)
         val manual = settings.manualVin.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }
         val vin = auto?.vin ?: manual
         val vinSource = auto?.source ?: manual?.let { "직접 입력" }
@@ -340,7 +380,8 @@ object AppGraph {
         }
     }
 
-    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
+    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false }
+    private fun close() { elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
 
     /** 현장 기록 보내기에 붙는 상황 정보(비밀번호·API 키·차량번호·메모는 넣지 않아요) */
     fun fieldInfo(): String = buildString {
@@ -364,7 +405,6 @@ object AppGraph {
         conn.update { it.copy(brand = b ?: auto) }
     }
 
-    fun refreshVoltage() { elm?.let { e -> runCatching { e.batteryVoltage() }.getOrNull()?.let { v -> conn.update { it.copy(voltage = v) } } } }
 
     /** OBDb 차종 신호 정의 내려받기(github raw) → 앱 안에 보관 */
     fun downloadSignalSet(repo: String) {
@@ -516,7 +556,7 @@ object AppGraph {
         if (!keepConnection && truck && settings.truckSeen != r.id) { settings.truckSeen = r.id; if (settings.truckQuiet != "1" || Catalog.needsPinAdapter(r)) truckNotice.value = r }
         if (!keepConnection && truck != Volts.truck) {
             // 승용차 ↔ 24V 상용차로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
-            Volts.truck = truck; lastReport.value = null
+            Volts.truck = truck; lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true)
             if (elm != null) { disconnect(); kotlin.concurrent.thread(name = "reconnect") { connect(false) } }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
         if (r.model.isNotBlank()) settings.vehicleModel = r.model

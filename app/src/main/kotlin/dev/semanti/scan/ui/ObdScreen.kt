@@ -42,6 +42,9 @@ private object ObdState {
     var freeze by mutableStateOf<List<ObdService.FreezeFrame>?>(null)
     var tests by mutableStateOf<List<Mode06Result>?>(null); var o2 by mutableStateOf<List<Map<String, Any?>>>(emptyList())
     var info by mutableStateOf<List<Map<String, Any?>>?>(null)
+    /** 어느 차에서 읽은 값인지. 차를 바꿔 꽂으면 앞 차의 판정을 보여 주지 않게 비워요 */
+    var car = ""
+    fun of(key: String) { if (car == key) return; car = key; ready = null; cycle = emptyList(); dtcs = emptyList(); freeze = null; tests = null; o2 = emptyList(); info = null }
 }
 
 /** OBD-II 진단: 모든 차에 공통인 표준 진단. 정기검사 준비 · 자기진단 · 고장상황 · 온보드 시험 · 차량 정보 */
@@ -50,7 +53,8 @@ private val OTABS = listOf("정기검사", "자기진단", "고장상황", "온�
 @Composable
 fun ObdScreen(start: Int? = null) {
     val s = ObdState; val scope = rememberCoroutineScope()
-    val run by ScanRunner.state.collectAsStateWithLifecycle()
+    val run by ScanRunner.state.collectAsStateWithLifecycle(); val car by AppGraph.carKey.collectAsStateWithLifecycle()
+    remember(car) { s.of(car); car }
     var busy by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var failOnly by remember { mutableStateOf(false) }
@@ -66,11 +70,11 @@ fun ObdScreen(start: Int? = null) {
                 3 -> if (e.protocol.isCan) { val m = o.mode06(); { s.tests = m; s.o2 = emptyList() } } else { val x = o.o2Tests(); { s.o2 = x; s.tests = emptyList() } }
                 else -> { val i = o.vehicleInfo(); { s.info = i } }
             }
-        }) { r -> busy = null; r.onSuccess { it() }.onFailure { err = it.message } }
+        }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it() }.onFailure { err = it.message } }
     }
     OpenTab(start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
-    LaunchedEffect(s.tab) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
+    LaunchedEffect(s.tab, car) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 
     Tabbed(OTABS, s.tab, { s.tab = it; err = null }) { t -> ToolPage(
         keys = listOf(

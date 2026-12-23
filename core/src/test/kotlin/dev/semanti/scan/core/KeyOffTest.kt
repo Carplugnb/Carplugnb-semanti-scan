@@ -71,6 +71,10 @@ fun keyOffTests(check: (String, Boolean, Any?) -> Unit) {
     slow.ignition = true
     ok("찾기가 긴 어댑터: 키를 켜면 찾음", e5.findCar() && e5.protocol == ObdProtocol.CAN_11_500 && FullScan(e5).run(null).systems.count { it.state.answered } >= 7, e5.log.tail(12))
 
+    // 진단기를 뽑음
+    val pulled = FakeElm327(); val e6 = ElmConnection(pulled); AdapterCalibrator(e6).run("뽑힐 진단기"); val was = e6.dead; pulled.unplugged = true
+    ok("진단기를 뽑으면 끊긴 연결로 표시", !was && runCatching { e6.batteryVoltage() }.isFailure && e6.dead)
+
     // 표준 OBD 에 답하지 않는 차(일부 전기차): 제어기에 직접 물어서 찾아요
     val ev = FakeElm327(quirks = FakeElm327.Quirks(noObd = true)); val e3 = ElmConnection(ev); AdapterCalibrator(e3).run("OBD 안 하는 차")
     ok("표준 OBD 를 안 하는 차: 자동 찾기는 실패", !e3.heard && e3.busUnknown)

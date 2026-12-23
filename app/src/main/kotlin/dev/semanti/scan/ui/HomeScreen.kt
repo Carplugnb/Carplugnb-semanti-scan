@@ -87,7 +87,7 @@ fun HomeScreen(activity: MainActivity) {
         if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
         val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
         Reveal((upd as? dev.semanti.scan.AppUpdater.State.Available)?.info) { a -> Notice("새 버전 #${a.build}" + (a.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
-        Reveal(c.error.takeIf { !c.connected && c.busy == null }) { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
+        Reveal(c.error.takeIf { !c.connected && c.busy == null }) { if (it == AppGraph.LOST) Notice(it, "다시 연결", true) { scope.launch(Dispatchers.IO) { AppGraph.connect(false) } } else Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
         // 24V 상용차: 붙었는데 말이 안 통하면 다시 찾기로, 고른 차가 승용차인데 24V 가 재지면 바로 알려 줘요
         Reveal(c.error.takeIf { c.connected && truck && c.busy == null }) { Notice(it, "통신 찾기", true) { Ui.openTool("truck") } }
         // 승용차: 진단기는 붙었는데 차가 답하지 않을 때(대부분 키 OFF)

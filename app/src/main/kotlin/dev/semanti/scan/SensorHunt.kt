@@ -95,8 +95,7 @@ object SensorHunt {
         stop = false; state.update { ready(it).copy(job = job, step = "준비 중", frac = 0f, last = job, message = null, error = null) }
         scope.launch {
             val r = runCatching {
-                if (AppGraph.elm == null) AppGraph.connect(false)
-                val e = AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")
+                val e = AppGraph.link()
                 // 7E0 같은 승용차 주소로 묻는 기능이라, 주소 체계가 다른 상용차에는 보내지 않아요
                 if (e.truck != null && (e.protocol.is29bit || !e.protocol.isCan)) error("이 상용차는 제어기 주소가 승용차와 달라요. 값은 센서데이터 진단에 함께 나와요")
                 block(e)
