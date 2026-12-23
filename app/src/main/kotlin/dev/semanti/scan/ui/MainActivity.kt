@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()   // 상태 표시줄 글자색은 ScanTheme 이 앱 밝기에 맞춰요
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
+        // 화면 상태를 담아 두는 곳은 첫 화면을 그리기 전에 만들어 둬요. 그리는 도중에 다른 스레드가 처음 건드리면 앱이 꺼져요
+        LiveState.paused
         handle(intent)
         setContent {
             val conn by AppGraph.conn.collectAsStateWithLifecycle()
