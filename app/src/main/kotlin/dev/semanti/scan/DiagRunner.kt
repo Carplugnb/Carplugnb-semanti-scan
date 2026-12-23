@@ -134,6 +134,11 @@ object DiagRunner {
     /** 다른 차에 꽂았으면 앞 차의 진단을 닫아요(지난 진단에 남아 있어요) */
     fun leaveOldCar(vin: String?, sure: Boolean = false) { val st = state.value; if (st.phase == Phase.RESULT && (sure || st.vin != null && vin != null && st.vin != vin)) reset() }
     fun reset() { LocalAgent.cancel(); agent = null; state.value = State() }
+    /** 코드는 없지만 벗어난 값이 있을 때: 그 값을 고장으로 보고 원인을 좁혀요 */
+    fun look(family: String) {
+        state.update { s -> val n = s.session?.let { it.copy(facts = it.facts.copy(look = it.facts.look + family)) } ?: return; s.copy(session = n, problem = n.problems.firstOrNull { p -> p.families.any { it.id == family } }?.id) }
+        FieldLog.event("AI 진단", "값으로 원인 찾기: ${Kb.default.byId[family]?.title}"); save(); autoOpinion()
+    }
     fun pick(problem: String) { state.update { it.copy(problem = problem, measuring = null) }; autoOpinion() }
 
     // ── 확인 시험 ──
@@ -193,7 +198,7 @@ object DiagRunner {
         scope.launch {
             stop = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
             val f = runCatching { AppGraph.ensureCar(e); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
-            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
+            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel).copy(look = s.facts.look)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
             save()
         }
     }

@@ -40,7 +40,11 @@ data class Facts(
     val findings: List<SensorDiagnosis.Finding> = emptyList(), val symptom: String? = null, val note: String = "", val seconds: Double = 0.0,
     /** 내 정비 기록에서 배운 것, 시운전에서 잡은 이상 */
     val past: List<Past> = emptyList(), val trip: List<TripEvent> = emptyList(),
+    /** 코드가 뜰 만큼은 아니지만 사람이 "이 값으로 원인 찾기"를 누른 고장들 */
+    val look: Set<String> = emptySet(),
 ) {
+    /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
+    val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
     val kind get() = engine.kind
     /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
     val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()

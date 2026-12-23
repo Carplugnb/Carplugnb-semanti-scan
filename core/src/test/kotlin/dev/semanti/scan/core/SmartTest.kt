@@ -25,6 +25,7 @@ import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.obd.EngineGuess
 import dev.semanti.scan.core.obd.EngineKind
+import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.sim.DemoCar
 import dev.semanti.scan.core.sim.FakeElm327
 
@@ -141,6 +142,10 @@ object SmartTest {
 
     /** 어댑터에게 몇 줄 올지 알려 주기: 값은 그대로, 읽기에만, 못 알아듣는 어댑터에서는 안 써요 */
     private fun speed(ok: (String, Boolean, Any?) -> Unit) {
+        println("== 코드 없이 값만 벗어난 차")
+        val oddF = facts().copy(idle = mapOf("rpm" to Stat(50, 700.0, 740.0, 720.0, 8.0), "stft1" to Stat(50, 2.0, 8.0, 5.0, 2.0), "ltft1" to Stat(50, 9.0, 9.0, 9.0, 0.0)), findings = listOf(SensorDiagnosis.Finding("연료 보정 B1", SensorDiagnosis.Level.WARN, "희박 쪽으로 보정 중이에요. 공회전에서만 크면 진공 누설", "+14%"), SensorDiagnosis.Finding("냉각수 온도", SensorDiagnosis.Level.OK, "정상이에요", "90 °C")))
+        ok("저절로 문제를 세우지는 않지만 벗어난 값은 알려 주고, 누르면 원인을 좁힘", DiagSession(oddF).problems.isEmpty() && oddF.odd.size == 1 && dev.semanti.scan.core.diag.Cluster.familyOf(oddF.odd.single(), EngineKind.GASOLINE) == "lean" && DiagSession(oddF.copy(look = setOf("lean"))).all().single().let { it.problem.fromSensors && it.top.id in setOf("vleak", "maf", "pcv", "lpump") && it.tests.isNotEmpty() },
+            DiagSession(oddF.copy(look = setOf("lean"))).all().map { v -> v.problem.title to v.candidates.take(4).map { it.key } })
         println("== 달리면서 잡기 권하기")
         val lean = TripWatch(EngineKind.GASOLINE).also { w -> repeat(600) { i -> w.feed(i / 5.0, mapOf("rpm" to 720.0, "speed" to 0.0, "load" to 22.0, "stft1" to 9.0, "ltft1" to 9.0, "map" to 32.0, "ecu_voltage" to 14.1, "coolant" to 90.0, "fuel_sys1" to 2.0)) } }
         val kept = Json.parse(Json.stringify(mapOf("at" to 1_800_000_000_000L, "car" to "시험차", "seconds" to 120.0, "km" to 0.0, "events" to lean.events.map { it.toMap() }))).obj()

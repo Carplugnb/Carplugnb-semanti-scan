@@ -4,6 +4,7 @@ import dev.semanti.scan.core.heavy.Volts
 
 import dev.semanti.scan.core.obd.DtcText
 import dev.semanti.scan.core.obd.EngineKind
+import dev.semanti.scan.core.obd.SensorDiagnosis
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -52,6 +53,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
 
     /** AI 도구·기록용 */
     fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null }, "quiet" to facts.quiet,
+        "oddReadings" to facts.odd.map { "${it.item}: ${it.evidence} — ${it.detail}" },
         "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
             "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("key" to c.key, "name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
@@ -85,6 +87,7 @@ object Cluster {
         signs(f).filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) }.forEach { byFam[it] = mutableListOf() }
         // 시운전에서 잡은 이상도 그 고장으로 세워요(고른 증상이 따로 없을 때 달리다 꺼진 것 포함)
         f.trip.mapNotNull { it.family }.distinct().filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) && !(it.symptom && f.symptom != null) }.take(3).forEach { byFam[it] = mutableListOf() }
+        f.look.filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) }.forEach { byFam[it] = mutableListOf() }
         val sym = f.symptom?.let { kb.byId[it] }
         sym?.let { byFam[it] = mutableListOf() }
 
@@ -102,6 +105,19 @@ object Cluster {
     /** 한 실린더만 실화해서는 시동이 안 걸리거나 꺼지지 않아요. 그럴 때는 손님이 말한 증상을 코드와 묶지 않고 맨 앞에 따로 세워요 */
     internal val ENGINE_OFF = setOf("s_nocrank", "s_nostart", "s_stall")
     internal fun oneCylinder(f: Facts) = f.misfireCyl != null || f.codes.map { it.code }.toSet().let { c -> "P0300" !in c && c.count { it.matches(Regex("P03(0[1-9]|1[0-2])")) } == 1 }
+    /** 벗어난 값 하나를 어느 고장으로 볼지. 값만으로는 문제를 세우지 않지만, 사람이 누르면 여기서부터 원인을 좁혀요 */
+    fun familyOf(x: SensorDiagnosis.Finding, k: EngineKind): String? = when {
+        x.item.startsWith("연료 보정") -> if ("희박" in x.detail) "lean" else "rich"
+        x.item == "냉각수 온도" -> if ("과열" in x.detail) "overheat" else "thermo"
+        x.item.endsWith("전압") -> if ("과충전" in x.detail) "overv" else "volt"
+        x.item == "앞 산소센서" -> "o2front"
+        x.item == "촉매 상태" -> "cat"
+        x.item == "공회전 안정" -> "s_idleshake"
+        x.item == "공회전 흡기 압력" -> "map"
+        x.item == "공기 유량(MAF)" -> "maf"
+        x.item == "연료 레일 압력" -> if ("낮" in x.detail) (if (k == EngineKind.DIESEL) "raillowd" else "raillow") else "railhigh"
+        else -> null
+    }?.takeIf { id -> Kb.default.byId[id]?.fuel?.ok(k) == true }
     private fun signs(f: Facts): List<String> = buildList {
         val rt = f.idle["runtime"]?.avg ?: 0.0; val t = f.worstTrim(); val c = f.coolant; val v = f.voltage
         if (f.running && f.kind.spark && f.warm && t != null) { if (t > 15) add("lean") else if (t < -15) add("rich") }

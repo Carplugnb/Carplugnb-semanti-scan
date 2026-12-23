@@ -216,7 +216,9 @@ class WalkTest : Hand() {
         ui { Ui.openScan(null, null) }; Thread.sleep(500); hold("전체 소거"); until("소거하고 다시 검색", 90_000) { !ScanRunner.state.value.busy && ScanRunner.state.value.message != null }; assertTrue("지운 뒤엔 코드가 없어야 해요", AppGraph.lastReport.value!!.obdDtcs.isEmpty())
         // 코드가 없는 차에서도 AI 진단이 끝까지 가야 해요
         ui { AppGraph.lastReport.value = AppGraph.lastReport.value!!.let { r -> r.copy(systems = r.systems.map { it.copy(dtcs = emptyList()) }) }; DiagRunner.reset(); Ui.openAi(); DiagRunner.start() }
-        until("코드 없는 차 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertEquals("없는 고장을 지어내면 안 돼요", null, DiagRunner.state.value.view?.problem?.title); see("벗어난 값도 없어요")
+        until("코드 없는 차 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertEquals("없는 고장을 지어내면 안 돼요", null, DiagRunner.state.value.view?.problem?.title); see("살펴볼 값이 있어요")
+        // 데모 차는 코드를 지워도 연료 보정이 +14% 예요. 그 값에서 원인 찾기로 이어져요
+        tap("이 값으로 원인 찾기"); until("값으로 원인 찾기", 8000) { DiagRunner.state.value.view?.problem?.families?.any { it.id == "lean" } == true }; see("의심 원인")
         tool("history:0"); until("검색 기록 둘 이상", 10_000) { spots(By.pkg(pkg).textStartsWith("고장 시스템")).size >= 2 }
         hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!); val first = spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!; hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).filter { it.y > first.y + 20 }.minByOrNull { it.y }!!)
         Thread.sleep(400); key("전후 비교"); see("사라진 코드"); key("리포트"); see("리포트로 만들 검색"); type("120000"); key("보내기"); outside("리포트 보내기")
