@@ -234,7 +234,7 @@ class KeysTest : Hand() {
             try {
                 freshCar(); s.aiMode = "in_app"; s.aiBackend = "openai"; s.aiBaseUrl = "http://127.0.0.1:${ai.port}"; s.aiModel = "시험모델"; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(600)
                 ui { DiagRunner.askPhoto(picture("5W-30"), "뭐라고 적혀 있어?") }; until("사진 답", 40_000, { st().aiError }) { st().aiBusy == null && st().chat.lastOrNull()?.mine == false }; see("5W-30 이라고"); assertEquals("사진이 AI 에게 안 갔어요", 1, labels.size)
-                DiagRunner.start(symptom = "s_nocrank"); until("증상 진단", 60_000) { st().phase == DiagRunner.Phase.RESULT && st().aiBusy == null }; val eye = st().view!!.tests.first { !it.test.auto }; if (st().view!!.tests.first() != eye) return
+                DiagRunner.start(symptom = "s_nocrank"); until("증상 진단", 60_000) { st().phase == DiagRunner.Phase.RESULT }; val eye = st().view!!.tests.first { !it.test.auto }; if (st().view!!.tests.first() != eye) return
                 ui { DiagRunner.askPhoto(picture("녹"), "") }; until("결과 고르기", 40_000, { st().aiError }) { st().aiBusy == null && st().chat.lastOrNull()?.pick != null }; see("이 결과에 가까워 보여요"); val p = st().chat.last().pick!!; tapHas(p.third.take(14)); until("고른 결과가 답으로", 8000) { st().view!!.done.any { it.first.id == p.first && it.second.key == p.second } }
             } finally { s.aiMode = ""; s.aiBackend = "anthropic"; s.aiModel = "claude-sonnet-5-6"; s.aiBaseUrl = "http://192.168.0.2:11434"; ui { DiagRunner.reset() } }
         }

@@ -237,8 +237,9 @@ object DiagRunner {
     fun closeCustomer() = state.update { it.copy(customer = null) }
 
     private fun withAi(name: String, block: () -> Unit) {
-        if (state.value.aiBusy != null) return
-        state.update { it.copy(aiBusy = name, aiPartial = "", aiSince = System.currentTimeMillis(), aiError = null) }
+        // 거의 같은 순간에 둘이 들어와도 하나만 먼저 하고, 나머지는 버리지 않고 기다려요
+        var mine = false; state.update { s -> mine = s.aiBusy == null; if (mine) s.copy(aiBusy = name, aiPartial = "", aiSince = System.currentTimeMillis(), aiError = null) else s }
+        if (!mine) { later { withAi(name, block) }; return }
         scope.launch {
             LocalAgent.onStatus = { st -> state.update { it.copy(aiBusy = st) } }
             val r = runCatching(block)
@@ -252,9 +253,13 @@ object DiagRunner {
 
     // ── 질문 ──
 
-    /** aloud 면 답을 소리 내어 읽어 줘요(말로 물었을 때) */
-    fun ask(q: String, aloud: Boolean = false) {
-        if (q.isBlank() || state.value.aiBusy != null) return
+    /** AI 가 다른 답을 쓰는 동안 온 사진과 말을 버리지 않아요. 끝나면 이어서 해요 */
+    private fun later(then: () -> Unit): Boolean { if (state.value.aiBusy == null) return false
+        scope.launch { if (kotlinx.coroutines.withTimeoutOrNull(900_000) { state.first { it.aiBusy == null } } != null) then() }; return true }
+
+    /** aloud 면 답을 소리 내어 읽어 줘요(말로 물었을 때). 돌려주는 값은 바로 시작했는지(false 면 앞 답이 끝난 뒤에 해요) */
+    fun ask(q: String, aloud: Boolean = false): Boolean { if (q.isBlank()) return true; if (later { ask(q, aloud) }) return false; askNow(q, aloud); return true }
+    private fun askNow(q: String, aloud: Boolean) {
         if (aloud) scope.launch { val n = state.value.chat.size; kotlinx.coroutines.withTimeoutOrNull(900_000) { state.first { s -> s.aiBusy == null && s.chat.lastOrNull()?.let { !it.mine && (s.chat.size > n || it !== s.chat.getOrNull(n)) } == true } }?.let { s -> s.chat.last().let { Voice.say(it.text) } } }
         state.update { it.copy(chat = (it.chat + Line(true, q)).takeLast(60)) }
         fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
@@ -301,8 +306,8 @@ object DiagRunner {
         }
     }
     /** 사진으로 묻기. 지금 하던 확인이 눈으로 보는 것이면 그 결과까지 골라 줘요 */
-    fun askPhoto(jpeg: ByteArray, q: String) {
-        if (state.value.aiBusy != null) return
+    fun askPhoto(jpeg: ByteArray, q: String): Boolean { if (later { askPhoto(jpeg, q) }) return false; photoNow(jpeg, q); return true }
+    private fun photoNow(jpeg: ByteArray, q: String) {
         fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
         state.update { it.copy(chat = (it.chat + Line(true, q.ifBlank { "이 사진 봐 줘" }, photo = jpeg)).takeLast(60)) }
         val ai = AiEngine.current(AppGraph.app) ?: return reply(Line(false, "사진은 AI 가 있어야 볼 수 있어요. 사진을 보는 모델(Gemma 4)이나 Claude 를 골라 주세요.", go = "AI 고르기" to "settings:ai"))

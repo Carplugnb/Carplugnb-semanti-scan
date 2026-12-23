@@ -537,9 +537,9 @@ private fun AskBar(st: DiagRunner.State) {
     fun send() { val q = input.trim(); if (q.isNotEmpty()) { input = ""; DiagRunner.ask(q) } }
     val ctx = LocalContext.current; val voice by dev.semanti.scan.Voice.state.collectAsStateWithLifecycle()
     // 말로 물은 것은 답도 말로 읽어 줘요
-    fun hear() = dev.semanti.scan.Voice.listen { t -> DiagRunner.ask(t, aloud = true) }
+    fun hear() = dev.semanti.scan.Voice.listen { t -> if (!DiagRunner.ask(t, aloud = true)) Ui.snack("지금 쓰는 답을 마치면 이어서 답할게요") }
     val mic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) hear() else Ui.snack("마이크 권한이 있어야 말을 들을 수 있어요") }
-    val photo = rememberPhotoAsk { DiagRunner.askPhoto(it, input.trim()); input = "" }
+    val photo = rememberPhotoAsk { if (!DiagRunner.askPhoto(it, input.trim())) Ui.snack("지금 쓰는 답을 마치면 사진을 볼게요"); input = "" }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { dev.semanti.scan.Voice.cancel() } }
     Column {
     Reveal(voice.listening) { Listening(voice) }

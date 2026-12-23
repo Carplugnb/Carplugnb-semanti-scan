@@ -110,7 +110,7 @@ class WalkTest : Hand() {
     @Test fun b07_photoAndVoice() {
         freshCar(); AppGraph.settings.aiMode = ""; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(700); desc("사진으로 묻기"); see("사진 찍기"); see("앨범에서 고르기"); back()
         ui { DiagRunner.askPhoto(picture("5W-30"), "") }; see("사진은 AI 가 있어야"); tap("AI 고르기"); see("쓸 AI"); back(); see("사진은 AI 가 있어야")
-        desc("말로 묻기"); until("듣기", 10_000, { Voice.state.value }) { Voice.state.value.let { it.listening || it.error != null } }; if (Voice.state.value.listening) see("듣고 있어요", 4000); ui { Voice.cancel(); Voice.clearError() }; until("듣기 닫기", 5000) { !has("듣고 있어요") }
+        desc("말로 묻기"); until("듣기", 10_000, { Voice.state.value }) { Voice.state.value.let { it.listening || it.error != null } }; until("듣는 중 표시", 6000, { Voice.state.value }) { has("듣고 있어요") || !Voice.state.value.listening }; ui { Voice.cancel(); Voice.clearError() }; until("듣기 닫기", 5000) { !has("듣고 있어요") }
         ui { DiagRunner.reset() }
     }
 
