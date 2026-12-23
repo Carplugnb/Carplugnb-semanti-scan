@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
+import dev.semanti.scan.FieldLog
 import dev.semanti.scan.core.elm.ElmException
 import dev.semanti.scan.core.elm.ElmTransport
 import java.util.UUID
@@ -23,10 +24,10 @@ import java.util.concurrent.TimeUnit
  * 안드로이드의 BLE 는 첫 연결이 이유 없이 실패하는 일이 흔해서(상태 133 등) [open] 이 세 번까지 다시 해요.
  */
 @SuppressLint("MissingPermission")
-class BleUartTransport private constructor(ctx: Context, address: String) : ElmTransport {
+class BleUartTransport private constructor(ctx: Context, address: String, label: String) : ElmTransport {
     private val dev: BluetoothDevice = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address)
         ?: throw ElmException("블루투스를 쓸 수 없는 기기예요")
-    override val name: String = dev.name ?: address
+    override val name: String = dev.name ?: label.ifBlank { address }
     private val incoming = LinkedBlockingQueue<ByteArray>()
     private var pending: ByteArray? = null
     private val ready = CountDownLatch(1)
@@ -49,7 +50,7 @@ class BleUartTransport private constructor(ctx: Context, address: String) : ElmT
         }
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { discover(g) }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val (notify, write) = pick(g) ?: run { failure = "ELM UART 서비스를 못 찾았어요"; ready.countDown(); return }
+            val (notify, write) = pick(g) ?: run { failure = "이 블루투스 기기는 ELM327 진단기가 아닌 것 같아요. 목록에서 다른 기기를 골라 주세요"; ready.countDown(); return }
             writeChar = write
             g.setCharacteristicNotification(notify, true)
             // 알림(notify)이 없고 표시(indicate)만 있는 동글도 있어요
@@ -91,7 +92,7 @@ class BleUartTransport private constructor(ctx: Context, address: String) : ElmT
     }
 
     override fun write(data: ByteArray) {
-        val c = writeChar ?: throw ElmException("BLE 쓰기 특성이 없어요")
+        val c = writeChar ?: throw ElmException("진단기와 연결이 끊겼어요")
         val type = if (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0)
             BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         data.toList().chunked(20).forEach { part ->
@@ -129,10 +130,10 @@ class BleUartTransport private constructor(ctx: Context, address: String) : ElmT
 
     companion object {
         /** 붙을 때까지 세 번. 끊긴 직후 바로 다시 하면 또 실패해서 조금씩 쉬어요 */
-        fun open(ctx: Context, address: String): BleUartTransport {
+        fun open(ctx: Context, address: String, label: String = ""): BleUartTransport {
             if (ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == false) throw ElmException(BluetoothSppTransport.OFF)
-            for (i in 1..2) try { return BleUartTransport(ctx, address) } catch (_: Again) { Thread.sleep(600L * i) }
-            return BleUartTransport(ctx, address)
+            for (i in 1..3) try { return BleUartTransport(ctx, address, label) } catch (e: Again) { FieldLog.event("오류", "BLE $i 번째: ${e.message}"); if (i < 3) Thread.sleep(600L * i) }
+            throw ElmException("진단기에 연결하지 못했어요. 시동 키를 ON 으로 두고, 진단기를 뽑았다가 다시 꽂거나 다른 앱이 붙잡고 있지 않은지 봐 주세요")
         }
         private fun u(s: String) = UUID.fromString(if (s.length == 4) "0000$s-0000-1000-8000-00805f9b34fb" else s)
         val CCCD: UUID = u("2902")

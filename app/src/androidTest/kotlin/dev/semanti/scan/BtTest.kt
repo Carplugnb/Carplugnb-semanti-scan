@@ -75,6 +75,16 @@ class BtTest : Hand() {
     @Test fun b03_offAndAway() {
         AppGraph.disconnect(); ui { Ui.openSettings("link") }; tap("블루투스"); off(); until("꺼진 걸 알아채기", 10_000) { has("블루투스가 꺼져 있어요") }; key("통신 연결"); until("까닭", 20_000) { AppGraph.conn.value.error?.contains("꺼져") == true }
         on(); until("켜진 걸 알아채기", 15_000) { !has("블루투스가 꺼져 있어요") }; assertEquals("까닭이 사라졌는데 오류가 남았어요", null, AppGraph.conn.value.error); val old = AppGraph.settings.btAddress
-        try { AppGraph.settings.btAddress = "00:11:22:33:44:55"; key("통신 연결"); until("없는 진단기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.error?.contains("블루투스 연결 실패") == true } }; see("시동 키 ON") } finally { AppGraph.settings.btAddress = old }
+        try { AppGraph.settings.btAddress = "00:11:22:33:44:55"; key("통신 연결"); until("없는 진단기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.error?.contains("진단기에 연결하지 못했어요") == true } }; see("시동 키를 ON") } finally { AppGraph.settings.btAddress = old }
+    }
+
+    /** 차 옆에 인터넷이 없어도 똑같이 붙고, 검색하고, 진단해요(온라인 조회를 기다리느라 늦어지면 안 돼요) */
+    @Test fun b04_noInternet() {
+        listOf("wifi", "data").forEach { d.executeShellCommand("svc $it disable") }; Thread.sleep(3000)
+        try {
+            AppGraph.disconnect(); ui { Ui.openSettings("link") }; tap("블루투스"); until("목록", 10_000) { has("OBDII") }; tapRow("OBDII"); val t = System.currentTimeMillis(); key("통신 연결"); until("인터넷 없이 연결", 60_000, { AppGraph.conn.value }) { linked() }
+            val s = (System.currentTimeMillis() - t) / 1000; assertTrue("연결에 ${s}초 걸렸어요", s < 25); AppGraph.lastReport.value = null; home(); tap("고장코드 검색"); until("인터넷 없이 검색", 180_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null }; assertTrue(AppGraph.lastReport.value!!.obdDtcs.isNotEmpty())
+            home(); ui { DiagRunner.reset() }; tap("AI 진단"); tap("방금 검색한 결과로"); until("인터넷 없이 진단", 60_000, { DiagRunner.state.value.phase }) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
+        } finally { listOf("wifi", "data").forEach { d.executeShellCommand("svc $it enable") } }
     }
 }

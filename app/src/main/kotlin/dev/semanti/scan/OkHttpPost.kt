@@ -23,7 +23,7 @@ object Http {
     fun postJson(url: String, body: String): Pair<Int, String> = client.newCall(Request.Builder().url(url)
         .post(body.toRequestBody("application/json".toMediaType())).build()).execute().use { it.code to (it.body?.string() ?: "") }
 
-    fun get(url: String): String = client.newCall(Request.Builder().url(url).build()).execute().use {
+    fun get(url: String, maxS: Long = 0): String = (if (maxS > 0) client.newBuilder().callTimeout(maxS, TimeUnit.SECONDS).build() else client).newCall(Request.Builder().url(url).build()).execute().use {
         if (!it.isSuccessful) throw IllegalStateException("HTTP ${it.code}")
         it.body?.string() ?: ""
     }

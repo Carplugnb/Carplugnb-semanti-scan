@@ -165,7 +165,7 @@ object AppGraph {
             // 상용차를 골라 두면 데모도 24V 상용차로
             AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
-            AdapterType.BLE -> BleUartTransport.open(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
+            AdapterType.BLE -> BleUartTransport.open(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") }, s.bleName)
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
             AdapterType.WIFI -> {
                 // 인터넷 없는 OBD 와이파이에 붙어 있어도 소켓이 그 와이파이로 나가게 해요
@@ -549,8 +549,13 @@ object AppGraph {
         runCatching { vbFile().writeText(dev.semanti.scan.core.vehicle.VinBook.dump(list)) }; vinBook.value = list
     }
     /** 네트워크를 쓰니 화면 스레드에서 부르지 마세요 */
-    fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess =
-        dev.semanti.scan.core.vehicle.VinResolve.resolve(vin, vinBook.value) { v -> dev.semanti.scan.core.data.Nhtsa.decodeVin({ Http.get(it) }, v) }
+    fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess {
+        // 차 옆에는 인터넷이 없을 때가 많아요(와이파이 진단기에 붙으면 더 그래요). 되는지 먼저 보고, 되더라도 오래 붙들지 않아요. 연결이 그만큼 늦어지니까요
+        val net: ((String) -> Map<String, String>)? = if (online()) { v -> dev.semanti.scan.core.data.Nhtsa.decodeVin({ Http.get(it, 6) }, v) } else null
+        return dev.semanti.scan.core.vehicle.VinResolve.resolve(vin, vinBook.value, net)
+    }
+    /** 지금 붙어 있는 망으로 인터넷이 되는지 */
+    private fun online(): Boolean = runCatching { val cm = app.getSystemService(ConnectivityManager::class.java); cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true }.getOrDefault(true)
 
     // ── 차량 기록 ───────────────────────────────────────────────
     private fun vFile() = File(app.filesDir, "vehicles.json")
