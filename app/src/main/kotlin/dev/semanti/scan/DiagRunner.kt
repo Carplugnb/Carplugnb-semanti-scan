@@ -282,7 +282,7 @@ object DiagRunner {
             }
             if (r != null && r.need != Need.DIAGNOSE && read == null) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }
             // 규칙이 이미 답을 아는 질문은 작은 모델에게 다시 쓰게 하지 않아요(값을 틀리게 옮길 수 있어서)
-            if (ai == null || (read != null && ai.smart < 2)) {
+            if (ai == null || (read != null && ai.smart < 2) || read == null && Advisor.verbatim(q, ai.smart) && Advisor.notesFor(q, st.view, null, 1, st.session).isNotEmpty()) {
                 reply(if (read != null) ruleRead(q, read, st) else ruleAnswer(q, st).copy(go = next)); return@withAi
             }
             val before = state.value.chat.dropLast(1).zipWithNext().filter { (a, b) -> a.mine && !b.mine }.map { (a, b) -> a.text to b.text }

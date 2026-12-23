@@ -183,6 +183,12 @@ object Advisor {
     /** 고치는 법을 묻는 말인지 */
     fun asksRepair(q: String): Boolean { val t = q.replace(" ", ""); return listOf("고쳐", "고치", "수리", "교환", "교체", "바꿔", "바꾸", "조치", "해결", "고칠").any { it in t } && "언제" !in t }
 
+    /**
+     * AI 에게 쓰게 하지 않고 수첩을 그대로 보여 줄 질문. 제일 작은 모델은 "점화코일부터 갈아도 돼?" 에 수첩을 읽고도 "갈아도 돼요" 라고 해서,
+     * 부품을 바꿀지 묻는 말은 수첩의 글이 답해요(헛교환을 권하면 안 돼요)
+     */
+    fun verbatim(q: String, smart: Int): Boolean = smart < 2 && (asksRepair(q) || listOf("갈아", "갈면", "갈까", "갈래").any { it in q.replace(" ", "") } && "언제" !in q)
+
     private fun asksWhy(q: String): Boolean { val t = q.replace(" ", ""); return listOf("어떻게돼", "어떻게되", "어떻게알", "왜", "원리", "이유", "역할", "차이", "증상", "으면", "나가면", "지면", "나갔는지", "아니야?", "뭐부터").any { it in t } || Router.how(q) }
 
     /** 이 질문에 읽힐 정비 수첩. 값만 물은 질문(전압 얼마야)에는 붙이지 않아요 */
