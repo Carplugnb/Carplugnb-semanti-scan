@@ -6,11 +6,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -39,6 +44,23 @@ private fun glue(s: AnnotatedString): AnnotatedString {
     for (i in s.text.indices) { at[i] = b.length; b.put(s.text, i) }
     at[s.length] = b.length
     return if (b.length == s.length) s else AnnotatedString(b.toString(), s.spanStyles.map { it.copy(start = at[it.start], end = at[it.end]) }, s.paragraphStyles.map { it.copy(start = at[it.start], end = at[it.end]) })
+}
+
+/** 글 적는 칸에 KoWrap 을 쓸 때 같이 써요. 화면 읽기에는 이음표 없이 적은 글을 그대로 알려 줘요 */
+fun Modifier.typed(text: String) = semantics { editableText = AnnotatedString(text) }
+
+/** 여러 줄로 적는 칸에서도 낱말 가운데서 줄이 바뀌지 않게 해요. 보이는 글에만 이음표가 들어가고 적은 글은 그대로예요 */
+object KoWrap : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (text.text.none(::ko)) return TransformedText(text, OffsetMapping.Identity)
+        val at = IntArray(text.length + 1); val b = StringBuilder(text.length * 2)
+        for (i in text.text.indices) { at[i] = b.length; b.put(text.text, i) }
+        at[text.length] = b.length
+        return TransformedText(AnnotatedString(b.toString()), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = at[offset]
+            override fun transformedToOriginal(offset: Int) = at.binarySearch(offset).let { if (it >= 0) it else -(it + 1) }
+        })
+    }
 }
 
 /** 화면 검사(AuditTest)가 잘린 글과 낱말 가운데서 끊긴 줄을 찾을 때만 꽂아요. 앱에서는 늘 null */

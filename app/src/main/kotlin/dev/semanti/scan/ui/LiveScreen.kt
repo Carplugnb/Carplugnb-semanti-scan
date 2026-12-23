@@ -50,7 +50,6 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Splitscreen
 import androidx.compose.material.icons.outlined.StackedLineChart
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -213,7 +212,7 @@ fun LiveScreen(activity: MainActivity) {
             selected = keys; group = null; frozenEnd = end; cursor = null; cursorB = null; resetAt = 0
             val span = end - (loaded.values.minOfOrNull { it.first().first } ?: end)
             windowS = listOf(30, 60, 300).firstOrNull { it * 1000L >= span } ?: 300
-            Ui.snack("저장데이터 '$label' 를 열었어요(멈춤). A·B 커서로 비교할 수 있어요. ▶ 를 누르면 다시 실시간이에요.")
+            Ui.snack("저장데이터 '$label' 를 열었어요(멈춤). A·B 커서로 비교할 수 있어요. '시작'을 누르면 다시 실시간이에요.")
         }.onFailure { err = "불러오기 실패: ${it.message}" }
     }
     val loader = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
@@ -254,7 +253,7 @@ fun LiveScreen(activity: MainActivity) {
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
         var lastPub = 0L; var rowsPending = 0
-        var silentRounds = 0; var cut = false
+        var silentRounds = 0; var cut = false; val pace = dev.semanti.scan.core.obd.PidPace()
         while (isActive) {
             val e = AppGraph.elm
             if (e == null) {
@@ -273,7 +272,7 @@ fun LiveScreen(activity: MainActivity) {
             val t0 = System.currentTimeMillis()
             val vals = withContext(Dispatchers.IO) {
                 val m = HashMap<String, Double>()
-                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(defs) }.onSuccess { list -> val main = ObdService.engineOnly(list); main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
+                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(pace.next(defs)) }.onSuccess { list -> val main = ObdService.engineOnly(list); main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
                 cps.forEach { c -> runCatching { c.read(e) }.onSuccess { m[c.key] = it } }
                 if (makers.isNotEmpty()) runCatching { AppGraph.signalSet.value?.read(dev.semanti.scan.core.uds.UdsService(e), makers) }.getOrNull()?.let { rs ->
                     makers.forEach { (c, x) -> rs.firstOrNull { it.signal === x }?.value?.let { v -> m["s:${c.key}/${x.id}"] = v } } }
@@ -303,7 +302,7 @@ fun LiveScreen(activity: MainActivity) {
                 pend.clear(); if (rowsPending > 0) { recRows += rowsPending; rowsPending = 0 }
                 now = t; rate = if (vals.isEmpty()) 0.0 else 1000.0 / (t - t0).coerceAtLeast(1); lastPub = t
             }
-            delay(30)
+            delay(8)
         }
     }
 
@@ -343,7 +342,7 @@ fun LiveScreen(activity: MainActivity) {
     // 녹화 중에 다른 탭으로 가도 녹화가 사라지지 않게, 화면을 떠날 때 지금까지를 저장해요
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (recording) stopRecording(share = false) } }
     fun runDiag() {
-        diagRunning = true; diag = null
+        diagRunning = true; diag = null; Ui.snack("10초 동안 값을 모아 판정해요. 시동을 켠 채 그대로 두세요")
         scope.launch {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
@@ -511,10 +510,11 @@ fun LiveScreen(activity: MainActivity) {
             listOfNotNull(
                 if (twoColOk) FKey(if (twoCol) "한 단으로" else "전체보기(두 단)", Icons.Outlined.Splitscreen, selected = twoCol) { twoCol = !twoCol } else null,
                 FKey(if (diagRunning) "센서 진단 중…" else "센서 진단(10초)", Icons.Outlined.Insights, enabled = !diagRunning) { runDiag() },
-                FKey("시점 표시", Icons.Outlined.Flag) { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터") },
-                FKey("A·B 커서(두 지점 비교)", null, selected = abMode) { abMode = !abMode; cursorB = null },
+                FKey("시점 표시", Icons.Outlined.Flag) { markers += (cursor ?: now); if (recording) markPending = true; dev.semanti.scan.FieldLog.event("마커", "센서데이터"); Ui.snack("지금 시점을 표시했어요. 그래프에 세로줄로 보여요" + if (recording) ". 녹화 파일에도 남아요" else "") },
+                // 두 지점은 그래프에서만 고를 수 있어서 표를 보고 있으면 그래프로 바꿔 줘요
+                FKey("A·B 커서(두 지점 비교)", null, selected = abMode) { abMode = !abMode; cursorB = null; if (abMode) { if (view < 2) view = 2; Ui.snack("그래프에서 견줄 두 곳을 차례로 누르세요") } },
                 FKey("위글 테스트", null, selected = wiggle) { wiggleDlg = true },
-                FKey("그래프 시간 30초", null, selected = windowS == 30) { windowS = 30 }, FKey("그래프 시간 1분", null, selected = windowS == 60) { windowS = 60 }, FKey("그래프 시간 5분", null, selected = windowS == 300) { windowS = 300 },
+                *listOf(30 to "30초", 60 to "1분", 300 to "5분").map { (s, n) -> FKey("그래프 시간 $n", null, selected = windowS == s) { windowS = s; Ui.snack("그래프와 최소·최대에 최근 ${n}을 보여 줘요") } }.toTypedArray(),
                 FKey(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)", null, selected = multi) { Ui.setMulti(!multi) },
             ) + if (dev.semanti.scan.core.heavy.Volts.truck) emptyList() else listOf(FKey("강제구동", Icons.Outlined.PowerSettingsNew) { jump("actuator") }, FKey("부가기능", Icons.Outlined.Build) { jump("special") }),
         )
@@ -533,7 +533,7 @@ fun LiveScreen(activity: MainActivity) {
                         val alive = AppGraph.signalAlive.value
                         val all = supported.map { Item(it.key, it.name, it.unit, from(it)) } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) } +
                             Maker.all().filter { (k, v) -> k in tmp || (q.isNotBlank() && (alive == null || v.first.key in alive)) }.keys.mapNotNull { itemOf(it) }
-                        items(all.filter { q.isBlank() || it.name.contains(q, true) || it.key.contains(q, true) || it.unit.contains(q, true) }, key = { it.key }) { d ->
+                        items(all.filter { q.isBlank() || Pids.matches(q, it.name, it.key, it.unit) }, key = { it.key }) { d ->
                             Row(Modifier.fillMaxWidth().clickable { if (d.key in tmp) tmp.remove(d.key) else tmp.add(d.key) }, verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = d.key in tmp, onCheckedChange = { c -> if (c) tmp.add(d.key) else tmp.remove(d.key) })
                                 Text(d.name + (if (d.unit.isBlank()) "" else " (${d.unit})") + if (d.key[1] == ':') " · ${d.system}" else "", maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -555,7 +555,7 @@ fun LiveScreen(activity: MainActivity) {
     if (manageGroups) AlertDialog(onDismissRequest = { manageGroups = false }, title = { Text("사용자 그룹 관리") },
         text = {
             Column {
-                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. '기능' › '지금 항목을 사용자 그룹으로 저장'")
+                if (userGroups.isEmpty()) Text("저장한 그룹이 없어요. 위쪽 묶음 이름을 눌러 '지금 항목을 사용자 그룹으로 저장'을 고르세요")
                 userGroups.forEachIndexed { i, (n, keys) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("$n (${keys.size}개)", Modifier.weight(1f))
@@ -596,7 +596,7 @@ fun LiveScreen(activity: MainActivity) {
         AlertDialog(onDismissRequest = { recDlg = false }, title = { Text("저장데이터 분석") },
             text = {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    if (files.isEmpty()) item { Text("녹화한 기록이 없어요. ● 를 눌러 녹화하고 ■ 로 멈추면 저장돼요.") }
+                    if (files.isEmpty()) item { Text("녹화한 기록이 없어요. 아래 '기록'을 누르고, 끝나면 '기록 정지'를 누르면 저장돼요.") }
                     items(files, key = { it.name }) { f ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(f.nameWithoutExtension, Modifier.weight(1f).clickable { recDlg = false; loadCsv(f.readLines().filter { it.isNotBlank() }, f.nameWithoutExtension) })

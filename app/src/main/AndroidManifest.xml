@@ -34,6 +34,9 @@
     <queries>
         <package android:name="com.anthropic.claude" />
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
+        <!-- 말하기·듣기: 기기에 든 음성 기능을 찾아요 -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
     <application
@@ -43,6 +46,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.SemantiScan"
+        android:networkSecurityConfig="@xml/network_security"
         android:resizeableActivity="true">
 
         <!-- 기기 안 AI 모델을 GPU 로 돌릴 때(없으면 CPU 로) -->
@@ -68,6 +72,12 @@
 
         <service
             android:name=".bridge.BridgeService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- 시운전 감시: 내비게이션을 켜고 달려도 진단기와 이어져 있게 -->
+        <service
+            android:name=".TripService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 

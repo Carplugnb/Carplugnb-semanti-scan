@@ -74,6 +74,8 @@ class BridgeService : Service() {
         val url = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/phone"
         val req = Request.Builder().url(url).header("Authorization", "Bearer ${s.phoneToken}").build()
         val client = Http.client.newBuilder().pingInterval(25, TimeUnit.SECONDS).build()
+        // 서비스가 두 번 시작돼도 연결은 하나만. 앞 연결이 남아 있으면 다리가 둘을 번갈아 끊어서 계속 다시 붙어요
+        val old = ws; ws = null; old?.cancel()
         ws = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 backoff = 2
@@ -85,8 +87,9 @@ class BridgeService : Service() {
                 update(true, "Claude 가 이 기기의 진단기를 쓸 수 있어요")
             }
             override fun onMessage(webSocket: WebSocket, text: String) { proto?.onMessage(text) }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { retry("끊김: ${t.message ?: response?.code}") }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { retry("닫힘 ($code)") }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === ws) retry(if (response?.code == 401) "폰 토큰이 다리와 달라요" else "끊김: ${t.message ?: response?.code}") }
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (webSocket === ws) retry("닫힘 ($code)") }
         })
     }
 

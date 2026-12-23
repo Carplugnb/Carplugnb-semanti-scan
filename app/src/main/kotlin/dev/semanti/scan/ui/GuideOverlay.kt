@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +38,7 @@ fun GuideOverlay() {
             title = { Text(p.req.title) },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("AI 가 녹음을 부탁했어요. 아래대로 준비하고 '녹음 시작'을 눌러 주세요.", style = MaterialTheme.typography.bodyMedium)
+                    Text("아래대로 준비하고 '녹음 시작'을 눌러 주세요.", style = MaterialTheme.typography.bodyMedium)
                     p.req.steps.forEachIndexed { i, s ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -79,6 +78,6 @@ fun GuideOverlay() {
                 }, confirmButton = {})
         }
         is GuidedCapture.Phase.Analyzing -> AlertDialog(onDismissRequest = {}, title = { Text("분석하는 중…") },
-            text = { Text("소리·떨림·회전수를 맞춰 보고 있어요. AI 가 곧 결과를 설명해요.") }, confirmButton = {})
+            text = { Text("소리·떨림·회전수를 맞춰 보고 있어요.") }, confirmButton = {})
     }
 }

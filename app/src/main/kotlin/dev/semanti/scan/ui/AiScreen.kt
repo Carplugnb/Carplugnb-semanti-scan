@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Splitscreen
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -175,12 +174,12 @@ private fun ActivityTable() {
     TableHead { HeadCell("Claude 가 한 일", Modifier.weight(1f)); HeadCell("결과", Modifier.width(col(48))) }
     if (items.isEmpty()) EmptyBody("아직 없어요", "연결한 뒤 Claude 앱에서 \"차 전체 진단해 줘\"처럼 말해 보세요")
     items.take(50).forEachIndexed { i, a -> TableRow(i) {
-        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + a.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
+        Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + (if (a.summary.trimStart().take(1) in setOf("{", "[")) "%.1f초 걸림".format(a.ms / 1000.0) else a.summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
         Text(when { a.blocked -> "막음"; a.ok -> "완료"; else -> "실패" }, Modifier.width(col(48)), style = MaterialTheme.typography.labelLarge, color = if (a.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     } }
 }
 
-/** Claude 가 승인이 필요한 일을 하려고 할 때: 어느 화면에서든 떠요. 길게 눌러야 허용돼요 */
+/** AI 가 승인이 필요한 일을 하려고 할 때: 어느 화면에서든 떠요. 길게 눌러야 허용돼요 */
 @Composable
 fun ApprovalOverlay() {
     val p by ApprovalCenter.current.collectAsStateWithLifecycle()
@@ -188,7 +187,7 @@ fun ApprovalOverlay() {
     var left by remember(pending.id) { mutableStateOf(((pending.deadline - System.currentTimeMillis()) / 1000).toInt()) }
     LaunchedEffect(pending.id) { while (left > 0) { delay(1000); left = ((pending.deadline - System.currentTimeMillis()) / 1000).toInt() } }
     AlertDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
-        title = { Text("Claude 가 승인을 기다려요 · ${left.coerceAtLeast(0)}초") },
+        title = { Text("AI 가 승인을 기다려요 · ${left.coerceAtLeast(0)}초") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(pending.title, style = MaterialTheme.typography.titleLarge); Text(pending.detail, style = MaterialTheme.typography.bodyLarge)
             if (pending.checks.isNotEmpty()) Text(pending.checks.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
@@ -197,4 +196,4 @@ fun ApprovalOverlay() {
 }
 
 /** 집 컴퓨터용 Qwen4-35B-A3B 실행 명령(llama.cpp, 도구 호출용 --jinja) */
-private const val QWEN4_CMD = "llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --jinja --reasoning off -c 16384 --host 0.0.0.0 --port 8080"
+private const val QWEN4_CMD = "llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --jinja --reasoning off -c 32768 --host 0.0.0.0 --port 8080"

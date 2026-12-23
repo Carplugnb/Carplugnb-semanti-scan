@@ -30,14 +30,19 @@ object Router {
 
     fun symptomOf(text: String, kb: Kb = Kb.default): Family? {
         val t = Jargon.hear(text).lowercase()
-        return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + (parts.size - 1) * 3 else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+        return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + parts.zipWithNext().sumOf { (a, b) -> if (near(t, a, b)) 3L else 1L }.toInt() else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
+    /** a 뒤 얼마 안 가서 b 가 나오는지. "떨리다가 시동이 꺼져요"의 떨림은 시동 걸 때 떨리는 게 아니에요 */
+    private fun near(t: String, a: String, b: String): Boolean { var i = t.indexOf(a); while (i >= 0) { val j = t.indexOf(b, i + a.length); if (j in 0..(i + a.length + 16)) return true; i = t.indexOf(a, i + 1) }; return false }
 
     private val HOW = Regex("어떻게\\s?(확인|봐|보|재|찾|알|갈라|가르|구분|구별|해|하|고쳐|고치|풀|빼|조여|조이|끼|맞춰|읽)|(확인|점검|측정|구분|교환|푸|빼|재|찾|보|읽)(하)?(는)?\\s?(법|방법|순서|요령)|뭐\\s?부터|뭘?\\s?먼저|무엇부터|어디부터|" +
-        "(갈|바꾸|교환하|고치|넣|닦|재생하|지우|때우|채우|쓰|하)(으|기만 하)?면\\s?(돼|되|끝|될|낫|괜찮)|(해|써|타|섞어|갈아|넣어|달아|만져|지워|빼|재사용해)도\\s?(돼|되|괜찮)|차이|원리|몇\\s?(도|토크|볼트|옴|퍼센트|%|v|bar|mm|키로|년)|얼마로\\s?조|언제\\s?(갈|교환|바꿔)|주기|불량(이야|인가|이에요|일까)|고장(이야|인가|이에요|일까)|" +
+        "(갈|바꾸|교환하|고치|넣|닦|재생하|지우|때우|채우|쓰|하)(으|기만 하)?면\\s?(돼|되|끝|될|낫|괜찮)|(해|써|타|섞어|갈아|넣어|달아|만져|지워|빼|재사용해|코딩|맵핑|등록)도?\\s?(돼|되|괜찮|가능)|차이|원리|몇\\s?(도|토크|볼트|옴|퍼센트|%|v|bar|mm|키로|년)|얼마로\\s?조|언제\\s?(갈|교환|바꿔)|주기|불량(이야|인가|이에요|일까)|고장(이야|인가|이에요|일까)|" +
         "왜\\s?(또|자꾸)|또\\s?(나갔|나가|떴|왔|고장|터)|그대로(야|예요|네|인데|임)|(갈|바꿨|교환했|고쳤|지웠|갈아 봤)(았)?는데", RegexOption.IGNORE_CASE)
     /** 차를 새로 읽기보다 정비 방법을 묻는 말인지("디스크 갈면 끝나?", "베어링 소리인지 어떻게 갈라?"). 증상만 말한 것("시동 걸 때 떨려")은 아니에요 */
     fun how(text: String): Boolean = HOW.containsMatchIn(text)
+    private val CARE = Regex("언제\\s?(쯤\\s?)?(갈|교환|교체|바꿔|바꾸)|주기|수명|몇\\s?(만|천)?\\s?(키로|km|킬로|년|개월|달)\\s?(마다|에|쯤|정도|타|써|쓰|가)|섞어|언제까지", RegexOption.IGNORE_CASE)
+    /** 이 차의 값이 아니라 관리 상식을 묻는 말인지("플러그 몇 키로에 갈아?", "배터리 몇 년 써?") */
+    fun care(text: String): Boolean = CARE.containsMatchIn(text)
     /** 수첩으로 답한 뒤 이어서 할 만한 일(단추) */
     fun next(r: Route?): Pair<String, String>? = when (r?.need) {
         Need.DIAGNOSE -> r.symptom?.let { "'${it.title}' 로 진단하기" to "diag:${it.id}" }; Need.SPECIAL -> "부가기능" to "tool:special"; Need.ACTUATOR -> "강제구동" to "tool:actuator"

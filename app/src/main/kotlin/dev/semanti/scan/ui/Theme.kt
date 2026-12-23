@@ -98,12 +98,15 @@ fun BarText(max: Float, content: @Composable () -> Unit) { val d = LocalDensity.
 /** 카드나 대화창 안인지. 안에서는 목록과 글의 좌우 여백이 달라져요 */
 val LocalOnCell = compositionLocalOf { false }
 
+/** 화면 검사가 다른 기기의 글꼴로 그려 볼 때만 꽂아요. 앱에서는 늘 null(기기 글꼴) */
+internal var fontProbe: androidx.compose.ui.text.font.FontFamily? = null
+
 // 크기 · 줄 높이 · 굵기는 기본 척도 그대로. 자간만 0 으로 둬요(한글은 벌리면 낱말이 흩어져 보여요)
-private val TYPE = Typography().run {
-    fun TextStyle.ko() = copy(letterSpacing = 0.sp)
+private val TYPE by lazy { Typography().run {
+    fun TextStyle.ko() = copy(letterSpacing = 0.sp, fontFamily = fontProbe ?: fontFamily)
     copy(displayLarge.ko(), displayMedium.ko(), displaySmall.ko(), headlineLarge.ko(), headlineMedium.ko(), headlineSmall.ko(), titleLarge.ko(), titleMedium.ko(), titleSmall.ko(),
         bodyLarge.ko(), bodyMedium.ko(), bodySmall.ko(), labelLarge.ko(), labelMedium.ko(), labelSmall.ko())
-}
+} }
 
 /** 상태 표시줄·아래 줄 글자색을 바탕 밝기에 맞추기 */
 private fun bars(w: android.view.Window?, v: android.view.View, dark: Boolean) { w?.let { WindowCompat.getInsetsController(it, v).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } }

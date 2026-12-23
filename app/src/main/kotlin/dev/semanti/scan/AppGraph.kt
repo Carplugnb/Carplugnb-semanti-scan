@@ -98,7 +98,7 @@ object AppGraph {
         app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init(); TripRunner.init()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -131,6 +131,7 @@ object AppGraph {
         override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
         override fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = DiagRunner.tool(action, a)
+        override fun testDrives() = TripRunner.past.value.map { it.toMap() }
         override fun saveDtcNote(code: String, text: String, source: String): Boolean = DtcNotes.save(code, text, source)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
@@ -165,7 +166,7 @@ object AppGraph {
             // 상용차를 골라 두면 데모도 24V 상용차로
             AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
-            AdapterType.BLE -> BleUartTransport(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
+            AdapterType.BLE -> BleUartTransport.open(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") }, s.bleName)
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
             AdapterType.WIFI -> {
                 // 인터넷 없는 OBD 와이파이에 붙어 있어도 소켓이 그 와이파이로 나가게 해요
@@ -186,8 +187,9 @@ object AppGraph {
         close()
         conn.update { it.copy(busy = "연결 중…", error = null, steps = emptyList(), adapterLabel = settings.adapterType.label) }
         FieldLog.event("연결", "${settings.adapterType.label}" + if (forceCalibrate) " · 어댑터 맞춤 다시" else "")
+        var opened: ElmTransport? = null
         try {
-            val t = openTransport()
+            val t = openTransport().also { opened = it }
             val e = ElmConnection(t)
             val saved = settings.profileFor(adapterId())
             // 연결 중에 알아낸 것(수신 필터 푸는 방법)도 어댑터별 맞춤값에 남겨서 다음 연결부터 바로 써요
@@ -214,6 +216,8 @@ object AppGraph {
             watch(e)
         } catch (ex: Exception) {
             FieldLog.event("오류", "연결 실패: ${ex.message ?: ex.javaClass.simpleName}")
+            // 붙다가 말았으면 진단기를 놓아 줘요. 진단기는 한 번에 하나만 받아서, 쥐고 있으면 앱을 껐다 켤 때까지 다시 못 붙어요
+            close(); runCatching { opened?.close() }
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
         }
     }
@@ -225,6 +229,8 @@ object AppGraph {
         if (elm !== e) return
         FieldLog.event("오류", "진단기와 연결이 끊김"); close(); lost = true; conn.update { it.copy(busy = null, error = LOST) }
     }
+    /** 까닭이 사라진 연결 실패 글은 지워요(블루투스를 켰는데 '꺼져 있어요'가 남지 않게) */
+    fun forget(why: String) = conn.update { if (it.error == why) it.copy(error = null) else it }
     /** 붙어 있는 동안 5초마다 전압을 새로 고치고, 진단기가 빠졌으면 바로 알려요 */
     private fun watch(e: ElmConnection) = kotlin.concurrent.thread(name = "link-watch", isDaemon = true) {
         var miss = 0
@@ -327,7 +333,7 @@ object AppGraph {
         }
         // 상용차를 골라 둔 채 승용차에 꽂은 경우: 차대번호가 다른 차고, 통신도 전압도 승용차 같으면 12V 기준으로 돌아가요
         if (e.truck?.likeCar == true && vin != null && !Catalog.isTruck(currentVehicle.value) && volt != null && !Volts.is24(volt)) {
-            e.truck = null; Volts.truck = false; conn.update { it.copy(truck = null, protocol = e.protocol.label) }
+            e.truck = null; Volts.truck = false; truckTried.value = emptyList(); conn.update { it.copy(truck = null, protocol = e.protocol.label) }
         }
         rememberLink(e.truck); knowUnits(e)
         conn.value.let { c -> FieldLog.event(if (silent) "연결됨(차는 답 없음)" else "연결됨", "${c.adapterLabel} · ${c.protocol} · 등급 ${c.grade} · 클론 의심 ${c.clone} · ${c.voltage}V · VIN ${c.vin ?: "없음"}(${c.vinSource ?: "-"}) · ${c.brand.label} ${c.modelYear ?: ""}") }
@@ -544,8 +550,13 @@ object AppGraph {
         runCatching { vbFile().writeText(dev.semanti.scan.core.vehicle.VinBook.dump(list)) }; vinBook.value = list
     }
     /** 네트워크를 쓰니 화면 스레드에서 부르지 마세요 */
-    fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess =
-        dev.semanti.scan.core.vehicle.VinResolve.resolve(vin, vinBook.value) { v -> dev.semanti.scan.core.data.Nhtsa.decodeVin({ Http.get(it) }, v) }
+    fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess {
+        // 차 옆에는 인터넷이 없을 때가 많아요(와이파이 진단기에 붙으면 더 그래요). 되는지 먼저 보고, 되더라도 오래 붙들지 않아요. 연결이 그만큼 늦어지니까요
+        val net: ((String) -> Map<String, String>)? = if (online()) { v -> dev.semanti.scan.core.data.Nhtsa.decodeVin({ Http.get(it, 6) }, v) } else null
+        return dev.semanti.scan.core.vehicle.VinResolve.resolve(vin, vinBook.value, net)
+    }
+    /** 지금 붙어 있는 망으로 인터넷이 되는지 */
+    private fun online(): Boolean = runCatching { val cm = app.getSystemService(ConnectivityManager::class.java); cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true }.getOrDefault(true)
 
     // ── 차량 기록 ───────────────────────────────────────────────
     private fun vFile() = File(app.filesDir, "vehicles.json")
@@ -573,7 +584,7 @@ object AppGraph {
         if (!keepConnection && truck && settings.truckSeen != r.id) { settings.truckSeen = r.id; if (settings.truckQuiet != "1" || Catalog.needsPinAdapter(r)) truckNotice.value = r }
         if (!keepConnection && truck != Volts.truck) {
             // 승용차 ↔ 24V 상용차로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
-            Volts.truck = truck; lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true)
+            Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true)
             if (elm != null) { disconnect(); kotlin.concurrent.thread(name = "reconnect") { connect(false) } }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
         if (r.model.isNotBlank()) settings.vehicleModel = r.model

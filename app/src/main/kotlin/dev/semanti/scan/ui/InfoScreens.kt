@@ -113,7 +113,7 @@ fun DtcLookupScreen(activity: MainActivity) {
         if (hits.size == 1) open = hits.first().code
     }
     ToolPage(keys = listOf(
-        FKey("웹에서 찾기", Icons.Outlined.Language, enabled = open != null) { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${brand.query} $open".trim())))) },
+        FKey("웹에서 찾기", Icons.Outlined.Language, enabled = open != null) { openWeb(activity, "https://www.google.com/search?q=" + Uri.encode("${brand.query} $open".trim())) },
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
@@ -137,7 +137,7 @@ fun DtcLookupScreen(activity: MainActivity) {
                         CodeKnowledge(h.code)
                         val v = AppGraph.currentVehicle.value; val b = remember(h.code, brand) { HkDtc.bulletins(h.code, brand, v?.model, v?.year) }
                         if (b.isNotEmpty()) { Text("제조사 기술회보 ${b.size}건 (미국 공개 원문)", style = MaterialTheme.typography.titleSmall)
-                            b.take(5).forEach { t -> TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 2, overflow = TextOverflow.Ellipsis) } } }
+                            b.take(5).forEach { t -> TextButton(onClick = { openWeb(activity, t.url) }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 2, overflow = TextOverflow.Ellipsis) } } }
                     } }
                 }
             }
@@ -171,7 +171,7 @@ fun RecallScreen(activity: MainActivity) {
     ToolPage(keys = listOf(
         FKey("국내 리콜", Icons.Outlined.ContentCopy, main = true) {
             conn.vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KoreaRecall.URL)))
+            openWeb(activity, KoreaRecall.URL)
         },
         FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() },
     )) {
@@ -182,11 +182,12 @@ fun RecallScreen(activity: MainActivity) {
             var picking by remember { mutableStateOf(false) }
             DropButton(brand.label) { picking = true }
             if (picking) MakerDialog(brand, onDone = { picking = false }) { b -> if (b != null && b != Brand.OTHER && b != brand) { brand = b; model = "" } }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("영어 이름") }, singleLine = true, modifier = Modifier.widthIn(min = col(180)))
-                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = col(100), max = col(140)))
-                OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = col(220)))
-            }
+            val ofModel: @Composable (Modifier) -> Unit = { m -> OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("영어 이름") }, singleLine = true, modifier = m) }
+            val ofYear: @Composable (Modifier) -> Unit = { m -> OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, keyboardOptions = NUMBER_KEYS, modifier = m) }
+            val ofWord: @Composable (Modifier) -> Unit = { m -> OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = m) }
+            if (stackRows) { ofModel(Modifier.fillMaxWidth()); ofYear(Modifier.fillMaxWidth()); ofWord(Modifier.fillMaxWidth()) }
+            else if (narrowPane) { Line { ofModel(Modifier.weight(1f)); ofYear(Modifier.width(col(104))) }; ofWord(Modifier.fillMaxWidth()) }
+            else Line { ofModel(Modifier.weight(1f)); ofYear(Modifier.width(col(120))); ofWord(Modifier.weight(1.4f)) }
         }
         StatusLine(busy, err)
         res?.let { r ->

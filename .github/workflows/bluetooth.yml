@@ -1,0 +1,53 @@
+name: Bluetooth
+
+# 에뮬레이터에 가상 블루투스 진단기 두 개(클래식 · BLE)를 붙여, 앱이 진짜 블루투스로 연결하고 진단하는지 검사해요. 결과는 walk-bt 브랜치에 올려요.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/**", "bt/**"]
+    paths: ["app/src/main/kotlin/dev/semanti/scan/transport/**", "app/src/androidTest/kotlin/dev/semanti/scan/BtTest.kt", "app/src/androidTest/kotlin/dev/semanti/scan/Hand.kt", "app/src/androidTest/kotlin/dev/semanti/scan/Fakes.kt", "scripts/bt*", ".github/workflows/bluetooth.yml"]
+
+permissions:
+  contents: write
+
+concurrency: { group: "bt-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  bluetooth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: APK 와 검사 APK 빌드
+        run: for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
+      - name: 가상 진단기 준비
+        run: python3 -m pip install --user --break-system-packages bumble==0.0.236 grpcio protobuf
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 블루투스로 붙어 보기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -packet-streamer-endpoint default
+          script: bash scripts/bt.sh
+      - name: 결과 올리기
+        if: always()
+        run: |
+          mkdir -p walk && cd walk
+          git init -q -b walk
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "bt ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "walk:walk-bt"
+      - name: 결과 확인
+        run: tail -1 walk/summary.txt | grep -q "ALL OK"

@@ -8,7 +8,10 @@ import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.Jargon
 
 /** AI 에게 한 번 묻는 데 필요한 것 전부. schema 가 있으면 그 모양의 JSON 으로만 답하게 해요 */
-data class AiAsk(val system: String, val user: String, val schema: Map<String, Any?>? = null, val maxTokens: Int = 400)
+data class AiAsk(val system: String, val user: String, val schema: Map<String, Any?>? = null, val maxTokens: Int = 400, /** 같이 볼 사진(JPEG) */ val image: ByteArray? = null)
+
+/** 사진을 본 결과. outcome 이 있으면 지금 하던 확인 시험의 그 결과로 보인다는 뜻이에요(사람이 눌러야 답으로 들어가요) */
+data class PhotoRead(val text: String, val outcome: Outcome? = null)
 
 /** AI 소견: 앱이 고른 후보 중에서 고른 순서와 이유, 한 단락 설명 */
 data class Opinion(val picks: List<Pair<String, String>>, val summary: String, val model: String = "", val seconds: Double = 0.0)
@@ -113,6 +116,8 @@ object Advisor {
         return t.replace(Regex("\\^\\{?°\\}?"), "°").replace(Regex("\\\\[A-Za-z]+"), "").replace(Regex("\\$+"), "").replace(Regex("[ \\t]{2,}"), " ").replace("° C", "°C")
     }
 
+    /** 제일 작은 모델은 한 줄로 끝내는 일이 잦아요. 짧게 끝났으면 수첩에 적힌 현장 요령을 그대로 덧붙여요 */
+    fun fill(text: String, notes: List<CraftNote>, smart: Int): String = notes.firstOrNull()?.takeIf { smart < 2 && text.isNotBlank() && text.length < 60 }?.let { "$text\n\n${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: text
     /** 글 다듬기: 후보 글자(A·B)를 말로 쓴 것, 마크다운, 문장 가운데서 끊긴 꼬리를 정리해요 */
     fun tidy(s: String, max: Int): String {
         var t = unmath(s).replace("**", "").replace(Regex("\\s+"), " ").trim().trim('"')
@@ -143,6 +148,29 @@ object Advisor {
         return re.findAll(answer).map { it.value }.filter { x -> val n = norm(x); n !in known && (n.toDoubleOrNull() ?: 0.0) >= 10 && !known.any { k -> k.startsWith(n) && k.contains('.') } }.distinct().toList()
     }
 
+    /**
+     * 사진 보기. 지금 하던 확인(플러그 빼서 보기, 패드 보기…)이 있으면 그 결과 가운데 어느 것으로 보이는지 고르게 해요.
+     * 사진에서 안 보이는 것을 짐작으로 채우면 헛교환이 되니, 안 보이면 안 보인다고 하게 해요.
+     */
+    fun photo(s: DiagSession?, v: ProblemView?, q: String, test: NextTest?, smart: Int, image: ByteArray): AiAsk {
+        val opts = test?.test?.outcomes?.filter { it.effects.isNotEmpty() }.orEmpty().mapIndexed { i, o -> ('A' + i).toString() to o }
+        val sys = "너는 정비소에서 사진을 같이 보는 자동차 정비사야. 사진에 실제로 보이는 것만 말해. 흐리거나 안 보이면 안 보인다고 하고, 어디를 어떻게 다시 찍으면 되는지 말해. 보이지 않는 부품이나 숫자를 지어내지 마. 한국어 해요체로 짧게 써."
+        val user = buildString {
+            if (s != null && v != null) { val f = s.facts; appendLine("차: ${f.vehicle}"); appendLine("지금 보는 문제: ${v.problem.title}" + v.problem.codes.take(4).joinToString("") { " · ${it.code}" }); appendLine("의심 순서: " + v.shown.take(3).joinToString(", ") { it.name }) }
+            if (opts.isNotEmpty()) { appendLine("지금 하는 확인: ${test!!.title} — ${test.test.how}"); appendLine("고를 수 있는 결과:"); opts.forEach { (l, o) -> appendLine("$l. ${o.label}") }; appendLine("Z. 이 사진으로는 알 수 없음") }
+            append(if (q.isBlank()) "이 사진에 무엇이 보이고, 정상인지 아닌지 말해 줘." else "질문: ${q.take(300)}")
+            if (opts.isNotEmpty()) append("\nseen 에는 사진에 보이는 것과 그렇게 본 까닭을 두세 문장으로, pick 에는 위 결과 가운데 하나의 글자를 써. 확실하지 않으면 Z.") else append("\n세 문장 안에 답해.")
+        }
+        val schema = if (opts.isEmpty()) null else mapOf("type" to "object", "properties" to linkedMapOf("seen" to mapOf("type" to "string", "maxLength" to 400), "pick" to mapOf("type" to "string", "enum" to opts.map { it.first } + "Z")), "required" to listOf("seen", "pick"), "additionalProperties" to false)
+        return AiAsk(sys, user, schema, if (smart >= 4) 600 else 320, image)
+    }
+    fun parsePhoto(text: String, test: NextTest?): PhotoRead {
+        val opts = test?.test?.outcomes?.filter { it.effects.isNotEmpty() }.orEmpty().mapIndexed { i, o -> ('A' + i).toString() to o }.toMap()
+        if (opts.isEmpty()) return PhotoRead(tidy(text, 700))
+        val a = text.indexOf('{'); val m = if (a < 0) null else runCatching { Json.parse(text.substring(a, (text.lastIndexOf('}') + 1).takeIf { it > a } ?: text.length)).obj() }.getOrElse { runCatching { Json.parse(close(text.substring(a))).obj() }.getOrNull() }
+        return PhotoRead(tidy(m?.str("seen") ?: text, 500).ifBlank { "사진에서 알아볼 만한 것을 찾지 못했어요. 더 가까이, 밝게 찍어 주세요." }, m?.str("pick")?.trim()?.uppercase()?.let { opts[it.take(1)] })
+    }
+
     /** 손님에게 보낼 설명문 부탁(문자·카톡용) */
     fun customerNote(s: DiagSession, v: ProblemView): AiAsk = AiAsk("너는 손님에게 문자로 차 상태를 알려 주는 정비사야. 아래 내용만 쓰고, 적혀 있지 않은 값·부품·가격을 지어내지 마. 어려운 말은 풀어 써. 해요체로 써.",
         factsBlock(s, v, 4) + "\n[판단] ${plain(s, v)}\n[운행] ${s.kb.drive(v.problem.families.map { it.id })?.text ?: ""}\n[다음에 할 일] ${v.tests.firstOrNull()?.takeIf { !v.settled }?.title ?: ("수리: " + v.top.fix)}\n\n위 내용을 손님이 읽을 문자로 네 문장 안에 써. 인사말과 맺음말은 빼.", null, 320)
@@ -155,10 +183,18 @@ object Advisor {
     /** 고치는 법을 묻는 말인지 */
     fun asksRepair(q: String): Boolean { val t = q.replace(" ", ""); return listOf("고쳐", "고치", "수리", "교환", "교체", "바꿔", "바꾸", "조치", "해결", "고칠").any { it in t } && "언제" !in t }
 
+    /**
+     * AI 에게 쓰게 하지 않고 수첩을 그대로 보여 줄 질문. 제일 작은 모델은 "점화코일부터 갈아도 돼?" 에 수첩을 읽고도 "갈아도 돼요" 라고 해서,
+     * 부품을 바꿀지 묻는 말은 수첩의 글이 답해요(헛교환을 권하면 안 돼요)
+     */
+    fun verbatim(q: String, smart: Int): Boolean = smart < 2 && (asksRepair(q) || listOf("갈아", "갈면", "갈까", "갈래").any { it in q.replace(" ", "") } && "언제" !in q)
+
     private fun asksWhy(q: String): Boolean { val t = q.replace(" ", ""); return listOf("어떻게돼", "어떻게되", "어떻게알", "왜", "원리", "이유", "역할", "차이", "증상", "으면", "나가면", "지면", "나갔는지", "아니야?", "뭐부터").any { it in t } || Router.how(q) }
 
     /** 이 질문에 읽힐 정비 수첩. 값만 물은 질문(전압 얼마야)에는 붙이지 않아요 */
-    fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default): List<CraftNote> {
+    fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default, before: String? = null): List<CraftNote> {
+        // "그걸 안 갈면 어떻게 돼?" 처럼 앞 질문을 이어 묻는 말은 앞 질문까지 붙여서 찾아요
+        if (before != null && follows(q) && craft.search(q, 1, kindOf(q, s)).none { it.named }) return notesFor("$before $q", v, reading, smart, s, craft)
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }; val kind = kindOf(q, s)
         // 코드 질문은 그 코드의 장(첫 확인과 함정)을 꼭 넣어요
         (CODE.find(q)?.value?.uppercase() ?: dev.semanti.scan.core.j1939.SpnText.findIn(q).firstOrNull())?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
@@ -168,10 +204,17 @@ object Advisor {
         return if (room == 0) emptyList() else craft.pick(q, room, kind, v?.shown?.take(2)?.map { it.id }.orEmpty())
     }
 
+    /** 수첩에 제목이나 찾는 말이 그대로 있는 질문인지. 이런 질문은 차를 읽을 필요 없이 수첩으로 답해요 */
+    fun knows(q: String, craft: Craft = Craft.default): Boolean = craft.search(q, 1, kindOf(q, null)).any { it.named }
+
+    private val FOLLOW = Regex("그걸|그거|그게|그건|그럼|그러면|그렇게|그 ?다음|그래도|이걸|이거|이건|이게|저거|아까|방금|거기|그 ?부품|그 ?코드|그 ?센서|그 ?값|안 하면|하면 ?돼|왜 ?그래|왜요|얼마나|언제")
+    /** 무엇인지 말하지 않고 앞 이야기를 이어 묻는 말인지 */
+    fun follows(q: String): Boolean = q.replace(" ", "").length <= 6 || FOLLOW.containsMatchIn(q)
+
     private val CODE = Regex("(?<![A-Za-z0-9])[PCBU][0-3][0-9A-F]{3}(?![0-9A-Za-z])", RegexOption.IGNORE_CASE)
 
     /** "코일 갈았는데 그대로야" 의 코일 */
-    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|갈아도|바꿨는데|바꿔도|교환했는데|교환해도|교체했는데|교체해도)")
+    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|바꿨는데|교환했는데|교체했는데|(?:갈아도|바꿔도|교환해도|교체해도)(?!\\s?(?:돼|되|될|괜찮|좋|상관|문제)))")
     private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
 
     /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */
@@ -196,6 +239,7 @@ object Advisor {
                 if (repair || v.settled) appendLine("[1위를 고치는 법] ${v.top.fix}. 고친 뒤에는 ${v.top.after}")
                 v.tests.take(2).forEachIndexed { i, t -> appendLine(if (i == 0) "[다음 확인] ${t.title}: ${t.test.how}" else "[그다음 확인] ${t.title}") }
                 kb.drive(v.problem.families.map { it.id })?.let { appendLine("[계속 타도 되나] ${it.label}: ${it.text}") }
+                if (smart >= 2) Trip.advice(v, s.facts)?.let { appendLine("[달리면서 잡기] $it") }
             } else if (EngineKind.current.spark && Craft.kindIn(q, EngineKind.current) == EngineKind.DIESEL) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
             else if (car.isNotBlank()) appendLine("차: $car")
             if (read != null) { appendLine("[방금 읽은 값]"); appendLine(read.text(if (smart >= 2) 12 else 7)) }

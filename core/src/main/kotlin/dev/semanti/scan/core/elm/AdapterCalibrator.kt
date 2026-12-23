@@ -28,13 +28,11 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         val steps = mutableListOf<CalibrationStep>()
         fun emit(s: CalibrationStep) { steps.removeAll { it.index == s.index }; steps += s; onStep(s) }
 
-        emit(CalibrationStep(1, "블루투스 연결", linkLabel, CalibrationStep.State.OK))
+        emit(CalibrationStep(1, "진단기 연결", linkLabel, CalibrationStep.State.OK))
 
         // 2. ELM 응답
         emit(CalibrationStep(2, "ELM 응답", "리셋 중…", CalibrationStep.State.RUNNING))
-        val z = conn.command("ATZ", 4000)
-        val version = z.lines.firstOrNull { it.uppercase().contains("ELM") }?.trim()
-            ?: throw ElmException("ELM327 응답이 없어요 (${z.lines.joinToString(" ")})")
+        val version = conn.hello()
         listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) }
         emit(CalibrationStep(2, "ELM 응답", version, CalibrationStep.State.OK))
 

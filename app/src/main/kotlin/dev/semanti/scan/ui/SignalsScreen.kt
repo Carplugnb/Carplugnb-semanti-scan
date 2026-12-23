@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -215,11 +214,13 @@ private fun MineTab() {
         AlertDialog(onDismissRequest = { editing = null }, properties = STAY, title = { Text("항목 정의") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(e.name, { e = e.copy(name = it) }, label = { Text("이름") }, placeholder = { Text("변속기 오일 온도") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(e.header, { e = e.copy(header = it.uppercase().trim()) }, label = { Text("제어기 주소") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.widthIn(max = col(140)))
-                    OutlinedTextField(e.request, { e = e.copy(request = it.uppercase().replace(" ", "")) }, label = { Text("요청") }, placeholder = { Text("2101") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.widthIn(max = col(140)))
-                    OutlinedTextField(e.formula, { e = e.copy(formula = it) }, label = { Text("계산식") }, placeholder = { Text("(A*256+B)/10") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.widthIn(max = col(180)))
-                    OutlinedTextField(e.unit, { e = e.copy(unit = it) }, label = { Text("단위") }, singleLine = true, modifier = Modifier.widthIn(max = col(100)))
+                Line {
+                    OutlinedTextField(e.header, { e = e.copy(header = it.uppercase().trim()) }, label = { Text("제어기 주소") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.weight(1f))
+                    OutlinedTextField(e.request, { e = e.copy(request = it.uppercase().replace(" ", "")) }, label = { Text("요청") }, placeholder = { Text("2101") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.weight(1f))
+                }
+                Line {
+                    OutlinedTextField(e.formula, { e = e.copy(formula = it) }, label = { Text("계산식") }, placeholder = { Text("(A*256+B)/10") }, singleLine = true, keyboardOptions = CODE_KEYS, modifier = Modifier.weight(2f))
+                    OutlinedTextField(e.unit, { e = e.copy(unit = it) }, label = { Text("단위") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 Text("응답의 첫 데이터 바이트가 A, 다음이 B 예요. {A:7} 은 A 의 7번 비트예요.", style = MaterialTheme.typography.bodySmall)
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }

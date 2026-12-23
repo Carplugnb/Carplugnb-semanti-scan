@@ -5,7 +5,10 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -44,7 +47,6 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -137,16 +140,33 @@ private fun LinkPane(activity: MainActivity) {
     var type by remember { mutableStateOf(s.adapterType) }; var tick by remember { mutableIntStateOf(0) }
     val allowed = remember(tick) { Build.VERSION.SDK_INT < 31 || ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED }
     val adapter = remember { activity.getSystemService(BluetoothManager::class.java)?.adapter }
+    // 블루투스 설정이나 권한 창에 다녀오면 목록과 상태를 저절로 다시 읽어요
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
+    // 알림창에서 블루투스를 켜고 끄거나 페어링이 끝난 때에도(이 화면을 떠나지 않아서 위의 것으로는 몰라요)
+    DisposableEffect(allowed) {
+        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { tick++; if (adapter?.isEnabled == true) AppGraph.forget(dev.semanti.scan.transport.BluetoothSppTransport.OFF) } }
+        ContextCompat.registerReceiver(activity, r, IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
+        onDispose { runCatching { activity.unregisterReceiver(r) } }
+    }
+    val off = remember(tick, type) { type in setOf(AdapterType.BT_CLASSIC, AdapterType.BLE) && adapter?.isEnabled != true }
     val bonded = remember(tick, type) { if (!allowed) emptyList() else runCatching { adapter?.bondedDevices?.toList() }.getOrNull().orEmpty().sortedByDescending { OBD_NAME.containsMatchIn(it.name ?: "") } }
-    val found = remember { mutableStateListOf<Pair<String, String>>() }; var scanning by remember { mutableStateOf(false) }
+    val found = remember { mutableStateListOf<Pair<String, String>>() }; var scanning by remember { mutableStateOf(false) }; var none by remember { mutableStateOf<String?>(null) }
     var sel by remember(type) { mutableStateOf(if (type == AdapterType.BLE) s.bleAddress else s.btAddress) }
-    fun link(calibrate: Boolean) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(calibrate) } } }
-    fun ble() { val sc = adapter?.bluetoothLeScanner ?: return; found.clear(); scanning = true
-        val cb = object : ScanCallback() { override fun onScanResult(callbackType: Int, result: ScanResult) { val n = result.device.name ?: return; if (found.none { it.second == result.device.address }) found += n to result.device.address } }
-        runCatching { sc.startScan(cb) }; scope.launch { delay(8000); runCatching { sc.stopScan(cb) }; scanning = false } }
+    fun link(calibrate: Boolean) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(calibrate) }; if (AppGraph.conn.value.connected) Ui.snack("연결했어요 · ${AppGraph.conn.value.adapterLabel}") } }
+    fun ble() {
+        // 안드로이드 11 까지는 위치 권한이 있어야 블루투스 LE 기기가 보여요
+        if (Build.VERSION.SDK_INT < 31 && ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { activity.askPermissions(); return }
+        val sc = adapter?.bluetoothLeScanner ?: run { tick++; return }; found.clear(); scanning = true; none = null
+        val cb = object : ScanCallback() {
+            // 이름은 처음엔 광고 안에만 있기도 해요
+            override fun onScanResult(callbackType: Int, result: ScanResult) { val n = result.device.name ?: result.scanRecord?.deviceName ?: return; if (found.none { it.second == result.device.address }) found += n to result.device.address }
+            override fun onScanFailed(errorCode: Int) { none = "찾기를 시작하지 못했어요($errorCode). 블루투스를 껐다 켜고 다시 해 주세요" }
+        }
+        runCatching { sc.startScan(null, android.bluetooth.le.ScanSettings.Builder().setScanMode(android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb) }.onFailure { none = "찾기를 시작하지 못했어요: ${it.message}" }
+        scope.launch { try { delay(8000) } finally { runCatching { sc.stopScan(cb) }; scanning = false }; if (found.isEmpty() && none == null) none = "찾은 진단기가 없어요" } }
     ToolPage(keys = listOfNotNull(
         FKey(if (c.busy != null) "연결 중" else if (c.connected) "다시 연결" else "통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null, main = true) { link(false) },
-        if (type == AdapterType.BLE) FKey(if (scanning) "찾는 중" else "진단기 찾기", Icons.Outlined.BluetoothSearching, enabled = !scanning && allowed) { ble() } else null,
+        if (type == AdapterType.BLE) FKey(if (scanning) "찾는 중" else "진단기 찾기", Icons.Outlined.BluetoothSearching, enabled = !scanning && allowed && !off) { ble() } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("블루투스 설정", Icons.Outlined.Settings) { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }; tick++ } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("목록 새로", Icons.Outlined.Refresh) { tick++ } else null,
         FKey("어댑터 맞춤", Icons.Outlined.Tune, enabled = c.busy == null) { link(true) },
@@ -158,19 +178,23 @@ private fun LinkPane(activity: MainActivity) {
             Text("블루투스 권한이 없어서 진단기를 볼 수 없어요", color = MaterialTheme.colorScheme.error)
             Line { Button(onClick = { activity.askPermissions(); tick++ }) { Text("권한 허용") }; TextButton(onClick = { activity.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))) }) { Text("앱 설정 열기") }; TextButton(onClick = { tick++ }) { Text("다시 확인") } }
         }
+        else if (off) Block {
+            Text(if (adapter == null) "이 기기에는 블루투스가 없어요. 와이파이나 USB 진단기를 써 주세요" else "블루투스가 꺼져 있어요", color = MaterialTheme.colorScheme.error)
+            if (adapter != null) Button(onClick = { runCatching { activity.startActivity(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)) } }) { Text("블루투스 켜기") }
+        }
         @Composable fun device(i: Int, name: String, addr: String, pick: () -> Unit) = TableRow(i, selected = sel == addr, onClick = pick) { RadioButton(sel == addr, null)
             Column(Modifier.weight(1f).padding(start = 8.dp)) { Text(name, fontWeight = FontWeight.Medium); Text(addr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (OBD_NAME.containsMatchIn(name)) Text("진단기 이름", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
         when (type) {
             AdapterType.BT_CLASSIC -> {
                 TableHead { HeadCell("페어링한 기기", Modifier.weight(1f)) }
-                if (bonded.isEmpty() && allowed) EmptyBody("페어링한 진단기가 없어요", "아래 '블루투스 설정'에서 ELM327 을 먼저 페어링해 주세요. PIN 은 보통 1234 또는 0000 이에요")
+                if (bonded.isEmpty() && allowed && !off) EmptyBody("페어링한 진단기가 없어요", "아래 '블루투스 설정'에서 ELM327 을 먼저 페어링해 주세요. PIN 은 보통 1234 또는 0000 이에요")
                 bonded.forEachIndexed { i, d -> device(i, d.name ?: "이름 없음", d.address) { sel = d.address; s.btAddress = d.address; s.btName = d.name ?: "" } }
             }
             AdapterType.BLE -> {
                 TableHead { HeadCell("블루투스 LE 진단기", Modifier.weight(1f)) }
                 val list = (found.toList() + listOf(s.bleName to s.bleAddress).filter { it.second.isNotBlank() && found.none { f -> f.second == it.second } }).sortedByDescending { OBD_NAME.containsMatchIn(it.first) }
-                if (list.isEmpty()) EmptyBody(if (scanning) "찾는 중이에요" else "아래 '진단기 찾기'를 눌러 주세요", "차에 꽂고 키 ON 상태에서 찾으면 잘 보여요")
+                if (list.isEmpty() && !off) EmptyBody(if (scanning) "찾는 중이에요" else none ?: "아래 '진단기 찾기'를 눌러 주세요", "차에 꽂고 키 ON 상태에서 찾으면 잘 보여요")
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
@@ -198,7 +222,7 @@ private fun CarPane() {
     var mv by remember { mutableStateOf(s.manualVin) }; val ok = mv.isBlank() || VinReader.valid(mv); var brand by remember { mutableStateOf(s.brandOverride) }
     ToolPage(keys = listOf(FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true }, FKey("차량 기록", Icons.Outlined.History) { Ui.openTool("vehicles") })) {
         TableHead { HeadCell("지금 차", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
-        KvRow(0, "차종", v?.title?.ifBlank { null } ?: "아직 안 골랐어요"); KvRow(1, "차대번호", c.vin ?: "읽지 못했어요", note = c.vinSource ?: "")
+        KvRow(0, "차종", v?.title?.ifBlank { null } ?: "아직 안 골랐어요", long = c.vin != null); KvRow(1, "차대번호", c.vin ?: "읽지 못했어요", note = c.vinSource ?: "")
         PaneTitle("차대번호 직접 입력")
         Block { OutlinedTextField(mv, { mv = it.uppercase().filter { ch -> ch in 'A'..'Z' || ch.isDigit() }.take(17); if (mv.isBlank() || VinReader.valid(mv)) AppGraph.setManualVin(mv) }, label = { Text("차에서 저절로 안 읽힐 때만") }, singleLine = true, keyboardOptions = CODE_KEYS, isError = !ok, modifier = Modifier.fillMaxWidth(),
             supportingText = { Text(if (!ok) "17자리, 영문 I·O·Q 는 안 들어가요 (${mv.length}/17)" else "앞유리 아래 · 운전석 문 기둥 · 자동차등록증에 있어요") }) }
@@ -207,10 +231,9 @@ private fun CarPane() {
         Block { DropButton(chosen?.label ?: "자동 (차대번호)") { picking = true } }
         if (picking) MakerDialog(chosen, "자동 (차대번호)", { picking = false }) { b -> brand = b?.name ?: ""; AppGraph.setBrand(b) }
         PaneTitle("진단 계산에 쓰는 값")
-        Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SaveField("배기량 L (공기량 판정)", s.displacementL, Modifier.width(200.dp), number = true) { s.displacementL = it }; SaveField("실린더 수 (소리 분석)", s.cylinders, Modifier.width(200.dp), number = true) { s.cylinders = it }
-            SaveField("타이어 둘레 m (바퀴 차수)", s.tireCircM, Modifier.width(200.dp), number = true) { s.tireCircM = it }; SaveField("소리 시간차 보정 ms", s.nvhOffsetMs, Modifier.width(200.dp), number = true) { s.nvhOffsetMs = it }
-        }; Text("차종을 고르면 저절로 채워져요. 타이어 둘레는 도구 › 유틸리티 › 계산기에서 구할 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val nums = listOf<@Composable (Modifier) -> Unit>({ m -> SaveField("배기량 L (공기량 판정)", s.displacementL, m, number = true) { s.displacementL = it } }, { m -> SaveField("실린더 수 (소리 분석)", s.cylinders, m, number = true) { s.cylinders = it } },
+            { m -> SaveField("타이어 둘레 m (바퀴 차수)", s.tireCircM, m, number = true) { s.tireCircM = it } }, { m -> SaveField("소리 시간차 보정 ms", s.nvhOffsetMs, m, number = true) { s.nvhOffsetMs = it } })
+        Block { TileGrid(nums, if (narrowPane) 1 else if (twoPane && !shortWindow) 4 else 2) { f, m -> f(m) }; Text("차종을 고르면 저절로 채워져요. 타이어 둘레는 도구 › 유틸리티 › 계산기에서 구할 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -299,7 +322,7 @@ private fun LogPane(activity: MainActivity) {
 
 @Composable
 private fun AboutPane(activity: MainActivity) {
-    fun open(u: String) { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
+    fun open(u: String) = openWeb(activity, u)
     var licenses by remember { mutableStateOf(false) }
     ToolPage(keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
         FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
@@ -310,6 +333,7 @@ private fun AboutPane(activity: MainActivity) {
         TableHead { HeadCell("알아 두세요", Modifier.weight(1f)) }
         Note("원인 후보와 점검 순서는 앱에 든 정비 규칙이 계산한 추정이에요. 부품을 바꾸기 전에 확인 시험을 하고, 규정값은 그 차 정비지침서를 따르세요.")
         Note("AI 진단의 소견과 답은 생성형 인공지능이 써요. 틀릴 수 있으니 값과 부품을 직접 확인하세요.")
+        Note("찍은 사진은 지금 고른 AI 에게만 가요. 기기 안 AI 면 밖으로 나가지 않아요. 말로 묻기는 기기에 든 음성 인식을 쓰는데, 기기 안에서 알아듣지 못하는 기기에서는 소리가 그 음성 서비스로 갈 수 있어요.")
         Note("자동차 제조사 · ELM327 제조사 · Anthropic 과는 관계가 없어요. 회사와 제품 이름은 맞는 차와 기기를 알려 주려고만 써요.")
     }
 }

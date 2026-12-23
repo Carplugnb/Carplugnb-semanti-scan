@@ -129,7 +129,8 @@ class FullScan(private val elm: ElmConnection) {
                     // 목록에 없는 제어기는 스스로 적어 둔 시스템 이름을 물어서 이름을 붙여요
                     val name = (listed ?: UdsExtras.nameOf(uds, h.tx) ?: hint?.let { "${it.name}(추정)" } ?: "제어기 ${Route.shown(h.tx)}")
                         .let { k -> if (systems.any { it.name == k }) "$k ${Route.shown(h.tx)}" else k }      // 한 제어기가 두 주소로 답하기도 해요
-                    put(readUnit(uds, h.tx, name))
+                    // 앞서 만난 제어기라 묻지 않고 읽었는데 말이 없으면, 지금은 없는 거예요(커넥터를 뺐거나 전원이 나감)
+                    put(readUnit(uds, h.tx, name).let { r -> if (h.response == uds.SEEN && r.state == SystemResult.State.ERROR && elm.runCatching { request("3E00").second }.getOrDefault(emptyList()).isEmpty()) r.copy(state = SystemResult.State.NO_RESPONSE, note = null) else r })
                 }
                 if (elm.home?.isCan != false || f.hits.isNotEmpty()) f.silent.forEach { h -> if (systems.none { it.tx == h.hex }) put(SystemResult(h.hex, h.name, SystemResult.State.NO_RESPONSE, null, emptyList())) }
             } catch (_: Stopped) {

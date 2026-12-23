@@ -6,7 +6,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -283,7 +282,7 @@ private fun Key(k: FKey, modifier: Modifier, short: Boolean, late: Boolean = fal
     val touch = if (!k.enabled) Modifier.semantics { disabled() } else if (!k.hold) Modifier.clickable(role = Role.Button) { click() } else Modifier.pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
-            val job = scope.launch { progress.animateTo(1f, tween(1200, easing = LinearEasing)); click(); progress.snapTo(0f) }
+            val job = scope.launch { fillWhileHeld(progress) { click() } }
             waitForUpOrCancellation(); job.cancel(); scope.launch { progress.animateTo(0f, tween(150)) }
         }
     }
@@ -323,7 +322,7 @@ fun TableRow(index: Int, selected: Boolean = false, minHeight: Dp = 48.dp, onCli
 @Composable
 fun PaneTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = sidePad, end = if (LocalOnCell.current) 4.dp else EDGE - 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); trailing()
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis); trailing()
     }
 
 /** 첫 화면·도구 모음의 카드: 위에 아이콘, 아래에 이름. main 은 첫 화면에서 제일 많이 누르는 것 */

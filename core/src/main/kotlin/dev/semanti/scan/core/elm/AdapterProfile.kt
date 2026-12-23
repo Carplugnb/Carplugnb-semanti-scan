@@ -19,6 +19,8 @@ data class AdapterProfile(
     val commandTimeoutMs: Long = 5_000,
     val obdTimeoutMs: Int = 200,               // ATST 로 넣는 값
     val grade: Char = 'B',
+    /** 물음 끝에 '몇 줄 올 거예요' 숫자를 붙일 수 있는지. null 이면 아직 몰라서 쓰면서 알아내요 */
+    val supportsCount: Boolean? = null,
 ) {
     val extendedDiagnostics: Boolean get() = supportsHeaders && supportsRxFilter
 
@@ -27,7 +29,7 @@ data class AdapterProfile(
         "supportsHeaders" to supportsHeaders, "supportsRxFilter" to supportsRxFilter,
         "supportsFlowControl" to supportsFlowControl, "supportsMask" to supportsMask, "rxReset" to rxReset,
         "avgLatencyMs" to avgLatencyMs, "commandTimeoutMs" to commandTimeoutMs,
-        "obdTimeoutMs" to obdTimeoutMs, "grade" to grade.toString(),
+        "obdTimeoutMs" to obdTimeoutMs, "grade" to grade.toString(), "supportsCount" to supportsCount,
     )
 
     companion object {
@@ -45,6 +47,7 @@ data class AdapterProfile(
             commandTimeoutMs = (m.int("commandTimeoutMs") ?: 5000).toLong(),
             obdTimeoutMs = m.int("obdTimeoutMs") ?: 200,
             grade = m.str("grade")?.firstOrNull() ?: 'B',
+            supportsCount = m.bool("supportsCount"),
         )
     }
 }

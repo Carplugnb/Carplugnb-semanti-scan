@@ -38,7 +38,13 @@ data class Facts(
     val misfire: Map<Int, Int> = emptyMap(), val mode06: List<Mode06Result> = emptyList(),
     val adapterV: Double? = null, val answered: Set<String> = emptySet(), val silent: Set<String> = emptySet(),
     val findings: List<SensorDiagnosis.Finding> = emptyList(), val symptom: String? = null, val note: String = "", val seconds: Double = 0.0,
+    /** 내 정비 기록에서 배운 것, 시운전에서 잡은 이상 */
+    val past: List<Past> = emptyList(), val trip: List<TripEvent> = emptyList(),
+    /** 코드가 뜰 만큼은 아니지만 사람이 "이 값으로 원인 찾기"를 누른 고장들 */
+    val look: Set<String> = emptySet(),
 ) {
+    /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
+    val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
     val kind get() = engine.kind
     /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
     val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()
@@ -46,6 +52,8 @@ data class Facts(
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
     val warm get() = coolant?.let { it >= 70 } ?: true
+    /** 터보 차인지. 고른 엔진 이름이나 대기압을 넘는 흡기압으로 알아요. 모르면 null */
+    val turbo: Boolean? get() = when { kind == EngineKind.DIESEL -> true; listOfNotNull(idle["map"]?.max, rev["map"]?.max, freeze["map"]).any { it > 118 } || TURBO.containsMatchIn(vehicle) -> true; ENGINE_NAME.containsMatchIn(vehicle) -> false; else -> null }
     /** 연료 보정 합(단기+장기). 뱅크별 */
     fun trim(bank: Int, from: Map<String, Stat> = idle): Double? { val s = from["stft$bank"]?.avg; val l = from["ltft$bank"]?.avg; return if (s == null && l == null) null else (s ?: 0.0) + (l ?: 0.0) }
     fun worstTrim(from: Map<String, Stat> = idle): Double? = listOfNotNull(trim(1, from), trim(2, from)).maxByOrNull { kotlin.math.abs(it) }
@@ -53,6 +61,10 @@ data class Facts(
     /** 실화가 몰린 실린더(10회 이상이면서 전체의 60% 이상) */
     val misfireCyl: Int? get() { val top = misfire.maxByOrNull { it.value } ?: return null; val sum = misfire.values.sum(); return top.key.takeIf { top.value >= 10 && top.value >= sum * 0.6 } }
 }
+
+private val TURBO = Regex("터보|turbo|T-?GDi|TFSI|TSI|에코부스트|ecoboost|GDT", RegexOption.IGNORE_CASE)
+/** 엔진 이름까지 적혀 있는지("가솔린 2.0", "스마트스트림 G2.5 GDi") */
+private val ENGINE_NAME = Regex("(가솔린|휘발유|LPG|하이브리드)[^,]*\\d\\.\\d")
 
 /** 사실 모으기: 고장코드 → 고장 순간 → 센서 → 온보드 시험. 읽기만 해요 */
 object Collector {
@@ -84,9 +96,9 @@ object Collector {
     }
 
     fun sample(o: ObdService, defs: List<PidDef>, seconds: Double, stop: () -> Boolean = { false }, onTick: (Double) -> Unit = {}): Pair<Map<String, List<Double>>, Double> {
-        val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0
+        val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0; val pace = dev.semanti.scan.core.obd.PidPace()
         while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
-            val v = o.readPids(defs); val main = ObdService.engineOnly(v)
+            val v = o.readPids(pace.next(defs)); val main = ObdService.engineOnly(v)
             main.forEach { s.getOrPut(it.def.key) { mutableListOf() } += it.value }
             if (main.isEmpty()) { if (++empty >= 4) break; Thread.sleep(150) }
             onTick((System.currentTimeMillis() - t0) / 1000.0 / seconds)

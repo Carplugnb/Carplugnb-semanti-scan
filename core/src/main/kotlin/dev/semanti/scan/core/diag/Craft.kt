@@ -72,7 +72,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
     }
     /** 디젤 이야기는 디젤 차이거나 질문에 디젤이 나올 때만. 연료를 모르면 다 보여 줘요 */
     private fun fits(n: CraftNote, q: String, kind: EngineKind): Boolean = n.fuel == FuelCond.ALL || kind == EngineKind.UNKNOWN || n.fuel.ok(kind) || when (n.fuel) {
-        FuelCond.DIESEL -> DIESEL.any { it in q }
+        FuelCond.DIESEL -> DIESEL.any { q.contains(it, true) }
         FuelCond.EV -> listOf("전기차", "하이브리드", "고전압", "LDC", "HSG", "레디", "절연").any { it in q }
         else -> false
     }
@@ -103,7 +103,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
         private val DIESEL = listOf("디젤", "경유", "DPF", "요소수", "SCR", "커먼레일", "레일 압력", "레일압", "예열")
         /** 질문이 말하는 엔진 종류. 휘발유 차에 연결한 채 디젤을 물어도 디젤 글을 찾게 해요 */
         fun kindIn(question: String, now: EngineKind): EngineKind { val q = Jargon.hear(question)
-            return if (DIESEL.any { it in q }) EngineKind.DIESEL else if (now == EngineKind.DIESEL && listOf("가솔린", "휘발유").any { it in q }) EngineKind.GASOLINE else now }
+            return if (DIESEL.any { q.contains(it, true) }) EngineKind.DIESEL else if (now == EngineKind.DIESEL && listOf("가솔린", "휘발유").any { it in q }) EngineKind.GASOLINE else now }
         /** 이보다 낮으면 "관련 글 없음" 으로 봐요 */
         const val FLOOR = 4.2
         private const val GENERAL = "진단 요령"

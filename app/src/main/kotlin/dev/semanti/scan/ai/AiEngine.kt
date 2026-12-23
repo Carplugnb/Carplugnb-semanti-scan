@@ -14,7 +14,9 @@ import dev.semanti.scan.core.json.Json
  * 고른 앱 안 AI 하나로 묶은 것. smart 는 무엇까지 맡길지예요:
  * 1 코드 뜻·짧은 답만 · 2 읽은 값으로 묻고 답하기 · 3 후보 고르기까지 · 4 도구를 직접 쓰는 큰 모델(API)
  */
-class AiEngine(val label: String, val modelId: String, val via: String, val smart: Int, val backend: ChatBackend?, private val run: (AiAsk, (String) -> Unit) -> String) {
+class AiEngine(val label: String, val modelId: String, val via: String, val smart: Int, val backend: ChatBackend?, private val see: () -> Boolean = { true }, private val run: (AiAsk, (String) -> Unit) -> String) {
+    /** 사진을 볼 수 있는 모델인지. 기기 안 모델은 모델 파일에 적힌 대로 알려 줘요 */
+    val sees: Boolean by lazy(see)
     fun complete(ask: AiAsk, onPartial: (String) -> Unit = {}): String = run(ask, onPartial)
 
     companion object {
@@ -24,10 +26,10 @@ class AiEngine(val label: String, val modelId: String, val via: String, val smar
             if (s.aiMode != "in_app") return null
             fun cloud(b: ChatBackend, label: String) = AiEngine(label, b.modelId, b.via, 4, b) { q, part ->
                 val user = if (q.schema == null) q.user else q.user + "\n\n아래 JSON 스키마에 맞는 JSON 하나로만 답해(설명·코드 블록 없이):\n" + Json.stringify(q.schema)
-                b.complete(q.system, listOf(Turn.User(user)), emptyList()).text.trim().also(part)
+                b.complete(q.system, listOf(Turn.User(user, q.image?.let { java.util.Base64.getEncoder().encodeToString(it) })), emptyList()).text.trim().also(part)
             }
             return when (s.aiBackend) {
-                "local" -> LocalAgent.model(ctx)?.let { m -> AiEngine(m.name, m.id, "local", m.smart, null) { q, part -> LocalAgent.complete(ctx, q, part) } }
+                "local" -> LocalAgent.model(ctx)?.let { m -> AiEngine(m.name, m.id, "local", m.smart, null, { LocalAgent.sees(ctx, m) }) { q, part -> LocalAgent.complete(ctx, q, part) } }
                 "openai" -> if (s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")) cloud(OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey), s.aiModel) else null
                 else -> if (s.apiKey.isNotBlank()) (s.aiModel.ifEmpty { "claude-sonnet-5-6" }).let { cloud(AnthropicBackend(Http.post, s.apiKey, it), it) } else null
             }

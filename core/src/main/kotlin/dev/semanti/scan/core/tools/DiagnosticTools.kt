@@ -1,6 +1,7 @@
 package dev.semanti.scan.core.tools
 
 import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.elm.ElmException
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.bool
@@ -32,6 +33,8 @@ interface VehicleHost {
     fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? = null
     /** 스캔 기록 저장소 */
     val history: dev.semanti.scan.core.history.ScanHistory? get() = null
+    /** 시운전 감시 기록(최근 것부터). 앱이 아니면 비어 있어요 */
+    fun testDrives(): List<Map<String, Any?>> = emptyList()
     /** 정비지침서(사용자가 넣은 자료) 검색 */
     val manual: dev.semanti.scan.core.manual.ManualIndex? get() = null
     /** 불러온 강제구동 정의 */
@@ -40,7 +43,7 @@ interface VehicleHost {
     fun communitySearch(code: String, wmi: String?): Any? = null
     /** AI 가 직접 다루는 정비지침서 브라우저. 앱이 아니면 null */
     fun manualBrowser(): ManualBrowser? = null
-    /** 사용자가 정비지침서 브라우저에서 'AI에게 보여 주기'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
+    /** 사용자가 정비지침서 브라우저에서 'AI 정리'를 누른 화면(제목, 주소, 글, 시각). 없으면 null */
     fun manualPage(): Map<String, Any?>? = null
     /** 인터넷 GET(공개 API용). 없으면 null */
     val httpGet: dev.semanti.scan.core.data.Nhtsa.Get? get() = null
@@ -130,6 +133,17 @@ object DiagnosticTools {
             h.list().take(a.int("limit") ?: 10).map { mapOf("id" to it.id, "at" to it.at, "vin" to it.vin, "faults" to it.faults) }
         })
 
+        reg.add(ToolSpec("test_drive", "시운전 기록",
+            "What the app caught by itself while the car was being driven (시운전 감시): the moments when fuel trim, rail or boost pressure, charging voltage, temperature, misfire counts or a sensor signal went wrong, each with speed, rpm, load and how often it repeated. " +
+            "Read it for complaints that come and go or only happen while driving. Without arguments: the last drives and their events. With event=<kind> (and drive=0 for the latest): the values second by second around that moment. " +
+            "Empty means nobody has recorded a drive yet: ask the user to start 시운전 감시 in the app and drive with a passenger holding the tablet.",
+            Schema.obj("drive" to Schema.int("0 = latest", 0, 19), "event" to Schema.str("event kind from the list"))) { a ->
+            val all = host.testDrives(); val kind = a.str("event")
+            fun events(d: Map<String, Any?>) = d["events"].arr().map { it.obj() }
+            if (kind == null) mapOf("count" to all.size, "drives" to all.take(5).mapIndexed { i, d -> d - "events" + mapOf("drive" to i, "events" to events(d).map { it - "clip" - "weights" }) })
+            else { val d = all.getOrNull(a.int("drive") ?: 0) ?: throw ElmException("시운전 기록이 없어요"); val e = events(d).firstOrNull { it["kind"] == kind } ?: throw ElmException("그 시운전에 없는 이상이에요: $kind (있는 것: ${events(d).joinToString { it["kind"].toString() }})")
+                val c = e["clip"].arr(); val step = (c.size / 40).coerceAtLeast(1); e - "weights" + ("clip" to c.filterIndexed { i, _ -> i % step == 0 }) }
+        })
         reg.add(ToolSpec("scan_compare", "스캔 비교 (수리 전후)",
             "Compare two saved scans by (ECU, code): cleared / unchecked (that ECU was not read in the newer scan, so unknown — do NOT call it fixed) / new / remaining. Defaults to the two newest scans (older = before).",
             Schema.obj("before_id" to Schema.str("Older scan id"), "after_id" to Schema.str("Newer scan id"))) { a ->
@@ -280,7 +294,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("manual_page", "보여 준 정비지침서 화면",
             "The single service-manual page the user explicitly chose to show you from the app's manual browser (text only, their own login). " +
             "Use it to answer about that procedure/spec, quote only the few lines that matter, and do not reproduce the page at length. Empty if they have not shared one.",
-            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 첫 화면 › 정비지침서에서 화면을 열고 'AI에게 보여 주기'를 눌러 달라고 해 주세요.") })
+            Schema.obj()) { _ -> host.manualPage() ?: mapOf("shared" to false, "note" to "아직 보여 준 화면이 없어요. 앱 첫 화면 › 정비지침서에서 화면을 열고 'AI 정리'를 눌러 달라고 해 주세요.") })
 
         val guard = ManualGuard()
         reg.add(ToolSpec("manual_browser", "정비지침서 탐색",
@@ -358,6 +372,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("diagnose", "진단 흐름",
             "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
             "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "If a part was already replaced, answer with test='swap:<causes.key>' and outcome=same (no change) or fixed. " +
             "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
             Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
                 "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->
@@ -370,10 +385,10 @@ object DiagnosticTools {
                         val f = dev.semanti.scan.core.diag.Collector.collect(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), null, "", host.displacementL, null,
                             note.takeIf { it.isNotBlank() }?.let { dev.semanti.scan.core.diag.Router.symptomOf(it, kb)?.id }, note, seconds = 5.0)
                         desk = dev.semanti.scan.core.diag.DiagSession(f) }
-                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] } ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
+                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.test(a["test"].toString()) ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
                         val o = t.outcomes.firstOrNull { it.key == a["outcome"] || it.label == a["outcome"] } ?: throw IllegalArgumentException("결과는 ${t.outcomes.joinToString { it.key + "=" + it.label }} 가운데 하나예요")
                         desk = need().answer(dev.semanti.scan.core.diag.Answer(pid, t.id, o.key)) }
-                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] && it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
+                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.test(a["test"].toString())?.takeIf { it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
                         val r = dev.semanti.scan.core.diag.Measure.run(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), t, need().facts, timeoutS = 30)
                         if (r.outcome == null) return@run mapOf("measured" to false, "reason" to r.detail)
                         desk = need().copy(facts = r.facts ?: need().facts).answer(dev.semanti.scan.core.diag.Answer(pid, t.id, r.outcome, r.detail)) }

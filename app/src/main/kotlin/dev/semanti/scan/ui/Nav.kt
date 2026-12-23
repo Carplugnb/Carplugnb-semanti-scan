@@ -93,6 +93,9 @@ object Ui {
     val snacks = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
     fun snack(text: String) { snacks.tryEmit(text) }
 
+    /** 검사용: 지금 바닥에 놓인 기능키(앱 화면 "main", 차종 선택 창 "vehicle") */
+    internal val slots = HashMap<String, KeySlot>()
+
     /** 화면 촬영·검사용: 지나온 길 없이 바로 그 자리로 */
     fun jump(p: Place) { trail.clear(); forward = true; now.value = p }
 }

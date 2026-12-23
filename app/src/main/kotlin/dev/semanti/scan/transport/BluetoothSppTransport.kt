@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import dev.semanti.scan.FieldLog
 import dev.semanti.scan.core.elm.ElmException
 import dev.semanti.scan.core.elm.ElmTransport
 import java.util.UUID
@@ -17,7 +18,7 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
     private val socket: BluetoothSocket
 
     init {
-        if (!adapter.isEnabled) throw ElmException("블루투스가 꺼져 있어요")
+        if (!adapter.isEnabled) throw ElmException(OFF)
         adapter.cancelDiscovery()
         // 싼 ELM327 클론은 연결 방식마다 되고 안 되고가 달라요. 차례로 시도해요:
         // 1) 보안 SPP  2) 비보안 SPP  3) 1번 채널 직접(서비스 기록이 없는 클론용)
@@ -33,7 +34,7 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
             try { sock.connect(); s = sock; break }
             catch (e: Exception) { errors += "$label: ${e.message}"; runCatching { sock.close() }; Thread.sleep(300) }
         }
-        socket = s ?: throw ElmException("블루투스 연결 실패 (${errors.joinToString(" / ")}). 페어링(PIN 1234·0000)·시동 키 ON·다른 앱이 붙잡고 있지 않은지 확인해 주세요")
+        socket = s ?: run { FieldLog.event("오류", "블루투스 연결 실패: " + errors.joinToString(" / ")); throw ElmException(AWAY) }   // 안드로이드가 준 영어 까닭은 기록에만 남겨요
     }
 
     private val input = socket.inputStream
@@ -54,5 +55,7 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
 
     override fun close() { runCatching { socket.close() } }
 
-    companion object { val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB") }
+    companion object { const val OFF = "블루투스가 꺼져 있어요"
+        const val AWAY = "진단기에 연결하지 못했어요. 시동 키를 ON 으로 두고, 페어링(PIN 은 보통 1234 나 0000)이 돼 있는지, 다른 앱이 붙잡고 있지 않은지 봐 주세요"
+        val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB") }
 }

@@ -33,67 +33,7 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class WalkTest {
-    private val inst = InstrumentationRegistry.getInstrumentation()
-    private val d: UiDevice = UiDevice.getInstance(inst)
-    private val pkg = inst.targetContext.packageName
-    private val out = File(inst.targetContext.getExternalFilesDir(null), "walk").apply { mkdirs() }
-
-    @get:Rule val onFail = object : TestWatcher() {
-        override fun failed(e: Throwable, desc: Description) { d.takeScreenshot(File(out, "FAIL_${desc.methodName}.png")); File(out, "FAIL_${desc.methodName}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
-        override fun succeeded(desc: Description) { d.takeScreenshot(File(out, "ok_${desc.methodName}.png")) }
-    }
-
-    // ── 손 ── (화면이 계속 새로 그려져서, 찾은 물건이 아니라 '자리'만 받아 바로 눌러요. 접근성 정보는 매번 새로 읽어요)
-
-    private fun ui(f: () -> Unit) = inst.runOnMainSync(f)
-    private fun until(what: String, ms: Long = 15_000, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!ok()) { if (System.currentTimeMillis() - t > ms) throw AssertionError("$what — ${ms / 1000}초를 기다려도 안 돼요"); Thread.sleep(120) } }
-    private fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.uiAutomation.clearCache(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
-    private fun spots(s: BySelector): List<Point> = fresh(1500) { d.findObjects(s).map { it.visibleCenter }.ifEmpty { null } }.orEmpty()
-    private fun spot(s: BySelector, ms: Long): Point? = fresh(ms) { d.findObject(s)?.visibleCenter }
-    private fun hit(p: Point) { d.click(p.x, p.y); Thread.sleep(400) }
-    private fun has(text: String): Boolean = fresh(0) { if (d.hasObject(By.pkg(pkg).textContains(text))) true else null } == true
-    private fun see(text: String, ms: Long = 15_000) { spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어요") }
-    private fun desc(label: String) = hit(spot(By.pkg(pkg).desc(label), 10_000) ?: throw AssertionError("'$label' 단추가 없어요"))
-    /** 글자 그대로인 것을 눌러요. 화면 아래에 있으면 밀어 올려서 찾아요 */
-    private fun tap(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).text(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어서 누르지 못했어요"))
-    private fun tapHas(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 들어간 것이 화면에 없어요"))
-    /** 넓은 화면은 왼쪽·오른쪽 칸이 따로 밀려서 둘 다 밀어 봐요 */
-    private fun scrollTo(text: String): Point? {
-        val w = d.displayWidth; val h = d.displayHeight
-        for (x in listOf(w / 3, w * 3 / 4)) { repeat(6) { spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }?.let { return it }; d.swipe(x, h * 3 / 5, x, h * 3 / 10, 24); Thread.sleep(400) } }
-        return spot(By.pkg(pkg).textContains(text), 0)
-    }
-    /** 바닥 기능키: 자리가 모자라 '기능' 안에 들어갔으면 열어서 눌러요 */
-    private fun key(label: String) {
-        fun bottom(t: String) = spots(By.pkg(pkg).text(t)).filter { it.y > d.displayHeight * 0.72 }.maxByOrNull { it.y }
-        val b = bottom(label) ?: run { Thread.sleep(600); bottom(label) }
-        if (b != null) { hit(b); return }
-        // 메뉴가 펼쳐지는 동안에는 자리가 움직이고, 뒤 화면의 긴 알림 글도 같은 말로 시작할 수 있어요
-        fun item() = fresh(6000) { d.findObjects(By.pkg(pkg).textStartsWith(label)).filter { it.text.length <= label.length + 12 }.map { it.visibleCenter }.maxByOrNull { it.y } }
-        hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); item(); Thread.sleep(400); hit(item() ?: throw AssertionError("'기능' 안에 '$label' 가 없어요"))
-    }
-    private fun hold(label: String) { val c = fresh(8000) { d.findObjects(By.pkg(pkg).text(label)).map { it.visibleCenter }.maxByOrNull { it.y } } ?: throw AssertionError("길게 누를 '$label' 가 없어요"); d.swipe(c.x, c.y, c.x, c.y, 360); Thread.sleep(400) }
-    private fun type(text: String, nth: Int = 0) { fresh(10_000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).getOrNull(nth)?.let { it.text = text; true } } ?: throw AssertionError("글 넣는 칸이 없어요"); Thread.sleep(500) }
-    private fun back() { d.pressBack(); Thread.sleep(700) }
-    private fun home() { ui { Ui.selectVehicle.value = false; Ui.goHome() }; Thread.sleep(500) }
-    private fun tool(id: String) { ui { Ui.goHome(); Ui.openTool(id) }; Thread.sleep(700) }
-    /** 다른 앱(보내기 창 등)이 떴다가 돌아오기 */
-    private fun outside(what: String) { until("$what 창이 안 떠요", 10_000) { d.currentPackageName != pkg || d.hasObject(By.pkg("com.android.intentresolver")) || d.hasObject(By.pkg("android")) }; Thread.sleep(700); d.pressBack(); Thread.sleep(900); if (d.currentPackageName != pkg) { d.pressBack(); Thread.sleep(900) } }
-
-    /** 지운 적 없는 새 데모 차량에 붙기 */
-    private fun freshCar() { AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
-    private fun scanned() { if (AppGraph.lastReport.value?.obdDtcs.isNullOrEmpty()) { freshCar(); ScanRunner.start(ScanRunner.Request()); until("고장코드 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null } } }
-
-    @Before fun open() {
-        Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0
-        listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { runCatching { inst.uiAutomation.grantRuntimePermission(pkg, "android.permission.$it") } }
-        inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
-        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.currentPackageName == pkg }; home()
-        see("고장코드 검색", 30_000)
-    }
-
+class WalkTest : Hand() {
     // ── 연결 · 고장코드 ──
 
     @Test fun a01_connect() {
@@ -132,11 +72,14 @@ class WalkTest {
 
     @Test fun b01_diagnoseAnswerUndoMeasure() {
         scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); tap("방금 검색한 결과로"); until("진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
-        see("다음 확인"); see("의심 원인"); tapHas("코일을 따라 옮겨"); see("원인으로 확인됐어요"); see("코일을 새것으로"); see("고친 뒤"); assertTrue(DiagRunner.state.value.view!!.top.confirmed)
-        key("되돌리기"); see("다음 확인"); tapHas("다른 확인"); tapHas("2500rpm 에서 연료 보정"); tap("측정 시작"); until("연료 보정 측정", 60_000) { DiagRunner.state.value.measuring == null && DiagRunner.state.value.view!!.done.isNotEmpty() }
+        see("다음 확인"); see("의심 원인"); pick("coil_swap", "점화코일을 옆 실린더와"); tapHas("코일을 따라 옮겨"); see("원인으로 확인됐어요"); see("코일을 새것으로"); see("고친 뒤"); assertTrue(DiagRunner.state.value.view!!.top.confirmed)
+        key("되돌리기"); see("다음 확인"); pick("trim_2500", "2500rpm 에서 연료 보정"); tap("측정 시작"); until("연료 보정 측정", 60_000) { DiagRunner.state.value.measuring == null && DiagRunner.state.value.view!!.done.isNotEmpty() }
         assertTrue("측정값이 안 남았어요", DiagRunner.state.value.view!!.doneDetail.first().contains("rpm")); see("확인한 것")
         assertTrue("잰 값만으로 확정하면 안 돼요", !DiagRunner.state.value.view!!.top.confirmed)
     }
+
+    /** 앱이 권하는 확인이 이것이 아니면 '다른 확인'에서 골라요 */
+    private fun pick(id: String, title: String) { if (DiagRunner.state.value.view!!.tests.first().test.id != id) { tapHas("다른 확인"); tapHas(title) } }
 
     @Test fun b02_askAndRepairRecord() {
         scanned(); if (DiagRunner.state.value.view == null) { DiagRunner.start(); until("진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT } }
@@ -150,6 +93,58 @@ class WalkTest {
         scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); type("미션 스베루 나요"); see("변속할 때 울컥거리거나 미끄러져요' 로 볼게요"); type("아침에 시동 걸 때 덜덜 떨려요"); see("시동 걸 때 떨려요' 로 볼게요"); tap("이 증상으로 진단"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
         assertTrue(DiagRunner.state.value.session!!.problems.any { p -> p.families.any { it.id == "s_startshake" } }); see("손님 말"); key("손님 설명"); see("손님에게 보낼 설명"); back()
         key("새 진단"); see("다시 검색하고 진단"); key("AI 바꾸기"); see("쓸 AI"); back(); see("손님 말")
+    }
+
+    /** 이미 바꾼 부품: 물어보다가 말해도, 원인을 펼쳐서 눌러도 순위에 반영돼요 */
+    @Test fun b10_alreadyReplaced() {
+        scanned(); ui { DiagRunner.reset() }; DiagRunner.start(); until("진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600)
+        fun v() = DiagRunner.state.value.view!!
+        try {
+            type("점화코일 새걸로 갈았는데 그대로야"); desc("보내기"); tapHas("바꿔도 그대로예요"); until("바꾼 부품 적기", 8000, { v().done.map { it.first.id } }) { v().done.any { it.first.id == "swap:coil" } }
+            assertTrue("바꾼 부품이 아직 1번이에요: ${v().top.name}", v().top.id != "coil"); see("점화코일은 이미 바꾸거나 고쳐 봤어요"); key("되돌리기"); until("되돌리기") { v().done.isEmpty() }
+            val top = v().top.key; tap("이미 바꾸거나 고쳐 봤어요"); tap("그래도 그대로예요"); until("원인에서 적기", 8000, { v().done.map { it.first.id } }) { v().done.any { it.first.id == "swap:$top" } }; assertTrue("그대로 1번이에요", v().top.key != top)
+        } finally { ui { DiagRunner.reset() } }
+    }
+
+    /** 사진으로 묻기와 말로 묻기: 단추가 열리고, AI 가 없으면 무엇을 고르면 되는지 알려 줘요 */
+    @Test fun b07_photoAndVoice() {
+        freshCar(); AppGraph.settings.aiMode = ""; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(700); desc("사진으로 묻기"); see("사진 찍기"); see("앨범에서 고르기"); back()
+        ui { DiagRunner.askPhoto(picture("5W-30"), "") }; see("사진은 AI 가 있어야"); tap("AI 고르기"); see("쓸 AI"); back(); see("사진은 AI 가 있어야")
+        desc("말로 묻기"); until("듣기", 10_000, { Voice.state.value }) { Voice.state.value.let { it.listening || it.error != null } }; until("듣는 중 표시", 6000, { Voice.state.value }) { has("듣고 있어요") || !Voice.state.value.listening }; ui { Voice.cancel(); Voice.clearError() }; until("듣기 닫기", 5000) { !has("듣고 있어요") }
+        ui { DiagRunner.reset() }
+    }
+
+    /** 시동을 끄고 재는 시험: 데모 차가 시동 끄기와 크랭킹을 흉내 내요 */
+    @Test fun b08_engineOffTests() {
+        fun measured(symptom: String, id: String, want: String) {
+            freshCar(); ui { DiagRunner.reset() }; DiagRunner.start(symptom = symptom); until("$symptom 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600)
+            val v = DiagRunner.state.value.view!!; val t = v.tests.firstOrNull { it.test.id == id }; if (symptom == "s_nostart") assertTrue("$id 시험을 권하지 않아요: ${v.tests.map { it.test.id }}", t != null)
+            val test = t?.test ?: dev.semanti.scan.core.diag.Kb.default.test(id)!!; val title = t?.title ?: test.title; DiagRunner.measure(test, title); see(title)
+            until("$id 재기", 90_000, { DiagRunner.state.value.measuring?.let { it.fail ?: it.live } }) { DiagRunner.state.value.measuring == null }; assertEquals(want, DiagRunner.state.value.view!!.done.last().second.key)
+        }
+        try { measured("s_nostart", "crank_rpm", "ok"); measured("s_lowpower", "koeo_map", "ok") } finally { ui { DiagRunner.reset() } }
+    }
+
+    // ── 시운전 감시 ──
+
+    /** 켜 두고 달리면 이상을 잡고, 다른 앱을 열어도 이어지고, 끝나면 기록에 남아 진단의 근거가 돼요 */
+    @Test fun b09_testDrive() {
+        freshCar(); AppGraph.lastReport.value = null; val n = TripRunner.past.value.size; fun st() = TripRunner.state.value
+        try {
+            // 달리다 꺼진다는 차에는 시운전 감시를 권하고, 누르면 바로 열려요
+            DiagRunner.start(symptom = "s_stall"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600); tapHas("시운전 감시로 잡기"); until("시운전 화면", 5000) { Ui.place.value.tool == "trip" }; ui { DiagRunner.reset() }
+            see("감시 시작"); key("말로 알림 끔"); see("말로 알림 켬"); key("말로 알림 켬"); see("말로 알림 끔")
+            key("감시 시작"); until("값 읽기", 25_000, { st() }) { st().running && st().rpm != null }; see("지켜보고 있어요"); see("끝내기")
+            until("서 있을 때 희박한 걸 잡기", 60_000, { st().events.map { it.title } }) { st().events.any { it.kind == "lean_idle" } }; see("서 있을 때 희박해요")
+            // 내비게이션을 켠 것처럼 다른 앱으로: 감시가 이어지고 알림이 떠 있어요
+            d.pressHome(); Thread.sleep(5000); val was = st().seconds; Thread.sleep(4000); assertTrue("뒤로 가면 감시가 멈춰요: $was → ${st().seconds}", st().seconds > was + 2)
+            assertTrue("감시 중 알림이 없어요", inst.targetContext.getSystemService(android.app.NotificationManager::class.java).activeNotifications.any { it.id == 78 })
+            inst.targetContext.startActivity(android.content.Intent(inst.targetContext, dev.semanti.scan.ui.MainActivity::class.java).putExtra("tab", "trip").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("알림에서 돌아오기", 10_000) { d.currentPackageName == pkg && Ui.place.value.tool == "trip" }
+            tapHas("서 있을 때 희박해요"); see("연료 보정"); d.takeScreenshot(java.io.File(out, "trip_graph.png")); key("끝내기"); until("끝내기", 15_000) { !st().running }; see("시운전을 마쳤어요"); assertEquals(n + 1, TripRunner.past.value.size)
+            AppGraph.tools.call("test_drive", mapOf("event" to "lean_idle")).let { r -> assertTrue("AI 가 시운전 기록을 못 읽어요: ${r.text.take(300)}", !r.isError && "clip" in r.text) }
+            until("알림 치우기", 8000) { inst.targetContext.getSystemService(android.app.NotificationManager::class.java).activeNotifications.none { it.id == 78 } }
+            key("AI 진단"); until("시운전으로 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue("시운전에서 잡은 것이 근거에 없어요", DiagRunner.state.value.session!!.all().any { v -> v.evidence.any { it.text.startsWith("시운전: 서 있을 때") } })
+        } finally { TripRunner.finish(); until("시운전 끝", 15_000) { !st().running }; AppGraph.settings.tripVoice = "0"; if (TripRunner.past.value.size > n) TripRunner.delete(TripRunner.past.value.first().at); ui { DiagRunner.reset() } }
     }
 
     // ── 센서데이터 ──
@@ -221,7 +216,9 @@ class WalkTest {
         ui { Ui.openScan(null, null) }; Thread.sleep(500); hold("전체 소거"); until("소거하고 다시 검색", 90_000) { !ScanRunner.state.value.busy && ScanRunner.state.value.message != null }; assertTrue("지운 뒤엔 코드가 없어야 해요", AppGraph.lastReport.value!!.obdDtcs.isEmpty())
         // 코드가 없는 차에서도 AI 진단이 끝까지 가야 해요
         ui { AppGraph.lastReport.value = AppGraph.lastReport.value!!.let { r -> r.copy(systems = r.systems.map { it.copy(dtcs = emptyList()) }) }; DiagRunner.reset(); Ui.openAi(); DiagRunner.start() }
-        until("코드 없는 차 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertEquals("없는 고장을 지어내면 안 돼요", null, DiagRunner.state.value.view?.problem?.title); see("벗어난 값도 없어요")
+        until("코드 없는 차 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertEquals("없는 고장을 지어내면 안 돼요", null, DiagRunner.state.value.view?.problem?.title); see("살펴볼 값이 있어요")
+        // 데모 차는 코드를 지워도 연료 보정이 +14% 예요. 그 값에서 원인 찾기로 이어져요
+        tap("이 값으로 원인 찾기"); until("값으로 원인 찾기", 8000) { DiagRunner.state.value.view?.problem?.families?.any { it.id == "lean" } == true }; see("의심 원인")
         tool("history:0"); until("검색 기록 둘 이상", 10_000) { spots(By.pkg(pkg).textStartsWith("고장 시스템")).size >= 2 }
         hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!); val first = spots(By.pkg(pkg).textStartsWith("고장 시스템")).minByOrNull { it.y }!!; hit(spots(By.pkg(pkg).textStartsWith("고장 시스템")).filter { it.y > first.y + 20 }.minByOrNull { it.y }!!)
         Thread.sleep(400); key("전후 비교"); see("사라진 코드"); key("리포트"); see("리포트로 만들 검색"); type("120000"); key("보내기"); outside("리포트 보내기")
@@ -231,9 +228,9 @@ class WalkTest {
     @Test fun f04_vehicles() {
         home(); key("차종 선택"); see("차종 선택"); tap("현대"); tapHas("쏘나타"); back(); home(); tool("vehicles"); see("지난 진단")
         // 제조사를 몰라도 영어 이름으로 찾아 고르고, 안 되는 차는 고를 때 알려 줘요
-        home(); key("차종 선택"); see("차종 선택"); type("corolla"); tapHas("코롤라"); see("E210"); home()
-        key("차종 선택"); see("차종 선택"); type("model 3"); tapHas("모델 3"); see("표준 OBD-II 에 답하지"); home()
-        ui { Ui.goHome(); Ui.jump(Place(tab = Tab.SETTINGS, tool = "car")) }; tapHas("자동 (차대번호)"); see("제조사 고르기"); type("sko", 0); tap("스코다"); until("제조사 고르기") { AppGraph.conn.value.brand == dev.semanti.scan.core.vehicle.Brand.SKODA }
+        home(); key("차종 선택"); see("차종 선택"); tap("제조사나 차종 찾기"); type("corolla"); tapHas("코롤라"); see("E210"); home()
+        key("차종 선택"); see("차종 선택"); tap("제조사나 차종 찾기"); type("model 3"); tapHas("모델 3"); see("표준 OBD-II 에 답하지"); home()
+        ui { Ui.goHome(); Ui.jump(Place(tab = Tab.SETTINGS, tool = "car")) }; tapHas("자동 (차대번호)"); see("제조사 찾기"); type("sko", 0); tap("스코다"); until("제조사 고르기") { AppGraph.conn.value.brand == dev.semanti.scan.core.vehicle.Brand.SKODA }
         ui { AppGraph.setBrand(null) }; until("자동으로 되돌리기") { AppGraph.conn.value.brand != dev.semanti.scan.core.vehicle.Brand.SKODA }
     }
 
@@ -325,7 +322,9 @@ class WalkTest {
             ui { Ui.openLive() }; see("엔진 회전수", 40_000); tapHas(if (has("직접 고른 항목")) "직접 고른 항목" else "전체 항목"); tap("공기 브레이크"); see("공기"); until("공기압 값", 30_000) { has("848") }
             tool("truck"); see("통신 방식"); see("WWH-OBD"); key("다시 찾기"); Thread.sleep(1500); until("다시 찾기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; key("방송 듣기"); see("방송하는 장치", 60_000)
             tool("battery"); see("진단 단자 전압"); key("측정 시작"); see("크랭킹", 25_000); see("판정")
-            listOf("obd", "nvh", "actuator", "special", "signals:0", "ecuinfo", "lookup", "history:0", "history:2", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+            listOf("obd", "trip", "nvh", "actuator", "special", "signals:0", "ecuinfo", "lookup", "history:0", "history:2", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+            // 시운전 감시: 달리면 떨어지는 브레이크 공기압을 잡아요
+            tool("trip"); key("감시 시작"); until("트럭 시운전", 90_000, { TripRunner.state.value }) { TripRunner.state.value.events.any { it.kind == "air_low" } }; see("달리는데 브레이크 공기압이 낮아요"); key("끝내기"); until("끝내기", 20_000) { !TripRunner.state.value.running }; TripRunner.past.value.firstOrNull()?.let { TripRunner.delete(it.at) }
             // 키를 끈 차: 까닭을 말해 주고, 키를 켜면 다시 찾아요
             (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeTruck).ignition = false
             tool("truck"); key("다시 찾기"); see("못 찾았어요", 120_000); see("배터리 차단 스위치"); home(); see("차가 답하지 않아요")
@@ -333,6 +332,7 @@ class WalkTest {
             tap("통신 찾기"); key("통신 찾기"); until("키를 켠 뒤 찾기", 120_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; see("WWH-OBD")
         } finally {
             AppGraph.lastReport.value = null; ui { AppGraph.applyVehicle(car) }; until("승용차로 돌아오기", 90_000) { AppGraph.conn.value.let { it.connected && it.truck == null && it.busy == null } }; assertFalse(dev.semanti.scan.core.heavy.Volts.truck)
+            tool("truck"); assertTrue("승용차인데 앞 트럭의 통신 실패가 남아 있어요", !has("못 찾았어요")); home()
         }
     }
 
@@ -366,10 +366,10 @@ class WalkTest {
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */
     @Test fun h01_openEverything() {
         scanned()
-        listOf("obd", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+        listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
         d.pressBack(); assertTrue(d.hasObject(By.pkg(pkg)))
         // 끊긴 상태에서도 열리는지
-        AppGraph.disconnect(); listOf("obd", "battery", "nvh", "actuator", "special", "signals:0", "ecuinfo", "truck").forEach { tool(it); assertTrue("끊긴 채 $it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }; ui { Ui.openLive() }; Thread.sleep(1500); ui { Ui.openAi() }; Thread.sleep(500)
+        AppGraph.disconnect(); listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "ecuinfo", "truck").forEach { tool(it); assertTrue("끊긴 채 $it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }; ui { Ui.openLive() }; Thread.sleep(1500); ui { Ui.openAi() }; Thread.sleep(500)
     }
 
     /** 목록을 밀어 봐도 멈추지 않는지 */

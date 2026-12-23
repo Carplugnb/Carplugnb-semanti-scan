@@ -44,16 +44,30 @@ object Rules {
 
         // 실화 분포
         val sum = f.misfire.values.sum(); val cyl = f.misfireCyl
-        if (f.misfire.isNotEmpty()) when {
+        val apart = has.any { it in Cluster.ENGINE_OFF } && has.none { it == "misfire" || it == "misfired" } && Cluster.oneCylinder(f)
+        if (apart) out += Ev("실화가 ${cyl ?: f.codes.first { it.code.startsWith("P03") }.code.takeLast(2).trimStart('0')}번 실린더에만 있어요 — 한 실린더 때문에 시동이 안 걸리거나 꺼지지는 않아요", w("coil" to -1.4, "plug" to -1.3, "inj" to -1.0, "comp" to -0.8, "coilw" to -0.8, "injw" to -0.6))
+        else if (f.misfire.isNotEmpty()) when {
             cyl != null -> Ev("실화가 ${cyl}번 실린더에 몰려 있어요(${cyl}번 ${f.misfire[cyl]}회, 나머지 합 ${sum - f.misfire.getValue(cyl)}회)",
                 w("coil" to 0.9, "plug" to 0.7, "inj" to 0.7, "comp" to 0.5, "coilw" to 0.4, "injw" to 0.3, "retflow" to 0.5, "plugoil" to 0.3,
-                    "vleak" to -0.9, "lpump" to -1.3, "ffilter" to -0.9, "fair" to -0.6, "fquality" to -1.1, "egro" to -0.8, "purge" to -0.7, "chain" to -0.7, "thr" to -0.7, "railreg" to -0.8, "pcv" to -0.6, "mount" to -0.8))
+                    "vleak" to -0.9, "lpump" to -1.3, "ffilter" to -0.9, "fair" to -0.6, "fquality" to -1.1, "egro" to -0.8, "purge" to -0.7, "chain" to -0.7, "thr" to -0.7, "railreg" to -0.8, "pcv" to -0.6, "mount" to -0.8, "ground" to -1.0, "catclog" to -0.9, "ckplearn" to -0.5))
             sum >= 10 -> Ev("실화가 여러 실린더에 퍼져 있어요(합 ${sum}회)",
-                w("vleak" to 0.6, "lpump" to 0.7, "ffilter" to 0.4, "fquality" to 0.6, "egro" to 0.4, "purge" to 0.3, "coil" to -0.6, "inj" to -0.4, "comp" to -0.7, "coilw" to -0.4, "mount" to -0.5))
+                w("vleak" to 0.6, "lpump" to 0.7, "ffilter" to 0.4, "fquality" to 0.6, "egro" to 0.4, "purge" to 0.3, "coil" to -0.6, "inj" to -0.4, "comp" to -0.7, "coilw" to -0.4, "mount" to -0.5, "ground" to 0.3, "catclog" to 0.3, "ckplearn" to 0.2))
             has.any { it == "misfire" || it == "misfired" } -> Ev("지금 저장된 실화 수는 거의 없어요(${sum}회) — 가끔 나는 고장이에요", w("coilw" to 0.4, "injw" to 0.3, "comp" to -0.7, "chain" to -0.5))
             has.any { it.startsWith("s_") && it.endsWith("shake") } -> Ev("실화 기록이 거의 없어요(${sum}회)", w("coil" to -1.2, "plug" to -1.0, "inj" to -0.9, "comp" to -0.9, "mount" to 0.7))
             else -> null
         }?.let { out += it }
+
+        // 터보가 없는 차인데 과급 쪽을 의심하지 않게(모르면 조금만 줄여요)
+        if (spark && has.any { it == "s_lowpower" || it == "s_black" }) { if (f.turbo == false) out += Ev("터보가 없는 엔진이에요", w("boostleak" to -4.0, "wgate" to -4.0, "turbo" to -4.0, "boosts" to -4.0)) else if (f.turbo == null) out += Ev("터보 차인지 아직 몰라요", w("boostleak" to -0.9, "wgate" to -0.9, "turbo" to -0.9, "boosts" to -0.9)) }
+        // 엔진 제어기가 답하는지: 안 걸리는 차에서 제일 먼저 갈리는 곳
+        if (has.any { it == "s_nostart" || it == "s_nocrank" || it == "s_stall" || it == "immo" }) {
+            if ("7E0" in f.silent && f.answered.isNotEmpty() && f.idle.isEmpty()) out += Ev("다른 제어기는 답하는데 엔진 제어기만 답이 없어요 — 제어기 전원과 접지부터 봐요", w("ecupow" to 2.6, "ecm" to 1.9, "modpow" to 1.0, "lpump" to -1.0, "cranksens" to -0.8, "plug" to -1.0, "coil" to -1.0, "comp" to -1.0, "chain" to -1.0, "fquality" to -0.8, "starter" to -1.0, "batt" to -0.8, "thr" to -1.0))
+            else if ("7E0" in f.answered) out += Ev("엔진 제어기는 답해요", w("ecupow" to -0.5, "ecm" to -2.0))
+        }
+
+        // 휠 센서 여러 개가 한꺼번에: 센서가 동시에 나가는 일은 드물어요
+        val wheels = f.codes.mapNotNull { wheel(it.code) }.distinct().size
+        if (wheels >= 2) out += Ev("바퀴 ${wheels}곳의 속도 신호 코드가 한꺼번에 떠 있어요 — 센서가 동시에 나가는 일은 드물어요", w("absecu" to if (wheels >= 3) 2.4 else 1.4, "wss" to -0.9, "wsdirt" to -0.3, "wring" to -0.9, "_wire@wss" to 0.2))
 
         // 공회전 안정
         f.idle["rpm"]?.takeIf { idleNow && it.n >= 5 && f.kind != EngineKind.HYBRID }?.let { r ->
@@ -63,7 +77,8 @@ object Rules {
 
         // 흡기 압력·공기량
         if (idleNow && spark && f.kind != EngineKind.HYBRID) f.idle["map"]?.avg?.let { m ->
-            if (m > 50) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 진공이 약해요(보통 20~45)", w("vleak" to 0.6, "chain" to 0.6, "comp" to 0.3, "ocv" to 0.3, "egro" to 0.5))
+            if (m > 64) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 진공이 거의 없어요(보통 20~45). 배기가 막혔거나 밸브 타이밍이 크게 어긋났을 때 이래요", w("catclog" to 1.8, "chain" to 1.3, "vleak" to 0.5, "comp" to 0.4, "egro" to 0.6, "ocv" to 0.3))
+            else if (m > 50) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 진공이 약해요(보통 20~45)", w("vleak" to 0.6, "chain" to 0.6, "comp" to 0.3, "ocv" to 0.3, "egro" to 0.5, "catclog" to 0.4))
             else if (m in 18.0..42.0) out += Ev("공회전 흡기 압력 ${f0(m)}kPa — 정상이에요", w("vleak" to -0.2, "chain" to -0.4, "comp" to -0.2, "maps" to -0.6))
         }
         val disp = f.displacementL?.takeIf { it > 0.5 }
@@ -153,9 +168,14 @@ object Rules {
             var tag = ""
             if (r != null && s != null && s < 3 && r < 1100) { tag = " — 공회전에서 떴어요"; add("vleak" to 0.4, "thr" to 0.3, "egro" to 0.3, "purge" to 0.2, "pcv" to 0.2) }
             else if ((l ?: 0.0) > 70 || (r ?: 0.0) > 3000) { tag = " — 힘을 쓸 때 떴어요"; add("coil" to 0.4, "plug" to 0.5, "lpump" to 0.6, "ffilter" to 0.5, "boostleak" to 0.3, "hpump" to 0.4, "catclog" to 0.2, "vleak" to -0.6) }
-            if (c != null && c < 45) { tag += if (tag.isEmpty()) " — 식어 있을 때 떴어요" else " (식은 상태)"; add("injleak" to 0.3, "comp" to 0.2, "glow" to 0.4, "ect" to 0.2) }
+            if (c != null && c < 45) { tag += if (tag.isEmpty()) " — 식어 있을 때 떴어요" else " (식은 상태)"; add("injleak" to 0.3, "comp" to 0.2, "glow" to 0.4, "ect" to 0.2, "ivcarbon" to 0.5, "lifter" to 0.2) }
             if (where.isNotEmpty() && eff.isNotEmpty()) out += Ev("고장 순간: $where$tag", eff)
+            freezeTrim(f, spark, l)?.let { out += it }
         }
+        air(f, idleNow, out)
+        // 지운 지 얼마 안 돼서 다시 뜬 코드는 우연히 한 번 뜬 게 아니에요
+        val since = f.idle["clr_distance"]?.avg; val warm = f.idle["warmups"]?.avg
+        if (p.codes.any { it.live } && since != null && since < 60 && (warm ?: 0.0) <= 4) out += Ev("지운 뒤 ${f0(since)}km 만에 다시 떴어요 — 지금도 있는 고장이에요", w("lowv" to -1.3, "_wire" to 0.1, "follow" to -0.2))
 
         // 코드 모양(회로 낮음·높음·단선 / 성능)
         p.families.filter { !it.symptom }.forEach { fam ->
@@ -194,6 +214,36 @@ object Rules {
         return out
     }
 
+    /** 고장이 난 순간의 연료 보정. 지금은 정상이어도 그때 무엇이 모자랐는지 남아 있어요 */
+    private fun freezeTrim(f: Facts, spark: Boolean, load: Double?): Ev? {
+        if (!spark) return null
+        val t = listOf(1, 2).mapNotNull { b -> val s = f.freeze["stft$b"]; val l = f.freeze["ltft$b"]; if (s == null && l == null) null else (s ?: 0.0) + (l ?: 0.0) }.maxByOrNull { abs(it) } ?: return null
+        val now = f.worstTrim(); val s = "고장 순간 연료 보정 합 ${pct(t)}"; val high = (load ?: 0.0) > 55
+        // 지금 공회전도 같은 쪽으로 치우쳐 있으면 새 단서가 아니라 같은 단서예요. 두 번 세면 한 실린더 실화를 흡기 누설로 몰아요
+        if (now != null && !high && abs(now) > 9 && abs(t) > 9 && (now > 0) == (t > 0)) return Ev("$s — 지금과 같아요", if (t > 0) w("vleak" to 0.1, "lpump" to 0.1, "maf" to 0.1, "coil" to -0.1) else w("injleak" to 0.1, "purge" to 0.1, "vleak" to -0.1))
+        return when {
+            t > 13 && high && now != null && now < 9 -> Ev("$s, 지금 공회전은 ${pct(now)} — 힘을 쓸 때만 연료가 모자라요", w("lpump" to 1.1, "ffilter" to 0.9, "fprelay" to 0.3, "maf" to 0.5, "hpump" to 0.4, "vleak" to -1.0, "pcv" to -0.7))
+            t > 13 -> Ev("$s — 희박했어요", w("vleak" to 0.5, "pcv" to 0.2, "lpump" to 0.6, "ffilter" to 0.4, "maf" to 0.5, "exleak" to 0.2, "coil" to -0.5, "plug" to -0.4, "purge" to -0.5, "injleak" to -0.8))
+            t < -13 -> Ev("$s — 농후했어요", w("injleak" to 0.8, "purge" to 0.8, "maf" to 0.4, "railreg" to 0.4, "vleak" to -0.8, "lpump" to -0.7))
+            abs(t) < 8 -> Ev("$s — 그때도 연료는 맞았어요", w("vleak" to -0.6, "pcv" to -0.4, "lpump" to -0.5, "ffilter" to -0.4, "maf" to -0.4, "injleak" to -0.4, "purge" to -0.4, "coil" to 0.3, "plug" to 0.3))
+            else -> null
+        }
+    }
+
+    /** 흡기압·회전수·온도로 계산한 공기량과 센서가 잰 공기량 견주기. 두 센서가 서로를 검산해요 */
+    fun airModel(rpm: Double, mapKpa: Double, iatC: Double, liters: Double): Double = rpm / 120 * liters * mapKpa * 28.97 / (8.314 * (iatC + 273.15))
+    private fun air(f: Facts, idleNow: Boolean, out: MutableList<Ev>) {
+        if (!f.kind.spark || f.kind == EngineKind.HYBRID || !f.warm) return
+        val d = f.displacementL?.takeIf { it > 0.5 } ?: return; val iat = f.idle["iat"]?.avg?.takeIf { it in -20.0..90.0 } ?: 30.0
+        fun ratio(m: Map<String, Stat>): Double? { val g = m["maf"]?.avg ?: return null; val p = m["map"]?.avg ?: return null; val r = m["rpm"]?.avg ?: return null; return if (r < 500 || p < 15 || g <= 0) null else g / airModel(r, p, iat, d) }
+        val hi = ratio(f.rev)
+        // 회전수를 올린 구간이 있으면 그쪽이 더 믿을 만해요(흡기 누설의 영향이 작아요)
+        if (hi != null) { val s = "2500rpm 에서 공기량 센서 값이 계산값의 ${f0(hi * 100)}%"
+            if (hi < 0.55) out += Ev("$s — 적게 재요", w("maf" to 1.3, "vleak" to -0.4, "maps" to 0.4)) else if (hi > 1.15) out += Ev("$s — 많게 재요", w("maf" to 1.4, "maps" to 0.6, "injleak" to -0.5, "purge" to -0.5)) else out += Ev("$s — 두 센서가 서로 맞아요", w("maf" to -1.1, "maps" to -0.9)) }
+        else if (idleNow) f.idle["map"]?.avg?.takeIf { it < 50 }?.let { ratio(f.idle) }?.let { x -> val s = "공회전 공기량이 흡기압으로 계산한 값의 ${f0(x * 100)}%"
+            if (x < 0.42) out += Ev("$s — 센서를 안 거친 공기가 있거나 적게 재요", w("vleak" to 0.5, "maf" to 0.7, "maps" to 0.3)) else if (x > 1.08) out += Ev("$s — 많게 재요", w("maf" to 1.2, "maps" to 0.5, "injleak" to -0.4, "purge" to -0.4)) }
+    }
+
     /** 디젤 전용 값: 목표와 실제를 나란히 보내는 차에서는 '못 따라가는 것'이 바로 보여요 */
     private fun diesel(f: Facts, idleNow: Boolean, out: MutableList<Ev>) {
         fun v(k: String) = f.idle[k]?.avg
@@ -227,6 +277,10 @@ object Rules {
     }
 
     /** 묶음마다 '기계 쪽' 원인(회로형 코드면 덜 의심) */
+    /** 휠 속도 코드가 가리키는 바퀴(제조사마다 번호가 달라서 '서로 다른 바퀴인지'만 알면 돼요) */
+    private fun wheel(code: String): Int? { val n = code.takeIf { it.length == 5 && it[0] == 'C' }?.drop(1)?.toIntOrNull(16) ?: return null
+        return when (n) { in 0x31..0x33 -> 0; in 0x34..0x36 -> 1; in 0x37..0x39 -> 2; in 0x3A..0x3F -> 3; in 0x40..0x44 -> 4; in 0x45..0x49 -> 5; in 0x50..0x52 -> 6; in 0x1200..0x120B -> 10 + (n - 0x1200) / 3; else -> null } }
+
     private val MECH = mapOf("maf" to listOf("afilter", "vleak", "boostleak", "egro"), "map" to listOf("vleak", "egro"), "ect" to listOf("coolow", "thermo"), "o2front" to listOf("exleak", "vleak"), "o2rear" to listOf("exleak", "cat"),
         "etc" to listOf("thr"), "evpress" to listOf("evhose", "ccv"), "evpurge" to listOf("evhose"), "evvent" to listOf("evhose"), "egrckt" to listOf("egro"), "cam" to listOf("chain"), "crank" to listOf("tonering"), "knock" to listOf("knockreal"),
         "wss" to listOf("wring", "wsdirt"), "railsens" to listOf("railreg"), "railreg" to listOf("ffilter", "hpump", "lpump"), "dpfs" to listOf("dpfclog"), "tsol" to listOf("atf", "tclutch"), "ttemp" to listOf("atf"), "oilp" to listOf("oil", "bearing"))

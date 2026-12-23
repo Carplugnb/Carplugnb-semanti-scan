@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -66,7 +65,9 @@ fun SpecialScreen() {
     var ask by remember { mutableStateOf<Pair<String, CompletableFuture<Boolean>>?>(null) }
     var paste by rememberSaveable { mutableStateOf("") }
     var msg by remember { mutableStateOf<String?>(null) }
-    fun add(list: List<SpecialFunction>) { AppGraph.saveSpecials((defs.filter { d -> list.none { it.id == d.id } } + list)); msg = "정의 ${list.size}개를 넣었어요" }
+    var pick by remember { mutableStateOf<String?>(null) }; val rows = rememberLazyListState()
+    // 넣은 정의는 목록 맨 위로 올라가요. 보던 자리에 가려지지 않게 맨 위로 가서 바로 펼쳐 줘요
+    fun add(list: List<SpecialFunction>) { AppGraph.saveSpecials((defs.filter { d -> list.none { it.id == d.id } } + list)); msg = "정의 ${list.size}개를 넣었어요"; pick = list.firstOrNull()?.category; scope.launch { rows.scrollToItem(0) } }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching { add(SpecialFunction.listFrom(Json.parse(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()))) }.onFailure { msg = "불러오기 실패: ${it.message}" }
     }
@@ -93,7 +94,6 @@ fun SpecialScreen() {
     val focusHex = focus?.first?.let { "%03X".format(it) }
     var allSystems by remember { mutableStateOf(false) }
     val shown = if (focusHex != null && !allSystems) defs.filter { it.ecu.equals(focusHex, true) } else defs
-    var pick by remember { mutableStateOf<String?>(null) }
     var live by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     // 실행 가능 → 일반 절차 → 주의 → 정의 필요 → 미지원 순서
@@ -110,7 +110,7 @@ fun SpecialScreen() {
                 if (focusHex != null) TextButton(onClick = { allSystems = !allSystems }) { Text(if (allSystems) "이 시스템만" else "전체 시스템") }
             }
             if (!stack) TableHead { HeadCell("기능", Modifier.weight(1f)); HeadCell("구분", Modifier.width(col(110)), TextAlign.End) }
-            val ls = rememberLazyListState()
+            val ls = rows
             // 고른 줄이 시트에 가려지면 보이는 데까지 올려요
             LaunchedEffect(pick) { if (pick != null && pad > 0.dp) ls.layoutInfo.run { visibleItemsInfo.firstOrNull { it.key == pick }?.let { it.offset + it.size - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { ls.animateScrollBy(it.toFloat()) } } }
             androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), ls, contentPadding = PaddingValues(bottom = pad)) {

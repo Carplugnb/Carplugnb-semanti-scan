@@ -1,7 +1,7 @@
 # 실차 테스트 체크리스트 / Real-vehicle test checklist
 
-화면을 누르는 검사는 GitHub Actions 의 **Walk** 작업이 데모 차량으로 태블릿·폰 크기에서 자동으로 돌려요(`WalkTest`, 39가지). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
-The Walk workflow already taps through every screen on the demo vehicle. This list only covers what needs a real car. Never operate the app while driving.
+GitHub Actions 가 에뮬레이터에서 자동으로 하는 검사는 세 가지예요. **Walk** 는 데모 차량으로 쓰는 순서대로 해 보고(`WalkTest`) 모든 기능키를 눌러 봐요(`KeysTest`). **Bluetooth** 는 가상 진단기 두 개(클래식·BLE)와 진짜 블루투스로 페어링하고 연결해요(`BtTest`). **On-device AI** 는 기기 안 모델을 받아 물어봐요(`AiTest`). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
+CI already taps through every screen and every bottom key on the demo vehicle (Walk), links to two virtual adapters over real Bluetooth (Bluetooth) and downloads and asks an on-device model (On-device AI). This list only covers what needs a real car. Never operate the app while driving.
 
 차 상태: **키 ON** = 시동 끄고 계기판만 켜짐 · **공회전** = 정차 상태로 시동
 
@@ -53,6 +53,9 @@ The Walk workflow already taps through every screen on the demo vehicle. This li
 | 24 | 확인 답 누르기 → 되돌리기 | — | 순서가 바뀌었다가 돌아옴 | |
 | 25 | 디젤 차 (DPF · 레일 압력 코드) | 온간 공회전 | 목표값과 실제값 차이, DPF 앞뒤 압력이 근거에 나옴. 측정을 못 하는 시험은 목록에 안 나옴 | |
 | 26 | 고친 뒤 정비 기록 저장 → 수리 검증 | — | 다시 검색해서 코드가 안 돌아왔는지 적힘 | |
+| 26-1 | 손님 말에 "코일 갈았는데 그대로"처럼 이미 바꾼 부품 적기, 또는 원인을 펼쳐 '이미 바꾸거나 고쳐 봤어요' | — | 그 부품이 뒤로 밀리고 배선·제어기가 앞으로 옴 | |
+| 26-2 | 시운전 감시를 켜고 평소에 이상한 상황까지 달리기 | 주행(동승자가 봄) | 달리는 동안 이상한 순간이 저절로 적히고, 끝나면 'AI 진단'으로 이어짐. 멀쩡한 차에서 자꾸 뜨면 그 항목 이름을 적기 | |
+| 26-3 | 시운전 감시 중 화면을 끄거나 다른 앱으로 가기 | 주행(동승자가 봄) | 알림이 남아 있고 계속 읽음. 알림의 '끝내기'로 멈춤 | |
 
 ## 쓸 AI
 
@@ -63,6 +66,8 @@ The Walk workflow already taps through every screen on the demo vehicle. This li
 | 28a | "디스크 갈면 끝나?", "흡기 누설 어떻게 찾아?"처럼 방법 묻기 | — | 진단을 새로 시작하지 않고, 먼저 볼 것 → 확인하는 법 → 주의할 것을 답함. 답 아래 '정비 수첩'이 맞는 장인지, 현장에서 보기에 틀린 말이 없는지 적기 | |
 | 28b | 정비지침서 › 정비 수첩에서 증상으로 찾기 | — | 맞는 장이 위쪽에 나옴. 틀렸거나 빠진 내용은 제목과 함께 적기 | |
 | 29 | "배터리 괜찮아?" | 공회전 | 전압을 새로 읽고 답함 | |
+| 29-1 | 사진 단추로 플러그·커넥터·계기판 찍어 묻기 (Gemma 4 · Claude API) | — | 보이는 것과 안 보이는 것을 나눠 말하고, 확인 답에 가까우면 고를 단추가 나옴 | |
+| 29-2 | 마이크로 묻고 답 듣기 | 공회전 | 시동 소리 속에서도 알아듣고, 말로 물었을 때만 소리로 답함 | |
 | 30 | (램 12GB 이상, E4B) 원인 소견 | 공회전 | 원인 순서를 검토한 글이 나오고, 근거와 어긋나지 않음 | |
 | 31 | Claude 앱 연결: 비밀값 만들기 → 배포 → 저장하고 확인 | — | "연결 확인 끝". 다르면 어느 쪽이 다른지 알려 줌 | |
 | 32 | Claude 앱에서 "차 전체 진단해 줘" | 키 ON | 기기에서 검색이 돌고, 환경설정 › AI 의 'Claude 가 한 일'에 남음 | |
@@ -72,7 +77,7 @@ The Walk workflow already taps through every screen on the demo vehicle. This li
 
 | # | 확인할 것 | 차 상태 | 이렇게 되면 정상 | 결과 |
 |---|---|---|---|---|
-| 34 | 몇 개 고르고 고정출력 | 공회전 | 고른 것만 읽고 초당 횟수가 올라감 | |
+| 34 | 몇 개 고르고 고정출력 | 공회전 | 고른 것만 읽고 초당 횟수가 올라감. 진단기 이름과 초당 횟수 적기 | |
 | 35 | 녹화 5분 이상 → 저장데이터로 다시 보기 | 주행(동승자) | 처음부터 끝까지 다 있음 | |
 | 36 | 위글 테스트(커넥터 흔들기) | 공회전 | 기준을 벗어나면 소리·진동 | |
 | 37 | 디젤 차 센서 진단(10초) | 온간 공회전 | '디젤 기준', 레일·흡기 압력 판정 | |
@@ -135,3 +140,24 @@ The Walk workflow already taps through every screen on the demo vehicle. This li
 
 비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 들어가요. 공개 이슈에 올릴 때는 차대번호 뒷자리를 가려 주세요.
 Passwords, API keys, plate numbers and memos are never included; the VIN is. Mask it before posting to a public issue.
+
+## 실제로 고친 사례로 잰 진단 실력
+
+정비사가 끝까지 고친 이야기 가운데 공개된 62건을 사실만 추려 [`real_cases.tsv`](../core/src/test/resources/real_cases.tsv)에 옮겼어요(출처 주소 포함). 앱에는 코드·증상·손님 말·그 글에 나온 값만 주고, 진짜 원인을 몇 번째로 짚는지 봐요.
+
+아래는 **그 사례를 처음 풀었을 때의 점수**예요. 한 묶음을 풀 때마다 드러난 빈 곳을 지식에 채우고, 새 묶음은 채운 뒤에 처음 풀었어요.
+
+| 묶음 | 사례 | 처음 순위에서 3위 안 | 앱이 권한 확인을 따라가 찾음 | 다른 원인을 '확인됨'이라고 함 |
+|---|---|---|---|---|
+| 첫째 | 45 | 31 (69%) | 35 (78%) | 0 |
+| 둘째 | 13 | 6 (46%) | 9 (69%) | 0 |
+| 셋째 | 4 | 2 (50%) | 3 (75%) | 0 |
+| 모두 | 62 | 39 (63%) | 47 (76%) | 0 |
+
+읽을 때 알아 둘 것:
+
+- 차에 꽂아 본 게 아니라 글로 푼 문제예요. '따라가 찾음'은 앱이 권한 확인마다 진짜 원인이라면 나올 답을 넣은 결과라서, 현장에서 확인을 잘못 읽으면 더 낮아요.
+- 정비 매체가 소개한 사례라 쉬운 고장보다 헷갈리는 고장이 많아요.
+- 빈 곳을 다 채운 지금 다시 풀면 97%를 찾지만, 답을 알고 고친 점수라 실력으로 보면 안 돼요. 자체 검사에서 뒤로 가지 않는지 보는 데만 써요.
+
+`gradle :core:selfTest` 가 이 사례들을 매번 다시 풀고, 하나라도 엉뚱한 원인을 '확인됨'이라고 하면 실패해요.

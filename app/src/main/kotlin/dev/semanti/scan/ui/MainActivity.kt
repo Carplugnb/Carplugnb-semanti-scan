@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()   // 상태 표시줄 글자색은 ScanTheme 이 앱 밝기에 맞춰요
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
+        // 화면 상태를 담아 두는 곳은 첫 화면을 그리기 전에 만들어 둬요. 그리는 도중에 다른 스레드가 처음 건드리면 앱이 꺼져요
+        LiveState.paused
         handle(intent)
         setContent {
             val conn by AppGraph.conn.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(i: Intent?) {
         if (i?.getStringExtra("tab") == "ai") Ui.openAi()
+        if (i?.getStringExtra("tab") == "trip") Ui.openTool("trip")
         // 화면 캡처용(디버그 빌드만): 데모 차량에 붙어서 원하는 화면을 열어요. CI 에뮬레이터가 써요.
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
@@ -110,6 +113,8 @@ class MainActivity : ComponentActivity() {
             "start" -> d.reset()
             "howto" -> { d.reset(); d.ask("촉매 코드 떴는데 촉매 갈면 돼?") }
             "symptom" -> d.start(symptom = "s_startshake", note = "아침 첫 시동 때 덜덜 떨려요")
+            "odd" -> lifecycleScope.launch(Dispatchers.IO) { runCatching { AppGraph.link().command("04") }; AppGraph.lastReport.value = AppGraph.lastReport.value?.let { r -> r.copy(systems = r.systems.map { it.copy(dtcs = emptyList()) }, obdDtcs = emptyList()) }; d.reset(); d.start() }
+            "stall" -> d.start(symptom = "s_stall", note = "달리다가 가끔 꺼져요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }
             else -> { d.reset(); d.start() }
@@ -146,7 +151,7 @@ private fun KeepAwake() {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.LaunchedEffect(view) {
         while (true) {
-            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null
+            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null || dev.semanti.scan.TripRunner.state.value.running
             val rest = (if (Ui.place.value.tab == Tab.LIVE) 60 else 10) * 60_000L
             view.keepScreenOn = AppGraph.conn.value.connected && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
             kotlinx.coroutines.delay(5000)
@@ -167,7 +172,7 @@ fun Root(activity: MainActivity) {
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
     // 스캐너처럼 앱 바 → 차량 줄 → 본문 → 기능키 순서로 쌓아요. 앱 바와 기능키는 제자리에 있고 본문만 바뀌어요
-    val slot = remember { KeySlot() }; val typing = typingTight(); val rail = shortWindow && !narrowWindow
+    val slot = remember { KeySlot().also { Ui.slots["main"] = it } }; val typing = typingTight(); val rail = shortWindow && !narrowWindow
     val safe = WindowInsets.safeDrawing; val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
     val body: @Composable (Modifier) -> Unit = { m -> Surface(color = MaterialTheme.colorScheme.surface, modifier = m) { Box(Modifier.windowInsetsPadding(safe.only(if (rail) WindowInsetsSides.Start + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal))) {
         // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터

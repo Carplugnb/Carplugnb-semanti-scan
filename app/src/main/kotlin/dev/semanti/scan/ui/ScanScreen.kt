@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -134,16 +134,17 @@ private class Cell(val tx: String, val name: String, val result: SystemResult?)
 @Composable
 fun CodeRow(i: Int, d: Dtc, system: String?, selected: Boolean = false, onClick: (() -> Unit)? = null) = TableRow(i, selected = selected, onClick = onClick) {
     val ty = MaterialTheme.typography; val grey = MaterialTheme.colorScheme.onSurfaceVariant; val narrow = narrowPane
+    val notes by dev.semanti.scan.DtcNotes.notes.collectAsStateWithLifecycle(); val what = remember(d, notes) { d.description }   // 직접 적은 설명이 바로 보이게
     if (stackRows) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(d.full, style = ty.titleMedium, maxLines = 1); Text(system.orEmpty(), Modifier.weight(1f).padding(horizontal = 8.dp), style = ty.labelSmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis); DtcStateChip(d) }
-        Text(d.description, style = ty.bodyMedium)
+        Text(what, style = ty.bodyMedium)
     } else {
         if (system != null && !narrow) Text(system, Modifier.width(col(130)).padding(end = 8.dp), style = ty.bodySmall, maxLines = 2)
         Column(Modifier.width(col(96))) {
             Text(d.cell, style = ty.titleMedium, maxLines = 2)
             if (system != null && narrow) Text(system.substringBefore(" ("), Modifier.padding(end = 8.dp), style = ty.labelSmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(d.description, Modifier.weight(1f).padding(end = 8.dp), style = ty.bodyMedium)
+        Text(what, Modifier.weight(1f).padding(end = 8.dp), style = ty.bodyMedium)
         Box(Modifier.width(col(56)), contentAlignment = Alignment.Center) { DtcStateChip(d) }
     }
 }
@@ -375,9 +376,11 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
             else if (tx != null && !d.isSpn && !dev.semanti.scan.core.heavy.KLine.isTx(tx)) OutlinedButton(onClick = { scope.launch { extra = "읽는 중…"; extra = withContext(Dispatchers.IO) { faultData(tx, d) } } }) { Text("고장상황 · 발생 횟수") }
             if (d.code.startsWith("P030")) OutlinedButton(onClick = { Ui.openTool("obd:3") }) { Text("실린더별 실화") }
             OutlinedButton(onClick = { askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. 이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.") }) { Text("지침서에서 찾기") }
-            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())))) } }) { Text("웹에서 찾기") }
+            TextButton(onClick = { openWeb(activity, "https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())) }) { Text("웹에서 찾기") }
         }
-        extra?.let { Text(it, style = ty.bodyMedium) }
+        // 단추 아래에 붙는 답이 시트 밖에 있으면 안 나온 줄 알아요. 보이는 데까지 올려요
+        val answer = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; LaunchedEffect(extra) { if (extra != null) { withFrameNanos { }; answer.bringIntoView() } }
+        extra?.let { Text(it, Modifier.bringIntoViewRequester(answer), style = ty.bodyMedium) }
         Bulletins(activity, d.code)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.source(d.code) } + (notes[DtcText.key(d.code)]?.source?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = ty.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
@@ -389,7 +392,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         AlertDialog(onDismissRequest = { editing = false }, properties = STAY, title = { Text("${d.code} 설명") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("정비지침서나 경험으로 확인한 뜻을 한 줄로 적어 두면 이 기기에서 계속 보여요(최대 80자). 비우고 저장하면 지워요.", style = ty.bodySmall)
-                OutlinedTextField(txt, { txt = it.take(80) }, singleLine = false, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(txt, { txt = it.take(80) }, visualTransformation = KoWrap, singleLine = false, minLines = 2, modifier = Modifier.typed(txt).fillMaxWidth())
             } }, confirmButton = { Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, txt, "직접 적음"); editing = false }) { Text("저장") } }, dismissButton = { TextButton(onClick = { editing = false }) { Text("취소") } })
     }
 }
@@ -419,7 +422,7 @@ private fun Bulletins(activity: MainActivity, code: String) {
                 Text((if (t.fits(veh?.model, veh?.year)) "● " else "") + "${t.number} · ${t.date}", style = MaterialTheme.typography.bodyMedium)
                 Text(t.cars.joinToString { it.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("원문") }
+            TextButton(onClick = { openWeb(activity, t.url) }) { Text("원문") }
         } }
         if (list.size > 3) TextButton(onClick = { all = !all }) { Text(if (all) "접기" else "${list.size - 3}건 더 보기") }
         Text("미국에 공개된 북미용 원문(영문 PDF)이에요. 국내 차와 부품·절차가 다를 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
