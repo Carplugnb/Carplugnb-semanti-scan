@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면을 가득 채우는 창(차종 선택·라이선스 글)은 아래에서 올라와요. 서서히 비치면 뒤 화면 글과 겹쳐 보여요 -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/m3_enter" android:duration="350" android:fromYDelta="100%" android:toYDelta="0" />

@@ -135,9 +135,9 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
                         Box(Modifier.weight(1f)) { when (t) { 0 -> brandCol(Modifier.fillMaxHeight()); 1 -> modelCol(Modifier.fillMaxHeight()); 2 -> pair(0.45f, genCol, yearCol); else -> pair(0.6f, engCol, txCol) } }
                     } }
                 }
-                if (rail) KeyRailHost(slot)
+                if (rail) KeyRailHost(slot, hold = true)
             }
-            if (!rail) KeyBarHost(slot, false)
+            if (!rail) KeyBarHost(slot, false, hold = true)
             FunctionKeys(listOf(
                 FKey("확인", Icons.Outlined.Check, enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), main = true) { saveAndApplyVehicle(r); onDone() },
                 FKey(if (busy) "읽는 중" else "VIN 자동", Icons.Outlined.QrCodeScanner, enabled = !busy) {

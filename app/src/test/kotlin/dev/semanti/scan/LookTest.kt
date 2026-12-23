@@ -51,15 +51,17 @@ class LookTest {
         dialog()?.let { d -> cv.drawColor(0x66000000); cv.save(); cv.translate((v.width - d.width) / 2f, (v.height - d.height) / 2f); d.draw(cv); cv.restore() }
         f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
-    /** 눕혔다 세우기를 되풀이하고 처음 모양으로 돌려놔요. 꺼지면 그 까닭을 돌려줘요 */
+    /** 눕혔다 세우기를 되풀이하고 처음 모양으로 돌려놔요(창 크기도 진짜로 바꿔요). 꺼지면 그 까닭을 돌려줘요 */
     private fun turn(c: org.robolectric.android.controller.ActivityController<MainActivity>, sz: String, times: Int, ms: Long): String? {
         val q = size.getValue(sz.substringBefore('@')); val (w, h) = Regex("w(\\d+)dp-h(\\d+)dp").find(q)!!.destructured; val v = c.get().window.decorView
         return runCatching { repeat(times + times % 2) { i -> val (a, b) = if (i % 2 == 0) h to w else w to h
             RuntimeEnvironment.setQualifiers("ko-rKR-" + q.replace("w${w}dp-h${h}dp", "w${a}dp-h${b}dp").replace(Regex("-(port|land)-"), if (a.toInt() > b.toInt()) "-land-" else "-port-")); RuntimeEnvironment.setFontScale(sz.substringAfter('@', "1").toFloat())
-            c.configurationChange(c.get().resources.configuration); val m = c.get().resources.displayMetrics.density
-            fun px(dp: String) = View.MeasureSpec.makeMeasureSpec((dp.toInt() * m).toInt(), View.MeasureSpec.EXACTLY)
-            v.measure(px(a), px(b)); v.layout(0, 0, v.measuredWidth, v.measuredHeight); spin(ms); v.draw(Canvas(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)))
-        } }.exceptionOrNull()?.toString()
+            c.configurationChange(c.get().resources.configuration)
+            org.robolectric.shadow.api.Shadow.extract<Any>(View::class.java.getMethod("getViewRootImpl").invoke(v)).let { it.javaClass.getMethod("callDispatchResized").invoke(it) }
+            // 진짜 기기처럼 16ms 마다 한 장씩 그려요. 그리지 않으면 자리 잡기가 밀려서 있을 수 없는 배치가 섞여요
+            val cv = Canvas(Bitmap.createBitmap(1600, 1600, Bitmap.Config.ARGB_8888)); repeat((ms / 16).toInt()) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); v.draw(cv) }
+            check(v.width > v.height == a.toInt() > b.toInt()) { "창이 안 돌았어요 ${v.width}x${v.height}" }
+        } }.exceptionOrNull()?.let { it.cause?.toString() ?: it.toString() }
     }
 
     @Test fun draw() {
@@ -74,9 +76,9 @@ class LookTest {
                 AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름")
                 c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
                 a.firstOrNull { it.startsWith("roll:") }?.split(":")?.let { q -> repeat(q[1].toInt()) { i -> val end = System.currentTimeMillis() + 60; while (System.currentTimeMillis() < end) Thread.sleep(5); repeat(q[2].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }; save(v, File(out, "%s-%02d.png".format(name, i))) } }   // 누르지 않고 화면을 연 순간부터 찍어요
+                a.firstOrNull { it.startsWith("turn:") }?.split(":")?.let { t -> spin(1200); turn(c, sz, t[1].toInt(), t[2].toLong())?.let { audit.append("$name\t$sz\t돌리면 꺼짐\t$it\n"); println("돌리면 꺼짐 $name $it") } }
                 // 값이 계속 바뀌는 화면은 여기서 자리 잡기(레이아웃)가 뒤로 밀려서, 한 번 그려 자리를 잡게 한 다음 더 기다려요
                 val nap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); spin(300); v.draw(Canvas(nap)); spin((a.getOrElse(3) { "2.5" }.toDouble() * 1000).toLong()); v.draw(Canvas(nap)); nap.recycle(); spin(300)
-                a.firstOrNull { it.startsWith("turn:") }?.split(":")?.let { t -> turn(c, sz, t[1].toInt(), t[2].toLong())?.let { audit.append("$name\t$sz\t돌리면 꺼짐\t$it\n"); println("돌리면 꺼짐 $name $it") } }
                 a.drop(5).filter { !it.startsWith("roll:") && !it.startsWith("turn:") }.forEach { p -> if (p.startsWith("film:")) { val q = p.split(":"); val (x, y) = q[1].split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y)
                         repeat(q[2].toInt()) { i -> save(v, File(out, "%s-%02d.png".format(name, i))); repeat(q[3].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }; spin(600) }
                     else { val (x, y) = p.split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y); spin(900) } }

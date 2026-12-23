@@ -108,10 +108,11 @@ private val TYPE = Typography().run {
 /** 상태 표시줄·아래 줄 글자색을 바탕 밝기에 맞추기 */
 private fun bars(w: android.view.Window?, v: android.view.View, dark: Boolean) { w?.let { WindowCompat.getInsetsController(it, v).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } } }
 
-/** 화면을 가득 채우는 창: 상태 표시줄 자리가 어둡게 깔리지 않게 하고 글자색도 바탕에 맞춰요 */
+/** 화면을 가득 채우는 창: 상태 표시줄 자리가 어둡게 깔리지 않게 하고 글자색도 바탕에 맞춰요. 열 때는 아래에서 올라오고 닫을 때는 내려가요 */
 @Composable
 fun DialogBars() { val v = LocalView.current; val dark = MaterialTheme.colorScheme.isDark
-    SideEffect { (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND); bars(it, v, dark) } } }
+    SideEffect { (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND); bars(it, v, dark)
+        if (it.attributes.windowAnimations != dev.semanti.scan.R.style.FullDialogMotion) it.setWindowAnimations(dev.semanti.scan.R.style.FullDialogMotion) } } }
 
 @Composable
 fun ScanTheme(brand: Brand, darkMode: String, content: @Composable () -> Unit) {

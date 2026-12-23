@@ -207,15 +207,15 @@ fun FunctionKeys(keys: List<FKey>, more: List<FKey> = emptyList()) {
     else if (here.front) { SideEffect { slot.put(here.name, keys, more) }; DisposableEffect(slot, here.name) { onDispose { slot.leave(here.name) } } }
 }
 
-/** 아래 앱 바 자리. 키가 없는 화면이나 키보드가 올라온 동안에는 접혀요 */
+/** 아래 앱 바 자리. 키가 없는 화면이나 키보드가 올라온 동안에는 접혀요. hold 면 키가 정해지기 전에도 자리를 잡아 둬요(창이 열리자마자 목록이 줄어들지 않게) */
 @Composable
-fun KeyBarHost(slot: KeySlot, hidden: Boolean) = AnimatedContent(slot.shown.takeIf { !hidden }, contentKey = { it?.screen }, transitionSpec = { Motion.through() }, contentAlignment = Alignment.BottomCenter, label = "keys") { k ->
-    if (k != null) KeyBar(k.keys, k.more) else Spacer(Modifier.fillMaxWidth())
+fun KeyBarHost(slot: KeySlot, hidden: Boolean, hold: Boolean = false) = AnimatedContent(slot.shown.takeIf { !hidden }, contentKey = { it?.screen }, transitionSpec = { Motion.through() }, contentAlignment = Alignment.BottomCenter, label = "keys") { k ->
+    if (k != null) KeyBar(k.keys, k.more) else Spacer(Modifier.fillMaxWidth().height(if (!hold || hidden) 0.dp else if (shortWindow) 56.dp else 80.dp))
 }
 
 /** 세로가 짧은 창(휴대전화 가로)에서는 기능키가 오른쪽 레일로 가서 내용이 보이는 높이를 지켜요 */
 @Composable
-fun KeyRailHost(slot: KeySlot) = AnimatedContent(slot.shown, contentKey = { it?.screen }, transitionSpec = { Motion.through() }, label = "keys") { k -> if (k != null) KeyRail(k.keys, k.more) else Spacer(Modifier.fillMaxHeight()) }
+fun KeyRailHost(slot: KeySlot, hold: Boolean = false) = AnimatedContent(slot.shown, contentKey = { it?.screen }, transitionSpec = { Motion.through() }, label = "keys") { k -> if (k != null) KeyRail(k.keys, k.more) else Spacer(Modifier.fillMaxHeight().width(if (hold) 88.dp else 0.dp)) }
 
 @Composable
 private fun KeyBar(keys: List<FKey>, more: List<FKey>) = BarText(1.15f) { BoxWithConstraints(Modifier.fillMaxWidth()) {

@@ -32,7 +32,16 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** 눕히거나 세우면 목록 맨 앞 칸(거르기·찾기)이 생겼다 없어져요. 맨 위를 보고 있었으면 맨 위에 다시 맞춰서 첫 줄이 반쯤 잘려 보이지 않게 해요 */
+@Composable
+fun SettleTop(first: () -> Int, then: suspend () -> Unit = {}, toTop: suspend () -> Unit) {
+    val short = shortWindow; val was = remember { booleanArrayOf(short) }
+    // 돌리는 순간에는 새 방향에 앞 창 크기가 한두 장 섞여 와요. 자리를 잡은 뒤에 맞춰요(기기가 도는 동안이라 눈에 안 띄어요)
+    LaunchedEffect(short) { if (was[0] != short) { was[0] = short; delay(150); if (first() <= 1) toTop(); then() } }
+}
 
 /**
  * 목록과 상세를 같이 두는 틀. 넓은 창은 오른쪽 카드, 좁은 창은 아래에서 올라오는 시트예요(머티리얼 3 목록-상세, 표준 하단 시트).

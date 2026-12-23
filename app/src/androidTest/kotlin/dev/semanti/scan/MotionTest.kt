@@ -33,7 +33,7 @@ class MotionTest {
     private fun sh(c: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
     private fun ui(f: () -> Unit) = inst.runOnMainSync(f)
     private fun find(ms: Long = 40_000, f: () -> Point?): Point { val end = SystemClock.uptimeMillis() + ms
-        while (true) { inst.uiAutomation.clearCache(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) throw AssertionError("누를 것을 못 찾았어요: $log"); Thread.sleep(100) } }
+        while (true) { inst.uiAutomation.clearCache(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) { runCatching { d.takeScreenshot(File(out, "fail-$name.png")); d.dumpWindowHierarchy(File(out, "fail-$name.xml")) }; throw AssertionError("누를 것을 못 찾았어요: $log") }; Thread.sleep(100) } }
     private fun act(what: String, wait: Long = 1100, f: () -> Unit) { log.append(SystemClock.uptimeMillis() - t0).append('\t').append(what).append('\n'); f(); Thread.sleep(wait) }
     private fun tap(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.minByOrNull { it.y } }; act(text, wait) { d.click(p.x, p.y) } }
     private fun key(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.maxByOrNull { it.y } }; act("키 $text", wait) { d.click(p.x, p.y) } }
@@ -81,7 +81,7 @@ class MotionTest {
         key("전체 도구"); tap("부가기능"); tap("조향각 센서 다시 맞추기"); tap("공회전 다시 학습"); back(); back(); tap("강제구동", 2000); key("센서데이터"); key("센서데이터"); back(); tap("OBD-II", 2500); tap("자기진단"); tap("고장상황", 1800); tap("온보드 시험", 1800); back(); back()
     }
 
-    @Test fun m4_ai() { if (AppGraph.lastReport.value == null) { ScanRunner.start(ScanRunner.Request()); val end = SystemClock.uptimeMillis() + 60_000; while (AppGraph.lastReport.value == null && SystemClock.uptimeMillis() < end) Thread.sleep(200) }
+    @Test fun m4_ai() { AppGraph.demoCar?.latencyMs = 15; if (AppGraph.lastReport.value?.stopped != false) { ScanRunner.start(ScanRunner.Request()); val end = SystemClock.uptimeMillis() + 60_000; while (AppGraph.lastReport.value?.stopped != false && SystemClock.uptimeMillis() < end) Thread.sleep(200) }
         ui { DiagRunner.reset() }
         film("m4_ai") { tap("AI 진단"); tap("방금 검색한 결과로", 2500); key("건너뛰기", 3000); tap("공회전에서만 희박해요", 1500); key("되돌리기", 1500); act("다른 문제", 1200) { val p = find { d.findObject(By.pkg(pkg).textStartsWith("2. "))?.visibleCenter }; d.click(p.x, p.y) }; back() }
     }

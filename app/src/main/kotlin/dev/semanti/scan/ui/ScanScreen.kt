@@ -53,8 +53,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -180,7 +182,8 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
 
     Column(Modifier.fillMaxSize()) {
         if (focusHex != null) PaneTitle("${focus.second}  ·  $focusHex") else TabStrip(listOf("시스템", "고장코드"), if (byCode) 1 else 0) { byCode = it == 1 }
-        Reveal(run.busy) {
+        // 끝나는 순간 상태가 비워져요. 접히는 동안에는 마지막 단계와 %를 그대로 보여 줘요
+        Reveal(run.takeIf { it.busy }) { run ->
             Column(Modifier.padding(horizontal = sidePad, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text((if (run.clearing) "" else "통신 중 · ") + run.step, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${(run.frac * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
@@ -215,13 +218,17 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
             // 시트가 닫히는 동안에도 보던 내용을 그대로 보여 줘요
             val last = remember { arrayOfNulls<String>(2) }; if (open) { last[0] = selected; last[1] = selCode }
             ListDetail(open, full, { full = it }, { close() }, Modifier.weight(1f).fillMaxWidth(), list = { pad ->
+                val hidden by rememberUpdatedState(pad)   // 돌리는 순간에는 앞 배치의 값이 한 번 더 와요. 자리를 잡은 뒤의 값으로 봐요
                 // 시스템 ↔ 고장코드도 탭이라 고른 쪽에서 밀려 들어와요
                 AnimatedContent(codeView, Modifier.fillMaxSize(), transitionSpec = { Motion.screen(targetState, shift) }, label = "view") { codesTab -> Column {
                     if (!short) chips(codesTab)
                     Reveal(finding) { OutlinedTextField(query, { query = it }, placeholder = { Text("시스템·코드 찾기") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) }
                     if (!codesTab) {
                         val gs = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-                        LaunchedEffect(open, selected) { if (open && pad > 0.dp) gs.layoutInfo.run { visibleItemsInfo.firstOrNull { it.key == selected }?.let { it.offset.y + it.size.height - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { gs.animateScrollBy(it.toFloat()) } } }
+                        // 시트가 가린 줄이면 그만큼 밀어 올려서 고른 칸이 보이게
+                        suspend fun show() { if (open && hidden > 0.dp) gs.layoutInfo.run { visibleItemsInfo.firstOrNull { it.key == selected }?.let { it.offset.y + it.size.height - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { gs.animateScrollBy(it.toFloat()) } } }
+                        LaunchedEffect(open, selected) { withFrameNanos { }; show() }
+                        SettleTop({ gs.firstVisibleItemIndex }, { show() }) { gs.scrollToItem(0) }
                         LazyVerticalGrid(GridCells.Adaptive(if (narrowPane) col(156) else col(210)), Modifier.weight(1f).fillMaxWidth(), gs, contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 8.dp, bottom = 16.dp + pad),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (short) item(key = "chips", span = { GridItemSpan(maxLineSpan) }) { chips(false) }
@@ -238,7 +245,9 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                             (if (obdOk) r.obdDtcs.filter { o -> shown.none { c -> c.result?.dtcs.orEmpty().any { it.full == o.full } } }.map { obdSys to it } else emptyList())
                         val keys = remember(codes) { val n = HashMap<String, Int>(); codes.map { (s, d) -> val k = "${s.tx}/${d.full}"; "$k/${n.merge(k, 1, Int::plus)}" } }
                         val ls = androidx.compose.foundation.lazy.rememberLazyListState()
-                        LaunchedEffect(open, selected, selCode) { if (open && pad > 0.dp) ls.layoutInfo.run { visibleItemsInfo.firstOrNull { (it.key as? String)?.startsWith("$selected/$selCode/") == true }?.let { it.offset + it.size - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { ls.animateScrollBy(it.toFloat()) } } }
+                        suspend fun show() { if (open && hidden > 0.dp) ls.layoutInfo.run { visibleItemsInfo.firstOrNull { (it.key as? String)?.startsWith("$selected/$selCode/") == true }?.let { it.offset + it.size - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { ls.animateScrollBy(it.toFloat()) } } }
+                        LaunchedEffect(open, selected, selCode) { withFrameNanos { }; show() }
+                        SettleTop({ ls.firstVisibleItemIndex }, { show() }) { ls.scrollToItem(0) }
                         if (!short) CodeHead(focusHex == null)
                         LazyColumn(Modifier.weight(1f), ls, contentPadding = PaddingValues(bottom = pad)) {
                             if (short) item(key = "chips") { chips(true); CodeHead(focusHex == null) }

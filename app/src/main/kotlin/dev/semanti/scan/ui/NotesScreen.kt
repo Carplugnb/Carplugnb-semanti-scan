@@ -73,7 +73,7 @@ internal fun NotesTab() {
     LaunchedEffect(shot) { if (shot == "note") open = "브레이크 저더(제동 떨림)" }   // 화면 촬영용
     val wide = twoPane; val short = shortWindow; val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
     // 찾는 말이나 분야를 바꾸면 맨 위부터. 한 장을 읽고 돌아오면 보던 자리 그대로
-    val ls = key(q, area) { rememberLazyListState() }
+    val ls = key(q, area) { rememberLazyListState() }; SettleTop({ ls.firstVisibleItemIndex }) { ls.scrollToItem(0) }
     InnerBack(!wide && note != null) { open = null }
     val find: @Composable () -> Unit = {
         OutlinedTextField(q, { q = it }, label = { Text("증상·부품·시험 이름") }, placeholder = { Text("공회전에서만 연료 보정이 높아", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,

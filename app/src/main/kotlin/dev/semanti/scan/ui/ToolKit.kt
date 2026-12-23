@@ -95,7 +95,7 @@ fun StatusLine(busy: String?, error: String? = null, message: String? = null, fr
     val here = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     LaunchedEffect(busy != null, error, message) { if (busy != null || error != null || message != null) here.bringIntoView() }
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(here)) {
-        Reveal(busy) { b -> Column(Modifier.padding(bottom = 8.dp)) {
+        Reveal(busy?.let { it to frac }) { (b, frac) -> Column(Modifier.padding(bottom = 8.dp)) {
             Text(b, Modifier.padding(horizontal = sidePad, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
             if (frac != null) Progress(frac, Modifier.padding(horizontal = sidePad)) else LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = sidePad))
         } }

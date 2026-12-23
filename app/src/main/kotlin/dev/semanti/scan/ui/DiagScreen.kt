@@ -200,7 +200,7 @@ private fun ReadingPane(st: DiagRunner.State) {
                 Text(s.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (run) FontWeight.Medium else null)
                 Text(if (run && s.id == "codes" && scan.running) scan.step else s.result, Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
             }
-            Reveal(run && s.id == "codes" && scan.running) { Progress(scan.frac, Modifier.padding(horizontal = sidePad, vertical = 8.dp)) }
+            Reveal(scan.frac.takeIf { run && s.id == "codes" && scan.running }) { Progress(it, Modifier.padding(horizontal = sidePad, vertical = 8.dp)) }
         }
         // 고장코드가 나오는 대로 보여 줘요(기다리는 동안 볼 것)
         val live = scan.live.filter { it.dtcs.isNotEmpty() }
