@@ -19,6 +19,12 @@ Screens, order and wording follow a workshop scan tool: pick the car → pick a 
 
 *AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. Values the app measures only narrow the list; a cause counts as confirmed after a hands-on check, and then the screen shows the repair, what to replace with it and how to verify it. It starts from the codes or from the customer's words ("shakes on cold start", Korean shop slang included), and every step works without any AI.
 
+- **Parts already replaced** — write "swapped the coil, no change" in the customer note, or open a cause and tap *이미 바꾸거나 고쳐 봤어요*: that part drops down the list and its wiring and control unit move up.
+- **Test-drive watch** — while a passenger watches, the app follows fuel trims, temperatures, voltage, rail pressure, misfires and sensor signals that cut out for a moment, records the moment something goes wrong, says it aloud, and starts the diagnosis from that moment. It keeps running with the screen off.
+- **Photo and voice** — ask with a photo of a spark plug or a connector (needs an AI that reads images), or ask by voice and hear the answer.
+
+**Scored on real repairs.** On 62 published cases that a technician repaired to the end, solved for the first time, the true cause was in the top three 63% of the time, was found by following the app's checks 76% of the time, and no other cause was ever marked as confirmed. These are written cases, not cars on the adapter. Scores per batch and the caveats are in [TESTING.md](docs/TESTING.md#실제로-고친-사례로-잰-진단-실력) (Korean).
+
 The AI sits on top of that evidence. How much it is trusted with depends on the model:
 
 | AI | What it does |
@@ -30,7 +36,7 @@ The AI sits on top of that evidence. How much it is trusted with depends on the 
 | Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
 | Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
 
-**Shop notebook.** The app ships 253 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
+**Shop notebook.** The app ships 283 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
 
 Scores on multiple-choice questions written for this project (not the official exam; questions and runner in [`scripts/ai_exam`](scripts/ai_exam)):
 
@@ -104,7 +110,7 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 ## Build and test
 
 ```bash
-gradle :core:selfTest          # about 520 checks against the simulated ELM327 + car
+gradle :core:selfTest          # about 590 checks against the simulated ELM327 + car
 gradle :app:assembleDebug      # APK (CI does this on every push — see Actions)
 bash scripts/walk.sh           # taps through the app on an emulator, tablet and phone size (the Walk workflow)
 bash scripts/bt.sh             # pairs and links over real Bluetooth with two virtual adapters (the Bluetooth workflow)

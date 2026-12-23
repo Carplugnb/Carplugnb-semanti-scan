@@ -48,6 +48,8 @@ data class Facts(
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
     val warm get() = coolant?.let { it >= 70 } ?: true
+    /** 터보 차인지. 고른 엔진 이름이나 대기압을 넘는 흡기압으로 알아요. 모르면 null */
+    val turbo: Boolean? get() = when { kind == EngineKind.DIESEL -> true; listOfNotNull(idle["map"]?.max, rev["map"]?.max, freeze["map"]).any { it > 118 } || TURBO.containsMatchIn(vehicle) -> true; ENGINE_NAME.containsMatchIn(vehicle) -> false; else -> null }
     /** 연료 보정 합(단기+장기). 뱅크별 */
     fun trim(bank: Int, from: Map<String, Stat> = idle): Double? { val s = from["stft$bank"]?.avg; val l = from["ltft$bank"]?.avg; return if (s == null && l == null) null else (s ?: 0.0) + (l ?: 0.0) }
     fun worstTrim(from: Map<String, Stat> = idle): Double? = listOfNotNull(trim(1, from), trim(2, from)).maxByOrNull { kotlin.math.abs(it) }
@@ -55,6 +57,10 @@ data class Facts(
     /** 실화가 몰린 실린더(10회 이상이면서 전체의 60% 이상) */
     val misfireCyl: Int? get() { val top = misfire.maxByOrNull { it.value } ?: return null; val sum = misfire.values.sum(); return top.key.takeIf { top.value >= 10 && top.value >= sum * 0.6 } }
 }
+
+private val TURBO = Regex("터보|turbo|T-?GDi|TFSI|TSI|에코부스트|ecoboost|GDT", RegexOption.IGNORE_CASE)
+/** 엔진 이름까지 적혀 있는지("가솔린 2.0", "스마트스트림 G2.5 GDi") */
+private val ENGINE_NAME = Regex("(가솔린|휘발유|LPG|하이브리드)[^,]*\\d\\.\\d")
 
 /** 사실 모으기: 고장코드 → 고장 순간 → 센서 → 온보드 시험. 읽기만 해요 */
 object Collector {

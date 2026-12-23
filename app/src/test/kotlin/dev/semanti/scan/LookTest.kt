@@ -42,7 +42,8 @@ class LookTest {
     /** s 아주 작은 폰 · n 작은 폰 · p 폰 · w 폰 가로 · h 화면 분할 · k 키보드가 올라온 폰 · f 접는 폰 · t 태블릿 세로 · l 태블릿 가로 · y 8.8인치 태블릿 세로 · Y 8.8인치 태블릿 가로 · v 그 태블릿을 세워 반으로 나눈 창 · V 눕혀 반으로 나눈 창 (상태 표시줄과 제스처 자리 48dp 를 뺀 높이) */
     private val size = mapOf("s" to "w320dp-h520dp-port-notnight-xhdpi", "n" to "w360dp-h592dp-port-notnight-xhdpi", "p" to "w393dp-h873dp-port-notnight-440dpi", "w" to "w800dp-h336dp-land-notnight-xhdpi",
         "h" to "w411dp-h400dp-land-notnight-xhdpi", "k" to "w393dp-h545dp-port-notnight-xhdpi", "f" to "w673dp-h800dp-port-notnight-xhdpi", "t" to "w900dp-h1280dp-port-notnight-xhdpi", "l" to "w1280dp-h900dp-land-notnight-xhdpi",
-        "y" to "w692dp-h1041dp-port-notnight-440dpi", "Y" to "w1105dp-h628dp-land-notnight-440dpi", "v" to "w692dp-h500dp-land-notnight-440dpi", "V" to "w548dp-h628dp-port-notnight-440dpi")
+        "y" to "w692dp-h1041dp-port-notnight-440dpi", "Y" to "w1105dp-h628dp-land-notnight-440dpi", "v" to "w692dp-h500dp-land-notnight-440dpi", "V" to "w548dp-h628dp-port-notnight-440dpi",
+        "T" to "w692dp-h3000dp-port-notnight-xhdpi", "N" to "w360dp-h3600dp-port-notnight-xhdpi")   // 아주 긴 화면: 스크롤해야 보이는 데까지 한 장에
 
     private fun spin(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); Thread.sleep(3) }; repeat(40) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }   // 마지막 40장은 움직임이 끝까지 가게
 

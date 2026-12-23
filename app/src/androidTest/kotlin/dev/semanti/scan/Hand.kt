@@ -86,6 +86,10 @@ abstract class Hand {
     /** 다른 앱(보내기 창 등)이 떴다가 돌아오기 */
     protected fun outside(what: String) { until("$what 창이 안 떠요", 10_000) { d.currentPackageName != pkg || d.hasObject(By.pkg("com.android.intentresolver")) || d.hasObject(By.pkg("android")) }; Thread.sleep(700); d.pressBack(); Thread.sleep(900); if (d.currentPackageName != pkg) { d.pressBack(); Thread.sleep(900) } }
 
+    /** 글자를 크게 적은 그림(사진 대신) */
+    protected fun picture(text: String): ByteArray { val b = android.graphics.Bitmap.createBitmap(640, 400, android.graphics.Bitmap.Config.ARGB_8888); android.graphics.Canvas(b).apply { drawColor(android.graphics.Color.rgb(250, 205, 60)); drawText(text, 40f, 250f, android.graphics.Paint().apply { color = android.graphics.Color.BLACK; textSize = 150f; isFakeBoldText = true; isAntiAlias = true }) }
+        return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
+
     /** 지운 적 없는 새 데모 차량에 붙기 */
     protected fun freshCar() { AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
     protected fun scanned() { if (AppGraph.lastReport.value?.obdDtcs.isNullOrEmpty()) { freshCar(); ScanRunner.start(ScanRunner.Request()); until("고장코드 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null } } }

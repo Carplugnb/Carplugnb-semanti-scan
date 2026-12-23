@@ -60,6 +60,16 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     override var demoEngine = DemoCar.Engine.RUN
         set(v) { if (v != DemoCar.Engine.RUN && field == DemoCar.Engine.RUN) stoppedAt = System.currentTimeMillis(); field = v }
     @Volatile private var stoppedAt = 0L
+    override var demoDrive = false
+        set(v) { if (v && !field) droveAt = System.currentTimeMillis(); field = v }
+    @Volatile private var droveAt = 0L
+    /** 검사에서 데모 주행을 빨리 감을 때 */
+    @Volatile var roadPace = 1.0
+    /** 달리는 동안의 속도와 페달. 이 차는 서 있을 때만 희박해요(흡기 누설) */
+    private fun road(pid: Int): List<Int>? { val p = (System.currentTimeMillis() - droveAt) / 1000.0 * roadPace % 45; fun w(v: Int) = listOf(v shr 8 and 0xFF, v and 0xFF)
+        val acc = p in 12.0..22.0; val sp = when { p < 12 -> 0.0; p < 22 -> (p - 12) * 8.5; p < 36 -> 85.0; else -> (45 - p) * 9.4 }; val stand = sp < 3; val rpm = if (stand) 812 else if (acc) 1700 + ((p - 12) % 3.4 * 520).toInt() else 1250 + (sp * 9).toInt(); fun j(r: Int) = rnd.nextInt(-r, r + 1)
+        return when (pid) { 0x0D -> listOf(sp.toInt()); 0x0C -> w((rpm + j(12)) * 4); 0x04 -> listOf((if (acc) 198 else if (stand) 59 else 92) + j(3)); 0x0B -> listOf((if (acc) 90 else if (stand) 32 else 46) + j(2)); 0x10 -> w((if (acc) 3900 else if (stand) 350 else 1350) + j(20)); 0x11, 0x45 -> listOf(if (acc) 120 else if (stand) 38 else 58)
+            0x06 -> listOf((if (stand) 137 else 129) + j(3)); 0x07 -> listOf(if (stand) 140 else 130); else -> null } }
     private fun still(pid: Int): List<Int>? { val sec = (System.currentTimeMillis() - stoppedAt) / 1000.0
         fun w(v: Int) = listOf(v shr 8 and 0xFF, v and 0xFF)
         return when (pid) {
@@ -98,6 +108,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     @Volatile private var monitoring = false
     private var monTick = 0
     private val rnd = Random(7)
+    /** 고장이 난 순간의 기록: 저장된 값이라 물을 때마다 같아요 (공회전 812rpm, 부하 24%, 냉각수 88℃, 연료 보정 합 +14.8%) */
+    private val MOMENT = mapOf(0x04 to listOf(61), 0x05 to listOf(128), 0x06 to listOf(137), 0x07 to listOf(138), 0x0B to listOf(32), 0x0C to listOf(0x0C, 0xB0), 0x0D to listOf(0), 0x0F to listOf(71))
 
     private val ecus = mapOf(
         "7E0" to "7E8", "7E1" to "7E9", "713" to "77D", "7D1" to "7D9", "7D2" to "7DA", "7D4" to "7DC", "7C6" to "7CE", "7B3" to "7BB",
@@ -239,6 +251,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private val dieselMore = setOf(0x23, 0x69, 0x6D, 0x70, 0x71, 0x78, 0x7A, 0x7C, 0x8B)
     private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + dieselMore else ecmPids
     private fun pv(pid: Int): List<Int>? {
+        if (demoDrive && !(quirks.diesel && pid in notOnDiesel)) road(pid)?.let { return it }
         if (demoEngine != DemoCar.Engine.RUN && !(quirks.diesel && pid in notOnDiesel)) still(pid)?.let { return it }
         if (!quirks.diesel) return pidValue(pid)
         return when (pid) {
@@ -275,7 +288,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
             0x02 -> { val p = r.getOrNull(1) ?: return null
                 when { p == 0x00 -> listOf(0x42, 0, 0) + bitmap(setOf(0x02, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0F), 0)
                        p == 0x02 -> if (cleared) listOf(0x42, 2, 0, 0, 0) else listOf(0x42, 2, 0, 0x03, 0x00)
-                       else -> pidValue(p)?.let { listOf(0x42, p, 0) + it } } }
+                       else -> (MOMENT[p] ?: pidValue(p))?.let { listOf(0x42, p, 0) + it } } }
             0x03 -> if (cleared) listOf(0x43, 0) else listOf(0x43, 0x02, 0x03, 0x00, 0x01, 0x71)
             0x07 -> if (cleared) listOf(0x47, 0) else listOf(0x47, 0x01, 0x04, 0x20)
             0x0A -> listOf(0x4A, 0x00)

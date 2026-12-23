@@ -55,7 +55,7 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     fun drive(ids: Collection<String>): Drive? = ids.mapNotNull { driveOf[it] }.minByOrNull { listOf("stop", "soon", "ok").indexOf(it.level) }
     val byId = families.associateBy { it.id }
     /** 이름으로 시험 찾기. "wiggle@cam" 처럼 묶음이 붙어 있으면 그 부품만 보는 시험이에요 */
-    fun test(id: String): DiagTest? = tests.firstOrNull { it.id == id.substringBefore('@') }?.let { t -> id.substringAfter('@', "").let { f -> if (f.isEmpty()) t else t.scoped(f) } }
+    fun test(id: String): DiagTest? = if (id.startsWith(Replaced.ID)) Replaced.test(id, this) else tests.firstOrNull { it.id == id.substringBefore('@') }?.let { t -> id.substringAfter('@', "").let { f -> if (f.isEmpty()) t else t.scoped(f) } }
     val symptoms get() = families.filter { it.symptom }
 
     /** 고장코드 → 묶음(엔진 종류에 맞는 것만) */

@@ -17,6 +17,8 @@ interface DemoCar {
     /** 엔진 상태. OFF 는 시동을 끄고 키만 켠 것, CRANK 는 스타터만 도는 것 */
     enum class Engine { RUN, OFF, CRANK }
     var demoEngine: Engine
+    /** 달리는 중 흉내: 서 있기 → 가속 → 정속 → 감속을 45초마다 되풀이해요 */
+    var demoDrive: Boolean
     /** 키를 켜 뒀는지. 끄면 전압만 재지고 제어기는 아무 답도 안 해요 */
     var ignition: Boolean
 }
@@ -62,13 +64,22 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
     override fun demoCrank() { crankAt = System.currentTimeMillis() }
     override fun demoRest() { restAt = System.currentTimeMillis(); crankAt = 0 }
     @Volatile override var demoEngine = DemoCar.Engine.RUN
+    override var demoDrive = false
+        set(v) { if (v && !field) droveAt = System.currentTimeMillis(); field = v }
+    @Volatile private var droveAt = 0L
+    /** 검사에서 데모 주행을 빨리 감을 때 */
+    @Volatile var roadPace = 1.0
+    /** 45초 주행(서 있기 → 가속 → 정속 → 멈춤)의 속도. 달리면 1회로 공기압이 떨어져요(이 차의 SPN 1087) */
+    private val road: Double? get() = if (demoDrive) (System.currentTimeMillis() - droveAt) / 1000.0 * roadPace % 45 else null
+    private val kmh get() = road?.let { p -> if (p < 8) 0.0 else if (p < 22) (p - 8) * 5.5 else if (p < 36) 77.0 else (45 - p) * 8.5 } ?: 0.0
+    private val pedal get() = road?.let { p -> if (p in 8.0..22.0) 75.0 else if (p in 22.0..36.0) 30.0 else 0.0 } ?: demoPedal
     private fun volts(): Double {
         val now = System.currentTimeMillis(); val t = now - crankAt
         return if (!ignition || restAt != 0L && crankAt == 0L && now - restAt < 30_000) 25.2 + rnd.nextDouble() * 0.1 else if (crankAt != 0L && t < 900) 20.6 + rnd.nextDouble() * 0.4 else 27.5 + rnd.nextDouble() * 0.3
     }
-    private val rpm get() = 650 + (demoPedal * 15).toInt() + rnd.nextInt(-6, 7)
-    private val load get() = 18 + (demoPedal * 0.22).toInt() + rnd.nextInt(3)
-    private val boost get() = (demoPedal * 0.9).toInt()
+    private val rpm get() = 650 + (pedal * 15).toInt() + rnd.nextInt(-6, 7)
+    private val load get() = 18 + (pedal * (if (demoDrive) 0.85 else 0.22)).toInt() + rnd.nextInt(3)
+    private val boost get() = (pedal * 0.9).toInt()
 
     private val can get() = kind != Kind.KLINE
     private val busKbps get() = if (kind == Kind.BROADCAST || kind == Kind.BROADCAST_KLINE) 250 else 500
@@ -87,7 +98,7 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
         Cast(0x18F00503, 100) { listOf(125, ff, ff, 125, ff, ff, ff, ff) },
         Cast(0x18F0010B, 100) { listOf(0xC0, 0, 0xF0, 0xFF, ff, ff, ff, ff) },
         Cast(0x18F00010, 100) { listOf(0xF0, 125, 125, 125, ff, ff, ff, ff) },
-        Cast(0x18FEF100, 100) { listOf(0xF7) + le(0) + listOf(0x00, ff, ff, ff, ff) },
+        Cast(0x18FEF100, 100) { listOf(0xF7) + le((kmh * 256).toInt()) + listOf(0x00, ff, ff, ff, ff) },
         Cast(0x18FEEE00, 1000) { listOf(82 + 40, 38 + 40) + t(88.0) + listOf(ff, ff, ff, ff) },
         Cast(0x18FEEF00, 500) { listOf(0x82, ff, 200, 62 + rnd.nextInt(2), ff, ff, ff, 240) },
         Cast(0x18FEDB00, 100) { listOf(ff, ff) + le((38 + (demoPedal * 0.9).toInt()) * 256 + rnd.nextInt(-90, 90)) + listOf(ff, ff, ff, ff) },
@@ -97,7 +108,7 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
         Cast(0x18FEF700, 1000) { listOf(ff, ff) + le((28.1 / 0.05).toInt()) + le((27.6 / 0.05).toInt()) + listOf(ff, ff) },
         Cast(0x18FEF200, 100) { le((3.1 / 0.05).toInt()) + listOf(0, 0, ff, ff, ff, ff) },
         Cast(0x18FEFC17, 1000) { listOf(ff, (62 / 0.4).toInt(), ff, ff, ff, ff, ff, ff) },
-        Cast(0x18FEAE30, 1000) { listOf(860 / 8, 780 / 8, 850 / 8, 845 / 8, ff, ff, ff, ff) },
+        Cast(0x18FEAE30, 1000) { listOf(860 / 8, 780 / 8, (if (kmh > 15) 440 else 850) / 8, 845 / 8, ff, ff, ff, ff) },
         Cast(0x18FEF803, 1000) { listOf(ff, ff, ff, 480 / 16) + t(74.0) + listOf(ff, ff) },
         Cast(0x18FE563D, 1000) { listOf((34 / 0.4).toInt(), 11 + 40, ff, ff, ff, ff, ff, ff) },
         Cast(0x18F00E51, 50) { le(((480 + rnd.nextInt(-8, 9)) + 200) * 20) + listOf(ff, ff, ff, ff, ff, ff) },
@@ -138,8 +149,8 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
     // ── 묻고 답하기 ───────────────────────────────────────────────
     private fun word(v: Int) = listOf(v shr 8, v and 0xFF)
     private fun pid(p: Int): List<Int>? = when (p) {
-        0x01 -> listOf(if (on(0)) 0x81 else 0x00, 0x0F, 0x6B, 0x00); 0x04 -> listOf(load * 255 / 100 + 2); 0x05 -> listOf(82 + 40); 0x0B -> listOf(103 + boost + rnd.nextInt(-1, 2)); 0x0C -> word(rpm * 4); 0x0D -> listOf(0)
-        0x0F -> listOf(41 + 40); 0x10 -> word(7_400 + (demoPedal * 260).toInt() + rnd.nextInt(-80, 80)); 0x1F -> word(((System.currentTimeMillis() - born) / 1000).toInt() + 300); 0x21 -> word(312); 0x23 -> word(3800 + (demoPedal * 90).toInt() + rnd.nextInt(-20, 20)); 0x2F -> listOf(158); 0x33 -> listOf(101)
+        0x01 -> listOf(if (on(0)) 0x81 else 0x00, 0x0F, 0x6B, 0x00); 0x04 -> listOf(load * 255 / 100 + 2); 0x05 -> listOf(82 + 40); 0x0B -> listOf(103 + boost + rnd.nextInt(-1, 2)); 0x0C -> word(rpm * 4); 0x0D -> listOf(kmh.toInt())
+        0x0F -> listOf(41 + 40); 0x10 -> word(7_400 + (pedal * 260).toInt() + rnd.nextInt(-80, 80)); 0x1F -> word(((System.currentTimeMillis() - born) / 1000).toInt() + 300); 0x21 -> word(312); 0x23 -> word(3800 + (pedal * 90).toInt() + rnd.nextInt(-20, 20)); 0x2F -> listOf(158); 0x33 -> listOf(101)
         0x42 -> word(27_600 + rnd.nextInt(-60, 60)); 0x46 -> listOf(6 + 40); 0x49 -> listOf((demoPedal * 2.5).toInt()); 0x51 -> listOf(4); 0x5C -> listOf(88 + 40); 0x5E -> word(62)
         else -> null
     }

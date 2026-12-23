@@ -98,7 +98,7 @@ object AppGraph {
         app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init(); TripRunner.init()
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ private val GROUPS = listOf(
         ToolEntry("obd", "OBD-II", Icons.Outlined.Checklist),
         ToolEntry("battery", "배터리·충전", Icons.Outlined.BatteryChargingFull),
         ToolEntry("nvh", "소리·진동", Icons.Outlined.GraphicEq),
+        ToolEntry("trip", "시운전 감시", Icons.Outlined.Route),
         ToolEntry("actuator", "강제구동", Icons.Outlined.PowerSettingsNew),
         ToolEntry("special", "부가기능", Icons.Outlined.Build),
         ToolEntry("signals", "확장 센서", Icons.Outlined.ElectricCar),
@@ -69,6 +71,7 @@ fun ToolsScreen(activity: MainActivity, id: String?) {
         "obd" -> ObdScreen(sub)
         "battery" -> BatteryScreen()
         "nvh" -> NvhScreen(activity, sub)
+        "trip" -> TripScreen()
         "actuator" -> ActuatorScreen()
         "special" -> SpecialScreen()
         "signals" -> SignalsScreen(sub)

@@ -1,0 +1,64 @@
+# 정비사가 끝까지 고친 실제 사례. 공개된 글에서 사실만 우리 말로 옮겨 적었어요(글은 각 주소에). 처음 풀었을 때의 점수는 docs/TESTING.md 에 있어요. 그 뒤 드러난 빈 곳을 지식에 채웠으니, 지금 점수는 실력이 아니라 뒤로 가지 않는지 보는 값이에요
+# 이름	연료	배기량	km	코드	증상	손님 말	읽은 값	이미 해 본 확인	진짜 원인	사실	주소
+아웃랜더 11	G	2.4	142000	P0171	-	-	ltft1=20,stft1=10,maf=2.6	trim_2500=회전수를 올려도 희박;leak_spray=어디에	maf	모든 회전수에서 보정 합이 +30%, 공회전 공기량이 적게 나옴. 센서에 벌레가 끼어 있어 닦고 끝	https://www.alldata.com/ca/en/Bug-Causes-DTC-P0171-on-Mitsubishi
+RAV4 03	G	2.0	354000	P0171	-	-	-	-	maf	희박 보정. 프로판을 넣으면 산소센서와 보정이 제대로 반응. 비순정 공기량 센서를 순정으로 바꾸고 끝	https://www.alldata.com/ca/en/Toyota-RAV4-DTC-P0171-Fix
+토요타 희박	G	1.8	150000	P0171	-	-	-	swap:maf=그래도;swap:purge=그래도	vleak	두 정비소가 ECM·공기량 센서·밸브를 바꿨지만 그대로. 흡기 매니폴드 누설	https://www.vehicleservicepros.com/service-repair/the-garage/article/21185841/narrowing-the-diagnostic-possibilities
+시에라 06 P0128	G	5.3	280000	P0128	-	-	-	swap:thermo=그래도;swap:ect=그래도	없음	수온 센서와 서모스탯을 새것으로 바꿔도 그대로. 안쪽 조임쇠가 없는 다른 라디에이터가 끼워져 있었음	https://www.alldata.com/ca/en/Wrong-Radiator-Causes-DTC-P0128-on-2006-GMC-Sierra
+토러스 11 과열	G	3.5	302000	-	s_overheat	에어컨을 켜면 온도가 올라가요	-	coolant_level=양이 맞고	fan	에어컨을 켤 때만 과열. 냉각수는 가득하고 새는 곳 없음. 팬 어셈블리(제어 모듈 포함) 교환	https://www.alldata.com/ca/en/TT-Taurus-Engine-Overheats-Only-with-A/C-On
+GLA250 20	G	2.0	60000	P0217	-	-	-	-	thermc	과열 코드. 고장 난 서모스탯을 바꿔 과열이 없어짐	https://diag.net/discussion/s0unyvwvnzrcvrdhkp2i0odlbg
+램1500 디젤 14	D	3.0	202000	-	s_stall	달리다 시동이 꺼지고 안 걸려요	-	pump_volt=전압은 제대로	lpump	꺼졌을 때 저압 연료 압력이 0. 펌프 커넥터의 전원과 접지는 정상. 탱크 안 펌프가 깨져 있었음	https://www.alldata.com/ca/en/Ram-Diesel-Stalls-Intermittently
+F150 10	G	5.4	219000	P0690	s_stall	달리다 꺼지고 돌기만 하고 안 걸릴 때가 있어요	-	-	fprelay|_power|_wire	제어기 전원 릴레이 코드. 연료펌프 퓨즈 자리가 녹아 접촉이 나쁨. 퓨즈 홀더 교환	https://www.vehicleservicepros.com/training-and-resources/tech-tips/blog/21261141/alldata-corp-tech-tip-intermittent-stalling-plus-crank-no-start-condition
+시에라 디젤 05	D	6.6	331000	-	s_nostart	돌다가 멈춰서 시동이 안 걸려요	-	-	cranksens|_wire	크랭킹이 저절로 멈춤. 진단기의 크랭킹 회전수가 실제보다 높게 나옴. 크랭크 센서 커넥터 불량	https://www.alldata.com/ca/en/gmc-starter-stops-cranking
+F550 디젤 17	D	6.7	226000	P064A,P027A,U0109	s_stall	데워지면 꺼지고 시동이 늦게 걸려요	-	-	can|modpow|_wire	저압 펌프와 제어 모듈을 바꿔도 그대로. 연료펌프 모듈 커넥터 핀 접촉 불량	https://www.alldata.com/ca/en/f-550-stalls-intermittently-extended-crank-on-start-up
+크라운빅 11	G	4.6	227000	P018C	s_stall	가끔 시동이 꺼져요	-	fuel_press=정상이고	railsens|_sensor	게이지로 잰 압력은 정상인데 센서 값이 다름. 연료 압력 센서 교환	https://www.alldata.com/ca/en/crown-victoria-intermittently-stalls
+타코마 11	G	4.0	186000	-	s_stall	시동이 걸렸다가 몇 초 만에 꺼져요	-	-	fprelay	압력 조절기는 정상. 연료펌프로 가는 저항기 불량	https://www.alldata.com/ca/en/TT/tacoma-starts-runs-stalls
+인피니티 EX35 11	G	3.5	110000	P0300	s_idleshake	-	-	-	ground	엔진이 거칠고 여러 실린더 실화. 엔진 제어기 접지의 전압 강하가 커서 접지를 닦고 끝	https://www.alldata.com/ca/en/rough-running-infinity
+실버라도 04	G	6.0	301000	P0301,P0303	s_lowpower	-	map=81	-	catclog	공회전 흡기 진공이 6inHg 뿐. 배기 Y 파이프가 막혀 있었음	https://www.alldata.com/ca/en/Interesting-Chevy-Truck-Misfire
+E450 17	G	6.8	150000	P0300,P0301,P0307	-	엔진을 교체하고 나서 떴어요	-	swap:coil=그래도;swap:plug=그래도;comp_test=고르게	ckplearn	엔진을 바꾼 뒤 플러그와 코일도 새것. 압축 정상. 부하를 주면 실화가 없어짐. 크랭크 변동(중립 프로파일) 학습으로 끝	https://www.alldata.com/us/en/Ford-E450-Misfires-But-Not-Under-a-Load
+램2500 20	G	6.4	155000	-	s_battery	밤새 방전돼요	-	swap:batt=그래도;alt_out=정상	parasit	배터리를 바꿔도 밤새 방전. 충전은 정상. 거울 스위치가 전기를 계속 씀	https://www.alldata.com/ca/en/TT/ram-with-battery-draw-issue
+F250 디젤 09	D	6.4	271000	-	s_battery	밤새 방전돼요	-	batt_tester=양호;alt_out=정상	parasit	배터리와 충전은 정상. 변속 잠금 솔레노이드가 전기를 계속 씀	https://www.vehicleservicepros.com/training-and-resources/tech-tips/blog/21293636/alldata-corp-case-study-ford-f-250-battery-goes-dead-overnight
+유콘 04	G	5.3	224000	-	s_battery	자꾸 방전돼요	-	-	parasit	와이퍼 모터가 전기를 계속 씀	https://www.alldata.com/ca/en/Yukon-Wipers-Draining-Battery
+센트라 13	G	1.8	77000	-	s_battery	밤새 방전됐어요	-	alt_out=정상	batt	고장코드 없음. 충전 계통 시험에서 배터리 불량	https://www.alldata.com/ca/en/Simple-Fix-for-Sentra-No-Start
+캐러밴 08	G	3.8	315000	-	s_shift	변속기를 수리하고 나서 3단과 4단에서 미끄러져요	-	-	tharn|_wire	변속기를 오버홀한 뒤 여러 코드. 오일이 배선을 타고 올라온 안쪽 하네스 교환	https://www.fleetmaintenance.com/tech-tips/blog/21156176/alldata-corp-tech-tips-what-to-do-if-a-grand-caravan-transmission-slips-in-the-third-and-fourth-gears
+토러스 11 변속기	G	3.5	261000	-	s_shift	3단에서 4단으로 바뀔 때 회전수가 튀어요	-	atf_look=양과 색이	tadapt	코드 없음. 오일은 깨끗하고 양도 맞음. 변속 학습값 초기화로 끝	https://www.alldata.com/ca/en/ford-taurus-automatic-transaxle-slipping
+툰드라 00	G	4.7	270000	C0031	-	브레이크를 수리하고 나서 ABS 경고등이 떴어요	-	-	wsdirt|wring	패드·캘리퍼와 앞 센서를 바꾼 뒤 ABS 코드. 센서와 톤 링을 닦고 끝	https://www.alldata.com/ca/en/TT/tundra%20-abs-problems-after-brake-repairs
+벤츠 C230 09	G	2.5	196000	C0040	-	천천히 갈 때 ABS 가 저절로 작동해요	-	wheel_speed=한 바퀴만;swap:wss=그래도	wring	센서를 바꿔도 한 바퀴 속도가 0. 톤 휠이 삭아 있었음	https://www.vehicleservicepros.com/training-and-resources/tech-tips/blog/21277303/alldata-corp-case-study-mercedes-benz-abs-lamp-on-false-activation
+그랑프리 07	G	3.8	239000	C0035	-	-	-	resist=규정값 안이에요	_wire	센서 쪽 저항은 정상인데 모듈 쪽에서 재면 끊김. 배선 수리	https://www.alldata.com/ca/en/Poor-Repair-on-Grand-Prix-Causes-DTC-C0035
+박스터 00	G	3.2	206000	C0034,C0037,C0040	-	-	-	swap:wss=그래도	absecu|_ecu	뒤 센서 둘과 커넥터를 바꿔도 코드 셋이 다시 뜸. 시속 56km 부터 모듈 통신이 끊김. ABS 모듈 불량	https://www.alldata.com/ca/en/Porsche-ABS-Light-ON-Numerous-DTCs
+캐니언 05	G	3.5	318000	C0040	-	브레이크가 가끔 저절로 잠겨요	-	wheel_speed=한 바퀴만	wring|hub	앞바퀴 하나의 신호가 끊겼다 이어졌다 함. 허브 손상으로 허브 교환	https://www.alldata.com/ca/en/GMC-Canyon-Intermittent-Brake-Lockup
+코롤라 18	G	1.8	593000	P0441	-	-	-	swap:purge=그래도	evhose	퍼지 밸브와 누설 감지 펌프를 바꿔도 바로 다시 뜸. 캐니스터 손상	https://www.alldata.com/ca/en/TT/corolla-mil-on%E2%80%93dtc-P0441
+익스플로러 97	G	4.0	315000	P0443	-	-	-	resist=규정값 안이에요	_ecu	퍼지 밸브와 배선은 규정 안. 엔진 제어기 교환으로 끝	https://www.alldata.com/ca/en/TTQT/explorer-fails-smog-test
+세이블 00	G	3.0	155000	P0443	-	-	-	swap:purge=그래도;supply=둘 다 정상	_ecu	밸브 둘을 새것으로 바꿔도 바로 다시 뜸. 제어기가 접지를 안 잡아 줌. 제어기 교환	https://www.alldata.com/ca/en/TT/sable-with-dtc-P0443-evaporative-emissions-problem
+렉서스 IS250 12	G	2.5	223000	P0172,P0175	-	-	stft1=-8,ltft1=-12,stft2=-8,ltft2=-12	trim_2500=공회전에서만 농후;purge_pinch=그대로	pcv	공회전에서만 -20%, 달리면 0 근처. 퍼지 밸브는 막혀 있음. PCV 밸브 교환	https://www.alldata.com/us/en/Lexus-IS-250-MIL-On
+램3500 디젤 13	D	6.7	217000	P0562	-	충전 경고가 떠요	-	alt_out=정상	batt	충전 계통 시험은 정상인데 전압 낮음 코드. 배터리 교환으로 끝	https://www.alldata.com/ca/en/ram-3500-strange-charging-system-issue%E2%80%93mil-on
+벤츠 E350 08	G	3.5	304000	P0620	-	충전 경고가 떠요	-	-	ground|_wire	발전기 출력선이 퓨즈 상자로 들어가는 자리가 헐거움. 닦고 조여서 끝	https://www.fleetmaintenance.com/tech-tips/blog/21156172/alldata-corp-tech-tip-what-to-do-if-a-mercedes-e-350-flashes-a-charging-system-warning-message
+컴패스 11	G	2.4	239000	P0016	-	가끔 시동이 안 걸려요	-	ocv_look=깨끗하고	chain	조절 밸브는 잘 움직임. 정비를 안 한 차. 타이밍 부품 교환	https://www.alldata.com/ca/en/lack-of-maintenance-causes-jeep-no-start
+말리부 11	G	2.4	275000	P0011,P0014,P0068,P0101	s_stall	엔진이 거칠고 꺼져요	-	-	ocv|oil	오일이 아주 더러움. 통로를 뚫고 흡기·배기 조절 밸브와 오일 교환	https://www.alldata.com/ca/en/Malibu-Runs-Rough-and-Stalls-Numerous-DTCs
+매트릭스 06	G	1.8	120000	P0011	-	-	-	-	phaser	제조사 안내: 조절 밸브를 확인한 뒤 캠 위상 조절기 교환	https://www.brakeandfrontend.com/tech-tip-toyota-matrix-mil-on-dtc-s-p0011-p0012-or-p0016-set/
+F250 디젤 13	D	6.7	285000	-	s_lowpower	힘이 없어요	-	-	boostleak	인터쿨러 파이프와 오링을 바꾸니 힘과 과급이 돌아옴	https://www.alldata.com/ca/en/TT/f250-diesel-multiple-dtcs-stored
+F450 디젤 04	D	6.0	310000	P0263,P0299	s_lowpower	-	-	lp_diesel=낮거나	inj|lpump|ffilter	저압이 낮고 침전물이 많아 연료 모듈을 바꾸고, 그래도 남은 실화는 인젝터 교환	https://www.alldata.com/ca/en/Ford-Turbo-Diesel-Lacks-Power
+아베오 09	G	1.6	158000	-	s_ac	에어컨에서 더운 바람이 나와요	-	ac_gauge=저압은 높고	accomp	냉매를 채워도 저압 75 고압 140psi 로 차이가 작음. 컴프레서 제어 밸브 고착	https://www.alldata.com/ca/en/chevy-aveo-ac-blows-hot-air
+차저 08	G	3.5	213000	P0645	s_ac	에어컨 컴프레서가 안 붙어요	-	ac_gauge=정상	_wire|acckt	냉매 압력 정상. 릴레이로 가는 선이 커넥터에서 삭아 끊어짐	https://www.alldata.com/ca/en/Dodge-Charger-A/C-Inoperative
+램2500 디젤 06	D	5.9	270000	-	s_ac	에어컨에서 더운 바람이 나와요. 컴프레서가 안 붙어요	-	ac_gauge=정상	acckt|evapt	압력 정상, 코드 없음. 증발기 온도가 영하로 나옴. 조작부 커넥터 핀이 밀려 있었음	https://www.alldata.com/ca/en/RAM-2500-AC-Inop
+골프 R32 08	G	3.2	218000	P0532	s_ac	에어컨이 안 시원해요	-	supply=둘 다 정상	acpsen	고압 센서 코드. 전원과 접지는 정상. 센서 교환	https://www.vehicleservicepros.com/training-and-resources/tech-tips/article/21242871/tech-tip-what-to-do-when-a-c-blows-hot-air
+크라이슬러300 06	G	5.7	139000	-	s_ac	에어컨이 안 되고 컴프레서가 안 붙어요	-	-	acckt	퓨즈는 정상. 압력 스위치를 이어도 안 붙음. 커넥터 핀이 삭아 끊어짐	https://www.alldata.com/ca/en/chrysler-300-A-C-inoperative-compressor-will-not-engage
+F150 02 에어컨	G	5.4	266000	P1460	s_ac	에어컨 컴프레서가 안 붙어요	-	-	acckt|_wire	릴레이를 이어도 안 붙음. 클러치 커넥터 핀이 벌어져 헐거움	https://www.alldata.com/ca/en/Ford-Truck-A/C-Inoperative-with-DTCs
+실화 코일	G	2.0	120000	P0300	-	-	-	leak_spray=어디에	coil	흡기 쪽 이상 없음. 점화코일 교환(같은 코드로 고친 정비사 219명)	https://view.ceros.com/snap-on/st-part-2
+시동 꺼짐 반복	G	2.0	150000	-	s_stall	달리다 시동이 꺼져요	-	swap:cranksens=그래도	lpump|fprelay	여러 번 다시 입고. 크랭크 센서 둘을 바꿔도 그대로. 꺼졌을 때 연료 압력 0, 퓨즈와 릴레이는 정상. 탱크 펌프 커넥터 불량	https://www.fenderbender.com/running-a-shop/operations/article/33021815/its-the-little-things
+기아 리오 11	G	1.6	233000	P0171	-	엔진을 교체하고 나서 떴어요	-	-	lpump	엔진을 바꾼 뒤 희박 코드가 자꾸 뜸. 손님이 값싼 비순정 연료펌프를 끼운 차. 펌프를 제대로 된 것으로 바꾸고 끝	https://www.alldata.com/us/en/Kia-Rio-MIL-ON-After-Engine-Replacement
+듀랑고 06	G	3.7	380000	-	s_nostart	스타터는 도는데 시동이 안 걸려요	-	fuel_press=정상이고	ground|ecupow	불꽃과 연료 압력 정상, 인젝터 작동 신호 없음. 엔진 제어기 접지 자리가 삭아 있었음	https://www.alldata.com/mx/en/durango-cranks-no-start
+차저 08 시동	G	2.7	267000	-	s_nocrank	시동이 안 돌아요	-	swap:batt=그래도	startckt	방전된 배터리를 바꿨지만 안 돎. 뜨거워진 시동 릴레이를 바꾸니 돎	https://www.alldata.com/us/en/Dodge-Charger-No-Start-DTCs-P2067-%26-U1197
+캠리 08	G	2.4	333000	-	s_nostart	스타터는 도는데 시동이 안 걸려요	-	fuel_press=낮거나;swap:lpump=그래도	fprelay	연료 압력 없음. 펌프와 필터를 바꿔도 그대로. 정션 박스 안 릴레이에서 펌프로 전기가 안 나감	https://www.alldata.com/ca/en/Camry-Cranks-No-Start-Issue-No-DTCs
+PT 크루저 01	G	2.4	236000	-	s_nostart	몇 달 세워 둔 뒤로 돌기만 하고 안 걸려요	-	-	fprelay|ecupow|_power	전원과 접지는 정상. 연료펌프·점화에 전기를 주는 릴레이 교환	https://www.vehicleservicepros.com/training-and-resources/ask-the-expert-and-tech-tips/blog/21267060/alldata-corp-tech-tip-pt-cruiser-cranks-no-start-after-being-parked
+E350 11	G	5.4	138000	-	s_nostart	스타터는 도는데 시동이 안 걸려요	-	pump_volt=전압이 안 오거나	ground|_wire|fprelay	펌프에 직접 전기를 주면 돎. 펌프와 제어 모듈의 접지선에서 전압이 빠짐	https://www.alldata.com/us/en/2011-E350-Cranks-but-Wont-Start-No-DTCs
+실버라도 04 시동	G	4.3	310000	-	s_nocrank	시동이 안 돌고 도난 방지등이 켜져요	silent=1	-	ground|ecupow	엔진 제어기와 통신이 안 됨. 접지 하나가 헐거웠음	https://vehicleservicepros.com/training-and-resources/ask-the-expert-and-tech-tips/blog/21279640/alldata-corp-case-study-silverados-antitheft-light-on-does-not-crank-no-pcm-communication
+임팔라 01	G	3.8	201000	-	s_nostart	아침에 갑자기 시동이 안 걸려요	-	-	ground|_wire|ecupow	불꽃도 인젝터 신호도 없음. 릴레이를 바꿔도 그대로. 점화 릴레이의 접지선이 끊어져 있었음	https://www.alldata.com/mx/en/Impala-No-Start
+아카디아 09	G	3.6	142000	-	s_nocrank	시동이 안 돌아요	silent=1	-	_ecu|modecu|ecm	엔진 제어기가 응답하지 않음. 제어기 교환과 프로그램 입력으로 끝	https://www.alldata.com/ca/en/acadia-no-start-does-not-crank
+사바나 16	G	4.8	390000	P0689	s_nostart	스타터는 도는데 시동이 안 걸려요	-	-	_power|_wire|ground	엔진 제어기 전원 릴레이 코드. 커넥터와 퓨즈 상자 단자를 닦고 끝	https://vehicleservicepros.com/training-and-resources/ask-the-expert-and-tech-tips/blog/53068497/alldata-corp-case-study-gmc-savana-cranks-no-start-dtcs-p0689-p1682
+르세이버 97	G	3.8	241000	-	s_lowpower	식었을 때 힘이 없어요	-	swap:catclog=그래도;backpress=정상이에요	maf	촉매를 이미 바꿨고 배압도 정상. 공기량 센서를 빼니 보정이 0 으로 돌아와서 교환	https://www.alldata.com/ca/en/LaSabre-with-No-Power-Poor-Acceleration-No-DTCs
+마쓰다 트리뷰트 09	G	3.0	304000	-	s_lowpower	힘이 없어요	-	-	maf	코드 없음. 공기량 값만 이상함. 센서에 벌레가 끼어 있어 닦고 끝	https://www.alldata.com/ca/en/Bug-Cuts-Mazda-Tribute%E2%80%99s-Power
+익스플로러 04	G	4.0	241000	P0171,P0174	s_idleshake	서 있을 때 떨려요	-	swap:maf=그래도	vleak	공기량 센서를 바꿔도 그대로. 2000rpm 아래에서 거칠고, 진공 호스 연결부가 갈라져 있었음	https://www.alldata.com/ca/en/Explorer-Runs-Bad-at-Low-RPM
+캠리 03	G	2.4	251000	-	s_stall	서 있을 때 꺼지고 다시 안 걸려요. 휘발유 냄새가 나요	-	-	evhose|purge	코드 없음. 퍼지 호스를 막아 보라는 조언으로 확인하니 캐니스터에 연료가 가득 차 있었음	https://www.alldata.com/ca/en/TT/camry-stalls-intermittently
+램3500 디젤 00	D	5.9	300000	P0370	s_lowpower	수리하고 나서 힘을 쓰면 안 나가요	-	-	lpump|ffilter	고압펌프를 바꾼 뒤에도 힘이 없음. 저압 이송 펌프의 압력이 규정보다 크게 낮았음	https://www.vehicleservicepros.com/training-and-resources/tech-tips/blog/21277301/alldata-corp-case-study-diesel-ram-3500-lacks-power-under-load-after-repairs
+기아 포르테 16	G	1.8	299000	-	s_stall	시동이 걸렸다가 바로 꺼져요. 배터리를 오래 떼어 뒀어요	-	-	thr	판금 공장에서 배터리를 뗀 채 오래 세워 둠. 스로틀 바디에 카본이 많아 닦고 공회전 학습으로 끝	https://www.alldata.com/ca/en/TT-kia-forte-stalls-immediately
+시에라 디젤 05 꺼짐	D	6.6	250000	-	s_stall	달리다 시동이 꺼져요	-	-	ecm|_ecu|modecu	분사 제어 모듈을 두드리면 꺼짐. 모듈 교환	https://vehicleservicepros.com/12034533

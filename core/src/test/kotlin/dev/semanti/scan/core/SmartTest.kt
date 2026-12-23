@@ -11,6 +11,7 @@ import dev.semanti.scan.core.diag.Kb
 import dev.semanti.scan.core.diag.Learned
 import dev.semanti.scan.core.diag.Measure
 import dev.semanti.scan.core.diag.Past
+import dev.semanti.scan.core.diag.Replaced
 import dev.semanti.scan.core.diag.Router
 import dev.semanti.scan.core.diag.Rules
 import dev.semanti.scan.core.diag.Stat
@@ -89,6 +90,22 @@ object SmartTest {
         ok("한 번 겪은 일로 확정하지는 않음", DiagSession(facts("P0171").copy(past = listOf(Past("purge", setOf("lean"), true, true)))).all().first().let { !it.settled && it.top.id != "purge" }, null)
         val again = RepairCase.fromMap(Json.parse(Json.stringify(rc("", "아반떼").copy(cause = "purge").toMap())).obj()); ok("확인한 원인이 기록에 남음", again.cause == "purge" && Learned.from(listOf(again), kb).single().cause == "purge", again)
 
+        println("== 이미 바꾼 부품")
+        fun rep(note: String, vararg codes: String) = facts(*codes).copy(note = note).let { f -> val s = DiagSession(f); Replaced.from(note, s.all().first().candidates.map { it.key }) to s.all().first() }
+        ok("손님 말에서 이미 바꾼 부품을 알아들음", rep("퍼지 밸브랑 플러그 갈았는데 그대로예요", "P0300").first.toSet() == setOf("purge", "plug") && rep("코일 새걸로 바꿨는데 계속 떨려요", "P0303").first == listOf("coil") && rep("MAF 센서 교체 후에도 또 떠요", "P0171").first == listOf("maf"), listOf(rep("퍼지 밸브랑 플러그 갈았는데 그대로예요", "P0300").first, rep("코일 새걸로 바꿨는데 계속 떨려요", "P0303").first, rep("MAF 센서 교체 후에도 또 떠요", "P0171").first))
+        ok("묻는 말·오래된 교환·바꾼 뒤 생긴 일은 '바꿔도 그대로'가 아님", listOf("점화코일부터 갈아도 돼?", "플러그 교환한 지 오래됐어요", "플러그 갈고 나서 떨려요", "코일을 갈아야 하나요?").all { rep(it, "P0300").first.isEmpty() }, listOf("점화코일부터 갈아도 돼?", "플러그 교환한 지 오래됐어요", "플러그 갈고 나서 떨려요").map { rep(it, "P0300").first })
+        val told = rep("퍼지 밸브 갈았는데 그대로예요", "P0443").second; val plainV = DiagSession(facts("P0443")).all().first(); ok("바꾼 부품은 뒤로, 배선과 제어기는 앞으로", told.top.key == "_wire@evpurge" && told.candidates.first { it.key == "_ecu@evpurge" }.p > plainV.candidates.first { it.key == "_ecu@evpurge" }.p * 2 && told.candidates.any { it.id == "purge" }, told.candidates.map { "${it.key} ${it.pct}" })
+        val sw = DiagSession(facts("P0340")).let { s -> val p = s.problems.first().id; listOf("same", "fixed").map { o -> s.answer(Answer(p, "swap:camsens", o)).view(p) } }
+        ok("'고쳐졌어요' 면 확인되고 '그대로'면 확인되지 않음", sw[1].top.id == "camsens" && sw[1].top.confirmed && sw[0].top.id != "camsens" && !sw[0].top.confirmed && sw[0].done.single().first.title == "캠축 위치센서는 이미 바꾸거나 고쳐 봤어요" && sw[0].candidates.first { it.id == "_wire" }.reasons.any { it.text == "캠축 위치센서는 바꾸거나 고쳐도 그대로였어요" }, sw.map { it.top.name to it.done.map { d -> d.first.title } } to sw[0].candidates.take(3).map { it.reasons.map { r -> r.text } })
+        ok("고장 이름에서 부품 이름만 뗌", listOf("점화코일 불량", "퍼지 밸브(PCSV) 열림 고착", "인젝터 막힘·분사 불량", "흡기 누설(진공 호스·매니폴드 개스킷)", "저압 연료펌프 약함", "스로틀 바디 카본").map { Replaced.part(it) } == listOf("점화코일", "퍼지 밸브", "인젝터", "흡기 누설", "저압 연료펌프", "스로틀 바디 카본"), kb.causes.values.map { Replaced.part(it.name) })
+        ok("배선처럼 부품마다 따로인 것도 적을 수 있음", kb.test("swap:_wire@cam")!!.let { it.title.startsWith("캠축 위치센서 배선") && it.outcomes[1].effects == mapOf("_wire@cam" to 4.2) } && kb.test("swap:없는것") == null, kb.test("swap:_wire@cam"))
+        println("== 실제로 고친 사례")
+        val real = RealBench.cases.map { RealBench.score(it) }; EngineKind.current = EngineKind.GASOLINE
+        ok("공개된 실제 사례 ${real.size}건: 끝까지 찾음 90% 이상, 3순위 안 75% 이상, 엉뚱한 확정 없음", real.size >= 60 && real.count { it.solved } >= real.size * 0.9 && real.count { it.first <= 3 } >= real.size * 0.75 && real.none { it.wrong != null }, RealBench.report(real))
+        val quiet = Facts("시험차", EngineGuess(EngineKind.GASOLINE, "x"), 2.0, symptom = "s_nostart", answered = setOf("7D1", "7A0"), silent = setOf("7E0")); ok("엔진 제어기만 답이 없으면 전원·접지부터", DiagSession(quiet).all().first().let { v -> v.top.id == "ecupow" && v.evidence.any { "엔진 제어기만 답이 없어요" in it.text } } && DiagSession(quiet.copy(answered = setOf("7E0", "7D1"), silent = emptySet())).all().first().top.id != "ecupow", DiagSession(quiet).all().first().candidates.take(3).map { it.name })
+        fun weak(car: String) = DiagSession(Facts(car, EngineGuess(EngineKind.GASOLINE, "x"), 2.0, symptom = "s_lowpower")).all().first().candidates.first { it.id == "boostleak" }.p
+        ok("터보가 없는 차에서는 과급 호스를 의심하지 않음", weak("현대 쏘나타 DN8 가솔린 2.0 (스마트스트림 G2.0 MPi)") < 0.01 && weak("현대 쏘나타 DN8 가솔린 1.6 터보") > 0.09 && weak("현대") in 0.02..0.09, listOf(weak("현대 쏘나타 DN8 가솔린 2.0 (스마트스트림 G2.0 MPi)"), weak("현대 쏘나타 DN8 가솔린 1.6 터보"), weak("현대")))
+
         trip(ok)
         speed(ok)
 
@@ -100,6 +117,21 @@ object SmartTest {
         val miss = upkeep.filter { (q, want) -> Advisor.notesFor(q, null, null, 1).none { want in it.title } }; ok("관리 상식 질문이 맞는 장으로 감", miss.isEmpty(), miss.map { it.first to Advisor.notesFor(it.first, null, null, 1).map { n -> n.title } })
         ok("관리 상식은 차를 읽지 않고 답함", listOf("배터리 몇 년 써?", "플러그 몇 키로에 갈아?", "미션오일 언제 갈아?").all { Router.care(it) } && !Router.care("배터리 괜찮아?") && !Router.care("지금 몇 도야?") && Advisor.knows("엔진오일 점도는 뭘 보고 골라?"), null)
         ok("수첩 ${craft.notes.size}장", craft.notes.size >= 270, craft.notes.size)
+        photo(ok)
+    }
+
+    /** 사진으로 묻기: 하던 확인의 결과 가운데서 고르게 하고, 사진이 AI 에게 제 모양으로 가는지 */
+    private fun photo(ok: (String, Boolean, Any?) -> Unit) {
+        println("== 사진으로 묻기")
+        val img = byteArrayOf(1, 2, 3); val s = DiagSession(facts("P0303")); val v = s.all().first(); val t = v.tests.first { x -> !x.test.auto && x.test.outcomes.count { it.effects.isNotEmpty() } >= 2 }; val outs = t.test.outcomes.filter { it.effects.isNotEmpty() }
+        val a = Advisor.photo(s, v, "", t, 4, img); ok("하던 확인의 결과에서 고르게 함", a.image === img && a.schema != null && outs.all { it.label in a.user } && "Z." in a.user && "P0303" in a.user, a.user)
+        val r = Advisor.parsePhoto("{\"seen\":\"전극이 검게 그을렸어요.\",\"pick\":\"B\"}", t); ok("고른 결과를 알아들음", r.outcome == outs[1] && r.text == "전극이 검게 그을렸어요.", r)
+        ok("모르겠다·엉뚱한 답·끊긴 답이면 고르지 않음", Advisor.parsePhoto("{\"seen\":\"흐려요.\",\"pick\":\"Z\"}", t).outcome == null && Advisor.parsePhoto("그냥 글이에요.", t).let { it.outcome == null && it.text == "그냥 글이에요." } && Advisor.parsePhoto("{\"seen\":\"흐려서 안 보", t).let { it.outcome == null && it.text.startsWith("흐려서") }, null)
+        val free = Advisor.photo(null, null, "이 부품 뭐야?", null, 2, img); ok("진단 없이도 물을 수 있음", free.schema == null && "이 부품 뭐야?" in free.user && Advisor.parsePhoto("점화코일이에요.", null).text == "점화코일이에요.", free.user)
+        var sent = ""; var reply = "{\"content\":[{\"type\":\"text\",\"text\":\"네\"}]}"; val http = dev.semanti.scan.core.agent.HttpPost { _, _, body, _ -> sent = body; 200 to reply }; val turn = listOf(dev.semanti.scan.core.agent.Turn.User("봐 줘", "QUJD"))
+        fun parts() = (Json.parse(sent).obj()["messages"] as List<*>).last().obj()["content"].let { (it as List<*>).map { p -> p.obj() } }
+        dev.semanti.scan.core.agent.AnthropicBackend(http, "k").complete("s", turn, emptyList()); val c = parts(); ok("Claude 로 가는 사진", c.size == 2 && c[0]["type"] == "image" && c[0]["source"].obj()["data"] == "QUJD" && c[0]["source"].obj()["media_type"] == "image/jpeg" && c[1]["text"] == "봐 줘", sent.take(400))
+        reply = "{\"choices\":[{\"message\":{\"content\":\"네\"}}]}"; dev.semanti.scan.core.agent.OpenAiCompatBackend(http, "http://x", "m").complete("s", turn, emptyList()); val g = parts(); ok("집 컴퓨터 AI 로 가는 사진", g.size == 2 && g[1]["image_url"].obj()["url"] == "data:image/jpeg;base64,QUJD" && g[0]["text"] == "봐 줘", sent.take(400))
     }
 
     /** 어댑터에게 몇 줄 올지 알려 주기: 값은 그대로, 읽기에만, 못 알아듣는 어댑터에서는 안 써요 */
@@ -143,6 +175,7 @@ object SmartTest {
         fun only(w: TripWatch, kind: String) = w.events.map { it.kind } == listOf(kind)
         val fuel = drive { t, v -> if (t > 300 && v["load"]!! > 60) v["stft1"] = 19.0 }; ok("힘쓸 때만 희박 → 연료 공급", only(fuel, "lean_load") && fuel.events[0].times > 1 && fuel.events[0].weights["lpump"]!! > 1, fuel.events.map { it.title to it.times })
         val vac = drive { t, v -> if (t > 300 && v["speed"]!! < 3) v["stft1"] = 16.0 }; ok("서 있을 때만 희박 → 흡기 누설", only(vac, "lean_idle") && vac.events[0].weights["vleak"]!! > 0.8, vac.events.map { it.title })
+        val sway = drive { t, v -> if (t > 300 && v["speed"]!! < 3) v["stft1"] = 15.0 + 6 * kotlin.math.sin(t * 4) }; ok("보정이 출렁여도 평균으로 잡음", only(sway, "lean_idle") && drive { t, v -> v["stft1"] = 3.0 + 12 * kotlin.math.sin(t * 3) }.events.isEmpty(), sway.events.map { it.title to it.value })
         val drop = drive { t, v -> if (t in 200.0..200.1 || t in 320.0..320.1) v["rpm"] = 0.0 }; ok("달리다 회전수가 한 번 끊김 → 크랭크 신호", only(drop, "crank_drop") && drop.events[0].times == 2 && drop.events[0].clip.size > 20, drop.events.map { it.title to it.times })
         val wire = drive { t, v -> if (t in 400.0..400.7 && "coolant" in v) v["coolant"] = -40.0 }; ok("수온이 한 번 -40 → 센서 배선", only(wire, "ect_drop"), wire.events.map { it.title })
         val fan = drive { t, v -> if (t > 420 && "coolant" in v) v["coolant"] = if (v["speed"]!! < 20) 114.0 else 99.0 }; ok("서 있을 때만 과열 → 냉각팬", fan.events.any { it.kind == "overheat" && it.weights["fan"]!! > 1 && it.severe }, fan.events.map { it.title })
@@ -158,6 +191,16 @@ object SmartTest {
         ok("달리는 동안 는 실화만 셈", e != null && "3번" in e.title && "+36" in e.value && m.misfire(40.0, mapOf(1 to 0, 2 to 1, 3 to 41, 4 to 1)) == null, e)
         val f = facts().copy(idle = mapOf("rpm" to st(720.0), "coolant" to st(90.0)), trip = fuel.events); val s = DiagSession(f)
         ok("코드가 없어도 시운전에서 잡은 것으로 진단", s.problems.any { p -> p.families.any { it.id == "lean" } } && s.all().first().let { v -> v.evidence.any { it.text.startsWith("시운전: 힘을 쓸 때") } && v.top.id in setOf("lpump", "ffilter") }, s.all().map { it.top.name to it.evidence.map { e -> e.text } })
+        // 데모 차의 45초 주행을 30배로: 서 있을 때만 희박한 차
+        val car = FakeElm327().apply { roadPace = 30.0 }; val o = dev.semanti.scan.core.obd.ObdService(ElmConnection(car).also { AdapterCalibrator(it).run("시험") {} }); val defs = (dev.semanti.scan.core.diag.Trip.fast(EngineKind.GASOLINE) + dev.semanti.scan.core.diag.Trip.slow(EngineKind.GASOLINE)).mapNotNull { dev.semanti.scan.core.obd.Pids.find(it) }
+        val demo = TripWatch(EngineKind.GASOLINE); val pace = dev.semanti.scan.core.obd.PidPace(); car.demoDrive = true; val t0 = System.nanoTime(); fun at() = (System.nanoTime() - t0) / 1e9 * 30
+        while (at() < 100) demo.feed(at(), dev.semanti.scan.core.obd.ObdService.engineOnly(o.readPids(pace.next(defs))).associate { it.def.key to it.value })
+        ok("데모 차 시운전: 서 있을 때 희박한 것만 잡고 네 가지 상황을 다 봄", only(demo, "lean_idle") && demo.maxSpeed in 80.0..90.0 && demo.covered().count { it.second } >= 2, demo.events.map { it.title + it.value } + demo.covered())
+        // 24V 데모 트럭: 달리면 1회로 공기압이 떨어져요
+        val lorry = dev.semanti.scan.core.sim.FakeTruck().apply { roadPace = 6.0 }; val le = ElmConnection(lorry).also { AdapterCalibrator(it).run("시험") {} }; dev.semanti.scan.core.heavy.HeavySearch(le).run(); val lo = dev.semanti.scan.core.obd.ObdService(le); val live = lo.liveDefs().map { it.key }
+        val td = (dev.semanti.scan.core.diag.Trip.fast(EngineKind.DIESEL) + dev.semanti.scan.core.diag.Trip.slow(EngineKind.DIESEL)).filter { it in live }.mapNotNull { dev.semanti.scan.core.obd.Pids.find(it) }; val tw = TripWatch(EngineKind.DIESEL); lorry.demoDrive = true; val t1 = System.nanoTime(); fun tAt() = (System.nanoTime() - t1) / 1e9 * 6
+        while (tAt() < 50) tw.feed(tAt(), dev.semanti.scan.core.obd.ObdService.engineOnly(lo.readPids(td)).associate { it.def.key to it.value })
+        ok("데모 트럭 시운전: 달릴 때 떨어지는 공기압을 잡음", only(tw, "air_low") && tw.events[0].severe && tw.maxSpeed > 70, "${tw.events.map { it.title + it.value }} ${tw.maxSpeed} $live"); dev.semanti.scan.core.heavy.Volts.truck = false
         val back = TripEvent.fromMap(Json.parse(Json.stringify(fuel.events[0].toMap())).obj()); ok("시운전 기록 저장", back.kind == "lean_load" && back.weights == fuel.events[0].weights && back.clip.size == fuel.events[0].clip.size, back.kind)
     }
 }

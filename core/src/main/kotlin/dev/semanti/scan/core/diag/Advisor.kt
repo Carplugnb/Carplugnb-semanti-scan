@@ -8,7 +8,10 @@ import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.Jargon
 
 /** AI 에게 한 번 묻는 데 필요한 것 전부. schema 가 있으면 그 모양의 JSON 으로만 답하게 해요 */
-data class AiAsk(val system: String, val user: String, val schema: Map<String, Any?>? = null, val maxTokens: Int = 400)
+data class AiAsk(val system: String, val user: String, val schema: Map<String, Any?>? = null, val maxTokens: Int = 400, /** 같이 볼 사진(JPEG) */ val image: ByteArray? = null)
+
+/** 사진을 본 결과. outcome 이 있으면 지금 하던 확인 시험의 그 결과로 보인다는 뜻이에요(사람이 눌러야 답으로 들어가요) */
+data class PhotoRead(val text: String, val outcome: Outcome? = null)
 
 /** AI 소견: 앱이 고른 후보 중에서 고른 순서와 이유, 한 단락 설명 */
 data class Opinion(val picks: List<Pair<String, String>>, val summary: String, val model: String = "", val seconds: Double = 0.0)
@@ -141,6 +144,29 @@ object Advisor {
         val re = Regex("\\d[\\d,]*(?:\\.\\d+)?"); fun norm(x: String) = x.replace(",", "").trimEnd('.').let { it.toDoubleOrNull()?.let { v -> if (v == Math.rint(v)) v.toLong().toString() else v.toString() } ?: it }
         val known = re.findAll(given).map { norm(it.value) }.toSet()
         return re.findAll(answer).map { it.value }.filter { x -> val n = norm(x); n !in known && (n.toDoubleOrNull() ?: 0.0) >= 10 && !known.any { k -> k.startsWith(n) && k.contains('.') } }.distinct().toList()
+    }
+
+    /**
+     * 사진 보기. 지금 하던 확인(플러그 빼서 보기, 패드 보기…)이 있으면 그 결과 가운데 어느 것으로 보이는지 고르게 해요.
+     * 사진에서 안 보이는 것을 짐작으로 채우면 헛교환이 되니, 안 보이면 안 보인다고 하게 해요.
+     */
+    fun photo(s: DiagSession?, v: ProblemView?, q: String, test: NextTest?, smart: Int, image: ByteArray): AiAsk {
+        val opts = test?.test?.outcomes?.filter { it.effects.isNotEmpty() }.orEmpty().mapIndexed { i, o -> ('A' + i).toString() to o }
+        val sys = "너는 정비소에서 사진을 같이 보는 자동차 정비사야. 사진에 실제로 보이는 것만 말해. 흐리거나 안 보이면 안 보인다고 하고, 어디를 어떻게 다시 찍으면 되는지 말해. 보이지 않는 부품이나 숫자를 지어내지 마. 한국어 해요체로 짧게 써."
+        val user = buildString {
+            if (s != null && v != null) { val f = s.facts; appendLine("차: ${f.vehicle}"); appendLine("지금 보는 문제: ${v.problem.title}" + v.problem.codes.take(4).joinToString("") { " · ${it.code}" }); appendLine("의심 순서: " + v.shown.take(3).joinToString(", ") { it.name }) }
+            if (opts.isNotEmpty()) { appendLine("지금 하는 확인: ${test!!.title} — ${test.test.how}"); appendLine("고를 수 있는 결과:"); opts.forEach { (l, o) -> appendLine("$l. ${o.label}") }; appendLine("Z. 이 사진으로는 알 수 없음") }
+            append(if (q.isBlank()) "이 사진에 무엇이 보이고, 정상인지 아닌지 말해 줘." else "질문: ${q.take(300)}")
+            if (opts.isNotEmpty()) append("\nseen 에는 사진에 보이는 것과 그렇게 본 까닭을 두세 문장으로, pick 에는 위 결과 가운데 하나의 글자를 써. 확실하지 않으면 Z.") else append("\n세 문장 안에 답해.")
+        }
+        val schema = if (opts.isEmpty()) null else mapOf("type" to "object", "properties" to linkedMapOf("seen" to mapOf("type" to "string", "maxLength" to 400), "pick" to mapOf("type" to "string", "enum" to opts.map { it.first } + "Z")), "required" to listOf("seen", "pick"), "additionalProperties" to false)
+        return AiAsk(sys, user, schema, if (smart >= 4) 600 else 320, image)
+    }
+    fun parsePhoto(text: String, test: NextTest?): PhotoRead {
+        val opts = test?.test?.outcomes?.filter { it.effects.isNotEmpty() }.orEmpty().mapIndexed { i, o -> ('A' + i).toString() to o }.toMap()
+        if (opts.isEmpty()) return PhotoRead(tidy(text, 700))
+        val a = text.indexOf('{'); val m = if (a < 0) null else runCatching { Json.parse(text.substring(a, (text.lastIndexOf('}') + 1).takeIf { it > a } ?: text.length)).obj() }.getOrElse { runCatching { Json.parse(close(text.substring(a))).obj() }.getOrNull() }
+        return PhotoRead(tidy(m?.str("seen") ?: text, 500).ifBlank { "사진에서 알아볼 만한 것을 찾지 못했어요. 더 가까이, 밝게 찍어 주세요." }, m?.str("pick")?.trim()?.uppercase()?.let { opts[it.take(1)] })
     }
 
     /** 손님에게 보낼 설명문 부탁(문자·카톡용) */

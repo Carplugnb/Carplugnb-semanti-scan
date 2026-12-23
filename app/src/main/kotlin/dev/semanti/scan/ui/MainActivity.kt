@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(i: Intent?) {
         if (i?.getStringExtra("tab") == "ai") Ui.openAi()
+        if (i?.getStringExtra("tab") == "trip") Ui.openTool("trip")
         // 화면 캡처용(디버그 빌드만): 데모 차량에 붙어서 원하는 화면을 열어요. CI 에뮬레이터가 써요.
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
@@ -148,7 +149,7 @@ private fun KeepAwake() {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.LaunchedEffect(view) {
         while (true) {
-            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null
+            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null || dev.semanti.scan.TripRunner.state.value.running
             val rest = (if (Ui.place.value.tab == Tab.LIVE) 60 else 10) * 60_000L
             view.keepScreenOn = AppGraph.conn.value.connected && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
             kotlinx.coroutines.delay(5000)

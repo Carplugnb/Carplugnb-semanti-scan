@@ -25,7 +25,11 @@ object Learned {
             // 이름이나 괄호 속 다른 이름(MAF·OCV·EGR) 가운데 하나만 맞아도 돼요
             val a = main.filter { it in flat }.sumOf { it.length * it.length } - main.count { it !in flat } * 2; val b = more.filter { it in flat }.sumOf { it.length * it.length }
             c.id to maxOf(a, b) + minOf(a, b).coerceAtLeast(0) / 2
-        }.filter { it.second >= 4 }.sortedByDescending { it.second }
+        }.filter { it.second >= 4 }.sortedByDescending { it.second }.ifEmpty {
+            // "코일"·"플러그" 처럼 줄여 부른 이름: 원인 이름의 끝이 그 말로 끝나는 것
+            val short = words(t).map { it.trimEnd('을', '를', '은', '는', '도', '만') }.filter { it.length >= 2 && it !in SKIP && it != "센서" && it != "밸브" }
+            kb.causes.values.filter { !it.scoped && (among == null || it.id in among) }.map { c -> val main = words(c.name.substringBefore('(')); c.id to (short.sumOf { w -> if (main.any { it.endsWith(w) || it.startsWith(w) }) w.length * w.length else 0 }).let { if (it == 0) 0 else it * 2 - main.size } }.filter { it.second > 0 }.sortedByDescending { it.second }
+        }
         val a = scored.firstOrNull() ?: return null
         return a.first.takeIf { scored.size == 1 || a.second > scored[1].second }
     }

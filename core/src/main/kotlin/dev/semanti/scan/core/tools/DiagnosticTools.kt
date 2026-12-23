@@ -358,6 +358,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("diagnose", "진단 흐름",
             "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
             "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "If a part was already replaced, answer with test='swap:<causes.key>' and outcome=same (no change) or fixed. " +
             "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
             Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
                 "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->

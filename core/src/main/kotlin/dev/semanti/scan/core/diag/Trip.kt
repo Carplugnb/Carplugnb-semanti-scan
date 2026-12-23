@@ -21,7 +21,7 @@ data class TripEvent(val kind: String, val title: String, val at: Double, val co
 
 object Trip {
     /** 시운전 동안 볼 값. 앞의 것은 매번, 뒤의 것은 가끔 읽어요 */
-    fun fast(k: EngineKind) = if (k == EngineKind.DIESEL) listOf("rpm", "speed", "load", "ecu_voltage", "map", "rail_cmd", "rail_act", "frp", "boost_cmd", "boost_act")
+    fun fast(k: EngineKind) = if (k == EngineKind.DIESEL) listOf("rpm", "speed", "load", "ecu_voltage", "map", "rail_cmd", "rail_act", "frp", "boost_cmd", "boost_act", "oil_press", "air_brake1", "air_brake2")
         else if (k == EngineKind.EV) listOf("speed", "ecu_voltage") else listOf("rpm", "speed", "load", "stft1", "map", "ecu_voltage")
     fun slow(k: EngineKind) = if (k == EngineKind.DIESEL) listOf("coolant", "iat", "maf", "dpf_dp", "egt_1", "throttle", "fuel_level") else if (k == EngineKind.EV) listOf("ambient") else listOf("throttle", "ltft1", "stft2", "ltft2", "maf", "coolant", "iat", "fuel_sys1", "frp", "fuel_level")
 
@@ -41,6 +41,14 @@ class TripWatch(private val kind: EngineKind) {
         fun step(t: Double, on: Boolean): Boolean { if (!on) { since = null; fired = false; return false }; val s = since ?: t.also { since = t }; return if (!fired && t - s >= need) { fired = true; true } else false } }
     private val holds = HashMap<String, Hold>()
     private fun held(id: String, need: Double, t: Double, on: Boolean) = holds.getOrPut(id) { Hold(need) }.step(t, on)
+
+    /** 상황([on])이 이어지는 동안의 평균이 기준을 넘는지. 연료 보정은 정상일 때도 계속 출렁여서 한 값씩 보면 이상한 차도 놓쳐요 */
+    private class Mean(val need: Double) { private val q = ArrayDeque<Pair<Double, Double>>(); private var since: Double? = null; private var fired = false
+        fun step(t: Double, on: Boolean, x: Double, over: (Double) -> Boolean): Double? { if (!on) { q.clear(); since = null; fired = false; return null }
+            val s = since ?: t.also { since = t }; q.addLast(t to x); while (t - q.first().first > need) q.removeFirst(); val m = q.sumOf { it.second } / q.size
+            if (!over(m)) { if (!over(m * 1.4)) fired = false; return null }; return if (!fired && t - s >= need && q.size >= 4) { fired = true; m } else null } }
+    private val means = HashMap<String, Mean>()
+    private fun mean(id: String, need: Double, t: Double, on: Boolean, x: Double, over: (Double) -> Boolean) = means.getOrPut(id) { Mean(need) }.step(t, on, x, over)
 
     private val ring = ArrayDeque<Pair<Double, Map<String, Double>>>()
     private val last = HashMap<String, Double>()                       // 가끔 읽는 값은 마지막 값을 써요
@@ -119,11 +127,11 @@ class TripWatch(private val kind: EngineKind) {
                 if (jumps.size >= 3) { jumps.clear(); out += hit("volt_jump", "전압이 순간순간 튀어요", "1.5V 넘게", "volt", w("ground" to 1.4, "alt" to 0.9, "_wire" to 0.3), listOf("ecu_voltage", "rpm")) } } }
 
         // 연료 보정(공연비 제어 중일 때만)
-        if (spark && (ect ?: 80.0) >= 70 && (last["fuel_sys1"] ?: 2.0) == 2.0 && rpm > 500) {
+        if (spark && ("stft1" in v || "ltft1" in v)) { val loop = (ect ?: 80.0) >= 70 && (last["fuel_sys1"] ?: 2.0) == 2.0 && rpm > 500
             val tr = listOf("1", "2").mapNotNull { b -> if (last["stft$b"] == null && last["ltft$b"] == null) null else (last["stft$b"] ?: 0.0) + (last["ltft$b"] ?: 0.0) }.maxByOrNull { abs(it) } ?: 0.0
-            if (held("lean_load", 3.0, t, load > 55 && sp > 20 && tr > 14)) out += hit("lean_load", "힘을 쓸 때 연료가 모자라요", "보정 +${f0(tr)}%", "lean", w("lpump" to 1.3, "ffilter" to 1.0, "maf" to 0.6, "hpump" to 0.4, "vleak" to -0.8, "pcv" to -0.5, "coil" to -0.2), listOf("stft1", "load", "rpm"))
-            if (held("lean_idle", 8.0, t, sp < 3 && rpm < 1100 && tr > 13)) out += hit("lean_idle", "서 있을 때 희박해요", "보정 +${f0(tr)}%", "lean", w("vleak" to 1.0, "pcv" to 0.6, "lpump" to -0.3, "ffilter" to -0.3), listOf("stft1", "rpm", "map"))
-            if (held("rich", 8.0, t, tr < -15)) out += hit("rich", if (sp < 3) "서 있을 때 농후해요" else "달릴 때 농후해요", "보정 ${f0(tr)}%", "rich", if (sp < 3) w("purge" to 0.9, "injleak" to 0.9) else w("maf" to 0.8, "railreg" to 0.6, "injleak" to 0.4, "purge" to 0.3), listOf("stft1", "rpm", "load"))
+            mean("lean_load", 3.0, t, loop && load > 55 && sp > 20, tr) { it > 14 }?.let { tr -> out += hit("lean_load", "힘을 쓸 때 연료가 모자라요", "보정 +${f0(tr)}%", "lean", w("lpump" to 1.3, "ffilter" to 1.0, "maf" to 0.6, "hpump" to 0.4, "vleak" to -0.8, "pcv" to -0.5, "coil" to -0.2), listOf("stft1", "load", "rpm")) }
+            mean("lean_idle", 8.0, t, loop && sp < 3 && rpm < 1100, tr) { it > 13 }?.let { tr -> out += hit("lean_idle", "서 있을 때 희박해요", "보정 +${f0(tr)}%", "lean", w("vleak" to 1.0, "pcv" to 0.6, "lpump" to -0.3, "ffilter" to -0.3), listOf("stft1", "rpm", "map")) }
+            mean("rich", 8.0, t, loop, tr) { it < -15 }?.let { tr -> out += hit("rich", if (sp < 3) "서 있을 때 농후해요" else "달릴 때 농후해요", "보정 ${f0(tr)}%", "rich", if (sp < 3) w("purge" to 0.9, "injleak" to 0.9) else w("maf" to 0.8, "railreg" to 0.6, "injleak" to 0.4, "purge" to 0.3), listOf("stft1", "rpm", "load")) }
         }
 
         // 온도
@@ -144,6 +152,9 @@ class TripWatch(private val kind: EngineKind) {
             if (held("boost_low", 2.0, t, bc > 130 && ba < bc - 20)) out += hit("boost_low", "과급압이 목표에 못 미쳐요", "목표 ${f0(bc)} · 실제 ${f0(ba)}kPa", "boostlow", w("boostleak" to 0.9, "vgt" to 0.6, "wgate" to 0.4, "turbo" to 0.3, "boosts" to 0.2), listOf("boost_cmd", "boost_act", "rpm"))
             if (held("boost_high", 1.5, t, ba > bc + 28)) out += hit("boost_high", "과급압이 목표를 넘어요", "목표 ${f0(bc)} · 실제 ${f0(ba)}kPa", "boosthigh", w("vgt" to 1.0, "wgate" to 0.6, "boosts" to 0.4, "boostleak" to -0.8), listOf("boost_cmd", "boost_act", "rpm"))
         }
+        // 24V 상용차: 오일 압력과 브레이크 공기압은 놓치면 바로 큰일이에요
+        v["oil_press"]?.let { p -> if (held("oil_low", 3.0, t, rpm > 1000 && p < 100)) out += hit("oil_low", "엔진 오일 압력이 너무 낮아요", "${f0(p)}kPa", "oilp", w("oil" to 1.0, "oilpump" to 1.0, "_sensor@oilp" to 0.4, "bearing" to 0.4), listOf("oil_press", "rpm"), true) }
+        listOfNotNull(v["air_brake1"], v["air_brake2"]).minOrNull()?.let { p -> if (held("air_low", 2.0, t, sp > 5 && p < 500)) out += hit("air_low", "달리는데 브레이크 공기압이 낮아요", "${f0(p)}kPa", null, emptyMap(), listOf("air_brake1", "air_brake2", "speed"), true) }
         last["dpf_dp"]?.let { d -> if (kind == EngineKind.DIESEL && held("dpf", 3.0, t, d > 14 && rpm < 3000)) out += hit("dpf_high", "DPF 앞뒤 압력 차가 커요", "%.0fkPa".format(d), "dpf", w("dpfclog" to 1.0, "dpfash" to 0.7, "dpfs" to -0.3), listOf("dpf_dp", "rpm")) }
         return out
     }

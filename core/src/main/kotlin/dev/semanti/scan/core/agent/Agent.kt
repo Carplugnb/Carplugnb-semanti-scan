@@ -18,7 +18,8 @@ fun interface HttpPost { fun post(url: String, headers: Map<String, String>, bod
 
 data class ToolCall(val id: String, val name: String, val args: Map<String, Any?>)
 sealed class Turn {
-    data class User(val text: String) : Turn()
+    /** image 는 같이 보여 줄 사진(JPEG 를 base64 로) */
+    data class User(val text: String, val image: String? = null) : Turn()
     data class Assistant(val text: String, val calls: List<ToolCall>) : Turn()
     data class ToolResults(val results: List<Triple<ToolCall, String, Boolean>>) : Turn()
 }
@@ -38,7 +39,7 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
     override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
         val msgs = history.map { t ->
             when (t) {
-                is Turn.User -> mapOf("role" to "user", "content" to t.text)
+                is Turn.User -> mapOf("role" to "user", "content" to if (t.image == null) t.text else listOf(mapOf("type" to "image", "source" to mapOf("type" to "base64", "media_type" to "image/jpeg", "data" to t.image)), mapOf("type" to "text", "text" to t.text)))
                 is Turn.Assistant -> mapOf("role" to "assistant", "content" to buildList {
                     if (t.text.isNotBlank()) add(mapOf("type" to "text", "text" to t.text))
                     t.calls.forEach { add(mapOf("type" to "tool_use", "id" to it.id, "name" to it.name, "input" to it.args)) }
@@ -80,7 +81,7 @@ class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: Strin
         val msgs = mutableListOf<Map<String, Any?>>(mapOf("role" to "system", "content" to system))
         history.forEach { t ->
             when (t) {
-                is Turn.User -> msgs += mapOf("role" to "user", "content" to t.text)
+                is Turn.User -> msgs += mapOf("role" to "user", "content" to if (t.image == null) t.text else listOf(mapOf("type" to "text", "text" to t.text), mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/jpeg;base64," + t.image))))
                 is Turn.Assistant -> msgs += buildMap {
                     put("role", "assistant"); put("content", t.text)
                     if (t.calls.isNotEmpty()) put("tool_calls", t.calls.map { mapOf("id" to it.id, "type" to "function",

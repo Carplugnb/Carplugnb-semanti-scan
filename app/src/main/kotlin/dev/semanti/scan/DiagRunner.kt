@@ -20,6 +20,7 @@ import dev.semanti.scan.core.diag.ProblemView
 import dev.semanti.scan.core.diag.ReadOut
 import dev.semanti.scan.core.diag.Reads
 import dev.semanti.scan.core.diag.Route
+import dev.semanti.scan.core.diag.Replaced
 import dev.semanti.scan.core.diag.Router
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -46,7 +48,8 @@ object DiagRunner {
     enum class Phase { IDLE, READING, RESULT }
 
     /** 질문·답 한 줄. read = 답하려고 방금 차에서 읽은 값, go = 눌러서 갈 화면, notes = 답에 쓴 정비 수첩 제목 */
-    data class Line(val mine: Boolean, val text: String, val read: ReadOut? = null, val go: Pair<String, String>? = null, val model: String = "", val odd: List<String> = emptyList(), val seconds: Double = 0.0, val notes: List<String> = emptyList())
+    data class Line(val mine: Boolean, val text: String, val read: ReadOut? = null, val go: Pair<String, String>? = null, val model: String = "", val odd: List<String> = emptyList(), val seconds: Double = 0.0, val notes: List<String> = emptyList(),
+                    /** 물을 때 같이 보여 준 사진 */ val photo: ByteArray? = null, /** 사진이 가리키는 확인 결과(시험 이름표 → 결과). 사람이 눌러야 답이 돼요 */ val pick: Triple<String, String, String>? = null)
     data class Measuring(val problem: String, val test: DiagTest, val title: String, val live: Measure.Live? = null, val fail: String? = null)
 
     data class State(
@@ -116,12 +119,15 @@ object DiagRunner {
             }
         }
         val f = out.getOrElse { ex -> state.update { it.copy(phase = Phase.IDLE, error = ex.message ?: "읽지 못했어요") }; FieldLog.event("오류", "AI 진단: ${ex.message}"); return null }
-        val s = DiagSession(f)
+        val s = DiagSession(known(f, v?.model ?: AppGraph.settings.vehicleModel))
         state.update { it.copy(phase = Phase.RESULT, session = s, problem = s.problems.firstOrNull()?.id, error = null, vin = AppGraph.conn.value.vin) }
         FieldLog.event("AI 진단", "문제 ${s.problems.size}개: " + s.all().joinToString(" / ") { "${it.problem.title} → ${it.top.name} ${it.top.pct}%" })
         save(); autoOpinion()
         return s
     }
+
+    /** 이 차에 대해 앱이 이미 아는 것: 내 정비 기록에서 배운 것과 요즘 한 시운전에서 잡은 것 */
+    private fun known(f: dev.semanti.scan.core.diag.Facts, model: String) = AppGraph.conn.value.let { c -> f.copy(past = runCatching { dev.semanti.scan.core.diag.Learned.from(AppGraph.cases.value, brand = c.brand.label, model = model, vin11 = c.vin?.take(11) ?: "", kind = f.kind) }.getOrDefault(emptyList()), trip = TripRunner.recent(c.vin, TripRunner.carName())) }
 
     /** 읽는 중이면 그만 읽고 지금까지 읽은 것으로 결과를 내요 */
     fun skip() { if (ScanRunner.state.value.running) ScanRunner.stop() else stop = true }
@@ -170,10 +176,13 @@ object DiagRunner {
                 Thread.sleep(1500)
                 when {
                     t.special == "crank" -> { car.demoRest(); Thread.sleep(2000); car.demoCrank() }
+                    t.special?.startsWith("koeo") == true || t.special == "cold" || t.special == "hold" -> { car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; Thread.sleep(120_000) }
+                    t.special == "crankrpm" -> { car.demoRest(); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; Thread.sleep(2500); car.demoCrank(); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.CRANK; Thread.sleep(1500); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.RUN }
+                    t.special == "snap" -> { Thread.sleep(1500); repeat(3) { car.demoPedal = 60.0; Thread.sleep(700); car.demoPedal = 0.0; Thread.sleep(2200) } }
                     t.special == "sweep" -> { for (i in 0..20) { car.demoPedal = i * 5.0; Thread.sleep(150) }; for (i in 20 downTo 0) { car.demoPedal = i * 5.0; Thread.sleep(120) } }
                     (t.rpm?.first ?: 0) > 1500 -> { for (i in 1..8) { car.demoPedal = i * 5.0; Thread.sleep(120) }; Thread.sleep(60_000) }
                 }
-            } catch (_: InterruptedException) {} finally { car.demoPedal = 0.0 }
+            } catch (_: InterruptedException) {} finally { car.demoPedal = 0.0; car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.RUN }
         }
     }
 
@@ -184,7 +193,7 @@ object DiagRunner {
         scope.launch {
             stop = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
             val f = runCatching { AppGraph.ensureCar(e); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
-            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = it) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
+            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
             save()
         }
     }
@@ -238,10 +247,15 @@ object DiagRunner {
 
     // ── 질문 ──
 
-    fun ask(q: String) {
+    /** aloud 면 답을 소리 내어 읽어 줘요(말로 물었을 때) */
+    fun ask(q: String, aloud: Boolean = false) {
         if (q.isBlank() || state.value.aiBusy != null) return
+        if (aloud) scope.launch { val n = state.value.chat.size; kotlinx.coroutines.withTimeoutOrNull(900_000) { state.first { s -> s.aiBusy == null && s.chat.lastOrNull()?.let { !it.mine && (s.chat.size > n || it !== s.chat.getOrNull(n)) } == true } }?.let { s -> s.chat.last().let { Voice.say(it.text) } } }
         state.update { it.copy(chat = (it.chat + Line(true, q)).takeLast(60)) }
         fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
+        // "코일 갈아도 그대로야" 처럼 이미 바꾼 부품을 말하면, 확인한 것으로 적어 둘지 물어봐요
+        state.value.view?.let { v -> Replaced.from(q, v.candidates.map { it.key }).filter { id -> v.done.none { it.first.id == Replaced.ID + id } }.take(2).forEach { id -> val name = Replaced.part(v.candidates.first { it.key == id }.name)
+            reply(Line(false, "${Advisor.josa(name, "은", "는")} 이미 바꿔 봤는데 그대로인 거죠? 적어 두면 순위를 다시 계산해요.", pick = Triple(Replaced.ID + id, Replaced.SAME, "네, 바꿔도 그대로예요"))) } }
         Router.fixed(q)?.let { reply(Line(false, it)); return }
         // "손님한테 뭐라고 해?" 는 손님 설명 쓰기로
         if (state.value.view != null && Regex("손님.*(뭐라|설명|말하|말해|전해|얘기|이야기)").containsMatchIn(q)) { reply(Line(false, "손님에게 보낼 글을 써서 띄울게요. 다시 보려면 아래 '손님 설명'을 누르세요.")); customerNote(); return }
@@ -281,6 +295,28 @@ object DiagRunner {
             reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0, notes = notes.map { it.title }, go = next))
         }
     }
+    /** 사진으로 묻기. 지금 하던 확인이 눈으로 보는 것이면 그 결과까지 골라 줘요 */
+    fun askPhoto(jpeg: ByteArray, q: String) {
+        if (state.value.aiBusy != null) return
+        fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
+        state.update { it.copy(chat = (it.chat + Line(true, q.ifBlank { "이 사진 봐 줘" }, photo = jpeg)).takeLast(60)) }
+        val ai = AiEngine.current(AppGraph.app) ?: return reply(Line(false, "사진은 AI 가 있어야 볼 수 있어요. 사진을 보는 모델(Gemma 4)이나 Claude 를 골라 주세요.", go = "AI 고르기" to "settings:ai"))
+        withAi("사진 보는 중") {
+            val t0 = System.currentTimeMillis()
+            if (!ai.sees) { reply(Line(false, "지금 고른 ${ai.label} 는 사진을 못 봐요. Gemma 4 나 Claude 로 바꾸면 볼 수 있어요.", go = "AI 바꾸기" to "settings:ai")); return@withAi }
+            val st = state.value; val test = st.view?.tests?.firstOrNull()?.takeIf { st.measuring == null && !it.test.auto && st.view?.settled != true }
+            val ask = Advisor.photo(st.session, st.view, q, test, ai.smart, jpeg)
+            val r = Advisor.parsePhoto(ai.complete(ask) { p -> state.update { it.copy(aiPartial = p) } }, test)
+            reply(Line(false, r.text, model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0, odd = Advisor.strangeNumbers(r.text, ask.user), pick = r.outcome?.let { o -> test?.let { Triple(it.test.id, o.key, o.label) } }))
+        }
+    }
+    /** 사진에서 고른 결과를 지금 확인의 답으로 넣어요 */
+    fun takePick(p: Triple<String, String, String>) {
+        if (p.first.startsWith(Replaced.ID)) { Kb.default.test(p.first)?.let { answer(it, p.second) }; return }
+        val t = state.value.view?.tests?.firstOrNull { it.test.id == p.first }?.test ?: return; answer(t, p.second, "사진으로 봄") }
+    /** 지금 누를 수 있는 제안인지(진단이 바뀌었거나 이미 답했으면 아니에요) */
+    fun canPick(p: Triple<String, String, String>, v: ProblemView?) = v != null && if (p.first.startsWith(Replaced.ID)) v.done.none { it.first.id == p.first } && v.candidates.any { Replaced.ID + it.key == p.first } else v.tests.any { it.test.id == p.first }
+
     /** AI 없이 읽은 값으로 답하기. 방법까지 물었으면 수첩의 헛교환 주의를 덧붙여요 */
     private fun ruleRead(q: String, read: ReadOut, st: State): Line { val n = Advisor.notesFor(q, st.view, read, 1, st.session).firstOrNull()
         return Line(false, read.verdict + (n?.let { "\n\n**${it.key}** ${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: ""), read, notes = listOfNotNull(n?.title)) }
@@ -359,7 +395,7 @@ object DiagRunner {
         repairDraft.value = RepairCase("case_${System.currentTimeMillis()}", System.currentTimeMillis(), c.vin?.take(11) ?: "", c.brand.label, AppGraph.settings.vehicleModel, c.modelYear, s.facts.mileageKm,
             v.problem.codes.map { it.code }.distinct(), listOfNotNull(s.facts.symptom?.let { s.kb.byId[it]?.title }, s.facts.note.ifBlank { null }).joinToString(" · "),
             (v.evidence.map { it.text } + v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }).joinToString("\n"), "", if (v.top.confirmed) v.top.name else "",
-            beforeScanId = AppGraph.history.list().firstOrNull()?.id, diagnoses = AppGraph.diagnoses.value.filter { it.id == "dx_${st.id}" })
+            beforeScanId = AppGraph.history.list().firstOrNull()?.id, diagnoses = AppGraph.diagnoses.value.filter { it.id == "dx_${st.id}" }, cause = if (v.top.confirmed) v.top.id else "")
     }
 
     /** Claude 앱에 넘길 글 */
@@ -374,7 +410,7 @@ object DiagRunner {
 
     fun tool(action: String, a: Map<String, Any?>): Map<String, Any?>? {
         fun ses() = state.value.session ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
-        fun test() = Kb.default.tests.firstOrNull { it.id == a["test"] } ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
+        fun test() = Kb.default.test(a["test"].toString()) ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
         when (action) {
             "start" -> { val note = listOfNotNull(a["symptom"] as? String, a["note"] as? String).joinToString(" ").trim()
                 startNow(null, note, null) ?: throw IllegalStateException(state.value.error ?: "진단을 시작하지 못했어요") }

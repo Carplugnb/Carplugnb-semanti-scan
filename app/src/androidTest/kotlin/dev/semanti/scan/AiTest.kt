@@ -36,6 +36,9 @@ class AiTest : Hand() {
         assertEquals(null, LocalModels.download.value?.error); assertEquals(m.id, AppGraph.settings.localModel); see("사용 중"); note("받기 ${m.name}: ${(System.currentTimeMillis() - t) / 1000}초")
     }
 
+    /** 앞 검사가 기다리다 끝났어도 그 답이 다음 검사로 넘어가지 않게 멈춰 둬요 */
+    @org.junit.After fun calm() { if (st.aiBusy != null) { DiagRunner.stopAi(); runCatching { until("멈추기", 120_000) { st.aiBusy == null } } } }
+
     /** 화면 맨 아래 묻는 칸에 적고 보내요(위쪽 '손님 말' 칸이 아니라) */
     private fun send(q: String) {
         val box = fresh(8000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).maxByOrNull { it.visibleCenter.y } } ?: throw AssertionError("묻는 칸이 없어요"); box.text = q; Thread.sleep(500)
@@ -66,5 +69,12 @@ class AiTest : Hand() {
         use(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); send("겨울철 차량 관리 방법을 하나하나 자세히 설명해 줘")
         until("답이 나오기 시작", 15 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiPartial.length > 10 || st.aiBusy == null }; DiagRunner.stopAi(); until("멈추기", 30_000, { st.aiBusy }) { st.aiBusy == null }; assertEquals("멈춘 걸 오류로 알려요", null, st.aiError); note("\n[멈춤] ${st.chat.lastOrNull()?.text?.take(80)} · 오류 ${st.aiError}")
         ui { DiagRunner.reset() }; ask("엔진오일 점도는 뭘 보고 골라?")
+    }
+
+    /** 사진: 볼 수 있는 모델은 사진 속 글자를 읽고, 못 보는 모델은 못 본다고 말해요 */
+    @Test fun a05_photo() {
+        use(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); val t = System.currentTimeMillis(); val sees = LocalAgent.sees(ctx, m); note("\n[사진 보기] ${m.name}: $sees"); ui { DiagRunner.askPhoto(picture("5W-30"), "이 통에 뭐라고 적혀 있어?") }
+        until("사진 답", 25 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiBusy == null && (st.chat.lastOrNull()?.mine == false || st.aiError != null) }; assertEquals(null, st.aiError); val a = st.chat.last().text; note("[사진] ${(System.currentTimeMillis() - t) / 1000}초 · ${LocalAgent.backendLabel} · 메모리 ${mem()}MB\n$a")
+        if (sees) assertTrue("사진 속 글자를 못 읽었어요: $a", "5W" in a.uppercase()) else assertTrue(a, "사진을 못 봐요" in a)
     }
 }

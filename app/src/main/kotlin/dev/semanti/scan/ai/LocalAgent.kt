@@ -23,6 +23,11 @@ import dev.semanti.scan.core.json.Json
 object LocalAgent {
     @Volatile private var engine: Engine? = null
     @Volatile private var loadedId: String? = null
+    /** 사진 보는 부분까지 열었는지. 메모리를 더 먹어서 사진을 물을 때만 같이 열어요 */
+    @Volatile private var withEyes = false
+    private val eyes = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    /** 이 모델이 사진을 볼 수 있는지 모델 파일에 물어봐요 */
+    fun sees(ctx: Context, m: LocalModels.Model): Boolean = eyes.getOrPut(m.id) { runCatching { com.google.ai.edge.litertlm.ModelInfo.from(LocalModels.path(ctx, m).absolutePath).use { it.inputModalities().vision } }.onFailure { FieldLog.event("AI", "모델 정보 읽기 실패: ${it.message?.take(120)}") }.getOrDefault(false) }
     @Volatile private var conversation: Conversation? = null
     @Volatile var backendLabel: String = ""; private set
     /** 진행 상황 알림(화면의 진행 표시용): 단계 이름 */
@@ -32,31 +37,40 @@ object LocalAgent {
     /** 지금 고른 모델(파일까지 받아 둔 것만) */
     fun model(ctx: Context): LocalModels.Model? = LocalModels.byId(AppGraph.settings.localModel)?.takeIf { LocalModels.isReady(ctx, it) }
 
+    /**
+     * GPU 로 답을 만들려면 OpenCL 이 있어야 해요. 없는 기기에서는 모델이 열리기까지 하고 첫 답에서 실패하는데, 그 뒤 GPU 쪽을 닫는 데 몇 분씩 걸려서 처음부터 CPU 로 가요.
+     * 불러와 보고, 안 되면 파일이라도 있는지 봐요(있으면 엔진에 맡겨요).
+     */
+    val hasOpenCl: Boolean by lazy { listOf("OpenCL", "OpenCL-pixel", "OpenCL-car").any { runCatching { System.loadLibrary(it) }.isSuccess } ||
+        listOf("/vendor/lib64", "/system/vendor/lib64", "/system/lib64", "/vendor/lib64/egl", "/vendor/lib", "/system/lib").any { d -> listOf("libOpenCL.so", "libOpenCL-pixel.so", "libOpenCL-car.so").any { java.io.File(d, it).exists() } } }
+
     @Synchronized
-    fun load(ctx: Context, m: LocalModels.Model) {
-        if (loadedId == m.id && engine != null) return
+    fun load(ctx: Context, m: LocalModels.Model, eyes: Boolean = false) {
+        if (loadedId == m.id && engine != null && (withEyes || !eyes)) return
         unload()
         val path = LocalModels.path(ctx, m).absolutePath
         // 한 번에 묻고 답하니 문맥은 4096 이면 넉넉해요(메모리도 덜 먹어요)
         val tokens = minOf(m.maxTokens, 4096)
-        fun cpu() = Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = tokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "CPU" }
+        fun config(b: Backend) = EngineConfig(modelPath = path, backend = b, visionBackend = if (eyes) b else null, maxNumTokens = tokens, maxNumImages = if (eyes) 1 else null, cacheDir = ctx.cacheDir.path)
+        fun cpu() = Engine(config(Backend.CPU())).also { it.initialize(); backendLabel = "CPU" }
         var gpuErr: Throwable? = null
         // GPU 먼저, 안 되면 CPU 로
         val e = try {
-            if (m.cpuOnly || AppGraph.settings.aiCpu == cpuKey(m)) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = tokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
+            if (m.cpuOnly || AppGraph.settings.aiCpu == cpuKey(m) || !hasOpenCl) cpu() else runCatching { Engine(config(Backend.GPU())).also { it.initialize(); backendLabel = "GPU" } }
                 .getOrElse { gpuErr = it; FieldLog.event("AI", "GPU 로 못 열어서 CPU 로: ${it.message?.lineSequence()?.firstOrNull()}"); cpu() }
         } catch (t: Throwable) {
             FieldLog.event("오류", "기기 안 모델 열기 실패 ${m.id}: GPU=${gpuErr?.message?.take(300)} / CPU=${t.message?.take(300)}")
             throw IllegalStateException("${m.name} 을(를) 이 기기에서 열지 못했어요(GPU·CPU 둘 다). 앱을 최신으로 업데이트하고, 그래도 안 되면 환경설정 › AI 에서 모델을 지우고 다시 받아 주세요. " +
                 "자세한 내용은 현장 기록에 남겼어요.", t)
         }
-        engine = e; loadedId = m.id
+        engine = e; loadedId = m.id; withEyes = eyes
     }
 
     @Synchronized
     fun unload() {
         runCatching { conversation?.close() }; conversation = null
-        runCatching { engine?.close() }; engine = null; loadedId = null
+        // 닫기가 오래 걸리는 기기가 있어서 뒤에서 닫고, 메모리를 돌려받을 틈만 기다려요
+        engine?.let { e -> Thread { runCatching { e.close() } }.apply { isDaemon = true; start(); join(20_000) } }; engine = null; loadedId = null; withEyes = false
     }
 
     private fun cpuKey(m: LocalModels.Model) = "${m.id}:${dev.semanti.scan.BuildConfig.VERSION_CODE}"
@@ -71,7 +85,7 @@ object LocalAgent {
     fun complete(ctx: Context, ask: AiAsk, onPartial: (String) -> Unit = {}): String {
         val m = model(ctx) ?: error("기기 안 모델을 아직 받지 않았어요. 환경설정 › AI 에서 받아 주세요.")
         if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
-        stopped = false; load(ctx, m)
+        stopped = false; load(ctx, m, ask.image != null)
         fun once(): String {
             onStatus?.invoke("AI 가 생각하는 중 ($backendLabel)")
             return try { send(ask, ask.schema != null, onPartial) } catch (t: Throwable) {
@@ -85,7 +99,7 @@ object LocalAgent {
             if (backendLabel != "GPU") throw t
             // GPU 로 열리기는 하는데 첫 답에서 실패하는 기기가 있어요(OpenCL 이 없는 기기). CPU 로 바꿔 다시 하고, 다음부터는 처음부터 CPU 로 열어요
             FieldLog.event("AI", "GPU 로 답을 못 만들어서 CPU 로 바꿔요: ${t.message?.take(200)}")
-            AppGraph.settings.aiCpu = cpuKey(m); unload(); onStatus?.invoke("CPU 로 다시 여는 중 · ${m.name}"); load(ctx, m); once()
+            AppGraph.settings.aiCpu = cpuKey(m); onStatus?.invoke("CPU 로 다시 여는 중 · ${m.name}"); unload(); load(ctx, m, ask.image != null); once()
         }
     }
 
@@ -96,7 +110,7 @@ object LocalAgent {
         conversation = conv
         val sb = StringBuilder(); val done = java.util.concurrent.CountDownLatch(1); var err: Throwable? = null
         try {
-            conv.sendMessageAsync(Contents.of(ask.user), object : com.google.ai.edge.litertlm.MessageCallback {
+            conv.sendMessageAsync(ask.image?.let { Contents.of(com.google.ai.edge.litertlm.Content.ImageBytes(it), com.google.ai.edge.litertlm.Content.Text(ask.user)) } ?: Contents.of(ask.user), object : com.google.ai.edge.litertlm.MessageCallback {
                 override fun onMessage(message: com.google.ai.edge.litertlm.Message) {
                     sb.append(message.toString()); onPartial(TextToolCalls.strip(sb.toString()))
                     if (looping(sb)) runCatching { conv.cancelProcess() }   // 같은 말을 되풀이하면 끊어요

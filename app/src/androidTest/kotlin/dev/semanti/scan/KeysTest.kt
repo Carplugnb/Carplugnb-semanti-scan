@@ -227,6 +227,19 @@ class KeysTest : Hand() {
         }
     }
 
+    /** 사진으로 묻기: 사진이 AI 에게 가고, 하던 확인의 결과를 골라 주면 눌러서 답으로 넣어요 */
+    @Test fun k34_photoQuestion() {
+        val labels = java.util.concurrent.CopyOnWriteArrayList<String>(); val st = { DiagRunner.state.value }
+        FakeAiServer { r -> val all = r["messages"].toString(); if ("image_url" in all) labels += all.take(60); if ("고를 수 있는 결과" in all) FakeAiServer.say("{\"seen\":\"단자가 하얗게 녹슬었어요.\",\"pick\":\"A\"}") else if ("image_url" in all) FakeAiServer.say("노란 바탕에 5W-30 이라고 적혀 있어요.") else FakeAiServer.say("{}") }.use { ai -> val s = AppGraph.settings
+            try {
+                freshCar(); s.aiMode = "in_app"; s.aiBackend = "openai"; s.aiBaseUrl = "http://127.0.0.1:${ai.port}"; s.aiModel = "시험모델"; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(600)
+                ui { DiagRunner.askPhoto(picture("5W-30"), "뭐라고 적혀 있어?") }; until("사진 답", 40_000, { st().aiError }) { st().aiBusy == null && st().chat.lastOrNull()?.mine == false }; see("5W-30 이라고"); assertEquals("사진이 AI 에게 안 갔어요", 1, labels.size)
+                DiagRunner.start(symptom = "s_nocrank"); until("증상 진단", 60_000) { st().phase == DiagRunner.Phase.RESULT && st().aiBusy == null }; val eye = st().view!!.tests.first { !it.test.auto }; if (st().view!!.tests.first() != eye) return
+                ui { DiagRunner.askPhoto(picture("녹"), "") }; until("결과 고르기", 40_000, { st().aiError }) { st().aiBusy == null && st().chat.lastOrNull()?.pick != null }; see("이 결과에 가까워 보여요"); val p = st().chat.last().pick!!; tapHas(p.third.take(14)); until("고른 결과가 답으로", 8000) { st().view!!.done.any { it.first.id == p.first && it.second.key == p.second } }
+            } finally { s.aiMode = ""; s.aiBackend = "anthropic"; s.aiModel = "claude-sonnet-5-6"; s.aiBaseUrl = "http://192.168.0.2:11434"; ui { DiagRunner.reset() } }
+        }
+    }
+
     /** Claude 앱 연결: 스위치를 켜면 다리에 붙어 도구를 알리고, 부르면 차를 읽어 돌려주고, 다리가 다시 켜져도 저절로 붙어요 */
     @Test fun k18_claudeBridge() {
         val s = AppGraph.settings; val old = listOf(s.bridgeUrl, s.phoneToken, s.mcpSecret, s.aiMode)
@@ -286,6 +299,7 @@ class KeysTest : Hand() {
                 val late = java.util.concurrent.CountDownLatch(1); android.os.Handler(android.os.Looper.getMainLooper()).post { late.countDown() }; assertTrue("$name 에서 '$label' 을 누르자 화면이 멈췄어요", late.await(8, java.util.concurrent.TimeUnit.SECONDS))
                 log.appendText("$name\t$label\t${if (other) "다른 앱" else if (same) "그대로" else "바뀜"}\t${System.currentTimeMillis() - t}ms\n"); if (same) dead += "$name · $label"
                 if (other) reopen(); if (GuidedCapture.phase.value != null) GuidedCapture.cancel(); if (ScanRunner.state.value.busy) { ScanRunner.stop(); until("검색 멈추기", 40_000) { !ScanRunner.state.value.busy } }
+                if (TripRunner.state.value.running) { TripRunner.finish(); until("시운전 끝내기", 20_000) { !TripRunner.state.value.running } }; AppGraph.settings.tripVoice = "0"
             }
         }
         log.appendText("== 눌러도 그대로인 키: ${dead.size}\n" + dead.joinToString("\n") + "\n")
@@ -295,7 +309,7 @@ class KeysTest : Hand() {
 
     @Test fun k30_everyKeyDiagnosis() = everyKey("keys-1.txt", listOf("첫 화면" to {}, "시스템 선택" to { Ui.openSystems() }, "진단 기능(엔진)" to { Ui.openSystem(0x7E0, "엔진 ECM") }, "고장코드" to { Ui.openScan(null, null) }, "고장코드(ABS)" to { Ui.openScan(null, 0x7D1 to "브레이크 ABS/ESC") },
         "센서데이터" to { Ui.openLive() }, "AI 처음" to { DiagRunner.reset(); Ui.openAi() }, "전체 도구" to { Ui.openTools() }, t("obd:0"), t("obd:2"), t("obd:3"), t("obd:4")))
-    @Test fun k31_everyKeyTools() = everyKey("keys-2.txt", listOf("battery", "nvh:0", "nvh:1", "nvh:2", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1").map { t(it) })
+    @Test fun k31_everyKeyTools() = everyKey("keys-2.txt", listOf("trip", "battery", "nvh:0", "nvh:1", "nvh:2", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1").map { t(it) })
     @Test fun k32_everyKeyRecords() = everyKey("keys-3.txt", listOf("history:0", "history:1", "history:2", "repair", "vehicles").map { t(it) } + listOf(p("link") { AppGraph.settings.adapterType = AdapterType.DEMO }, p("car"), p("ai") { AppGraph.settings.aiMode = "" }, p("view"), p("log"), p("about")))
     @Test fun k33_everyKeyVehicle() = everyKey("keys-4.txt", listOf("차종 선택" to { Ui.selectVehicle.value = true }), "vehicle")
 }

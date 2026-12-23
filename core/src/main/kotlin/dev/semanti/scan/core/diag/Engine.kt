@@ -54,7 +54,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
     fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null }, "quiet" to facts.quiet,
         "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
-            "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
+            "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("key" to c.key, "name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
                 // 고치는 법은 앞쪽 셋만(글이 길어지지 않게)
                 (if (i < 3) mapOf("repair" to c.fix, "afterRepair" to c.after) else emptyMap()) },
             "nextTests" to v.tests.take(4).map { t -> linkedMapOf("test" to t.test.id, "title" to t.title, "byApp" to t.test.auto, "how" to t.test.how, "separates" to t.splits, "outcomes" to t.test.outcomes.associate { it.key to it.label }) },
@@ -191,7 +191,7 @@ object Ranker {
         val follow = Cluster.followNote(p, s.problems)
         if (follow != null) prior["follow"] = prior.values.sum() * 0.8
         // 이 문제의 후보와 상관있는 근거만 남겨요
-        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
         val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.test(a.testId)?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
 
         val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()
@@ -205,7 +205,7 @@ object Ranker {
             val rs = why.getOrPut(k) { mutableListOf() }
             if (n > 1) rs += Reason("코드·증상 ${n}가지를 한꺼번에 설명해요", 0.3 * n)
             ev.forEach { e -> val w = weightOf(e.w, k); if (w != 0.0) { x += w; if (abs(w) >= 0.25) rs += Reason(e.text, w) } }
-            answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason("${t.title}: ${o.label}" + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w); if (w <= -2.0) out += k } }
+            answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason((if (t.id.startsWith(Replaced.ID)) Replaced.say(t, o) else "${t.title}: ${o.label}") + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w); if (w <= -2.0) out += k } }
             s.aiVotes[p.id]?.indexOf(k)?.takeIf { it in 0..2 }?.let { x += AI_VOTE[it] * s.aiWeight }
             score[k] = x
         }
@@ -221,7 +221,7 @@ object Ranker {
     }
     private fun hasSymOnly(p: Problem) = p.codes.isEmpty() && p.families.all { it.symptom && it.id !in setOf("s_idleshake", "s_startshake", "s_lowpower") }
 
-    val SPARK_ONLY = setOf("plug", "coil", "coilw", "plugoil", "purge", "evhose", "ccv", "ftps", "cap", "cat", "o2f", "o2r", "knocks", "knockreal")
+    val SPARK_ONLY = setOf("ckplearn", "plug", "coil", "coilw", "plugoil", "purge", "evhose", "ccv", "ftps", "cap", "cat", "o2f", "o2r", "knocks", "knockreal")
     val DIESEL_ONLY = setOf("glow", "glowr", "fair", "retflow", "dpfclog", "dpfash", "dpfs", "shorttrip", "def", "defpump", "nox", "scr", "vgt")
     /** 흡기에 진공이 걸리는 엔진(휘발유·LPG)에서만 뜻이 있는 원인 */
     val VACUUM = setOf("vleak", "thr", "ivcarbon")

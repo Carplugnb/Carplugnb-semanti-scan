@@ -15,6 +15,7 @@ class App : Application() {
         if (!BuildConfig.SHOTS) Thread({ runCatching { AppUpdater.autoCheck() } }, "update-check").start()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_BRIDGE, "AI 연결 유지", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_TRIP, "시운전 감시", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_APPROVAL, "AI 승인 요청", NotificationManager.IMPORTANCE_HIGH))
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: Activity) { AppGraph.foreground++ }
@@ -28,6 +29,7 @@ class App : Application() {
     }
     companion object {
         const val CH_BRIDGE = "bridge"
+        const val CH_TRIP = "trip"
         const val CH_APPROVAL = "approval"
     }
 }
