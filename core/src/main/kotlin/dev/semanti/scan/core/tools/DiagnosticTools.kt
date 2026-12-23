@@ -54,6 +54,8 @@ interface VehicleHost {
     fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = null
     /** VIN(알면) */
     val vin: String? get() = null
+    /** 앱의 고장코드 검색: 고른 제조사와 지난번에 찾아 둔 제어기를 쓰고, 화면과 기록에도 남아요. 앱이 아니면 null — 그러면 도구가 스스로 훑어요 */
+    fun scan(quick: Boolean, deep: Boolean): dev.semanti.scan.core.obd.ScanReport? = null
     /** 사용자 PID */
     fun customPids(): List<dev.semanti.scan.core.obd.CustomPid> = emptyList()
     /** 불러온 특수 기능 정의 */
@@ -91,12 +93,16 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("full_scan", "전체 스캔",
-            "Health check of the whole car (~20-90 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then probes the known diagnostic addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes; 29-bit CAN by functional discovery; BMW extended addressing experimentally) and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). deep=true also sweeps every 11-bit address (slower, finds modules missing from the lists). Start here when the user asks what is wrong with the car.",
-            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep all 11-bit addresses"))) { a ->
-            val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
-            val rep = FullScan(e).run(vin, a.bool("quick") ?: false, a.bool("deep") ?: false).toMap()
-            val id = runCatching { host.history?.save(rep) }.getOrNull()
-            rep + mapOf("savedAs" to id)
+            "Health check of the whole car (~20-90 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then asks the other control units at the addresses and in the transport the car's make uses (52 makes: Hyundai/Kia, Renault-Nissan, Toyota, Honda, Ford, GM, VW group, BMW, Mercedes, Stellantis, Volvo and others) and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). A make without public addresses is swept once (about a minute) and its units are remembered. deep=true sweeps every diagnostic address on any car (slower, finds modules missing from the lists). Start here when the user asks what is wrong with the car.",
+            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep every diagnostic address"))) { a ->
+            val quick = a.bool("quick") ?: false; val deep = a.bool("deep") ?: false; val shown = host.scan(quick, deep)
+            if (shown != null) shown.toMap() + mapOf("savedAs" to "scan_${shown.startedAt}") else {
+                val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
+                val rep = FullScan(e).run(vin, quick, deep).toMap()
+                // 차가 답하지 않은 검색은 기록에 남기지 않아요('고장 없음' 기록처럼 보여서)
+                val id = if (dev.semanti.scan.core.history.ScanHistory.silent(rep)) null else runCatching { host.history?.save(rep) }.getOrNull()
+                rep + mapOf("savedAs" to id)
+            }
         })
 
         reg.add(ToolSpec("sensor_diagnose", "센서 데이터 진단",
@@ -110,7 +116,7 @@ object DiagnosticTools {
             val series = HashMap<String, MutableList<Double>>()
             val t0 = System.currentTimeMillis()
             while (System.currentTimeMillis() - t0 < secs * 1000L) {
-                o.readPids(defs).filter { it.ecu == "7E8" || it.ecu.endsWith("10") || defs.size < 3 }.forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                ObdService.engineOnly(o.readPids(defs)).forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
             }
             val real = (System.currentTimeMillis() - t0) / 1000.0
             mapOf("seconds" to real, "engine" to guess.kind.label, "samples" to series.mapValues { it.value.size },
@@ -125,7 +131,7 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("scan_compare", "스캔 비교 (수리 전후)",
-            "Compare two saved scans by (ECU, code): cleared / new / remaining. Defaults to the two newest scans (older = before).",
+            "Compare two saved scans by (ECU, code): cleared / unchecked (that ECU was not read in the newer scan, so unknown — do NOT call it fixed) / new / remaining. Defaults to the two newest scans (older = before).",
             Schema.obj("before_id" to Schema.str("Older scan id"), "after_id" to Schema.str("Newer scan id"))) { a ->
             val h = host.history ?: throw ElmException("스캔 기록을 쓸 수 없어요")
             val list = h.list()
@@ -176,7 +182,7 @@ object DiagnosticTools {
                 "Read it before you explain how to check or repair something. The numbers are typical figures, so a service manual value wins.",
             Schema.obj("query" to Schema.str("Symptom, part or test in Korean, e.g. '연료 보정 공회전에서만 높음' or a fault code"), "k" to Schema.int("Max notes", 1, 6), required = listOf("query"))) { a ->
             val q = a.str("query")!!; val craft = dev.semanti.scan.core.diag.Craft.default; val kind = dev.semanti.scan.core.obd.EngineKind.current; val k = a.int("k") ?: 3
-            val code = Regex("[PCBU][0-9A-F]{4}", RegexOption.IGNORE_CASE).find(q)?.value
+            val code = Regex("[PCBU][0-9A-F]{4}", RegexOption.IGNORE_CASE).find(q)?.value ?: dev.semanti.scan.core.j1939.SpnText.findIn(q).firstOrNull()
             (code?.let { craft.forCode(it, kind = kind) }.orEmpty() + craft.search(q, k, kind).map { it.note }).distinct().take(k)
                 .map { mapOf("title" to it.title, "area" to it.area, "bottomLine" to it.key, "why" to it.why, "steps" to it.shop, "trap" to it.trap, "values" to it.spec) }
                 .ifEmpty { throw ElmException("맞는 글이 없어요. 부품이나 증상 이름으로 다시 찾아 주세요") }
@@ -224,7 +230,7 @@ object DiagnosticTools {
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
 
         reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
-            "Heavy-duty trucks/buses/construction machines (SAE J1939, usually a 9-pin Deutsch connector via adapter cable). BEFORE calling, warn the user in Korean: most heavy vehicles are 24 V, and a 12 V-only ELM327 can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Switches the adapter to J1939, listens to broadcasts, and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
+            "Raw SAE J1939 view of a heavy truck/bus. NOT the first step: when a 24 V commercial vehicle is selected (or the adapter reads over 16 V) the app already finds its protocol by itself, and full_scan, sensor_diagnose, data_capture, clear tools and diagnose all work on it like on a car (codes look like 'SPN 3251 FMI 0'). Use this for lamps, component IDs or every broadcasting module. If the user has not connected yet, warn in Korean: heavy vehicles are 24 V and a 12 V-only adapter can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Listens to broadcasts and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
             Schema.obj("seconds" to Schema.int("Listen time 1-10 s (default 3)", 1, 10))) { a ->
             dev.semanti.scan.core.j1939.J1939.scan(elm(), (a.int("seconds") ?: 3).toDouble()) })
 
@@ -317,10 +323,12 @@ object DiagnosticTools {
             Schema.obj("code" to Schema.str("DTC, e.g. P1326"), "description" to Schema.str("Korean one-liner in your own words"),
                 "source" to Schema.str("Where it came from, e.g. 기아 정비지침서 · 2021 K5"), required = listOf("code", "description"))) { a ->
             val code = (a.str("code") ?: "").uppercase().trim()
-            require(Regex("[PCBU][0-9A-F]{4}").matches(code.take(5)) && code.length in 5..8) { "고장코드 형식이 아니에요: $code" }
+            val spn = dev.semanti.scan.core.j1939.SpnText.of(code) != null
+            require(spn || Regex("[PCBU][0-9A-F]{4}").matches(code.take(5)) && code.length in 5..8) { "고장코드 형식이 아니에요: $code" }
             val text = (a.str("description") ?: "").trim().take(80)
             require(text.length >= 4) { "설명이 너무 짧아요" }
-            mapOf("saved" to host.saveDtcNote(code.take(5), text, (a.str("source") ?: "AI").take(60)), "code" to code.take(5), "description" to text)
+            val key = dev.semanti.scan.core.obd.DtcText.key(code)
+            mapOf("saved" to host.saveDtcNote(key, text, (a.str("source") ?: "AI").take(60)), "code" to key, "description" to text)
         })
 
         reg.add(ToolSpec("recall_lookup", "리콜·결함 신고 조회",
@@ -453,17 +461,18 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("ecu_scan", "ECU 찾기",
-            "Find diagnostic ECUs by sending TesterPresent (3E 00); read-only. range=brand probes the known addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes), full sweeps 0x700-0x7F7 and learns non-+8 response ids when the adapter supports masks (~20-60 s). 29-bit CAN cars use functional discovery automatically. Learned response ids are reused by uds_* tools.",
+            "Find diagnostic ECUs by sending TesterPresent (3E 00); read-only. range=brand asks the addresses that make is known to use, in its own transport: 11-bit (7E0), 29-bit (18DA10F1, 14DA11F1, 17FC0076, 1DD01630), extended addressing (BMW/MINI 6F112 = CAN 6F1 + ECU 12, Toyota 7502A) and VW-group TP 2.0 (20003 = unit 03, 2003-2012 cars). range=full also sweeps every diagnostic address (~1 min); use it for makes without address data. Pass the returned ecu string unchanged to the uds_* tools.",
             Schema.obj("range" to Schema.str("brand or full", listOf("brand", "full")))) { a ->
             val brand = host.status()["brand"]?.toString()?.let { b -> dev.semanti.scan.core.vehicle.Brand.entries.firstOrNull { it.label == b || it.name == b } }
-            val hints = EcuHints.forBrand(brand)
-            val hits = if (a.str("range") == "full") uds().sweep() else uds().scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) })
+            // 상용차는 통신 방식이 달라서 예전처럼 정해진 주소를, 승용차는 제조사에 맞는 길로
+            val hints = EcuHints.forBrand(brand); val full = a.str("range") == "full"; val e = host.elm ?: throw ElmException("Adapter not connected")
+            val hits = if (e.truck == null) uds().find(brand, sweep = full).hits else if (full) uds().sweep() else uds().scan(hints.map { it.tx }, { tx -> hints.firstOrNull { it.tx == tx }?.rxId ?: (tx + 8) })
             hits.map { mapOf("ecu" to it.tx, "rx" to it.rx, "guess" to (it.tx.toIntOrNull(16)?.let { t -> EcuHints.nameFor(t, brand) } ?: "?"), "reply" to it.response) }
         })
 
         reg.add(ToolSpec("uds_read_dtcs", "ECU 고장코드",
-            "Read manufacturer DTCs from one ECU (e.g. ecu=7D1 for ABS on Hyundai/Kia). Tries UDS 19 02 then KWP 18 02. Returns code, failure-type byte and decoded status flags.",
-            Schema.obj("ecu" to Schema.str("Request CAN id, hex (e.g. 7E0, 7D1)"), "status_mask" to Schema.str("Hex status mask, default FF"),
+            "Read manufacturer DTCs from one ECU (e.g. ecu=7D1 for ABS on Hyundai/Kia; use the ecu string from ecu_scan or the scan report on other makes). Tries the methods that make uses (UDS 19 02, KWP 18/17/13, GMLAN A9). Returns code, failure-type byte and decoded status flags. Codes like 'BMW 480A12' or 'VAG 01314' are maker-native numbers, not P/C/B/U codes.",
+            Schema.obj("ecu" to Schema.str("ECU address, hex (e.g. 7E0, 7D1, 18DA10F1, 6F112)"), "status_mask" to Schema.str("Hex status mask, default FF"),
                 required = listOf("ecu"))) { a ->
             val (proto, list) = uds().readDtcs(a.str("ecu")!!, a.str("status_mask")?.toIntOrNull(16) ?: 0xFF)
             mapOf("ecu" to a.str("ecu"), "protocol" to proto, "dtcs" to list.map { it.toMap() })
@@ -500,7 +509,7 @@ object DiagnosticTools {
             val speed = obd().readPids(listOfNotNull(Pids.find("speed"))).firstOrNull()?.value
             if (speed != null && speed > 0) throw SecurityException("차가 움직이는 중이라 지울 수 없어요")
             val ecu = a.str("ecu")!!
-            val name = EcuHints.nameFor(ecu.toInt(16)) ?: "ECU $ecu"
+            val name = EcuHints.nameFor(ecu.toInt(16), host.elm?.maker) ?: "ECU $ecu"
             if (!gate.request("$name 고장코드 소거", a.str("reason") ?: "AI 요청", listOf("차속 ${speed?.toInt() ?: "?"} km/h"), 60_000)) throw SecurityException("사람이 허용하지 않았어요")
             uds().clearDtcs(ecu).toMap()
         })

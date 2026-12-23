@@ -29,7 +29,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
 
     /** 고장코드와 이어지는 장: 코드 번호를 적어 둔 장이 먼저, 그다음 흔한 원인 순서 */
     fun forCode(code: String, kb: Kb = Kb.default, kind: EngineKind = EngineKind.UNKNOWN, n: Int = 3): List<CraftNote> {
-        val c = code.trim().uppercase().substringBefore('-')
+        val c = dev.semanti.scan.core.j1939.SpnMap.alias(code.trim().uppercase()).substringBefore('-')
         val byWord = notes.filter { x -> x.words.any { it.equals(c, true) } && (kind == EngineKind.UNKNOWN || x.fuel.ok(kind)) }
         val byWhy = kb.familiesOf(c, kind).firstOrNull()?.causes?.entries?.sortedByDescending { it.value }?.take(4)?.flatMap { byCause(it.key, kind).take(1) }.orEmpty()
         return (byWord + byWhy).distinct().take(n)

@@ -63,11 +63,17 @@ data class RepairCase(
          */
         fun verify(case: RepairCase, before: Map<String, Any?>?, after: Map<String, Any?>?, warmupsAfter: Int?): Pair<Boolean, String> {
             if (after == null) return false to "수리 뒤 재스캔이 없어요"
+            val units = ScanHistory.readUnits(after)
+            if (units.isEmpty()) return false to "재스캔에서 차가 답하지 않았어요 · 키 ON 으로 다시 검색해 주세요"
             val afterCodes = ScanHistory.codes(after).map { it.code.substringBefore('-') }.toSet()
             val targets = case.codes.map { it.substringBefore('-') }.ifEmpty { before?.let { ScanHistory.codes(it).map { c -> c.code.substringBefore('-') } } ?: emptyList() }
             if (targets.isEmpty()) return false to "대상 고장코드가 없어요"
             val back = targets.filter { it in afterCodes }
             if (back.isNotEmpty()) return false to "재스캔에 아직 있음: ${back.joinToString()}"
+            // 코드가 있던 제어기를 재스캔에서 못 읽었으면 사라졌는지 알 수 없어요
+            val was = before?.let { ScanHistory.codes(it) }.orEmpty().groupBy { it.code.substringBefore('-') }
+            val blind = targets.filter { t -> was[t].orEmpty().let { l -> l.isNotEmpty() && l.none { ScanHistory.seen(it, units) } } }
+            if (blind.isNotEmpty()) return false to "재스캔에서 그 시스템을 읽지 못해 확인할 수 없어요: ${blind.joinToString()}"
             if ((warmupsAfter ?: 0) < 3) return false to "코드는 사라졌어요 · 워밍업 3회 뒤 다시 스캔하면 '검증됨'이 돼요 (지금 ${warmupsAfter ?: 0}회)"
             return true to "검증됨: 워밍업 ${warmupsAfter}회 뒤에도 코드가 다시 안 떴어요"
         }

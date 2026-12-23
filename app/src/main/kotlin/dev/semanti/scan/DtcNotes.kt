@@ -26,7 +26,7 @@ object DtcNotes {
 
     @Synchronized
     fun save(code: String, text: String, source: String): Boolean {
-        val c = code.uppercase().trim().take(5)
+        val c = dev.semanti.scan.core.obd.DtcText.key(code)
         val m = if (text.isBlank()) notes.value - c else notes.value + (c to Note(text.trim().take(80), source.take(60), System.currentTimeMillis()))
         return runCatching {
             file.writeText(Json.stringify(m.mapValues { (_, n) -> mapOf("text" to n.text, "source" to n.source, "at" to n.at) }))

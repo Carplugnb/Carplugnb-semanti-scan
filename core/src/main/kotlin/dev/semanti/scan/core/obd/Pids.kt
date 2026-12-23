@@ -142,14 +142,17 @@ object Pids {
     fun get(pid: Int) = byPid[pid]?.first()
     /** 그 PID 에 든 값 전부 */
     fun of(pid: Int): List<PidDef> = byPid[pid].orEmpty()
+    /** 표준 PID 항목 이름인지(상용차 방송 값에만 있는 항목은 아니에요) */
+    fun isStandard(key: String) = key in byKey
     /** "0C", "rpm", "0x0C" 모두 받아요 */
     fun find(token: String): PidDef? {
         val t = token.trim().lowercase()
         byKey[t]?.let { return it }
+        dev.semanti.scan.core.j1939.J1939.EXTRA[t]?.let { return it }
         return t.removePrefix("0x").toIntOrNull(16)?.let { get(it) }
     }
     /** find 와 같지만 PID 번호로 물으면 그 PID 에 든 값을 전부 줘요 */
-    fun findAll(token: String): List<PidDef> = token.trim().lowercase().let { t -> byKey[t]?.let { listOf(it) } ?: t.removePrefix("0x").toIntOrNull(16)?.let { of(it) } ?: emptyList() }
+    fun findAll(token: String): List<PidDef> = token.trim().lowercase().let { t -> (byKey[t] ?: dev.semanti.scan.core.j1939.J1939.EXTRA[t])?.let { listOf(it) } ?: t.removePrefix("0x").toIntOrNull(16)?.let { of(it) } ?: emptyList() }
 
     /** 디젤일 때 바꿔 보여 줄 묶음(연료 보정·점화 시기·협대역 O2 가 없어서) */
     private val DIESEL_PRESETS: Map<String, List<String>> = mapOf(
@@ -162,6 +165,14 @@ object Pids {
         "공회전 점검" to listOf("ecu_voltage", "speed", "ambient"), "연료 보정" to listOf("ecu_voltage"), "주행 점검" to listOf("speed", "ecu_voltage", "ambient"),
         "온도 · 냉각" to listOf("ambient", "coolant"), "충전 · 배터리" to listOf("ecu_voltage"),
     )
+    /** 24V 상용차에서 더 보는 묶음. J1939 방송에서 나와요 */
+    private val TRUCK_PRESETS: Map<String, List<String>> = linkedMapOf(
+        "공회전 점검" to listOf("rpm", "coolant", "oil_press", "frp", "boost_gauge", "ecu_voltage"),
+        "충전 · 배터리" to listOf("ecu_voltage", "charge_v", "rpm", "load"),
+        "공기 브레이크" to listOf("air_supply", "air_brake1", "air_brake2", "air_park", "brake_pedal", "park_brake"),
+        "DPF · 요소수" to listOf("dpf_soot", "dpf_dp", "dpf_active", "dpf_since", "def_level", "def_temp", "nox_1", "nox_2", "dpf_in_t", "dpf_out_t"),
+        "변속기 · 리타더" to listOf("gear", "gear_sel", "tm_in_rpm", "tm_out_rpm", "clutch_slip", "tm_oil_temp", "tm_oil_press", "retarder"),
+    )
     private val FILL = listOf("rpm", "speed", "coolant", "load", "map", "maf", "iat", "ecu_voltage", "throttle", "baro")
 
     /**
@@ -169,9 +180,9 @@ object Pids {
      * @param supported 차가 지원하는 PID. 아직 모르면 null(걸러내지 않음)
      */
     fun preset(name: String, kind: EngineKind = EngineKind.UNKNOWN, supported: Set<Int>? = null): List<String> {
-        val base = when (kind) { EngineKind.DIESEL -> DIESEL_PRESETS[name]; EngineKind.EV -> EV_PRESETS[name]; else -> null } ?: PRESETS[name] ?: return emptyList()
+        val base = (if (dev.semanti.scan.core.heavy.Volts.truck) TRUCK_PRESETS[name] else null) ?: when (kind) { EngineKind.DIESEL -> DIESEL_PRESETS[name]; EngineKind.EV -> EV_PRESETS[name]; else -> null } ?: PRESETS[name] ?: return emptyList()
         if (supported.isNullOrEmpty()) return base
-        fun ok(k: String) = byKey[k]?.pid?.let { it in supported } == true
+        fun ok(k: String) = find(k)?.pid?.let { it in supported } == true
         val kept = base.filter { ok(it) }
         if (kept.size >= 4 || kind == EngineKind.EV) return kept.ifEmpty { base }
         return (kept + FILL.filter { it !in kept && ok(it) }).take(maxOf(4, kept.size)).ifEmpty { base }
@@ -188,7 +199,8 @@ object Pids {
         "토크 · 페달" to listOf("pedal_d", "pedal_e", "throttle_cmd", "throttle", "torque_demand", "torque_actual", "rpm"),
     )
     /** 이 엔진에서 고를 수 있는 묶음 이름(디젤이면 DPF 묶음이 더 있고 산소센서 묶음은 빠져요) */
-    fun presetNames(kind: EngineKind): List<String> = when (kind) { EngineKind.DIESEL -> PRESETS.keys.filter { it != "산소센서 · 촉매" } + "DPF · 배기"; EngineKind.EV -> EV_PRESETS.keys.toList(); else -> PRESETS.keys.toList() }
+    fun presetNames(kind: EngineKind): List<String> = names(kind).let { n -> if (dev.semanti.scan.core.heavy.Volts.truck) (n - "DPF · 배기" + TRUCK_PRESETS.keys).distinct() else n }
+    private fun names(kind: EngineKind): List<String> = when (kind) { EngineKind.DIESEL -> PRESETS.keys.filter { it != "산소센서 · 촉매" } + "DPF · 배기"; EngineKind.EV -> EV_PRESETS.keys.toList(); else -> PRESETS.keys.toList() }
 }
 
 /** Mode 06 MID 이름(자주 보는 것만) */

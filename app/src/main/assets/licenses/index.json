@@ -58,6 +58,15 @@
      "covers": []
     },
     {
+     "name": "JSpecify",
+     "by": "The JSpecify Authors",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "org.jspecify:"
+     ]
+    },
+    {
      "name": "PdfBox-Android",
      "by": "Tom Roush · The Apache Software Foundation · Adobe",
      "license": "Apache-2.0 외",
@@ -146,7 +155,7 @@
      "by": "OBDb 기여자 (github.com/OBDb)",
      "license": "CC BY-SA 4.0",
      "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-     "note": "차종별 확장 센서 정의. 앱에 들어 있지 않고 차종을 고르면 내려받아요. 항목 이름을 한국어로 바꿔 보여 줘요"
+     "note": "차종별 확장 센서 정의(차종을 고르면 내려받고, 항목 이름은 한국어로 바꿔 보여 줘요)와 세계 차종의 세대·연식(줄이고 합치고 한국어 이름을 붙였어요). 앱에 든 차종 목록 vehicles_world.tsv 도 같은 라이선스예요"
     },
     {
      "name": "OBDex",

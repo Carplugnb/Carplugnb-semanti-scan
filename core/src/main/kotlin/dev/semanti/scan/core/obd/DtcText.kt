@@ -1,5 +1,8 @@
 package dev.semanti.scan.core.obd
 
+import dev.semanti.scan.core.j1939.SpnText
+import dev.semanti.scan.core.uds.MakerCode
+
 /**
  * 표준 OBD-II 고장코드의 짧은 한국어 설명.
  * 표준 문서나 다른 사이트 문장을 옮기지 않고, 이 프로젝트에서 정비사 말투로 새로 쓴 것이에요(Apache-2.0).
@@ -164,6 +167,8 @@ object DtcText {
     /** 설명이 어디서 왔는지(화면 표시용) */
     fun source(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
+        if (SpnText.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (SpnText.sure(c)) "상용차 표준(SAE J1939) 이름, 직접 쓴 설명" else "상용차 코드 · 제조사가 정한 번호"
+        if (MakerCode.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (MakerCode.sure(c)) "직접 쓴 설명" else "제조사 고유 번호 · 정비 자료에서 확인"
         return when {
             EXACT.containsKey(c) -> "직접 쓴 설명"
             notes?.invoke(c) != null -> "이 기기에 저장한 설명"
@@ -180,16 +185,29 @@ object DtcText {
     fun unsure(code: String): Boolean {
         val c = code.trim().uppercase().substringBefore('-')
         if (EXACT.containsKey(c) || notes?.invoke(c) != null) return false
+        if (SpnText.of(c) != null) return !SpnText.sure(c)
+        if (MakerCode.of(c) != null) return !MakerCode.sure(c)
         if (c.length == 5 && c[0] == 'P') c.substring(1).toIntOrNull()?.let { n -> if (n in 301..312 || n in 201..212 || n in 351..362 || n in 261..296) return false }
         if (dev.semanti.scan.core.data.ObdEx.get(c)?.title?.isNotBlank() == true) return false
         if (dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke()) != null) return false
         return dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.exact != true
     }
 
+    /** 고장코드 자료를 뒤에서 미리 열어 둬요. 첫 검색이 끝나는 순간 화면이 자료를 푸느라 멈추지 않게 */
+    fun warm() {
+        describe("P2539"); dev.semanti.scan.core.data.MakerDtc.size; dev.semanti.scan.core.data.HkDtc.size
+        dev.semanti.scan.core.data.HkDtc.bulletins("P0300", dev.semanti.scan.core.vehicle.Brand.KIA)
+    }
+
+    /** 메모를 적어 두는 열쇠: 승용차는 다섯 자리("P0300-1F" → P0300), 상용차와 제조사 고유 번호는 코드 전체 */
+    fun key(code: String): String = code.trim().uppercase().let { if (SpnText.of(it) != null) it else if (MakerCode.of(it) != null) it.substringBefore('-') else it.take(5) }
+
     fun describe(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
         EXACT[c]?.let { return it }
         notes?.invoke(c)?.let { return it }
+        SpnText.describe(c)?.let { return it }
+        MakerCode.describe(c)?.let { return it }
         if (c.length != 5) return "알 수 없는 형식의 코드"
         val n = c.substring(1).toIntOrNull(16) ?: return "알 수 없는 형식의 코드"
         // 번호에 실린더·코일 번호가 들어가는 묶음

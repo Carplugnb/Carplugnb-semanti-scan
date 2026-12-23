@@ -12,6 +12,7 @@ import dev.semanti.scan.core.obd.Pids
 import dev.semanti.scan.core.obd.ScanReport
 import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.obd.SystemResult
+import dev.semanti.scan.core.uds.EcuHints
 import kotlin.math.sqrt
 
 /** 몇 초 동안 모은 값의 요약 */
@@ -39,6 +40,8 @@ data class Facts(
     val findings: List<SensorDiagnosis.Finding> = emptyList(), val symptom: String? = null, val note: String = "", val seconds: Double = 0.0,
 ) {
     val kind get() = engine.kind
+    /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
+    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()
     val rpm get() = idle["rpm"]?.avg
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
@@ -58,6 +61,7 @@ object Collector {
     /** 화면에 미리 보여 줄 순서 */
     val PLAN = listOf("codes" to "고장코드", "freeze" to "고장 순간 기록", "sensors" to "센서 값", "mode06" to "온보드 시험·실화 수", "volt" to "전압")
 
+    private const val SKIPPED = "건너뛰었어요"
     /** 디젤에서만 더 읽어요. 지원하는 차만 값이 나와요 */
     private val DIESEL = listOf("rail_cmd", "rail_act", "boost_cmd", "boost_act", "vgt_cmd", "vgt_act", "egr_a_cmd", "egr_a_act", "dpf_dp", "dpf_regen", "dpf_regen_pct", "dpf_regen_km", "egt_1", "egt_2", "def_level")
     private val EXTRA = listOf("fuel_sys1", "lambda_b1s1", "lambda_c_b1s1", "frp", "egr_cmd", "purge_cmd", "fuel_level", "clr_distance", "warmups", "odometer", "runtime", "oil_temp", "baro", "maf", "map", "load", "speed")
@@ -67,7 +71,7 @@ object Collector {
         r.systems.forEach { s -> s.dtcs.forEach { d -> out.putIfAbsent(s.tx + d.full, CodeFact(d.code, d.full, d.state(), s.tx, s.name, d.description)) } }
         val rank = listOf("영구", "확정", "대기")
         r.obdDtcs.sortedBy { rank.indexOf(it.state()) }.forEach { d ->
-            val dup = out.values.any { it.code == d.code && it.tx in setOf("7E0", "7E1", "7E8", "7E9") }
+            val dup = out.values.any { it.code == d.code && (d.isSpn || it.tx in setOf("7E0", "7E1", "7E8", "7E9") || EcuHints.isDrive(it.system)) }
             if (!dup) out.putIfAbsent("OBD" + d.code, CodeFact(d.code, d.full, d.state(), "7E0", "엔진(표준 OBD)", d.description))
         }
         return out.values.toList()
@@ -82,7 +86,7 @@ object Collector {
     fun sample(o: ObdService, defs: List<PidDef>, seconds: Double, stop: () -> Boolean = { false }, onTick: (Double) -> Unit = {}): Pair<Map<String, List<Double>>, Double> {
         val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0
         while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
-            val v = o.readPids(defs); val main = v.filter { x -> x.ecu == "7E8" || x.ecu.endsWith("10") || v.none { it.ecu == "7E8" } }
+            val v = o.readPids(defs); val main = ObdService.engineOnly(v)
             main.forEach { s.getOrPut(it.def.key) { mutableListOf() } += it.value }
             if (main.isEmpty()) { if (++empty >= 4) break; Thread.sleep(150) }
             onTick((System.currentTimeMillis() - t0) / 1000.0 / seconds)
@@ -102,15 +106,22 @@ object Collector {
             onStep(Step(id, title, State.RUN))
             return runCatching(block).fold({ (v, txt) -> onStep(Step(id, title, State.DONE, txt)); v }, { onStep(Step(id, title, State.FAIL, it.message?.take(80) ?: "읽지 못했어요")); null })
         }
+        // 키를 끈 채면 하나하나 물어 봐야 다 기다리기만 해요. 전압만 재고 바로 알려 줘요
+        if (!runCatching { elm.awake() }.getOrDefault(false)) {
+            listOf("codes", "sensors").forEach { id -> onStep(Step(id, PLAN.first { it.first == id }.second, State.FAIL, "차가 답하지 않아요")) }
+            val x = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
+            return Facts(vehicle, EngineGuess.of(EngineKind.recordFuel()), displacementL, mileageKm, report?.let { codesOf(it) }.orEmpty(), adapterV = x, symptom = symptom, note = note)
+        }
         val rep = step("codes") { val r = report ?: scan?.invoke() ?: FullScan(elm).run(runCatching { o.readVin() }.getOrNull()); val n = codesOf(r).size; r to if (n == 0) "고장코드 없음" else "${n}개" }
+        if (rep?.silent == true) onStep(Step("codes", "고장코드", State.FAIL, "답한 시스템이 없어요"))
         val codes = rep?.let { codesOf(it) }.orEmpty()
         val guess = runCatching { o.engineGuess() }.getOrDefault(EngineGuess.UNKNOWN)
-        val ff = if (stop() || codes.none { it.code.startsWith("P") }) { onStep(Step("freeze", "고장 순간 기록", State.SKIP, "해당 없음")); null } else step("freeze") {
+        val ff = if (stop() || codes.none { it.code.startsWith("P") }) { onStep(Step("freeze", "고장 순간 기록", State.SKIP, if (stop()) SKIPPED else "해당 없음")); null } else step("freeze") {
             val f = o.freezeFrame().firstOrNull { it.values.isNotEmpty() && it.dtc != null }
             f to (f?.let { "${it.dtc} · 값 ${it.values.size}개" } ?: "저장된 기록 없음")
         }
         var idle: Map<String, Stat> = emptyMap(); var findings: List<SensorDiagnosis.Finding> = emptyList(); var secs = 0.0
-        if (!stop()) step("sensors") {
+        if (stop()) onStep(Step("sensors", "센서 값", State.SKIP, SKIPPED)) else step("sensors") {
             val defs = sensorDefs(o, guess.kind)
             val (s, sec) = sample(o, defs, seconds, stop) { p -> onStep(Step("sensors", "센서 값", State.RUN, "${(p * 100).toInt().coerceAtMost(100)}%")) }
             secs = sec; idle = s.mapNotNull { (k, v) -> Stat.of(v)?.let { k to it } }.toMap()
@@ -118,7 +129,7 @@ object Collector {
             val bad = findings.count { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
             Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else " · 모두 정상 범위"
         }
-        val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, "CAN 차만 돼요")); null } else step("mode06") {
+        val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, if (stop()) SKIPPED else "CAN 차만 돼요")); null } else step("mode06") {
             val sup = o.supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted()
             val r = if (sup.isEmpty()) emptyList() else o.mode06(sup.take(40))
             val mis = misfireOf(r).values.sum()
@@ -127,9 +138,16 @@ object Collector {
         val v = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm
         return Facts(vehicle, guess, displacementL, odo, codes, ff?.dtc, ff?.values?.associate { it.def.key to it.value }.orEmpty(), idle, emptyMap(), misfireOf(m06.orEmpty()), m06.orEmpty(), v,
-            rep?.systems?.filter { it.state != SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { it.tx }?.toSet().orEmpty(),
+            (rep?.systems?.filter { it.state.answered }?.map { seat(it) }.orEmpty() + (if (rep?.readiness.isNullOrEmpty()) emptyList() else listOf("OBD"))).toSet(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { seat(it) }?.toSet().orEmpty(),
             findings, symptom, note, secs)
     }
+
+    /**
+     * 진단 규칙은 상대 제어기를 현대·기아 주소로 적어요([Rules.LOST]). 다른 제조사는 같은 일을 하는 제어기의 주소가 달라서 이름으로 찾아 그 자리에 놓고,
+     * 주소만 우연히 같은 다른 제어기(포드의 7C6 은 후측방 레이더)는 섞이지 않게 표시해요.
+     */
+    internal fun seat(s: SystemResult): String = SEATS.firstOrNull { s.name.startsWith(it.first) && !s.name.startsWith("엔진룸") }?.second ?: if (s.tx in Rules.LOST.values) "x" + s.tx else s.tx
+    private val SEATS = listOf("엔진" to "7E0", "변속기" to "7E1", "ABS" to "7D1", "바디" to "7A0", "에어백" to "7D2", "계기판" to "7C6", "전동 조향" to "7D4", "조향(" to "7D4", "하이브리드" to "7E2", "모터" to "7E3", "구동 모터" to "7E3", "배터리" to "7E4", "구동 배터리" to "7E4")
 
     /** 실린더별 실화 수(최근 10주행 평균 0B 와 이번 주행 0C 중 큰 값) */
     fun misfireOf(r: List<Mode06Result>, tid: Int? = null): Map<Int, Int> = r.filter { it.mid in 0xA2..0xAD && (if (tid == null) it.tid == 0x0B || it.tid == 0x0C else it.tid == tid) }

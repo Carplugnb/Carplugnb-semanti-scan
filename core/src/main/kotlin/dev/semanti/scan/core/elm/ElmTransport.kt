@@ -12,4 +12,6 @@ interface ElmTransport : Closeable {
     fun read(buffer: ByteArray, timeoutMs: Long): Int
 }
 
-class ElmException(message: String) : Exception(message)
+open class ElmException(message: String) : Exception(message)
+/** 정한 시간 안에 '>' 가 오지 않음 */
+class ElmTimeout(message: String) : ElmException(message)

@@ -39,6 +39,8 @@ class Settings(ctx: Context) {
     var updateChecked by str("updateChecked", "")       // 마지막 확인 시각(ms)
     var scanSystems by str("scanSystems", "")          // '선택' 스캔에서 고른 시스템(요청 주소 16진, 쉼표)
     var currentVehicle by str("currentVehicle", "")    // 차량 기록 id
+    var truckSeen by str("truckSeen", "")              // 24V 안내를 마지막으로 본 차량 기록 id
+    var truckQuiet by str("truckQuiet", "")            // "1" 이면 24V 안내를 다시 띄우지 않아요
     var nvhOffsetMs by str("nvhOffsetMs", "0")        // 소리 분석: 소리와 데이터 시간차 직접 보정(ms)      // 수리 기록에 쓰는 차종 이름(직접 입력)
     var darkMode by str("darkMode", "system")
     var termStyle by str("termStyle", "standard")

@@ -26,6 +26,35 @@ object UdsExtras {
             "value" to (if (text.length >= body.size / 2 && text.isNotEmpty()) text else body.joinToString(" ") { "%02X".format(it) }))
     }
 
+    /** 제어기가 스스로 적어 둔 시스템 이름(F197 등)으로 무슨 제어기인지 */
+    private val KINDS = listOf(
+        "에어백" to "SRS|AIR ?BAG|\\bACU\\b|\\bORC\\b|\\bSDM\\b|\\bRCM\\b", "전동 조향" to "\\bC?-?EPS\\b|STEER|MDPS", "ABS" to "\\bABS\\d*\\b|\\bESC\\d*\\b|\\bESP\\d*\\b|\\bVDC\\b|\\bVSC\\b|\\bVSA\\b|BRAKE|IBOOST|\\bEBCM\\b", "계기판" to "CLUSTER|KOMBI|\\bIPC?K?\\b|METER|\\bIC\\b",
+        "바디" to "\\bBCM\\b|\\bBDC\\b|BODY|\\bVDC-?L?\\b", "공조" to "HVAC|CLIMATE|AIR ?CON|\\bATC\\b|\\bACC?U\\b|A/C", "구동 배터리" to "\\bBMS\\b|BATT|\\bBMU\\b|\\bBECM\\b|\\bBPCM\\b", "충전기" to "\\bOBC\\b|CHARG|\\bCCU\\b", "DC-DC 변환기" to "DC-?/?DC",
+        "구동 모터" to "\\bMCU\\b|INVERT|MOTOR|\\bPEU\\b|\\bIPU\\b", "변속기" to "\\bTCU\\b|\\bTCM\\b|TRANSM|\\bDCT\\b|\\bCVT\\b|GEARBOX", "차량 제어" to "\\bVCU\\b|\\bHCU\\b|\\bPDCM\\b", "엔진" to "\\bECM\\b|\\bPCM\\b|\\bEMS\\b|ENGINE|\\bDME\\b|\\bDDE\\b",
+        "전방 레이더" to "RADAR|\\bACC\\b|\\bMRR\\b|\\bFRM\\b", "전방 카메라" to "CAMERA|\\bLDWS?\\b|\\bMPC\\b|\\bFCM\\b|\\bLKAS?\\b", "주차 보조" to "PARK|\\bPAS\\b|\\bPDC\\b|\\bAVM\\b|\\bAPA\\b", "게이트웨이" to "GATEWAY|\\bC?GW\\b", "텔레매틱스" to "T-?BOX|TELEMAT|\\bTCAM\\b", "스마트키" to "PEPS|KEYLESS|\\bSMK\\b|\\bKESSY\\b|\\bIMMO",
+        "타이어 공기압" to "TPMS|TYRE|TIRE", "사륜구동" to "\\bAWD\\b|\\b4WD\\b|\\bTOD\\b", "오디오 화면" to "INFOTAIN|\\bIVI\\b|\\bHUT?\\b|RADIO|AUDIO|MULTIMEDIA|\\bNAVI", "시트" to "SEAT", "도어" to "DOOR|\\bDDM\\b|\\bPDM\\b", "전조등" to "HEADL|\\bAFS\\b|\\bLAMP", "주차 브레이크" to "\\bEPB\\b",
+    ).map { it.first to Regex(it.second) }
+    fun kindOf(text: String): String? = text.uppercase().replace('_', ' ').let { t -> KINDS.firstOrNull { it.second.containsMatchIn(t) }?.first }
+
+    /** 목록에 없는 제어기의 이름: 제어기에 시스템 이름을 물어서 정해요. 못 알아내면 null */
+    fun nameOf(uds: UdsService, tx: String): String? {
+        if (Route.of(tx) == Route.TP20) {
+            val d = runCatching { uds.request(tx, "1A9B") }.getOrNull()?.data ?: return null
+            // 5A 9B 부품번호(12) 버전(4) … 부품 이름. 글자가 이어지는 토막 가운데 뒤쪽 것이 이름이에요
+            val runs = Regex("[\\x20-\\x7E]{4,}").findAll(d.drop(2).map { (it.toInt() and 0xFF).toChar() }.joinToString("")).map { it.value.trim() }.filter { it.length >= 3 }.toList()
+            val part = if (runs.size > 1) runs.drop(1).joinToString(" ") else runs.firstOrNull()?.drop(16)?.trim().orEmpty()
+            return Tp20.nameOf(part) ?: part.takeIf { it.any(Char::isLetter) }?.replace(Regex("\\s+"), " ")?.take(24)
+        }
+        for (did in listOf("22F197", "22F187")) {
+            val r = runCatching { uds.request(tx, did) }.getOrNull() ?: return null
+            if (!r.positive && r.nrc == null) return null
+            val t = r.data?.takeIf { it.size > 3 }?.let { ascii(it.copyOfRange(3, it.size)) }?.takeIf { x -> x.length >= 3 && x.any(Char::isLetter) } ?: continue
+            kindOf(t)?.let { return it }
+            if (did == "22F197") return t.take(24)
+        }
+        return null
+    }
+
     private fun dtcHex(code: String, ftb: String?): String {
         val (hi, lo) = Dtc.encode(code)
         return "%02X%02X%s".format(hi, lo, (ftb ?: "00").padStart(2, '0'))
@@ -36,6 +65,8 @@ object UdsExtras {
      * 안의 DID 길이는 제조사 자료가 있어야 정확히 나눠요. 하나짜리 레코드는 DID+값으로, 나머지는 원본으로 돌려줘요.
      */
     fun snapshot(uds: UdsService, tx: String, code: String, ftb: String?): Map<String, Any?> {
+        if (code.startsWith("SPN")) return mapOf("ok" to false, "reason" to "상용차(SPN) 코드는 이 방식으로 읽지 않아요")
+        if (MakerCode.of(code) != null) return mapOf("ok" to false, "reason" to "제조사 고유 번호라 고장 시점 값을 읽는 방법이 달라요")
         val r = uds.request(tx, "1904" + dtcHex(code, ftb) + "FF")
         val d = r.data?.map { it.toInt() and 0xFF } ?: return mapOf("ok" to false, "reason" to (r.nrc?.let { UdsResponse.nrcName(it) } ?: r.note))
         // 59 04 DTC(3) 상태 [레코드번호 식별자개수 DID(2) 데이터…]…
@@ -56,6 +87,8 @@ object UdsExtras {
      * 레코드 번호가 1,2,3… 순서로 1바이트씩이면 그렇게 나눠요. 레코드 뜻은 제조사마다 달라요.
      */
     fun extended(uds: UdsService, tx: String, code: String, ftb: String?): Map<String, Any?> {
+        if (code.startsWith("SPN")) return mapOf("ok" to false, "reason" to "상용차(SPN) 코드는 이 방식으로 읽지 않아요")
+        if (MakerCode.of(code) != null) return mapOf("ok" to false, "reason" to "제조사 고유 번호라 발생 횟수를 읽는 방법이 달라요")
         val r = uds.request(tx, "1906" + dtcHex(code, ftb) + "FF")
         val d = r.data?.map { it.toInt() and 0xFF } ?: return mapOf("ok" to false, "reason" to (r.nrc?.let { UdsResponse.nrcName(it) } ?: r.note))
         val rest = d.drop(6)

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,7 +46,7 @@ private val GROUPS = listOf(
         ToolEntry("special", "부가기능", Icons.Outlined.Build),
         ToolEntry("signals", "확장 센서", Icons.Outlined.ElectricCar),
         ToolEntry("ecuinfo", "시스템 사양", Icons.Outlined.Memory),
-        ToolEntry("truck", "대형 상용차", Icons.Outlined.LocalShipping),
+        ToolEntry("truck", "상용차 통신", Icons.Outlined.LocalShipping),
     ),
     "자료" to listOf(
         ToolEntry("lookup", "고장코드 찾기", Icons.Outlined.Search),
@@ -92,13 +91,13 @@ fun toolTitle(id: String): String = GROUPS.flatMap { it.second }.firstOrNull { i
 private fun ToolList() {
     val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cols = if (maxWidth > 900.dp) 8 else if (maxWidth > 560.dp) 5 else 3
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val cols = tileCols(if (maxWidth > 900.dp) 8 else if (maxWidth > 560.dp) 5 else 3)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GROUPS.forEach { (g, items) ->
-                Text(g, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+                Text(g, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
                 TileGrid(items, cols) { t, m ->
                     val no = remember(t.id, veh) { Fit.tool(t.id, veh) }.level == Fit.Level.NO
-                    IconTile(t.title + if (no) "\n해당 없음" else "", t.icon, m, dim = no) { Ui.openTool(t.id) }
+                    IconTile(t.title, t.icon, m, dim = no, note = if (no) "해당 없음" else "") { Ui.openTool(t.id) }
                 }
             }
         }

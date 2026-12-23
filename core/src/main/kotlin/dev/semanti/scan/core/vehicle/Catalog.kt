@@ -1,14 +1,15 @@
 package dev.semanti.scan.core.vehicle
 
 /**
- * 정밀 차종 목록: 제조사 → 차종 → 세대(코드·생산 연식) → 엔진(연료·배기량·기통·엔진 이름).
+ * 정밀 차종 목록: 제조사 → 차종 → 세대(코드·생산 연식) → 엔진(연료·배기량·기통·엔진 이름). 여기에 없는 세계 차종은 [WorldCatalog] 에서 이어져요.
  * 공개된 국내 판매 제원을 바탕으로 2010년 전후 이후 주력 차종 위주로 넣었어요. 빠지거나 틀린 건 '직접 입력'으로 고쳐 쓰면
  * 그 차대번호(VIN) 앞자리와 같이 이 기기에 기억돼요(VinBook).
  */
 data class Engine(val label: String, val fuel: String, val displacementL: Double?, val cylinders: Int?, val code: String = "") {
     val title get() = label + if (code.isNotBlank()) " · $code" else ""
 }
-data class Generation(val brand: Brand, val model: String, val code: String, val from: Int, val to: Int?, val engines: List<Engine>) {
+/** @param truck 24V 상용차인지(배터리 두 개 직렬). 진단기 전원·전압 기준·통신 방식 찾기가 달라져요 */
+data class Generation(val brand: Brand, val model: String, val code: String, val from: Int, val to: Int?, val engines: List<Engine>, val truck: Boolean = false) {
     val years get() = "$from~" + (to?.toString() ?: "")
     val label get() = "$code ($years)"
     fun covers(year: Int) = year >= from && (to == null || year <= to)
@@ -16,6 +17,7 @@ data class Generation(val brand: Brand, val model: String, val code: String, val
 
 object Catalog {
     private fun g(b: Brand, model: String, code: String, from: Int, to: Int?, vararg e: Engine) = Generation(b, model, code, from, to, e.toList())
+    private fun v24(b: Brand, model: String, code: String, from: Int, to: Int?, vararg e: Engine) = Generation(b, model, code, from, to, e.toList(), truck = true)
     private fun gas(l: Double, cyl: Int = 4, code: String = "", label: String? = null) = Engine(label ?: "가솔린 %.1f".format(l), "가솔린", l, cyl, code)
     private fun turbo(l: Double, cyl: Int = 4, code: String = "") = Engine("가솔린 %.1f 터보".format(l), "가솔린", l, cyl, code)
     private fun diesel(l: Double, cyl: Int = 4, code: String = "") = Engine("디젤 %.1f".format(l), "디젤", l, cyl, code)
@@ -24,6 +26,8 @@ object Catalog {
     private fun phev(l: Double, cyl: Int = 4, code: String = "", turbo: Boolean = false) = Engine("플러그인 하이브리드 %.1f".format(l) + if (turbo) " 터보" else "", "하이브리드", l, cyl, code)
     private fun ev(label: String = "전기") = Engine(label, "전기", null, null)
     private fun fcev() = Engine("수소 연료전지", "수소", null, null)
+    /** 천연가스 버스. 연료 묶음은 불꽃 점화 가스 엔진이라 LPG 와 같은 규칙을 써요 */
+    private val CNG = Engine("CNG 천연가스", "LPG", null, 6)
 
     private val H = Brand.HYUNDAI; private val K = Brand.KIA; private val G = Brand.GENESIS
     private val S = Brand.KGM; private val R = Brand.RENAULT_KOREA; private val C = Brand.CHEVROLET
@@ -140,9 +144,23 @@ object Catalog {
         g(H, "에쿠스", "VI", 2009, 2015, gas(3.8, 6, "람다 3.8"), gas(4.6, 8, "타우 4.6"), gas(5.0, 8, "타우 5.0 GDi")),
         g(H, "아슬란", "AG", 2014, 2017, gas(3.0, 6, "람다II 3.0 GDi"), gas(3.3, 6, "람다II 3.3 GDi")),
         g(H, "쏠라티", "EU", 2015, null, diesel(2.5, 4, "A2 2.5 VGT")),
-        g(H, "마이티", "2세대", 2015, null, diesel(3.9, 4, "F 3.9")),
-        g(H, "마이티", "1세대", 1998, 2015, diesel(3.9, 4, "D4DD 3.9")),
-        g(H, "카운티", "카운티", 1998, null, diesel(3.9, 4, "D4DD 3.9"), ev("카운티 일렉트릭")),
+        // ── 현대 24V 트럭·버스. 엔진 형식이 확실한 것만 적었고, 유로5·6 처럼 형식이 갈리는 건 배기량으로 묶었어요
+        v24(H, "마이티", "3세대", 2015, null, diesel(3.9, 4, "F 엔진 (D4GA)")),
+        v24(H, "마이티", "2세대 (마이티2 · e-마이티)", 1998, 2015, diesel(3.9, 4, "F 엔진 (D4GA, 2008~)"), diesel(3.9, 4, "D4DD CRDi (2004~2007)"), Engine("디젤 3.9 기계식 (~2004)", "디젤", 3.9, 4, "D4DA · D4DB")),
+        v24(H, "메가트럭", "메가트럭", 2004, 2021, diesel(6.3, 6, "G 엔진 (D6GB)"), diesel(5.9, 6, "G 엔진 (D6GA, 2008~)"), diesel(6.6, 6, "KK 엔진 (D6DA, ~2007)")),
+        v24(H, "파비스", "QV", 2019, null, diesel(6.8, 6, "G 엔진 (D6GB)")),
+        v24(H, "엑시언트", "엑시언트", 2013, null, diesel(12.7, 6, "파워텍"), diesel(10.0, 6, "H 엔진"), Engine("수소 연료전지", "수소", null, null, "엑시언트 수소전기트럭")),
+        v24(H, "트라고", "트라고", 2006, 2014, diesel(12.7, 6, "파워텍"), diesel(12.3, 6, "파워텍"), diesel(10.0, 6, "H 엔진")),
+        v24(H, "뉴파워트럭", "뉴파워트럭", 2004, null, diesel(12.7, 6, "파워텍"), diesel(12.3, 6, "파워텍"), diesel(10.0, 6, "H 엔진")),
+        v24(H, "카운티", "카운티", 1998, null, diesel(3.9, 4, "F 엔진 (D4GA, 2008~)"), diesel(3.9, 4, "D4DD CRDi (2004~2007)"), Engine("디젤 3.9 기계식 (~2004)", "디젤", 3.9, 4, "D4DA · D4DB"), ev("카운티 일렉트릭")),
+        v24(H, "유니버스", "유니버스", 2006, null, diesel(12.7, 6, "파워텍"), diesel(12.3, 6, "파워텍"), diesel(10.0, 6, "H 엔진"), CNG, fcev()),
+        v24(H, "에어로타운", "에어로타운", 1998, 2024, diesel(6.3, 6, "G 엔진 (D6GB)"), diesel(5.9, 6, "G 엔진 (D6GA, 2008~)"), diesel(6.6, 6, "KK 엔진 (D6DA, ~2007)")),
+        v24(H, "그린시티 · 글로벌900", "그린시티", 2010, 2024, diesel(6.3, 6, "G 엔진 (D6GB)"), diesel(5.9, 6, "G 엔진 (D6GA)"), CNG),
+        v24(H, "그린시티 · 글로벌900", "글로벌900", 2002, 2010, diesel(5.9, 6, "G 엔진 (D6GA, 2008~)"), CNG),
+        v24(H, "슈퍼 에어로시티", "뉴 슈퍼 에어로시티", 2008, null, diesel(10.0, 6, "H 엔진"), CNG),
+        v24(H, "슈퍼 에어로시티", "슈퍼 에어로시티", 1998, 2008, CNG, diesel(11.1, 6, "D6AB · D6AC 계열")),
+        v24(H, "유니시티", "유니시티", 2011, 2023, diesel(10.0, 6, "H 엔진 (D6HA · D6HC)"), CNG),
+        v24(H, "일렉시티", "일렉시티", 2017, null, ev("일렉시티"), fcev()),
         g(H, "포터2", "HR (2004~2011)", 2004, 2011, diesel(2.5, 4, "A 2.5 TCI / VGT")),
         g(H, "스타렉스", "A1", 1997, 2007, diesel(2.5, 4, "D4BH 2.5 TCI"), lpg(2.4, 4, "L4CS 2.4 LPG")),
         g(H, "벨로스터", "FS", 2011, 2017, gas(1.6, 4, "감마 1.6 GDi"), turbo(1.6, 4, "감마 1.6 T-GDi")),
@@ -151,6 +169,9 @@ object Catalog {
         g(H, "ST1", "ST1", 2024, null, ev("ST1")),
 
         // ── 기아 이전 세대·단종 차종
+        // 다른 회사 트럭·버스와 건설기계도 같은 방식(J1939 · WWH-OBD)으로 찾아볼 수 있게
+        v24(Brand.OTHER, "24V 트럭 · 버스 · 건설기계", "24V", 1996, null, Engine("디젤", "디젤", null, 6), CNG),
+        v24(K, "그랜버드", "그랜버드", 1994, null, diesel(12.7, 6, "파워텍"), diesel(12.3, 6, "파워텍"), diesel(10.0, 6, "H 엔진"), Engine("디젤 기계식 (~2004)", "디젤", null, 6)),
         g(K, "모닝", "SA", 2004, 2011, gas(1.0, 4, "엡실론 1.0"), lpg(1.0, 4, "엡실론 1.0 LPI")),
         g(K, "프라이드", "UB", 2011, 2017, gas(1.4, 4, "카파 1.4"), gas(1.6, 4, "감마 1.6 GDi"), diesel(1.6, 4, "U2 1.6 VGT")),
         g(K, "프라이드", "JB", 2005, 2011, gas(1.4, 4, "알파 1.4"), gas(1.6, 4, "알파 1.6"), diesel(1.5, 4, "U 1.5 VGT")),
@@ -224,11 +245,23 @@ object Catalog {
         g(C, "다마스 · 라보", "다마스", 1991, 2021, lpg(0.8, 3, "0.8 LPG")),
     ) + ImportCatalog.LIST
 
-    fun brands(): List<Brand> = ALL.map { it.brand }.distinct()
-    fun models(b: Brand): List<String> = ALL.filter { it.brand == b }.map { it.model }.distinct()
-    fun generations(b: Brand, model: String): List<Generation> = ALL.filter { it.brand == b && it.model == model }.sortedByDescending { it.from }
+    private val precise: Map<Brand, Map<String, List<Generation>>> by lazy { ALL.groupBy { it.brand }.mapValues { (_, l) -> l.groupBy { it.model } } }
+    fun brands(): List<Brand> = Brand.entries.filter { it in precise || WorldCatalog.cars(it).isNotEmpty() }
+    /** 정밀 목록의 차종이 먼저, 이어서 세계 목록의 차종 */
+    fun models(b: Brand): List<String> = (precise[b]?.keys.orEmpty() + WorldCatalog.cars(b).map { it.name }).toList()
+    /** 새 세대부터. 세계 목록에서 온 세대는 엔진 목록이 비어 있어요(전기차로만 나온 차는 '전기') */
+    fun generations(b: Brand, model: String): List<Generation> = (precise[b]?.get(model).orEmpty() + WorldCatalog.find(b, model)?.gens.orEmpty()).sortedByDescending { it.from }.let { l ->
+        if (electric(l)) l.map { g -> if (g.engines.isEmpty()) g.copy(engines = listOf(ev())) else g } else l }
+    private fun electric(l: List<Generation>) = l.flatMap { it.engines }.let { e -> e.isNotEmpty() && e.all { it.fuel == "전기" } }
+    /** 전기차로만 나온 차종인지(연료를 따로 고를 필요가 없어요) */
+    fun electricOnly(b: Brand, model: String): Boolean = WorldCatalog.find(b, model)?.electric == true || electric(generations(b, model))
     /** 연식으로 세대 고르기(겹치면 최신 세대) */
     fun generationFor(b: Brand, model: String, year: Int?): Generation? =
         generations(b, model).let { gs -> year?.let { y -> gs.firstOrNull { it.covers(y) } } ?: gs.singleOrNull() }
-    fun find(b: Brand, model: String, code: String): Generation? = ALL.firstOrNull { it.brand == b && it.model == model && it.code == code }
+    /** 24V 상용차인지. 차종 이름으로 봐요(같은 이름의 12V 차는 없어요) */
+    fun isTruck(r: VehicleRecord?): Boolean = r != null && r.model.isNotBlank() && isTruck(r.brand, r.model)
+    fun isTruck(b: Brand, model: String): Boolean = ALL.any { it.truck && it.brand == b && it.model == model }
+    /** 단자 배선이 일반 진단기와 달라 전용 젠더가 있어야 하는 차: 2004~2007년 마이티·카운티(D4DD) */
+    fun needsPinAdapter(r: VehicleRecord?): Boolean = isTruck(r) && r!!.model in setOf("마이티", "카운티") && ("D4DD" in r.engineLabel || r.engineLabel.isBlank() && r.year in 2004..2007)
+    fun find(b: Brand, model: String, code: String): Generation? = generations(b, model).firstOrNull { it.code == code }
 }

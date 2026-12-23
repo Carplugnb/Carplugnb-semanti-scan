@@ -14,7 +14,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +31,9 @@ import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.json.str
+import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.zip.GZIPInputStream
 
 /** 앱에 든 프로그램·자료 하나의 저작자와 라이선스 */
 class License(val name: String, val by: String, val license: String, val note: String, val text: String?, val url: String?)
@@ -71,10 +70,11 @@ fun LicenseList() {
 @Composable
 fun TextFileDialog(title: String, sub: String, onClose: () -> Unit, load: () -> List<String>) = Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
     val lines by produceState<List<String>?>(null, title) { value = withContext(Dispatchers.IO) { runCatching(load).getOrElse { listOf("글을 열지 못했어요: ${it.message}") } } }
+    DialogBars()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column {
         PaneTitle(title) { TextButton(onClick = onClose) { Text("닫기") } }
         if (sub.isNotBlank()) Note(sub)
-        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) { LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) { LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             val l = lines; if (l == null) item { Text("여는 중…", style = MaterialTheme.typography.bodyMedium) } else items(l.size) { Text(l[it], style = MaterialTheme.typography.bodySmall) }
         } }
     } }

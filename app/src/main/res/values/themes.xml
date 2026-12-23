@@ -5,4 +5,9 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- 화면을 가득 채우는 창이 열리고 닫히는 움직임 -->
+    <style name="FullDialogMotion">
+        <item name="android:windowEnterAnimation">@anim/full_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/full_dialog_out</item>
+    </style>
 </resources>

@@ -4,6 +4,7 @@ import dev.semanti.scan.core.elm.EcuMessage
 import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.elm.ElmException
 import dev.semanti.scan.core.elm.toHex
+import dev.semanti.scan.core.j1939.J1939
 
 /** PID 값 하나 */
 data class PidValue(val ecu: String, val def: PidDef, val value: Double) {
@@ -29,6 +30,26 @@ data class Mode06Result(val ecu: String, val mid: Int, val tid: Int, val unitId:
  * 요청은 기능 주소(7DF)로 보내서 응답하는 모든 ECU의 답을 받아요.
  */
 class ObdService(private val elm: ElmConnection) {
+    // 유로6 대형차는 같은 값을 UDS 로 물어요: PID 0C → 22 F40C(ISO 27145). J1939 만 하는 차는 묻지 않고 방송을 들어요
+    private val wwh get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.WWH
+    /** 묻지 않고 방송만 듣는 상용차인지 */
+    val broadcast get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939
+    private fun hexOf(pid: Int) = if (wwh) "22F4%02X".format(pid) else "01%02X".format(pid)
+    companion object {
+        /**
+         * 여러 제어기가 같은 항목에 답했으면 엔진 것만 남겨요. 29비트 차의 엔진은 10 또는 00 번이고,
+         * 상용차 방송 값은 보내는 곳이 항목마다 달라서(공기압·계기판) 항목별로 하나씩 골라요.
+         */
+        fun engineOnly(list: List<PidValue>): List<PidValue> = if (list.any { it.ecu == "7E8" }) list.filter { it.ecu == "7E8" }
+            else list.groupBy { it.def.key }.values.map { v -> v.minByOrNull { engineRank(it.ecu) }!! }
+        /** 29비트 차에서 엔진일 만한 순서: 00·10 이 대부분, 혼다 신형은 0E, GM 신형은 11 */
+        internal fun engineRank(ecu: String): Int = if (ecu == "7E8") 0 else if (ecu == "00") 1 else ENGINES.indexOfFirst { ecu.endsWith(it) }.let { if (it < 0) 9 else it + 2 }
+        private val ENGINES = listOf("10", "0E", "11")
+        /** 표준 OBD 로만 만난 제어기의 이름 */
+        fun nameOf(ecu: String): String = when { ecu == "7E8" || ecu.length != 3 && engineRank(ecu) < 9 -> "엔진(OBD)"; ecu == "7E9" || ecu.endsWith("18") || ecu.endsWith("1E") || ecu.endsWith("1D") -> "변속기(OBD)"; else -> "OBD $ecu" }
+    }
+    /** 현재 값 응답에서 데이터만(41 PID … 또는 62 F4 PID …) */
+    private fun now(m: EcuMessage, pid: Int): IntArray? = if (!wwh) body(m, 1, pid) else m.data.map { it.toInt() and 0xFF }.let { d -> if (d.size >= 3 && d[0] == 0x62 && d[1] == 0xF4 && d[2] == pid) d.drop(3).toIntArray() else null }
 
     private fun req(hex: String, timeout: Long = elm.profile.commandTimeoutMs): List<EcuMessage> = elm.exclusive {
         useFunctionalAddressing()
@@ -56,14 +77,16 @@ class ObdService(private val elm: ElmConnection) {
     }
 
     fun supportedPids(service: Int = 1): Map<String, Set<Int>> {
+        if (broadcast) return if (service == 1) mapOf("00" to liveDefs().map { it.pid }.filter { it < J1939.PID_BASE }.toSet()) else emptyMap()
+        if (wwh && service != 1) return emptyMap()
         val result = LinkedHashMap<String, MutableSet<Int>>()
         var base = 0
         while (base <= 0xE0) {
-            val reqHex = if (service == 2) "%02X%02X00".format(service, base) else "%02X%02X".format(service, base)
+            val reqHex = if (service == 1) hexOf(base) else if (service == 2) "%02X%02X00".format(service, base) else "%02X%02X".format(service, base)
             val msgs = runCatching { req(reqHex) }.getOrElse { emptyList() }
             var more = false
             for (m in msgs) {
-                val b = body(m, service, base) ?: continue
+                val b = (if (service == 1) now(m, base) else body(m, service, base)) ?: continue
                 val bits = if (service == 2) b.drop(1) else b.toList()   // mode 02 는 프레임 번호가 하나 더
                 if (bits.size < 4) continue
                 val set = result.getOrPut(m.source) { mutableSetOf() }
@@ -78,18 +101,27 @@ class ObdService(private val elm: ElmConnection) {
 
     /** CAN 차에서 여러 PID 를 한 번에(최대 6개) 물어봐서 빠르게. 안 되는 ECU면 하나씩으로 돌아가요. */
     fun readPids(defs: List<PidDef>): List<PidValue> {
-        val (batch, single) = defs.distinct().partition { it.batch }
+        // 상용차 방송 값(공기압·매연 쌓임 등)은 듣기로, 나머지는 묻기로
+        if (!broadcast && elm.truck?.j1939 != null && elm.liveDefs == null) liveDefs()      // 어느 항목이 방송으로만 나오는지 먼저 알아야 해요
+        val (truck, ask) = defs.distinct().partition { broadcast || it.pid >= J1939.PID_BASE || it.key in elm.busKeys }
+        val heard = if (truck.isEmpty() || !broadcast && elm.truck?.j1939 == null) emptyList() else J1939.readKeys(elm, truck.map { it.key }.toSet()).mapNotNull { (k, v) -> truck.firstOrNull { it.key == k }?.let { PidValue("%02X".format(v.second), it, v.first) } }
+        return if (ask.isEmpty()) heard else askPids(ask) + heard
+    }
+
+    private fun askPids(defs: List<PidDef>): List<PidValue> {
+        val (batch, single) = defs.partition { it.batch }
         val byPid = batch.groupBy { it.pid }
         val out = mutableListOf<PidValue>()
         var done = false
         if (elm.protocol.isCan && byPid.size > 1 && elm.multiPidOk != false) {
-            for (group in byPid.keys.chunked(6)) {
-                val msgs = runCatching { req("01" + group.joinToString("") { "%02X".format(it) }) }.getOrElse { emptyList() }
+            for (group in byPid.keys.chunked(if (wwh) 3 else 6)) {   // 한 프레임에 들어가는 만큼(7바이트)
+                val msgs = runCatching { req(if (wwh) "22" + group.joinToString("") { "F4%02X".format(it) } else "01" + group.joinToString("") { "%02X".format(it) }) }.getOrElse { emptyList() }
                 for (m in msgs) {
                     val d = m.data.map { it.toInt() and 0xFF }
-                    if (d.isEmpty() || d[0] != 0x41) continue
+                    if (d.isEmpty() || d[0] != (if (wwh) 0x62 else 0x41)) continue
                     var i = 1
                     while (i < d.size) {
+                        if (wwh && d[i++] != 0xF4 || i >= d.size) break
                         val ds = byPid[d[i]]?.takeIf { d[i] in group } ?: break; val n = ds[0].bytes
                         if (i + 1 + n > d.size) break
                         val b = d.subList(i + 1, i + 1 + n).toIntArray(); ds.forEach { add(out, m.source, it, b) }
@@ -97,9 +129,10 @@ class ObdService(private val elm: ElmConnection) {
                     }
                 }
             }
-            if (done) elm.multiPidOk = true else if (elm.multiPidOk == null) elm.multiPidOk = false
+            if (done) elm.multiPidOk = true
         }
-        if (!done) out += readPidsOne(batch)
+        // 하나씩 물으면 되는데 한꺼번에는 안 됐을 때만 '안 되는 차'로 기억해요. 키가 꺼져 답이 없었던 건 빼고요
+        if (!done) { val one = readPidsOne(batch); out += one; if (one.isNotEmpty() && elm.protocol.isCan && byPid.size > 1 && elm.multiPidOk == null) elm.multiPidOk = false }
         if (single.isNotEmpty()) out += readPidsOne(single)
         return out
     }
@@ -109,9 +142,9 @@ class ObdService(private val elm: ElmConnection) {
     private fun readPidsOne(defs: List<PidDef>): List<PidValue> {
         val out = mutableListOf<PidValue>()
         for ((pid, ds) in defs.groupBy { it.pid }) {
-            val msgs = runCatching { req("01%02X".format(pid)) }.getOrElse { emptyList() }
+            val msgs = runCatching { req(hexOf(pid)) }.getOrElse { emptyList() }
             for (m in msgs) {
-                val b = body(m, 1, pid) ?: continue
+                val b = now(m, pid) ?: continue
                 // 하나씩 묻는 긴 항목은 차마다 길이가 달라서, 모자란 값만 빼고 읽어요
                 if (ds[0].batch && b.size < ds[0].bytes) continue
                 ds.forEach { add(out, m.source, it, b) }
@@ -126,14 +159,32 @@ class ObdService(private val elm: ElmConnection) {
      */
     fun liveDefs(): List<PidDef> {
         elm.liveDefs?.let { return it }
+        if (broadcast) return runCatching { J1939.liveKeys(elm) }.getOrElse { emptyList() }.mapNotNull { Pids.find(it) }.also { if (it.isNotEmpty()) elm.liveDefs = it }
         val sup = runCatching { supportedPids(1).values.flatten().toSet() }.getOrElse { emptySet() }
         if (sup.isEmpty()) return emptyList()
         val all = Pids.ALL.filter { it.pid in sup }; val (plain, ask) = all.partition { it.batch }
         val got = if (ask.isEmpty()) emptySet() else readPidsOne(ask).map { it.def.key }.toSet()
-        return (plain + ask.filter { it.key in got }).sortedBy { Pids.ALL.indexOf(it) }.also { elm.liveDefs = it }
+        val mine = (plain + ask.filter { it.key in got }).sortedBy { Pids.ALL.indexOf(it) }
+        // 묻고 답하는 차라도 J1939 방송이 같이 돌면 거기서만 나오는 값(공기압·기어·매연 쌓임)을 뒤에 붙여요
+        val more = if (elm.truck?.j1939 == null) emptyList() else runCatching { J1939.liveKeys(elm) }.getOrElse { emptyList() }.filter { k -> mine.none { it.key == k } }.mapNotNull { Pids.find(it) }
+        elm.busKeys = more.map { it.key }.toSet()
+        return (mine + more).also { elm.liveDefs = it }
     }
 
     fun readDtcs(kind: Dtc.Kind): List<Dtc> {
+        if (broadcast) return if (kind != Dtc.Kind.STORED) emptyList() else J1939.survey(elm, 1.2, more = false).nodes.flatMap { n -> n.active.map { Dtc(it.code, null, null, kind, "%02X".format(n.sa)) } }
+        if (wwh) {
+            // 묶음 33 = 배출가스. 상태 08 확정 · 04 임시, 심각도 1E = 모든 등급. 영구 코드는 19 55
+            val hex = when (kind) { Dtc.Kind.PENDING -> "194233041E"; Dtc.Kind.PERMANENT -> "195533"; else -> "194233081E" }
+            return req(hex).flatMap { m ->
+                val d = m.data.map { it.toInt() and 0xFF }
+                when {
+                    d.size > 6 && d[0] == 0x59 && d[1] == 0x42 -> dev.semanti.scan.core.uds.UdsService.parseWwh(m.data, m.source)
+                    d.size > 5 && d[0] == 0x59 && d[1] == 0x55 -> d.drop(5).chunked(4).filter { it.size == 4 }.mapNotNull { dev.semanti.scan.core.uds.UdsService.dtcOf(it[0], it[1], it[2], it[3], d[4], m.source) }
+                    else -> emptyList()
+                }.map { Dtc(it.code, it.ftb, null, kind, m.source) }
+            }.distinctBy { it.ecu + it.full }
+        }
         val service = when (kind) { Dtc.Kind.STORED -> 0x03; Dtc.Kind.PENDING -> 0x07; Dtc.Kind.PERMANENT -> 0x0A; else -> 0x03 }
         val msgs = req("%02X".format(service))
         val can = elm.protocol.isCan
@@ -153,8 +204,8 @@ class ObdService(private val elm: ElmConnection) {
     }
 
     /** thisCycle=true 면 PID 41(이번 주행 사이클 모니터 상태), 아니면 PID 01(지운 뒤 누적) */
-    fun readiness(thisCycle: Boolean = false): List<Readiness> = req(if (thisCycle) "0141" else "0101").mapNotNull { m ->
-        val b = body(m, 1, if (thisCycle) 0x41 else 0x01) ?: return@mapNotNull null
+    fun readiness(thisCycle: Boolean = false): List<Readiness> = if (broadcast) emptyList() else req(hexOf(if (thisCycle) 0x41 else 0x01)).mapNotNull { m ->
+        val b = now(m, if (thisCycle) 0x41 else 0x01) ?: return@mapNotNull null
         if (b.size < 4) return@mapNotNull null
         val (a, bb, c, d) = listOf(b[0], b[1], b[2], b[3])
         val diesel = (bb shr 3) and 1 == 1
@@ -176,18 +227,22 @@ class ObdService(private val elm: ElmConnection) {
     fun engineGuess(): EngineGuess {
         if (!elm.engineProbed) {
             val ready = runCatching { readiness() }.getOrElse { emptyList() }
-            val engine = ready.firstOrNull { it.ecu == "7E8" || it.ecu.endsWith("10") } ?: ready.firstOrNull()
+            val engine = ready.minByOrNull { engineRank(it.ecu) }
             if (engine != null) {
                 elm.compressionIgnition = engine.diesel
-                elm.obdFuelType = runCatching { req("0151") }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> body(m, 1, 0x51)?.firstOrNull() }
+                elm.obdFuelType = runCatching { req(hexOf(0x51)) }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> now(m, 0x51)?.firstOrNull() }
                 elm.engineProbed = true   // 엔진 ECU 가 답했을 때만 — 시동 전이라 답이 없었으면 다음에 다시 물어요
             }
         }
-        return EngineGuess.of(EngineKind.recordFuel(), elm.obdFuelType, elm.compressionIgnition).also { EngineKind.current = it.kind }
+        val g = EngineGuess.of(EngineKind.recordFuel(), elm.obdFuelType, elm.compressionIgnition)
+        // 연료를 알려 주지 않는 대형차는 디젤로 봐요(대형 LPG·CNG 버스는 차종 선택에서 고르면 그걸 따라요)
+        return (if (g.kind == EngineKind.UNKNOWN && elm.truck != null) EngineGuess(EngineKind.DIESEL, "24V 상용차라 디젤 기준으로 봤어요") else g).also { EngineKind.current = it.kind }
     }
     fun engineKind(): EngineKind = engineGuess().kind
 
     fun readVin(): String? {
+        if (broadcast) return J1939.readVin(elm)
+        if (wwh) return req("22F802", 8000).firstNotNullOfOrNull { m -> m.data.map { it.toInt() and 0xFF }.takeIf { it.size > 3 && it[0] == 0x62 }?.let { dev.semanti.scan.core.vehicle.VinReader.fromBytes(it.drop(3)) } }
         val msgs = req("0902", 8000)
         val can = elm.protocol.isCan
         for (m in msgs) {
@@ -209,6 +264,7 @@ class ObdService(private val elm: ElmConnection) {
     data class FreezeFrame(val ecu: String, val dtc: String?, val values: List<PidValue>)
 
     fun freezeFrame(): List<FreezeFrame> {
+        if (wwh || broadcast) return emptyList()
         val sup = supportedPids(2)
         return sup.map { (ecu, pids) ->
             val dtcMsg = runCatching { req("020200") }.getOrElse { emptyList() }.firstOrNull { it.source == ecu }
@@ -227,6 +283,7 @@ class ObdService(private val elm: ElmConnection) {
 
     /** Mode 06: 온보드 모니터 테스트 결과(CAN 차만). mids 를 비우면 지원하는 것 전부. */
     fun mode06(mids: List<Int> = emptyList()): List<Mode06Result> {
+        if (wwh || broadcast) throw ElmException("이 상용차는 온보드 시험 결과를 표준 방식(Mode 06)으로 주지 않아요")
         if (!elm.protocol.isCan) throw ElmException("Mode 06 결과 풀이는 CAN 차만 지원해요")
         val targets = mids.ifEmpty { supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted() }
         val out = mutableListOf<Mode06Result>()
@@ -251,9 +308,11 @@ class ObdService(private val elm: ElmConnection) {
      * 스캐너의 "ECU 정보" 화면에 나오는 표준 항목이에요. 읽기만 해요.
      */
     fun vehicleInfo(): List<Map<String, Any?>> {
+        if (broadcast) return J1939.survey(elm, 1.2).nodes.filter { it.info.isNotEmpty() }.map { mapOf("ecu" to "%02X".format(it.sa), "ecuName" to it.name, "calibrationIds" to it.info) }
         val out = linkedMapOf<String, MutableMap<String, Any?>>()
-        fun grab(pid: Int): List<Pair<String, List<Int>>> = runCatching { req("09%02X".format(pid), 6000) }.getOrElse { emptyList() }
-            .mapNotNull { m -> body(m, 9, pid)?.toList()?.let { m.source to (if (elm.protocol.isCan) it.drop(1) else it) } }
+        // WWH-OBD 는 같은 정보를 22 F8xx 로 물어요
+        fun grab(pid: Int): List<Pair<String, List<Int>>> = runCatching { req(if (wwh) "22F8%02X".format(pid) else "09%02X".format(pid), 6000) }.getOrElse { emptyList() }
+            .mapNotNull { m -> if (wwh) m.data.map { it.toInt() and 0xFF }.takeIf { it.size > 3 && it[0] == 0x62 && it[2] == pid }?.let { m.source to it.drop(3) } else body(m, 9, pid)?.toList()?.let { m.source to (if (elm.protocol.isCan) it.drop(1) else it) } }
         fun ascii(b: List<Int>) = b.filter { it in 0x20..0x7E }.map { it.toChar() }.joinToString("").trim()
         grab(0x04).forEach { (ecu, b) -> out.getOrPut(ecu) { linkedMapOf("ecu" to ecu) }["calibrationIds"] = b.chunked(16).map(::ascii).filter { it.isNotEmpty() } }
         grab(0x06).forEach { (ecu, b) -> out.getOrPut(ecu) { linkedMapOf("ecu" to ecu) }["cvn"] = b.chunked(4).filter { it.size == 4 }.map { c -> c.joinToString("") { "%02X".format(it) } } }
@@ -289,7 +348,8 @@ class ObdService(private val elm: ElmConnection) {
     }
 
     /** Mode 04: 고장코드·프리즈 프레임·레디니스 전부 지움. 승인 게이트를 거친 뒤에만 불러요. */
-    fun clearDtcs(): Map<String, Boolean> = req("04", 8000).associate { it.source to (it.data.firstOrNull()?.toInt() == 0x44) }
+    fun clearDtcs(): Map<String, Boolean> = if (broadcast) { J1939.clear(elm); mapOf("J1939" to true) }
+        else if (wwh) req("14FFFF33", 8000).associate { it.source to (it.data.firstOrNull()?.toInt() == 0x54) } else req("04", 8000).associate { it.source to (it.data.firstOrNull()?.toInt() == 0x44) }
 
     fun rawToString(msgs: List<EcuMessage>) = msgs.joinToString("; ") { "${it.source}: ${it.data.toHex(" ")}" }
 }

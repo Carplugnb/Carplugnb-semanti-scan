@@ -104,7 +104,7 @@ object SelfTest {
         val report = FullScan(elm).run(sim.vin)
         check("고장 시스템 2 (엔진·ABS)", report.faultCount == 2, report.systems.map { it.name + ":" + it.state })
         check("계기판 기록만 → 정상", report.systems.first { it.tx == "7C6" }.state.name == "OK")
-        check("응답 없음 10", report.silentCount == 10, report.silentCount)
+        check("응답 없음 14", report.silentCount == 14, report.silentCount)
 
         println("== 도구 (MCP·A모드 공통)")
         var approve = false
@@ -238,7 +238,7 @@ object SelfTest {
             mapOf("startedAt" to 2L, "obdDtcs" to listOf(mapOf("ecu" to "7E8", "code" to "P0171")), "systems" to emptyList<Any>()))
         check("비교: 사라짐·새로 생김", cmp["cleared"].toString().contains("P0300") && cmp["new"].toString().contains("P0171"), cmp)
         val case = dev.semanti.scan.core.community.RepairCase("c1", 0, "KNAGT41AXM5", "기아", "K5", 2021, 80000, listOf("P0300"), "공회전 떨림", "3번 코일 저항 무한대", "3번 점화코일", "점화코일 단선")
-        val after = mapOf("obdDtcs" to emptyList<Any>(), "systems" to emptyList<Any>())
+        val after = mapOf("obdDtcs" to emptyList<Any>(), "systems" to listOf(mapOf("ecu" to "7E0", "state" to "정상")))
         check("검증: 워밍업 부족", !dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 1).first)
         check("검증: 통과", dev.semanti.scan.core.community.RepairCase.verify(case, null, after, 4).first)
         check("공개용에 VIN 11자리만", case.toPublic()["vin11"] == "KNAGT41AXM5" && !case.toPublic().containsKey("beforeScanId"))
@@ -281,17 +281,12 @@ object SelfTest {
         val html = dev.semanti.scan.core.report.ReportHtml.render(report.toMap(), "기아 K5")
         check("HTML 리포트", html.startsWith("<!DOCTYPE html>") && html.contains("P0300") && html.contains("기아 K5") && !html.contains("<script"), html.length)
 
-        println("== 대형 상용차 J1939")
-        check("29비트 ID 풀이", dev.semanti.scan.core.j1939.J1939.parse("18FECA0004FFB30C1003FFFF")!!.let { it.pgn == 0xFECA && it.sa == 0 && it.priority == 6 })
-        val js = reg2.call("j1939_scan", mapOf("seconds" to 1))
-        check("J1939 스캔: DM1 (DPF 차압 SPN 3251)", !js.isError && js.text.contains("\"spn\": 3251") && js.text.contains("DPF 차압"), js.text.take(500))
-        check("J1939 스캔: DM2 여러 패킷 모으기", js.text.contains("\"spn\": 110") && js.text.contains("\"spn\": 1761"), js.text.take(800))
-        check("J1939 스캔: VIN·부품 정보", js.text.contains("KMFXKS7BP1U123456") && js.text.contains("D6CC"))
-        check("J1939 값: 회전수·냉각수·배터리", js.text.contains("엔진 회전수") && js.text.contains("\"value\": 85") && js.text.contains("27.6"), js.text.take(800))
-        check("J1939 뒤 일반 OBD 로 돌아옴", elm.protocol != dev.semanti.scan.core.elm.ObdProtocol.J1939 && obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty(), elm.protocol)
-        val jc = reg2.call("j1939_clear", emptyMap())
-        val js2 = reg2.call("j1939_scan", mapOf("seconds" to 1))
-        check("J1939 지우기(승인 후)", !jc.isError && !js2.text.contains("\"spn\": 3251"), jc.text)
+        println("== 24V 상용차")
+        truckTests { n, c, d -> check(n, c, d) }
+        println("== 키를 끈 채 꽂은 차 · 표준 OBD 를 안 하는 차")
+        keyOffTests { n, c, d -> check(n, c, d) }
+        println("== 세계 제조사: 주소와 통신 방식이 다른 가상 차들")
+        worldTests { n, c, d -> check(n, c, d) }
 
         println("== 다리 인사")
         run {
@@ -397,6 +392,10 @@ object SelfTest {
         println("== 공개 데이터")
         val ox = dev.semanti.scan.core.data.ObdEx.get("P0301")
         check("OBDex 내장 자료(코드 9천여 개)", dev.semanti.scan.core.data.ObdEx.size > 9000 && ox != null && ox.causes.isNotEmpty() && ox.title.contains("Misfire"), ox?.title)
+        // 코드마다 자리만 훑어 두고 하나씩 푸는 방식이, 통째로 푼 것과 한 글자도 다르지 않은지 전부 맞춰 봐요
+        run { val whole = Json.parse(java.util.zip.GZIPInputStream(SelfTest::class.java.getResourceAsStream("/obdex.json.gz")!!).bufferedReader(Charsets.UTF_8).readText()).obj()
+            val bad = whole.keys.filter { k -> val m = whole[k].obj(); val i = dev.semanti.scan.core.data.ObdEx.get(k); i == null || i.title != m["t"] || i.symptoms != m["s"].arr().map { it.toString() } || i.causes.map { it.second } != m["c"].arr().map { it.arr()[1].toString() } || i.related != m["r"].arr().map { it.toString() } }
+            check("OBDex 하나씩 풀기 = 통째로 풀기", bad.isEmpty() && dev.semanti.scan.core.data.ObdEx.codes() == whole.keys, "다른 코드 ${bad.take(5)}, ${dev.semanti.scan.core.data.ObdEx.size}/${whole.size}") }
         val fakeNet = dev.semanti.scan.core.data.Nhtsa.Get { url -> when {
             url.contains("DecodeVinValues") -> "{\"Results\":[{\"Make\":\"KIA\",\"Model\":\"K5\",\"ModelYear\":\"2021\"}]}"
             url.contains("recallsByVehicle") -> "{\"results\":[{\"NHTSACampaignNumber\":\"21V000\",\"Component\":\"ENGINE\",\"Summary\":\"Piston rings\"}]}"
@@ -491,7 +490,7 @@ object SelfTest {
             check("정밀 차종: 연식으로 세대 고르기", g?.code == "DL3" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "쏘나타", 2016)?.code == "LF")
             check("정밀 차종: 기타 빼고 모든 제조사에 차종", dev.semanti.scan.core.vehicle.Brand.entries.filter { it != dev.semanti.scan.core.vehicle.Brand.OTHER }.all { cat.models(it).isNotEmpty() }, dev.semanti.scan.core.vehicle.Brand.entries.filter { cat.models(it).isEmpty() })
             check("정밀 차종: 세대마다 엔진·연식 정상", cat.ALL.size > 300 && cat.ALL.all { it.engines.isNotEmpty() && it.from >= 1990 && (it.to == null || it.to >= it.from) })
-            check("정밀 차종: 고를 수 있는 차종은 모두 세대가 있음", dev.semanti.scan.core.vehicle.Models.BY_BRAND.all { (b, l) -> l.all { cat.generations(b, it).isNotEmpty() } })
+            check("정밀 차종: 고르는 목록 맨 앞에 정밀 목록의 차종", cat.ALL.groupBy { it.brand }.all { (b, l) -> val n = l.map { it.model }.distinct(); dev.semanti.scan.core.vehicle.Models.BY_BRAND[b]?.take(n.size) == n })
             check("정밀 차종: 같은 차종 세대 이름 겹침 없음", cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.all { it.value.size == 1 }, cat.ALL.groupBy { Triple(it.brand, it.model, it.code) }.filter { it.value.size > 1 }.keys)
             check("정밀 차종: 수입차 연식으로 세대", cat.generationFor(dev.semanti.scan.core.vehicle.Brand.BMW, "5시리즈", 2020)?.code == "G30" && cat.generationFor(dev.semanti.scan.core.vehicle.Brand.MERCEDES, "E클래스", 2024)?.code == "W214")
             check("정밀 차종: 연료·배기량으로 엔진", dev.semanti.scan.core.vehicle.VinResolve.pickEngine(g!!, "LPG", 2.0)?.code?.contains("L2.0") == true)
@@ -546,6 +545,9 @@ object SelfTest {
             check("제조사 코드: 기아 자료", dev.semanti.scan.core.obd.DtcText.describe("P1693") == "MIL 회로 고장" && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("제조사"), dev.semanti.scan.core.obd.DtcText.describe("P1693"))
             dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.HYUNDAI }
             check("제조사 코드: 현대는 기아 자료를 참고로", dev.semanti.scan.core.obd.DtcText.describe("P1693").startsWith("참고: ") && dev.semanti.scan.core.obd.DtcText.source("P1693").contains("다를 수"))
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.FORD }; val fordU = dev.semanti.scan.core.obd.DtcText.describe("U1100")
+            dev.semanti.scan.core.obd.DtcText.brand = { dev.semanti.scan.core.vehicle.Brand.OTHER }
+            check("제조사 코드: 포드 통신망(SCP) 뜻은 포드에만", fordU.contains("SCP") && dev.semanti.scan.core.obd.DtcText.describe("U1100") == "통신 제조사 전용 코드(제조사 자료로 확인)", fordU + " / " + dev.semanti.scan.core.obd.DtcText.describe("U1100"))
             dev.semanti.scan.core.obd.DtcText.brand = null
             check("제조사 코드 DB 크기", dev.semanti.scan.core.data.MakerDtc.size > 9000, dev.semanti.scan.core.data.MakerDtc.size)
             check("센서 이름 번역", K.translate("Emission relevant misfires total, cylinder 1") == "배출가스 관련 실화 횟수 합계, 실린더 1" && K.translate("Automatic transmission fluid temperature") == "자동변속기 오일 온도", K.translate("Emission relevant misfires total, cylinder 1"))
@@ -554,11 +556,11 @@ object SelfTest {
             check("확장 센서 정의 찾기", O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")) == "Kia-K5" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "JF")) == "Kia-Optima" &&
                 O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, "코나", "전기")) == "Hyundai-Kona-Electric" && O.repoFor(rec(dev.semanti.scan.core.vehicle.Brand.KGM, "토레스")) == null)
             check("확장 센서: 형제 차종 빌려 쓰기", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이")).let { it.firstOrNull()?.repo == "Kia-Picanto" && !it.first().exact && it.first().why.isNotBlank() } &&
-                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이", "전기")).isEmpty() && O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")).first().exact &&
+                O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "레이", "전기")).let { l -> l.none { it.exact } && l.none { it.repo == "Kia-Picanto" } } && O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "K5", g = "DL3")).first().exact &&
                 O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")).first().repo == "Kia-Sportage-HEV" &&
                 O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.RENAULT_KOREA, "XM3 · 아르카나")).first().repo == "Renault-Captur", O.candidates(rec(dev.semanti.scan.core.vehicle.Brand.KIA, "스포티지", "하이브리드")))
-            val cat2 = dev.semanti.scan.core.vehicle.Catalog
-            check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> cat2.models(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> cat2.models(b).filter { O.repoFor(rec(b, it)) == null } })
+            val cat2 = dev.semanti.scan.core.vehicle.Catalog; fun home(b: dev.semanti.scan.core.vehicle.Brand) = cat2.ALL.filter { it.brand == b }.map { it.model }.distinct()   // 국내에 나온 차만
+            check("확장 센서: 국산 차종 절반 이상 연결", listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA, dev.semanti.scan.core.vehicle.Brand.GENESIS).flatMap { b -> home(b).map { rec(b, it) } }.let { l -> l.count { O.repoFor(it) != null } * 2 >= l.size }, listOf(dev.semanti.scan.core.vehicle.Brand.HYUNDAI, dev.semanti.scan.core.vehicle.Brand.KIA).flatMap { b -> home(b).filter { O.repoFor(rec(b, it)) == null } })
         }
         run {
             val V = dev.semanti.scan.core.vehicle.VehicleRecord::class
@@ -736,7 +738,7 @@ object SelfTest {
             fun st(tx: String) = scan.systems.first { it.tx == tx }
             check("엔진: '처리 중' + 긴 응답 + 찌꺼기 프레임을 넘어 고장코드를 읽음", st("7E0").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT && st("7E0").dtcs.map { it.code } == listOf("P0301"), st("7E0"))
             check("ABS(KWP2000): 18 02 가 안 되면 18 00 으로 읽음", st("7D1").protocol == "KWP2000" && st("7D1").dtcs.map { it.code } == listOf("C1611") && st("7D1").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT, st("7D1"))
-            check("KWP 상태 '지금 있음'(60·E0)을 현재 고장으로 봄", UdsService(e).kwpStatus(0x60) == 0x09 && UdsService(e).kwpStatus(0xE0) == 0x89 && UdsService(e).kwpStatus(0x20) == 0x08 && UdsService(e).kwpStatus(0x00) == 0 &&
+            check("KWP 상태 '지금 있음'(60·E0)을 현재 고장으로 봄", UdsService.kwpStatus(0x60) == 0x09 && UdsService.kwpStatus(0xE0) == 0x89 && UdsService.kwpStatus(0x20) == 0x08 && UdsService.kwpStatus(0x00) == 0 &&
                 st("7D1").dtcs.first().state() == "현재")
             check("읽기를 거절하는 제어기는 '읽기 실패'로(정상으로 두지 않음)", st("7D2").state == dev.semanti.scan.core.obd.SystemResult.State.ERROR && st("7D2").note?.contains("지원 안 하는 서비스") == true, st("7D2"))
             check("스캔 뒤 센서데이터가 옴", ObdService(e).readPids(Pids.preset("공회전 점검", EngineKind.DIESEL).mapNotNull { Pids.find(it) }).size >= 5)

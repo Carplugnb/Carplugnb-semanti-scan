@@ -6,10 +6,10 @@ import android.webkit.WebView
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.tools.ManualBrowser
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * AI 가 정비지침서 WebView 를 다루게 하는 다리. 화면(ManualBrowserScreen)이 열려 있을 때만 붙어 있어요.

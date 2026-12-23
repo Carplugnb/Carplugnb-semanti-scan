@@ -76,6 +76,17 @@ object ActuatorSafety {
     )
 }
 
+/** 에어백 제어기의 주소는 제조사마다 달라요. 정의에 적힌 이름과 상관없이, 지금 차에서 그 주소가 에어백이면 보내지 않아요 */
+internal fun notForAirbag(elm: ElmConnection, ecu: String) {
+    if (elm.truck != null || !dev.semanti.scan.core.uds.EcuHints.isAirbag(ecu, elm.maker)) return
+    throw SecurityException(if (elm.maker == null) "제조사에 따라 에어백(SRS)일 수 있는 주소예요. 차종을 먼저 골라 주세요" else "이 주소는 에어백(SRS) 제어기라 움직이거나 바꾸는 명령을 보내지 않아요")
+}
+
+/** 승용차 주소(7E0 같은 세 자리)로 만든 정의를 29비트·K라인 상용차에 보내지 않게 막아요. 엉뚱한 제어기가 받을 수 있어요 */
+internal fun notForTruck(elm: ElmConnection, ecu: String) {
+    if (elm.truck != null && ecu.length <= 3 && (elm.protocol.is29bit || !elm.protocol.isCan)) throw ElmException("이 정의는 승용차 제어기 주소용이라 이 상용차에는 보내지 않아요")
+}
+
 class ActuatorRunner(private val elm: ElmConnection) {
     data class Result(val ok: Boolean, val log: List<String>) { fun toMap() = mapOf("ok" to ok, "log" to log) }
 
@@ -96,6 +107,7 @@ class ActuatorRunner(private val elm: ElmConnection) {
     fun run(t: ActuatorTest, seconds: Int, onTick: (String) -> Unit = {}): Result {
         val v = ActuatorSafety.check(t)
         if (!v.ok) throw SecurityException(v.reason)
+        notForTruck(elm, t.ecu); notForAirbag(elm, t.ecu)
         val (pre, msgs) = preconditions(t.engine)
         val log = msgs.toMutableList()
         if (!pre) return Result(false, log)

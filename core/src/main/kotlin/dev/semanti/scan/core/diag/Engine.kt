@@ -1,5 +1,7 @@
 package dev.semanti.scan.core.diag
 
+import dev.semanti.scan.core.heavy.Volts
+
 import dev.semanti.scan.core.obd.DtcText
 import dev.semanti.scan.core.obd.EngineKind
 import kotlin.math.abs
@@ -49,7 +51,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
     fun all(): List<ProblemView> = problems.map { view(it.id) }
 
     /** AI 도구·기록용 */
-    fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null },
+    fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null }, "quiet" to facts.quiet,
         "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
             "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
@@ -99,7 +101,7 @@ object Cluster {
         if (f.running && f.kind.spark && f.warm && t != null) { if (t > 15) add("lean") else if (t < -15) add("rich") }
         if (f.misfireCyl != null && f.misfire.values.max() >= 30) add(if (f.kind.spark) "misfire" else "misfired")
         if (c != null) { if (c > 110 && c < 135) add("overheat") else if (f.running && rt > 1200 && c in 20.0..65.0 && f.kind.spark) add("thermo") }
-        if (v != null && f.running) { if (v > 15.2) add("overv") else if (v < 12.6) add("volt") }
+        if (v != null && f.running && !Volts.converted(v)) { val n = v / Volts.k(v); if (n > 15.2) add("overv") else if (n < 12.6) add("volt") }   // 24V 차는 반으로 나눠 봐요
         f.idle["frp"]?.avg?.let { if (f.running && f.kind == EngineKind.DIESEL && it in 1000.0..18_000.0 && (f.rpm ?: 0.0) < 1100) add("raillowd") }
     }
 
@@ -134,7 +136,7 @@ object Cluster {
         val known = !DtcText.unsure(c.code)
         val desc = c.desc.ifBlank { DtcText.describe(c.code) }
         val t = desc.substringBefore(" — ").take(40)
-        val net = c.code.startsWith("U")
+        val net = dev.semanti.scan.core.obd.SystemGroup.ofCode(c.code, c.system) == dev.semanti.scan.core.obd.SystemGroup.NETWORK
         return Family("g_" + c.code, if (known) t else "${c.code} (뜻을 모르는 코드)", listOf(c.code to c.code), FuelCond.ALL, 6, if (known) partName(t) else "${c.code} 관련 부품",
             if (known) "이 코드는 앱의 정비 규칙에 없어서 일반 순서로 봐요. 정비지침서의 코드별 점검 절차가 먼저예요" else "제조사 전용 코드일 수 있어요. 정비지침서에서 코드를 찾아보는 게 먼저예요",
             if (net) mapOf("modpow" to 2.0, "can" to 1.6, "lowv" to 1.6, "modecu" to 0.8) else mapOf("_wire" to 2.2, "_sensor" to 2.2, "_power" to 0.8, "lowv" to 0.5, "_ecu" to 0.4))

@@ -41,6 +41,11 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     lint { checkReleaseBuilds = false; abortOnError = false }
+    // 에뮬레이터 없이 화면을 그려 보는 검사(scripts/look.sh). 목록을 주지 않으면 돌지 않아요
+    testOptions.unitTests { isIncludeAndroidResources = true; all { t ->
+        t.maxHeapSize = "2g"; t.onlyIf { project.hasProperty("look") }; t.outputs.upToDateWhen { false }; t.testLogging.showStandardStreams = true
+        project.findProperty("look")?.let { t.systemProperty("look.list", it) }; t.systemProperty("look.out", layout.buildDirectory.dir("look").get().asFile.path)
+    } }
 }
 
 dependencies {
@@ -48,8 +53,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
+    // Compose 런타임은 1.9 이상이어야 해요. 그 전 판은 key() 뒤에 기억해 둔 것을 잃어버려서, 폰에서 정비 수첩 찾기가 첫 목록 그대로였어요
+    // 머티리얼 3 은 1.4 부터 단추·칩의 기본 모양이 바뀌어서 1.3.2 를 쓰는 묶음(2025.09.00)에, 나머지만 고침판(1.9.5)으로 올려요
+    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
+    val compose = "1.9.5"
+    listOf("runtime:runtime", "ui:ui", "foundation:foundation", "animation:animation").forEach { implementation("androidx.compose.$it:$compose") }
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.materialkolor:material-kolor:2.0.0")         // 차량 브랜드 색(시드) → Material 3 색 체계
@@ -61,6 +69,10 @@ dependencies {
     // 0.16 은 지금 Hugging Face 에 올라온 Gemma 4 파일을 못 열어요(엔진 생성 실패). 0.19 에서 열리는 걸 확인했어요(0.20 부터는 자바 25 클래스라 지금 AGP 의 D8 이 못 읽어요)
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
 
+    // 이 컴퓨터에서 화면을 그려 보는 검사(APK 에는 안 들어가요)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+
     // 데모 차량으로 화면을 실제로 눌러 보는 검사(CI 에뮬레이터 전용, APK 에는 안 들어가요)
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
@@ -70,6 +82,9 @@ dependencies {
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+
+// 컴파일러의 이 최적화를 켜 두면, 센서데이터를 띄운 폰을 눕혔다 세울 때 없는 칸을 지우려다 앱이 꺼져요(같은 글 묶음을 두 자리에서 번갈아 부르는 곳). 끄면 720번 돌려도 괜찮았어요
+composeCompiler { featureFlags.add(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.OptimizeNonSkippingGroups.disabled()) }
 
 // 라이브러리를 더하고 라이선스 표기(assets/licenses/index.json)를 빠뜨리면 빌드를 멈춰요
 val checkLicenses by tasks.registering {

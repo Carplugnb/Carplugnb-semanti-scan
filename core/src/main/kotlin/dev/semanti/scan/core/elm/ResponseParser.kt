@@ -31,8 +31,25 @@ object ResponseParser {
                 // 모르면 길이로 짐작: 11bit CAN 줄은 홀수 길이
                 if (clean.all { it.length % 2 == 1 }) parseCan(clean, 3) else parseLegacy(clean)
             }
+            protocol == ObdProtocol.KWP_FAST || protocol == ObdProtocol.KWP_5BAUD -> clean.mapNotNull { parseKwp(it) }
             else -> parseLegacy(clean)
         }
+    }
+
+    /**
+     * KWP2000(ISO 14230-2) 한 줄: 형식 바이트의 위 2비트가 주소가 있는지, 아래 6비트가 길이예요.
+     * 길이가 0 이면 주소 뒤에 길이 바이트가 따로 와요(63바이트보다 긴 답 — 고장코드가 많은 트럭에서 나와요).
+     */
+    private fun parseKwp(l: String): EcuMessage? {
+        val b = runCatching { l.hexToBytes() }.getOrNull() ?: return null
+        if (b.size < 3) return null
+        val fmt = b[0].toInt() and 0xFF
+        val addressed = fmt and 0xC0 != 0
+        var i = if (addressed) 3 else 1
+        var n = fmt and 0x3F
+        if (n == 0) { n = b.getOrNull(i)?.toInt()?.and(0xFF) ?: return null; i++ }
+        if (b.size < i + 1) return null
+        return EcuMessage(if (addressed) "%02X".format(b[2].toInt() and 0xFF) else "", b.copyOfRange(i, minOf(b.size, i + n)))
     }
 
     private fun parseCan(lines: List<String>, headerLen: Int): List<EcuMessage> {

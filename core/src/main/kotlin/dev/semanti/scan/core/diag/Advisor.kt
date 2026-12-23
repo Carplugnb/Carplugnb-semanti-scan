@@ -161,7 +161,7 @@ object Advisor {
     fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default): List<CraftNote> {
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }; val kind = kindOf(q, s)
         // 코드 질문은 그 코드의 장(첫 확인과 함정)을 꼭 넣어요
-        CODE.find(q)?.value?.uppercase()?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
+        (CODE.find(q)?.value?.uppercase() ?: dev.semanti.scan.core.j1939.SpnText.findIn(q).firstOrNull())?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
         // "이대로 타도 돼?" 는 운행 안내로 답해요
         if (v != null && listOf("타도", "몰아도", "운행", "달려도").any { it in q }) return emptyList()
         val room = when { read != null && !asksWhy(q) -> 0; read != null -> 1; smart >= 3 -> 3; smart == 2 -> 2; else -> 1 }

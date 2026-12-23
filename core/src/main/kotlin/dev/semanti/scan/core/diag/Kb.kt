@@ -26,7 +26,12 @@ data class DiagTest(val id: String, val title: String, val cost: Int, val famili
                     val auto: Boolean = false, val rpm: IntRange? = null, val holdS: Int = 0, val special: String? = null,
                     /** 정상 결과가 따로 없이 고르는 질문 */ val even: Boolean = false) {
     val anyScoped get() = "*" in families
+    /** 대형 디젤에 맞춘 시험: 최고 회전수가 낮고 P 단이 없어요 */
+    internal fun heavy() = copy(title = heavyWords(title), how = heavyWords(how), rpm = rpm?.let { if (it.first >= 1800) 1400..2100 else it })
 }
+/** 승용차 기준으로 적은 글을 대형 상용차에 맞게 */
+internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", "중립에 두고 주차 브레이크를 채운 뒤 가속").replace("기어를 P 에 두고", "중립에 두고 주차 브레이크를 채운 뒤").replace("P 단에서", "중립에서")
+    .replace("2000~2500rpm", "1500~2000rpm").replace("2500~3000rpm", "1800rpm 안팎").replace("2500rpm", "1800rpm")
 
 /** 손님 말 → 근거 */
 data class Say(val words: List<String>, val text: String, val effects: Map<String, Double>)
@@ -35,7 +40,11 @@ data class Say(val words: List<String>, val text: String, val effects: Map<Strin
 data class Drive(val level: String, val families: List<String>, val text: String) { val label get() = when (level) { "stop" -> "운행 금지"; "soon" -> "빨리 수리"; else -> "운행 가능" } }
 
 /** 진단 지식(diag_kb.txt) 읽기. 형식은 파일 맨 위에 적혀 있어요 */
-class Kb private constructor(val causes: Map<String, Cause>, val families: List<Family>, val tests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>) {
+class Kb private constructor(private val carCauses: Map<String, Cause>, val families: List<Family>, private val carTests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>) {
+    private val truckTests by lazy { carTests.map { it.heavy() } }
+    private val truckCauses by lazy { carCauses.mapValues { (_, c) -> c.copy(how = heavyWords(c.how), fix = heavyWords(c.fix), after = heavyWords(c.after)) } }
+    val tests: List<DiagTest> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckTests else carTests
+    val causes: Map<String, Cause> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckCauses else carCauses
     private val driveOf: Map<String, Drive> = drives.flatMap { d -> d.families.map { it to d } }.toMap()
     /** 계속 타도 되는지: 묶음 가운데 가장 급한 것 */
     fun drive(ids: Collection<String>): Drive? = ids.mapNotNull { driveOf[it] }.minByOrNull { listOf("stop", "soon", "ok").indexOf(it.level) }
@@ -44,7 +53,7 @@ class Kb private constructor(val causes: Map<String, Cause>, val families: List<
 
     /** 고장코드 → 묶음(엔진 종류에 맞는 것만) */
     fun familiesOf(code: String, kind: EngineKind): List<Family> {
-        val c = code.trim().uppercase().substringBefore('-')
+        val c = dev.semanti.scan.core.j1939.SpnMap.alias(code.trim().uppercase()).substringBefore('-')   // 상용차 코드는 같은 뜻의 P 코드로
         if (c.length != 5) return emptyList()
         return families.filter { !it.symptom && it.fuel.ok(kind) && it.hits(c) }
     }

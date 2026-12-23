@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -19,8 +20,10 @@ import androidx.compose.ui.unit.dp
 /** 그래프에 그릴 한 항목: (시간 ms, 값) 목록 */
 class ChartSeries(val key: String, val name: String, val unit: String, val color: Color, val points: List<Pair<Long, Double>>)
 
-/** 여러 항목을 구분하기 쉬운 색(밝기도 서로 다르게) */
-val SeriesColors = listOf(Color(0xFFD81B60), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFF4511E), Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFFD99A00), Color(0xFF6D4C41))
+/** 여러 항목을 구분하기 쉬운 색. 항목 이름도 이 색이라 바탕과 4.5:1 넘게 차이 나는 톤만 써요 */
+private val ON_LIGHT = listOf(0xFFD81B60, 0xFF1565C0, 0xFF2E7D32, 0xFFC8400F, 0xFF8E24AA, 0xFF00796B, 0xFF8F6300, 0xFF455A64).map { Color(it) }
+private val ON_DARK = listOf(0xFFF06292, 0xFF64B5F6, 0xFF81C784, 0xFFFF8A65, 0xFFCE93D8, 0xFF4DB6AC, 0xFFFFCA28, 0xFFB0BEC5).map { Color(it) }
+val SeriesColors: List<Color> @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.isDark) ON_DARK else ON_LIGHT
 
 /** 시간순 목록에서 t 이하 마지막 칸 번호(이분 탐색). 매 화면마다 전체를 훑지 않게 해요 */
 fun idxAtOrBefore(points: List<Pair<Long, Double>>, t: Long): Int {
@@ -37,7 +40,7 @@ fun slice(points: List<Pair<Long, Double>>, from: Long, to: Long): List<Pair<Lon
 }
 
 /**
- * GDS 식 그래프: 같은 시간축에 여러 항목.
+ * 센서 그래프: 같은 시간축에 여러 항목.
  * normalized=true 면 항목마다 자기 최소~최대로 맞춰 겹쳐 그려요(단위가 달라도 모양 비교).
  * 손가락으로 누르거나 끌면 커서가 생기고, 그 시점 값을 onCursor 로 알려요.
  */

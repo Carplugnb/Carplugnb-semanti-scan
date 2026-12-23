@@ -1,8 +1,6 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -11,8 +9,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +25,7 @@ import dev.semanti.scan.AppGraph
 import dev.semanti.scan.ScanRunner
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.str
+import dev.semanti.scan.core.obd.tidy
 import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.obd.DtcText
 import dev.semanti.scan.core.obd.Emission
@@ -45,13 +42,19 @@ private object ObdState {
     var freeze by mutableStateOf<List<ObdService.FreezeFrame>?>(null)
     var tests by mutableStateOf<List<Mode06Result>?>(null); var o2 by mutableStateOf<List<Map<String, Any?>>>(emptyList())
     var info by mutableStateOf<List<Map<String, Any?>>?>(null)
+    /** 어느 차에서 읽은 값인지. 차를 바꿔 꽂으면 앞 차의 판정을 보여 주지 않게 비워요 */
+    var car = ""
+    fun of(key: String) { if (car == key) return; car = key; ready = null; cycle = emptyList(); dtcs = emptyList(); freeze = null; tests = null; o2 = emptyList(); info = null }
 }
 
 /** OBD-II 진단: 모든 차에 공통인 표준 진단. 정기검사 준비 · 자기진단 · 고장상황 · 온보드 시험 · 차량 정보 */
+private val OTABS = listOf("정기검사", "자기진단", "고장상황", "온보드 시험", "차량 정보")
+
 @Composable
 fun ObdScreen(start: Int? = null) {
     val s = ObdState; val scope = rememberCoroutineScope()
-    val run by ScanRunner.state.collectAsStateWithLifecycle()
+    val run by ScanRunner.state.collectAsStateWithLifecycle(); val car by AppGraph.carKey.collectAsStateWithLifecycle()
+    remember(car) { s.of(car); car }
     var busy by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var failOnly by remember { mutableStateOf(false) }
@@ -67,46 +70,46 @@ fun ObdScreen(start: Int? = null) {
                 3 -> if (e.protocol.isCan) { val m = o.mode06(); { s.tests = m; s.o2 = emptyList() } } else { val x = o.o2Tests(); { s.o2 = x; s.tests = emptyList() } }
                 else -> { val i = o.vehicleInfo(); { s.info = i } }
             }
-        }) { r -> busy = null; r.onSuccess { it() }.onFailure { err = it.message } }
+        }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it() }.onFailure { err = it.message } }
     }
     OpenTab(start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
-    LaunchedEffect(s.tab) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
+    LaunchedEffect(s.tab, car) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 
-    ToolPage(
+    Tabbed(OTABS, s.tab, { s.tab = it; err = null }) { t -> ToolPage(
         keys = listOf(
-            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null) { read() },
+            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read() },
             FKey("고장코드 화면", Icons.Outlined.Search) { Ui.openScan(ScanRunner.Request(quick = true), null) },
             FKey("OBD 소거", Icons.Outlined.DeleteOutline, enabled = busy == null && !run.busy && s.dtcs.isNotEmpty(), hold = true, danger = true) {
                 if (AppGraph.lastReport.value == null) err = "소거 전에 고장코드를 한 번 검색해 주세요(지우기 전 기록을 남겨요)" else ScanRunner.clear(0x7E0 to "표준 OBD") { _, _ -> s.ready = null; s.dtcs = emptyList() }
             },
-        ) + (if (s.tab == 3) listOf(FKey("불합격만", Icons.Outlined.FilterList, selected = failOnly) { failOnly = !failOnly }) else emptyList()),
-        tabs = listOf("정기검사", "자기진단", "고장상황", "온보드 시험", "차량 정보"), tab = s.tab, onTab = { s.tab = it; err = null },
+        ) + (if (t == 3) listOf(FKey("불합격만", Icons.Outlined.FilterList, selected = failOnly) { failOnly = !failOnly }) else emptyList()),
     ) {
-        StatusLine(busy ?: run.step.takeIf { run.clearing }, err ?: run.error, run.message)
-        when (s.tab) {
+        // 사라지는 탭에는 새 탭이 읽는 중이라는 줄을 끼워 넣지 않아요(내용이 밀려 보여요)
+        val here = t == s.tab; StatusLine((busy ?: run.step.takeIf { run.clearing }).takeIf { here }, (err ?: run.error).takeIf { here }, run.message.takeIf { here })
+        when (t) {
             0 -> Inspection(s.ready, s.dtcs)
             1 -> Monitors(s.ready, s.cycle)
             2 -> Freeze(s.freeze)
             3 -> Tests(s.tests, s.o2, failOnly)
             else -> Info(s.info)
         }
-    }
+    } }
 }
 
 @Composable
 private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>) {
     if (ready == null) { EmptyBody("시동을 켜거나 키를 ON 으로 두고 읽어 주세요", "경고등 · 고장코드 · 자기진단 완료 여부로 정기검사 통과 가능성을 봐요"); return }
     val v = Emission.check(ready, dtcs); val cs = MaterialTheme.colorScheme
-    val (bg, fg) = when (v.level) { "pass" -> cs.primaryContainer to cs.onPrimaryContainer; "warn" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
-    Surface(color = bg, contentColor = fg) { Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    val (bg, fg) = when (v.level) { "pass" -> cs.okContainer to cs.onOkContainer; "warn" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
+    Callout(bg, fg) {
+        Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall)
         v.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    } }
-    TableHead { HeadCell("고장코드", Modifier.width(96.dp)); HeadCell("내용", Modifier.weight(1f)); HeadCell("종류", Modifier.width(56.dp)) }
-    val list = dtcs.distinctBy { it.code + it.kind }
-    if (list.isEmpty()) TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
-    list.forEachIndexed { i, d -> TableRow(i) { Text(d.code, Modifier.width(96.dp), fontWeight = FontWeight.Bold); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) } } }
+    }
+    CodeHead(false, "내용", "종류")
+    val list = dtcs.tidy()
+    if (list.isEmpty() && v.level != "unknown") TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
+    list.forEachIndexed { i, d -> CodeRow(i, d, null) }
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")
     if (dtcs.any { it.kind == Dtc.Kind.PERMANENT }) Note("영구 코드는 소거해도 안 지워져요. 고친 뒤 차가 스스로 정상이라고 확인하면 없어져요")
     Note("검사 기준은 나라·연식·연료마다 달라요. 이건 미리 보기예요.")
@@ -117,18 +120,18 @@ private fun Monitors(ready: List<Readiness>?, cycle: List<Readiness>) {
     if (ready == null) { EmptyBody("아직 읽지 않았어요", "차가 스스로 하는 점검(레디니스)이 끝났는지 봐요"); return }
     if (ready.isEmpty()) { EmptyBody("응답이 없어요", "키 ON 인지 확인하고 다시 읽어 주세요"); return }
     ready.forEach { r ->
-        TableHead { HeadCell("제어기 ${r.ecu}", Modifier.weight(1f)); HeadCell("지운 뒤", Modifier.width(72.dp)); HeadCell("이번 주행", Modifier.width(76.dp)) }
         KvRow(0, "엔진 경고등", if (r.mil) "켜짐" else "꺼짐", if (r.mil) Level.BAD else Level.OK, "확정 고장코드 ${r.dtcCount}개")
+        TableHead { HeadCell("제어기 ${r.ecu}", Modifier.weight(1f)); HeadCell("지운 뒤", Modifier.width(col(72))); HeadCell("이번 주행", Modifier.width(col(76))) }
         val now = cycle.firstOrNull { it.ecu == r.ecu }?.monitors.orEmpty().associateBy { it.name }
         r.monitors.filter { it.available }.forEachIndexed { i, m -> TableRow(i + 1, minHeight = 40.dp) {
             Text(m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Done(m.complete, Modifier.width(72.dp)); now[m.name]?.let { Done(it.complete, Modifier.width(76.dp)) } ?: Text("-", Modifier.width(76.dp))
+            Done(m.complete, Modifier.width(col(72))); now[m.name]?.let { Done(it.complete, Modifier.width(col(76))) } ?: Text("-", Modifier.width(col(76)))
         } }
     }
     Note("미완료는 고장이 아니라 아직 점검할 조건(냉간 시동, 정속 주행 등)이 안 된 거예요. 고장코드를 지우면 전부 미완료로 돌아가요.")
 }
 @Composable
-private fun Done(ok: Boolean, m: Modifier) = Text(if (ok) "완료" else "미완료", m, style = MaterialTheme.typography.labelLarge, color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+private fun Done(ok: Boolean, m: Modifier) = Text(if (ok) "완료" else "미완료", m, style = MaterialTheme.typography.labelLarge, color = if (ok) MaterialTheme.colorScheme.ok else MaterialTheme.colorScheme.tertiary)
 
 @Composable
 private fun Freeze(f: List<ObdService.FreezeFrame>?) {
@@ -151,16 +154,21 @@ private fun Tests(list: List<Mode06Result>?, o2: List<Map<String, Any?>>, failOn
     }
     if (list.isEmpty()) { EmptyBody("이 차는 온보드 시험 값을 주지 않아요"); return }
     val shown = list.filter { !failOnly || !it.pass }
-    TableHead { HeadCell("시험 ${list.size} · 불합격 ${list.count { !it.pass }}", Modifier.weight(1f)); HeadCell("값", Modifier.width(72.dp)); HeadCell("합격 범위", Modifier.width(110.dp)); HeadCell("판정", Modifier.width(52.dp)) }
+    // 좁은 폰은 값과 범위 칸을 줄이고, 글씨까지 키웠으면 이름 아래로 내려요
+    val narrow = narrowWindow; val stack = stackRows; val wv = if (narrow) col(56) else col(72); val wr = if (narrow) col(96) else col(110)
+    Text("시험 ${list.size}개 · 불합격 ${list.count { !it.pass }}개", Modifier.padding(horizontal = sidePad).padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+    if (!stack) TableHead { HeadCell("시험", Modifier.weight(1f)); HeadCell("값", Modifier.width(wv)); HeadCell("합격 범위", Modifier.width(wr)); HeadCell("판정", Modifier.width(col(48))) }
     if (shown.isEmpty()) EmptyBody("불합격한 시험이 없어요")
     shown.forEachIndexed { i, m ->
         val near = m.pass && minOf(m.value - m.min, m.max - m.value).toDouble() / (m.max - m.min).coerceAtLeast(1) < 0.1 && m.mid !in 0xA1..0xAD
         // 실화 수는 합격 범위가 0~65535 라 늘 '정상'으로 나와요. 세어진 수로 봐요
         val miss = m.mid in 0xA1..0xAD && (m.tid == 0x0B || m.tid == 0x0C)
+        val range = if (miss) "적을수록 좋음" else "${m.min}~${m.max}"
         TableRow(i) {
-            Column(Modifier.weight(1f).padding(end = 6.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("${m.value}", Modifier.width(72.dp), fontWeight = FontWeight.SemiBold); Text(if (miss) "적을수록 좋음" else "${m.min}~${m.max}", Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
-            LevelText(if (!m.pass) Level.BAD else if (near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(52.dp))
+            Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (stack) Text("${m.value} · $range", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
+            if (!stack) { Text("${m.value}", Modifier.width(wv), fontWeight = FontWeight.Medium); Text(range, Modifier.width(wr), style = MaterialTheme.typography.bodyMedium) }
+            LevelText(if (!m.pass) Level.BAD else if (near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(col(48)))
         }
     }
 }

@@ -23,23 +23,26 @@ object ReportHtml {
         val sb = StringBuilder()
         sb.append("""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>진단 리포트 $date</title><style>
-body{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#1d1b20;max-width:820px;margin:24px auto;padding:0 16px;line-height:1.5}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e5e5e5;vertical-align:top}
-th{font-weight:600;background:#f4f4f4}.bad{color:#b3261e;font-weight:600}.ok{color:#2e7d32}.muted{color:#666;font-size:12px}
-@media print{body{margin:0}}</style></head><body>""")
+body{font-family:Pretendard,system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#1b1b1f;max-width:820px;margin:32px auto;padding:0 20px;line-height:1.55;word-break:keep-all;font-variant-numeric:tabular-nums}
+h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}h2{font-size:17px;letter-spacing:-.01em;margin:32px 0 10px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:#f3f3f5;border-radius:14px;overflow:hidden}td,th{text-align:left;padding:10px 14px;vertical-align:top}
+tr+tr>td,tr+tr>th{border-top:2px solid #fff}th{font-weight:600;color:#55555c;white-space:nowrap}.bad{color:#b3261e;font-weight:600}.ok{color:#12733a;font-weight:600}.muted{color:#6b6b72;font-size:12.5px}
+@media print{body{margin:0}table{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>""")
         sb.append("<h1>차량 진단 리포트</h1><div class=muted>$date · Semanti Scan</div><table style='margin-top:12px'>")
         if (vehicle.isNotBlank()) sb.append("<tr><th>차량</th><td>${esc(vehicle)}</td></tr>")
         report.str("vin")?.let { sb.append("<tr><th>VIN</th><td>${esc(it)}</td></tr>") }
         sb.append("<tr><th>통신</th><td>${esc(report["protocol"])}</td></tr>")
         extra.forEach { (k, v) -> sb.append("<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>") }
-        val fault = systems.count { it.str("state") == "고장" }
-        sb.append("<tr><th>요약</th><td>${if (fault + obd.size == 0) "<span class=ok>고장코드 없음</span>" else "<span class=bad>고장 시스템 $fault · 표준 OBD 코드 ${obd.size}</span>"} · 응답 시스템 ${systems.count { it.str("state") != "응답 없음" }}</td></tr></table>")
+        val fault = systems.count { it.str("state") == "고장" }; fun n(s: String) = systems.count { it.str("state") == s }
+        // 답이 없었던 차를 '고장코드 없음'이라고 적지 않아요. 못 읽었거나 안 본 시스템도 숨기지 않아요
+        val sum = if (dev.semanti.scan.core.history.ScanHistory.silent(report)) "<span class=bad>차가 답하지 않아 판정할 수 없어요</span>"
+            else (if (fault + obd.size == 0) "<span class=ok>고장코드 없음</span>" else "<span class=bad>고장 시스템 $fault · 표준 OBD 코드 ${obd.size}</span>") + " · 응답 시스템 ${n("고장") + n("정상") + n("읽기 실패")}" + listOf("읽기 실패", "검색 안 함").filter { n(it) > 0 }.joinToString("") { " · $it ${n(it)}" }
+        sb.append("<tr><th>요약</th><td>$sum</td></tr></table>")
 
         sb.append("<h2>시스템별 결과</h2><table><tr><th>시스템</th><th>주소</th><th>상태</th><th>고장코드</th></tr>")
         systems.filter { it.str("state") != "응답 없음" }.forEach { s ->
             val codes = s["dtcs"].arr().map { it.obj() }
-            sb.append("<tr><td>${esc(s["name"])}</td><td>${esc(s["ecu"])}</td><td class='${if (s.str("state") == "고장") "bad" else "ok"}'>${esc(s["state"])}</td><td>")
+            sb.append("<tr><td>${esc(s["name"])}</td><td>${esc(s["ecu"])}</td><td class='${when (s.str("state")) { "고장" -> "bad"; "정상" -> "ok"; else -> "muted" }}'>${esc(s["state"])}</td><td>")
             sb.append(if (codes.isEmpty()) "-" else codes.joinToString("<br>") { d -> "<b>${esc(d["code"])}</b> ${esc(d.str("description") ?: DtcText.describe(d.str("code") ?: ""))}" + (d["flags"].arr().takeIf { it.isNotEmpty() }?.let { f -> "<br><span class=muted>${esc(f.joinToString(", "))}</span>" } ?: "") })
             sb.append("</td></tr>")
         }

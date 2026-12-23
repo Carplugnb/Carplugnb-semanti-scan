@@ -33,12 +33,10 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +46,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,7 +97,7 @@ private val MTABS = listOf("지침서 사이트", "내 PDF", "정비 수첩")
 @Composable
 fun ManualScreen(activity: MainActivity, start: Int? = null) {
     OpenTab(start) { ManTab.tab = it }
-    when (ManTab.tab) { 0 -> SiteTab(activity); 1 -> PdfTab(activity); else -> NotesTab(activity, MTABS, 2) { ManTab.tab = it } }
+    Tabbed(MTABS, ManTab.tab, { ManTab.tab = it }) { when (it) { 0 -> SiteTab(activity); 1 -> PdfTab(activity); else -> NotesTab() } }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -119,7 +118,7 @@ private fun SiteTab(activity: MainActivity) {
     val aiPaused by ManualController.paused.collectAsStateWithLifecycle()
     var nowT by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(aiAct) { while (true) { nowT = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-    BackHandler(enabled = web?.canGoBack() == true) { web?.goBack() }
+    BackHandler(enabled = web?.canGoBack() == true && LocalScreen.current.front) { web?.goBack() }   // 앱 바의 화살표는 사이트를 바로 나가요
 
     /** 지금 화면의 글을 한 번 읽어 메모리에만 둬요 */
     fun capture(then: () -> Unit) {
@@ -135,7 +134,7 @@ private fun SiteTab(activity: MainActivity) {
     fun toClaude() = capture { ClaudeLauncher.open(activity, "Semanti Scan 정비지침서 화면 하나를 보여 줬어. manual_page 도구로 읽고(더 찾아볼 게 있으면 manual_browser 로 직접 검색해도 돼)" + (if (codes.isNotEmpty()) " 지금 고장코드(${codes.joinToString()})와 연결해서" else "") + " 핵심 절차·규정값·주의사항만 정리해 줘.") }
     val inApp = remember { (AiEngine.current(activity)?.smart ?: 0) >= 2 }
 
-    ToolPage(tabs = MTABS, tab = 0, onTab = { ManTab.tab = it }, scroll = false, keys = listOf(
+    ToolPage(scroll = false, keys = listOf(
         FKey("AI 정리", Icons.Outlined.SmartToy) { if (inApp) capture { DiagRunner.readPage(); Ui.openAi() } else toClaude() },
         FKey("고장코드 복사", Icons.Outlined.ContentCopy, enabled = codes.isNotEmpty()) {
             activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("DTC", codes.joinToString(" "))); msg = "${codes.joinToString(" ")} 를 복사했어요. 사이트 검색창에 붙여 넣으세요" },
@@ -146,8 +145,8 @@ private fun SiteTab(activity: MainActivity) {
         FKey("보여 준 화면 지우기", enabled = shared != null) { AppGraph.manualPage.value = null; msg = "보여 준 화면을 지웠어요" },
         FKey("로그아웃(기록 지우기)") { CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url, KO_HEADERS); msg = "로그인 기록을 지웠어요" },
     )) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { sites.forEach { s -> FilterChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url, KO_HEADERS) }, label = { Text(s.name) }) } }
-        aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) -> Surface(color = MaterialTheme.colorScheme.tertiaryContainer) { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) { sites.forEach { s -> PickChip(selected = current == s, onClick = { current = s; web?.loadUrl(s.url, KO_HEADERS) }, label = { Text(s.name) }) } }
+        aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) -> Surface(Modifier.padding(horizontal = EDGE), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer) { Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (aiPaused) "AI 탐색을 멈춰 뒀어요" else "AI 가 보는 중 · $what", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)); TextButton(onClick = { ManualController.paused.value = !aiPaused }) { Text(if (aiPaused) "다시 허용" else "AI 멈추기") } } } }
         StatusLine(null, err, msg)
         if (msg == null && err == null) Note("로그인은 직접 해요(비밀번호는 저장하지 않아요). 사이트 이용약관을 지켜 주세요.")
@@ -184,7 +183,7 @@ private fun SiteTab(activity: MainActivity) {
     }
     if (adding) {
         var name by remember { mutableStateOf("") }; var url by remember { mutableStateOf("https://") }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text("정비지침서 사이트 추가") }, text = {
+        AlertDialog(onDismissRequest = { adding = false }, properties = STAY, title = { Text("정비지침서 사이트 추가") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("이름") }, placeholder = { Text("KGM") }, singleLine = true)
                 OutlinedTextField(url, { url = it.trim() }, label = { Text("주소 (https://…)") }, singleLine = true)
@@ -200,7 +199,7 @@ private fun SiteTab(activity: MainActivity) {
 private fun PdfTab(activity: MainActivity) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     var docs by remember { mutableStateOf(AppGraph.manual.docs) }
-    var q by remember { mutableStateOf("") }
+    var q by rememberSaveable { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<ManualIndex.Hit>?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }; var err by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -216,8 +215,8 @@ private fun PdfTab(activity: MainActivity) {
     }
     fun find() { hits = AppGraph.manual.search(q, 20) }
     val inApp = remember { (AiEngine.current(activity)?.smart ?: 0) >= 2 }
-    ToolPage(tabs = MTABS, tab = 1, onTab = { ManTab.tab = it }, scroll = false, keys = listOf(
-        FKey("자료 넣기", Icons.Outlined.UploadFile, enabled = busy == null) { picker.launch(arrayOf("application/pdf", "text/*")) },
+    ToolPage(scroll = false, keys = listOf(
+        FKey("자료 넣기", Icons.Outlined.UploadFile, enabled = busy == null, main = true) { picker.launch(arrayOf("application/pdf", "text/*")) },
         FKey("찾기", Icons.Outlined.Search, enabled = q.isNotBlank() && docs.isNotEmpty()) { find() },
         FKey("AI 에게 묻기", Icons.Outlined.SmartToy, enabled = q.isNotBlank() && docs.isNotEmpty()) { if (inApp) { DiagRunner.ask(q); Ui.openAi() } else ClaudeLauncher.open(activity, "내 정비지침서(search_manual 도구)에서 '$q' 를 찾아서 쪽 번호와 함께 정리해 줘.") },
     )) {
@@ -228,9 +227,9 @@ private fun PdfTab(activity: MainActivity) {
             if (h != null) {
                 item { TableHead { HeadCell("찾은 곳 ${h.size}", Modifier.weight(1f)); TextButton(onClick = { hits = null }) { Text("닫기") } } }
                 if (h.isEmpty()) item { EmptyBody("'$q' 를 찾지 못했어요") }
-                itemsIndexed(h) { i, x -> TableRow(i) { Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text("${x.doc} · ${x.page}쪽", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium); Text(x.snippet, style = MaterialTheme.typography.bodyMedium) } } }
+                itemsIndexed(h) { i, x -> TableRow(i) { Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text("${x.doc} · ${x.page}쪽", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium); Text(x.snippet, style = MaterialTheme.typography.bodyMedium) } } }
             } else {
-                item { TableHead { HeadCell("넣은 자료 ${docs.size} · ${AppGraph.manual.size}쪽", Modifier.weight(1f)); HeadCell("", Modifier.width(72.dp)) } }
+                item { TableHead { HeadCell("넣은 자료 ${docs.size} · ${AppGraph.manual.size}쪽", Modifier.weight(1f)); HeadCell("", Modifier.width(col(72))) } }
                 if (docs.isEmpty()) item { EmptyBody("넣은 자료가 없어요", "가지고 있는 정비지침서(PDF·텍스트)를 넣으면 이 기기 안에서만 찾아요. 어디에도 올라가지 않아요. AI 진단에서 물어볼 때도 같이 찾아봐요") }
                 itemsIndexed(docs) { i, d -> TableRow(i) { Text(d, Modifier.weight(1f)); TextButton(onClick = { AppGraph.manual.removeDocument(d); docs = AppGraph.manual.docs }) { Text("빼기") } } }
             }

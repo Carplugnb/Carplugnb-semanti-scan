@@ -47,7 +47,7 @@ object Measure {
         while (held < need) {
             if (stop()) return Result(null, "멈췄어요")
             if (System.currentTimeMillis() - t0 > timeoutS * 1000L + need) return Result(null, "회전수 조건(${band.first}~${band.last}rpm)을 ${t.holdS}초 동안 맞추지 못했어요. 준비되면 다시 해 주세요")
-            val v = o.readPids(defs).filter { x -> x.ecu == "7E8" || x.ecu.endsWith("10") || x.ecu.length != 3 }
+            val v = ObdService.engineOnly(o.readPids(defs))
             val now = System.currentTimeMillis(); val dt = (now - last).coerceAtMost(1500); last = now
             val rpm = v.firstOrNull { it.def.key == "rpm" }?.value
             if (v.isEmpty()) { if (++silent > 8) return Result(null, "차가 값을 보내지 않아요. 시동과 진단기 연결을 확인해 주세요"); Thread.sleep(150); continue }
@@ -66,7 +66,7 @@ object Measure {
                 if (a == null || b == null) Result(null, "연료 보정 값을 읽지 못했어요(이 차가 보내지 않아요)")
                 else Result(when { a > 8 && b < a - 5 && b < 9 -> "leak"; b > 9 -> "fuel"; a < -8 && b > -6 -> "richidle"; b < -9 -> "richall"; else -> "ok" }, "공회전 ${pct(a)} → 2500rpm ${pct(b)}", facts)
             }
-            "charge_load" -> (st["ecu_voltage"]?.avg ?: elm.batteryVoltage())?.let { v -> Result(when { v > 15.0 -> "high"; v < 13.0 -> "bad"; else -> "ok" }, "부하 걸고 ${f1(v)}V") } ?: Result(null, "전압을 읽지 못했어요")
+            "charge_load" -> (st["ecu_voltage"]?.avg ?: elm.batteryVoltage()?.takeUnless { dev.semanti.scan.core.heavy.Volts.converted(it) })?.let { real -> val v = real / dev.semanti.scan.core.heavy.Volts.k(real); Result(when { v > 15.0 -> "high"; v < 13.0 -> "bad"; else -> "ok" }, "부하 걸고 ${f1(real)}V") } ?: Result(null, "전압을 읽지 못했어요")
             "dpf_2500" -> { val a = f.idle["dpf_dp"]?.avg; val b = st["dpf_dp"]?.avg
                 if (b == null) Result(null, "DPF 차압을 읽지 못했어요(이 차가 보내지 않아요)")
                 else Result(when { b > 9 -> "high"; b < 0.15 -> "zero"; b > 5.5 -> "mid"; else -> "ok" }, (a?.let { "공회전 ${f1(it)} → " } ?: "") + "${st["rpm"]!!.avg.toInt()}rpm 에서 ${f1(b)}kPa") }
@@ -110,7 +110,7 @@ object Measure {
         val p = mutableListOf<Double>(); val th = mutableListOf<Double>(); val total = 10.0; val t0 = System.currentTimeMillis()
         while (System.currentTimeMillis() - t0 < total * 1000) {
             if (stop()) return Result(null, "멈췄어요")
-            val v = o.readPids(defs).filter { it.ecu == "7E8" || it.ecu.endsWith("10") }
+            val v = ObdService.engineOnly(o.readPids(defs))
             val a = v.firstOrNull { it.def.key == pedalDef.key }?.value
             if (a == null) { Thread.sleep(100); continue }
             p += a; th += v.firstOrNull { it.def.key == "throttle" }?.value ?: Double.NaN

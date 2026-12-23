@@ -7,27 +7,34 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -35,13 +42,11 @@ import dev.semanti.scan.AppGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 위쪽 띠가 늘 짙은 색이라 상태 표시줄 글자는 밝게
-        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge()   // 상태 표시줄 글자색은 ScanTheme 이 앱 밝기에 맞춰요
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
         handle(intent)
@@ -63,18 +68,26 @@ class MainActivity : ComponentActivity() {
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
         lifecycleScope.launch(Dispatchers.IO) {
+            // "truck:화면" 은 데모 24V 상용차로
+            if (shot.contains("truck:") && !dev.semanti.scan.core.vehicle.Catalog.isTruck(AppGraph.currentVehicle.value)) {
+                AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.settings.truckQuiet = "1"; AppGraph.disconnect(); AppGraph.lastReport.value = null
+                saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("shot24", plate = "81가3921", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "엑시언트", generation = "엑시언트", year = 2022, fuel = "디젤", engineLabel = "디젤 12.7", displacementL = 12.7, cylinders = 6))
+            }
+            // "#off" 는 키를 끈 차: 차가 답하지 않을 때의 화면
+            val off = shot.endsWith("#off")
+            if (off != AppGraph.demoKeyOff) { AppGraph.demoKeyOff = off; AppGraph.disconnect(); AppGraph.lastReport.value = null; dev.semanti.scan.DiagRunner.reset() }
             if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
             val e = AppGraph.elm
-            if (e != null && AppGraph.lastReport.value == null) runCatching {
+            if (e != null && AppGraph.lastReport.value == null && !off) runCatching {
                 val r = dev.semanti.scan.core.obd.FullScan(e).run(AppGraph.conn.value.vin)
                 AppGraph.lastReport.value = r; AppGraph.history.save(r.toMap())
             }
             withContext(Dispatchers.Main) {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
-                val s = shot.removePrefix("dark:").substringBefore('#')
+                val s = shot.removePrefix("dark:").removePrefix("truck:").substringBefore('#')
                 val opt = shot.substringAfter('#', ""); Ui.shotOpt.value = opt
-                Ui.selectVehicle.value = opt == "select"
-                val sys = if (opt == "system") 0x7E0 to "엔진 ECM" else null
+                Ui.selectVehicle.value = opt == "select"; AppGraph.truckNotice.value = if (opt == "notice") AppGraph.currentVehicle.value else null
+                val sys = if (opt == "system") AppGraph.systems(AppGraph.conn.value.brand).first() else null
                 Ui.jump(when {
                     s == "scan" -> Place(step = Step.SCAN, system = sys)
                     s == "live" -> Place(tab = Tab.LIVE)
@@ -115,6 +128,9 @@ class MainActivity : ComponentActivity() {
     fun askMic() = ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 2)
 }
 
+/** 앱 바에 쓰는 제목. 설정 안쪽은 넓은 화면에선 탭이, 폰에선 이름만으로 어디인지 알 수 있어서 짧게 써요 */
+private fun barTitle(p: Place): String = if (p.tab == Tab.SETTINGS && Ui.wide) "환경설정" else titleOf(p).removePrefix("환경설정 · ")
+
 /** 지금 화면 제목 */
 private fun titleOf(p: Place): String = when (p.tab) {
     Tab.HOME -> when (p.step) { Step.SCAN -> if (p.system != null) "고장코드 진단" else "고장코드 검색"; Step.SYSTEM -> "진단 기능 선택"; Step.SYSTEMS -> "시스템 선택"; Step.MENU -> "Semanti Scan" }
@@ -144,36 +160,54 @@ fun Root(activity: MainActivity) {
     val place by Ui.place.collectAsStateWithLifecycle()
     val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
+    TruckNotice()       // 24V 상용차를 골랐을 때 진단기 전압 안내
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
     androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
     val atRoot = place == Place()
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
-    val (barBg, _) = barColors()
-    // 스캐너처럼 위쪽 상태줄 → 차량 줄 → 본문(아래쪽 기능키는 화면마다) 순서로 쌓아요
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        val side = WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
-        ScanTopBar(titleOf(place), !atRoot, { Ui.back() }, { Ui.goHome() }, { Capture.shoot(activity, "screen") },
-            Modifier.background(barBg).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)))
-        Box(Modifier.windowInsetsPadding(side)) { VehicleStrip(place.system?.second?.takeIf { place.tab != Tab.AI && place.tab != Tab.SETTINGS }) }
-        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
-            // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터
-            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-            val shown = androidx.compose.runtime.remember { arrayOf(place.screen) }
-            if (shown[0] != place.screen) { if (Ui.forward) holder.removeState(place.screen); shown[0] = place.screen }
-            androidx.compose.animation.AnimatedContent(place, contentKey = { it.screen }, transitionSpec = { if (Ui.forward) Motion.push() else Motion.pop() }, label = "screen") { p ->
-                holder.SaveableStateProvider(p.screen) {
-                    when (p.tab) {
-                        // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
-                        Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
-                        Tab.LIVE -> LiveScreen(activity)
-                        Tab.TOOLS -> ToolsScreen(activity, p.tool)
-                        Tab.AI -> DiagScreen(activity)
-                        Tab.SETTINGS -> SettingsScreen(activity, p.tool)
-                    }
+    // 스캐너처럼 앱 바 → 차량 줄 → 본문 → 기능키 순서로 쌓아요. 앱 바와 기능키는 제자리에 있고 본문만 바뀌어요
+    val slot = remember { KeySlot() }; val typing = typingTight(); val rail = shortWindow && !narrowWindow
+    val safe = WindowInsets.safeDrawing; val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
+    val body: @Composable (Modifier) -> Unit = { m -> Surface(color = MaterialTheme.colorScheme.surface, modifier = m) { Box(Modifier.windowInsetsPadding(safe.only(if (rail) WindowInsetsSides.Start + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal))) {
+        // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터
+        val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        val shown = remember { arrayOf(place.screen) }
+        if (shown[0] != place.screen) { if (Ui.forward) holder.removeState(place.screen); shown[0] = place.screen }
+        AnimatedContent(place, contentKey = { it.screen }, transitionSpec = { Motion.screen(Ui.forward, shift) }, label = "screen") { p ->
+            CompositionLocalProvider(LocalKeySlot provides slot, LocalScreen provides ScreenRef(p.screen, p.screen == place.screen)) { holder.SaveableStateProvider(p.screen) {
+                when (p.tab) {
+                    // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
+                    Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
+                    Tab.LIVE -> LiveScreen(activity)
+                    Tab.TOOLS -> ToolsScreen(activity, p.tool)
+                    Tab.AI -> DiagScreen(activity)
+                    Tab.SETTINGS -> SettingsScreen(activity, p.tool)
                 }
-            }
+            } }
         }
-    }
+        Snacks(Modifier.align(Alignment.BottomCenter))
+    } } }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize()) {
+        ScanTopBar(barTitle(place), place.system?.second?.takeIf { place.tab != Tab.AI && place.tab != Tab.SETTINGS }, !atRoot, typing, { Ui.up() }, { Ui.goHome() }, { Capture.shoot(activity, "screen") })
+        // 본문은 늘 같은 자리에 둬요. 기기를 돌려 기능키가 옆으로 가도 쓰던 글과 고른 줄이 그대로 남아요
+        Row(Modifier.weight(1f)) { body(Modifier.weight(1f).fillMaxHeight()); if (rail) Box(Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))) { KeyRailHost(slot) } }
+        if (!rail) Box(Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) { KeyBarHost(slot, typing) }
+    } }
     if (picking) VehicleSelectScreen(AppGraph.currentVehicle.value) { Ui.selectVehicle.value = false }
+}
+
+/** 키보드가 올라와서 세로가 모자란지. 그동안은 차량 줄과 기능키를 접어서 적는 칸과 내용이 보이게 해요 */
+@Composable
+private fun typingTight(): Boolean {
+    val ime = WindowInsets.ime; val d = LocalDensity.current; val h = LocalConfiguration.current.screenHeightDp
+    return remember(d, h) { derivedStateOf { ime.getBottom(d).let { it > 0 && h - it / d.density < 600 } } }.value
+}
+
+/** 잠깐 알려 주고 스스로 사라지는 알림(저장했어요 등). 내용을 밀어내지 않아요 */
+@Composable
+private fun Snacks(modifier: Modifier) {
+    val host = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { Ui.snacks.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(it, duration = if (it.length > 24) SnackbarDuration.Long else SnackbarDuration.Short) } } }
+    SnackbarHost(host, modifier)
 }

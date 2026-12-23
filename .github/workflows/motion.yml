@@ -1,0 +1,53 @@
+name: Motion
+
+# 에뮬레이터에서 애니메이션을 켠 채 화면 전환을 녹화해요. 영상과 누른 순간은 motion-tablet · motion-phone 브랜치에 올려요. 필요할 때만 손으로 돌려요.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["work/**"]
+    paths: ["scripts/motion.sh", ".github/workflows/motion.yml", "app/src/androidTest/kotlin/dev/semanti/scan/MotionTest.kt"]
+
+permissions:
+  contents: write
+
+concurrency: { group: "motion-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { size: [tablet, phone] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: APK 와 검사 APK 빌드
+        # 라이브러리 저장소가 잠깐 막힐 때(429)가 있어서 세 번까지 다시 해요
+        run: for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 녹화
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/motion.sh ${{ matrix.size }}
+      - name: 결과 올리기
+        if: always()
+        run: |
+          mkdir -p motion && cd motion
+          git init -q -b motion
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "motion ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "motion:motion-${{ matrix.size }}"
+      - name: 결과 확인
+        run: tail -1 motion/summary.txt | grep -q "ALL OK"

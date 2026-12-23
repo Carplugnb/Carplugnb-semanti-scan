@@ -33,7 +33,7 @@ object Snapshot {
         var rounds = 0
         while (System.currentTimeMillis() - t0 < seconds * 1000) {
             val vals = obd.readPids(defs)
-            val main = vals.filter { v -> v.ecu == "7E8" || vals.none { it.ecu == "7E8" } }
+            val main = ObdService.engineOnly(vals)
             val t = System.currentTimeMillis() - t0
             main.forEach { series.getOrPut(it.def.key) { mutableListOf() } += t to it.value }
             rounds++; onProgress((t / 1000.0) / seconds)

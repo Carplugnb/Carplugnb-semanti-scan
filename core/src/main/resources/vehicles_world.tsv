@@ -1,0 +1,2090 @@
+# 세계 차종 목록: 제조사 · 이름 · 영어 이름(쉼표로 여러 개) · OBDb 저장소(HEV·PHEV·EV 갈래는 따로) · E=전기차 · 세대:시작-끝
+# 정밀 목록(Catalog.kt)에 있는 차종은 영어 이름과 그 목록에 없는 세대만 적었어요.
+# 세대와 연식의 일부는 OBDb(github.com/OBDb)의 generations.yaml 을 줄여 옮긴 것이에요 — CC BY-SA 4.0. 나머지는 이 프로젝트에서 정리했어요.
+HYUNDAI	캐스퍼	Casper, Inster			
+HYUNDAI	아반떼	Avante, Elantra, Lantra			
+HYUNDAI	쏘나타	Sonata			
+HYUNDAI	그랜저	Grandeur, Azera			
+HYUNDAI	코나	Kona, Kona Electric	EV=Hyundai-Kona-Electric		
+HYUNDAI	베뉴	Venue			
+HYUNDAI	투싼	Tucson, ix35, Tucson Hybrid	HEV=Hyundai-Tucson-Hybrid		
+HYUNDAI	싼타페	Santa Fe, Santa Fe Hybrid	HEV=Hyundai-Santa-Fe-Hybrid		
+HYUNDAI	팰리세이드	Palisade			
+HYUNDAI	스타리아	Staria			
+HYUNDAI	그랜드 스타렉스	Grand Starex, H-1, iMax, iLoad			
+HYUNDAI	포터2	Porter, H-100			
+HYUNDAI	아이오닉 5	Ioniq 5			
+HYUNDAI	아이오닉 6	Ioniq 6			
+HYUNDAI	아이오닉 9	Ioniq 9			
+HYUNDAI	넥쏘	Nexo			
+HYUNDAI	벨로스터	Veloster			
+HYUNDAI	맥스크루즈	Maxcruz, Grand Santa Fe, Santa Fe XL			
+HYUNDAI	베라크루즈	Veracruz, ix55			
+HYUNDAI	엑센트	Accent			
+HYUNDAI	아이오닉	Ioniq, IONIQ Hybrid, IONIQ Electric, IONIQ PlugIn Hybrid	EV=Hyundai-IONIQ-Electric,HEV=Hyundai-IONIQ-Hybrid,PHEV=Hyundai-IONIQ-PlugIn-Hybrid		
+HYUNDAI	제네시스 (현대)	Genesis			
+HYUNDAI	제네시스 쿠페	Genesis Coupe			
+HYUNDAI	에쿠스	Equus			
+HYUNDAI	아슬란	Aslan			
+HYUNDAI	쏠라티	Solati, H350			
+HYUNDAI	마이티	Mighty, HD65, HD72, HD78			
+HYUNDAI	메가트럭	Mega Truck, HD120			
+HYUNDAI	파비스	Pavise			
+HYUNDAI	엑시언트	Xcient			
+HYUNDAI	트라고	Trago			
+HYUNDAI	카운티	County			
+HYUNDAI	유니버스	Universe			
+HYUNDAI	에어로타운	Aero Town			
+HYUNDAI	슈퍼 에어로시티	Super Aero City			
+HYUNDAI	유니시티	Unicity			
+HYUNDAI	일렉시티	Elec City			
+HYUNDAI	스타렉스	Starex, H-1			
+HYUNDAI	갤로퍼	Galloper			1세대 · 2세대:1991-2003
+HYUNDAI	그랜드 i10	Grand i10			
+HYUNDAI	다이너스티	Dynasty			LX:1996-2005
+HYUNDAI	라비타 (매트릭스)	Matrix			FC (라비타):2001-2010
+HYUNDAI	라페스타	Lafesta			
+HYUNDAI	레이나	Reina			
+HYUNDAI	리베로	Libero			SR:2000-2007
+HYUNDAI	무파사	Mufasa			
+HYUNDAI	미스트라	Mistra			
+HYUNDAI	베르나	Verna	Hyundai-Verna		BN7:2023-|HC:2017-2023|RB · RC:2010-2017|MC:2005-2010|LC:1999-2005
+HYUNDAI	베이온	Bayon	Hyundai-Bayon		BC3 CUV:2021-
+HYUNDAI	산트로	Santro			
+HYUNDAI	셀레스타	Celesta			
+HYUNDAI	스타게이저	Stargazer			
+HYUNDAI	싼타 크루즈	Santa Cruz	Hyundai-Santa-Cruz		NX4a:2021-
+HYUNDAI	쏠라리스	Solaris			HC:2017-2023|RB:2010-2017
+HYUNDAI	아우라	Aura			
+HYUNDAI	아토스	Atos			MX:1997-2002
+HYUNDAI	알카자르	Alcazar			1세대:2021-
+HYUNDAI	앙투라지	Entourage			
+HYUNDAI	엑센트 (인도 Xcent)	Xcent			
+HYUNDAI	엑스터	Exter			1세대:2023-
+HYUNDAI	엘란트라 GT	Elantra GT			
+HYUNDAI	이온	Eon			
+HYUNDAI	쿠스틴	Custin			
+HYUNDAI	크레타	Creta			SU2:2019-|GS · GC:2014-2020
+HYUNDAI	크레타 일렉트릭	Creta Electric		E	
+HYUNDAI	클릭 (게츠)	Getz			TB (클릭):2002-2011
+HYUNDAI	테라칸	Terracan			HP:2001-2007
+HYUNDAI	트라제 XG	Trajet XG			FO:1999-2007
+HYUNDAI	티뷰론 · 투스카니	Tiburon			GK (투스카니):2001-2008|RD (티뷰론):1996-2001
+HYUNDAI	HB20	HB20, HB20S	Hyundai-HB20		2세대:2019-|1세대:2012-2019
+HYUNDAI	i10		Hyundai-i10		AC3 · AI3:2019-|IA · BA:2013-2022|PA:2007-2015
+HYUNDAI	i20		Hyundai-i20		BC3:2020-|GB:2014-2020|PB:2008-2014
+HYUNDAI	ix20				
+HYUNDAI	ix25				
+KIA	모닝	Morning, Picanto			
+KIA	레이	Ray			
+KIA	K3	K3, Forte, Cerato			
+KIA	K5	K5, Optima	Kia-Optima		
+KIA	K7	K7, Cadenza			
+KIA	K8	K8, Cadenza			
+KIA	K9	K9, K900, Quoris			
+KIA	셀토스	Seltos			
+KIA	니로	Niro, Niro EV	EV=Kia-Niro-EV		
+KIA	스포티지	Sportage, Sportage HEV, Sportage PHEV	HEV=Kia-Sportage-HEV,PHEV=Kia-Sportage-PHEV		
+KIA	쏘렌토	Sorento			
+KIA	카니발	Carnival, Sedona			
+KIA	모하비	Mohave, Borrego			
+KIA	봉고3	Bongo, K2500, K2700			
+KIA	스팅어	Stinger			
+KIA	스토닉	Stonic			
+KIA	그랜버드	Granbird			
+KIA	프라이드	Pride, Rio			
+KIA	포르테	Forte, Cerato			
+KIA	로체	Lotze, Optima, Magentis			
+KIA	오피러스	Opirus, Amanti			
+KIA	쏘울	Soul, Soul EV	EV=Kia-Soul-EV		
+KIA	카렌스	Carens, Rondo			
+KIA	타스만	Tasman			
+KIA	레토나	Retona			1세대:1997-2003
+KIA	리오	Rio			YB:2017-2023|UB:2011-2017|JB:2005-2011|DC:1999-2005
+KIA	벤가	Venga			YN:2009-2019
+KIA	세피아	Sephia			FA · FB:1992-2000
+KIA	솔루토	Soluto			
+KIA	슈마	Shuma			
+KIA	스펙트라	Spectra			SD:2000-2004
+KIA	시로스	Syros			
+KIA	쎄라토	Cerato	Kia-Cerato		BD (K3):2018-2024|YD (K3):2012-2018|TD (포르테):2008-2013|LD (쎄라토):2003-2008
+KIA	쏘넷	Sonet	Kia-Sonet		QY:2020-
+KIA	씨드	Ceed	Kia-Ceed		CD:2018-|JD:2012-2018|ED:2006-2012
+KIA	엑씨드	XCeed	Kia-XCeed		CD:2019-
+KIA	옵티마	Optima (MS)			MS:2000-2005
+KIA	카스타	Carstar			KS:1999-2002
+KIA	크레도스	Credos			G11:1995-2000
+KIA	클라비스	Clavis			
+KIA	텔루라이드	Telluride	Kia-Telluride		LQ2:2025-|ON:2019-2025
+KIA	페가스	Pegas			
+KIA	프로씨드	ProCeed			CD:2018-
+KIA	EV2			E	
+KIA	EV5			E	OV:2025-
+KIA	K4				1세대:2024-
+KIA	KX1				
+KIA	KX3				
+KIA	KX5				
+KIA	KX7				
+GENESIS	EQ900	EQ900, G90			
+GENESIS	G70 슈팅브레이크	G70 Shooting Brake			
+GENESIS	GV80 쿠페	GV80 Coupe			
+CHEVROLET	트랙스 크로스오버	Trax, Trax Crossover			
+CHEVROLET	트레일블레이저	TrailBlazer	Chevrolet-TrailBlazer		RG (태국 · 남미):2012-2020|GMT360 (미국 대형):2002-2009
+CHEVROLET	말리부	Malibu			7세대:2008-2012|6세대:2004-2007|5세대:1997-2003
+CHEVROLET	스파크	Spark, Beat, Matiz			
+CHEVROLET	트랙스	Trax, Tracker			2세대:2024-
+CHEVROLET	크루즈	Cruze, Lacetti Premiere			
+CHEVROLET	아베오	Aveo			310C:2023-|중남미형:2017-2023|T200 · T250:2002-2011
+CHEVROLET	올란도	Orlando			2세대:2018-2021
+CHEVROLET	캡티바	Captiva, Winstorm			
+CHEVROLET	임팔라	Impala			9세대:2006-2016|8세대:2000-2005|7세대:1994-1996
+CHEVROLET	이쿼녹스	Equinox			4세대:2023-|2세대:2010-2017|1세대:2004-2009
+CHEVROLET	트래버스	Traverse			1세대:2009-2017
+CHEVROLET	콜로라도	Colorado			2세대 (해외):2012-2022|1세대:2003-2012
+CHEVROLET	타호	Tahoe			K2XX:2015-2020|GMT900:2007-2014|GMT800:2000-2006|GMT400:1995-1999
+CHEVROLET	볼트 EV · EUV	Bolt EV, Bolt EUV	Chevrolet-Bolt-EUV		2세대:2022-
+CHEVROLET	다마스 · 라보	Damas, Labo			
+CHEVROLET	그루브	Groove			
+CHEVROLET	누비라	Nubira			J100 · J150:1997-2002
+CHEVROLET	라노스	Lanos			T100 · T150:1996-2002
+CHEVROLET	라세티	Lacetti			J200:2002-2009
+CHEVROLET	레간자	Leganza			V100:1997-2002
+CHEVROLET	레조	Rezzo			U100:2000-2007
+CHEVROLET	루미나	Lumina			
+CHEVROLET	마티즈	Matiz			M100 · M150:1998-2005
+CHEVROLET	매그너스	Magnus			V200:1999-2006
+CHEVROLET	메리바	Meriva			
+CHEVROLET	메트로	Metro			
+CHEVROLET	몬자	Monza			
+CHEVROLET	몬타나	Montana			3세대:2023-|2세대:2011-2021|1세대:2003-2010
+CHEVROLET	몬테 카를로	Monte Carlo			
+CHEVROLET	베리타스	Veritas			WM:2008-2010
+CHEVROLET	벡트라	Vectra			
+CHEVROLET	벤처	Venture			
+CHEVROLET	볼트 (Volt)	Volt	Chevrolet-Volt		2세대:2016-2019|1세대:2011-2015
+CHEVROLET	브라이트드롭	BrightDrop		E	
+CHEVROLET	블레이저	Blazer	Chevrolet-Blazer		C1XX:2019-|S-10 계열:1995-2005
+CHEVROLET	블레이저 EV	Blazer EV		E	1세대:2023-
+CHEVROLET	서버번	Suburban			T1XX:2021-|K2XX:2015-2020|GMT900:2007-2014|GMT800:2000-2006|GMT400:1992-1999
+CHEVROLET	세일	Sail	Chevrolet-Sail		3세대:2015-|2세대:2010-2015
+CHEVROLET	셀타	Celta			1세대:2000-2015
+CHEVROLET	소닉	Sonic	Chevrolet-Sonic		1세대:2012-2020
+CHEVROLET	스파크 EV	Spark EV		E	1세대:2013-2016
+CHEVROLET	스핀	Spin	Chevrolet-Spin		1세대:2012-
+CHEVROLET	실버라도 1500	Silverado 1500	Chevrolet-Silverado-1500		T1XX:2019-|K2XX:2014-2019|GMT900:2007-2014|GMT800:1999-2007
+CHEVROLET	실버라도 2500	Silverado 2500	Chevrolet-Silverado-2500		T2XX:2020-|K2XX:2015-2019|GMT900:2007-2014|GMT800:1999-2007
+CHEVROLET	실버라도 3500	Silverado 3500	Chevrolet-Silverado-3500		T2XX:2020-|K2XX:2015-2019|GMT900:2007-2014|GMT800:1999-2007
+CHEVROLET	실버라도 EV	Silverado EV		E	1세대:2023-
+CHEVROLET	아스트라	Astra			
+CHEVROLET	아스트로	Astro			2세대:1995-2005
+CHEVROLET	아질	Agile			
+CHEVROLET	알페온	Alpheon			1세대:2010-2015
+CHEVROLET	애벌랜치	Avalanche	Chevrolet-Avalanche		GMT900:2007-2013|GMT800:2002-2006
+CHEVROLET	업랜더	Uplander			
+CHEVROLET	엔조이	Enjoy			
+CHEVROLET	오닉스	Onix	Chevrolet-Onix		2세대:2019-|1세대:2012-2019
+CHEVROLET	이쿼녹스 EV	Equinox EV	Chevrolet-Equinox-EV	E	1세대:2024-
+CHEVROLET	익스프레스	Express	Chevrolet-Express		2세대:2003-|1세대:1996-2002
+CHEVROLET	젠트라	Gentra			T250:2005-2011
+CHEVROLET	조이	Joy			
+CHEVROLET	카마로	Camaro	Chevrolet-Camaro		6세대:2016-2024|5세대:2010-2015|4세대:1993-2002
+CHEVROLET	카프리스	Caprice	Chevrolet-Caprice		WN:2011-2017
+CHEVROLET	칼로스	Kalos			T200:2002-2008
+CHEVROLET	캐벌리어	Cavalier			3세대:1995-2005
+CHEVROLET	코르사	Corsa			
+CHEVROLET	코발트	Cobalt	Chevrolet-Cobalt		2세대 (남미 · 아시아):2011-|1세대 (북미):2005-2010
+CHEVROLET	콜벳	Corvette	Chevrolet-Corvette		C8:2020-|C7:2014-2019|C6:2005-2013|C5:1997-2004|C4:1990-1996
+CHEVROLET	토스카	Tosca			V250:2006-2011
+CHEVROLET	트래커	Tracker			
+CHEVROLET	프리즈마	Prisma			
+CHEVROLET	프리즘	Prizm			2세대:1998-2002|1세대:1993-1997
+CHEVROLET	G2X				1세대:2007-2009
+CHEVROLET	HHR		Chevrolet-HHR		1세대:2006-2011
+CHEVROLET	S-10		Chevrolet-S-10		3세대 (남미):2012-|2세대:1994-2004
+CHEVROLET	SS				VF:2014-2017
+CHEVROLET	SSR				1세대:2003-2006
+RENAULT_KOREA	QM6	Koleos			
+RENAULT_KOREA	XM3 · 아르카나	Arkana			
+RENAULT_KOREA	SM6	Talisman			
+RENAULT_KOREA	그랑 콜레오스	Grand Koleos			
+RENAULT_KOREA	SM5	Latitude, Safrane			
+RENAULT_KOREA	SM3	Fluence, Almera Classic			
+RENAULT_KOREA	QM3	Captur			
+RENAULT_KOREA	QM5	Koleos			
+RENAULT_KOREA	마스터	Master			
+RENAULT_KOREA	트위지	Twizy			
+KGM	토레스	Torres			
+KGM	티볼리	Tivoli, XLV			
+KGM	코란도	Korando			
+KGM	렉스턴	Rexton			
+KGM	렉스턴 스포츠	Rexton Sports, Musso Grand			
+KGM	액티언	Actyon			
+KGM	무쏘	Musso			
+KGM	코란도 투리스모	Korando Turismo, Stavic			
+KGM	코란도 스포츠	Korando Sports, Actyon Sports			
+KGM	로디우스	Rodius, Stavic			
+KGM	액티언 스포츠	Actyon Sports			
+KGM	카이런	Kyron			
+KGM	체어맨 W	Chairman W			
+KGM	무쏘 EV	Musso EV			
+KGM	무쏘 스포츠	Musso Sports			FJ:2002-2006
+KGM	이스타나	Istana			1세대:1995-2003
+KGM	체어맨 · 체어맨 H	Chairman H			W100:1997-2014
+BMW	1시리즈	1 Series			E81 · E82 · E87 · E88:2004-2013
+BMW	2시리즈 그란쿠페	2 Series Gran Coupe, 2 Series			
+BMW	2시리즈 액티브 투어러	2 Series Active Tourer			
+BMW	3시리즈	3 Series			E46:1998-2006|E36:1990-2000
+BMW	4시리즈	4 Series			
+BMW	5시리즈	5 Series			E60 · E61:2003-2010|E39:1995-2004|E34:1990-1996
+BMW	6시리즈 GT	6 Series Gran Turismo, 6 Series			F06 · F12 · F13:2011-2018|E63 · E64:2004-2010
+BMW	7시리즈	7 Series			F01 · F02:2008-2015|E65 · E66:2001-2008|E38:1994-2001
+BMW	X1				E84:2009-2015
+BMW	X3				E83:2003-2010
+BMW	X5				E70:2006-2013|E53:1999-2006
+BMW	X6				E71:2008-2014
+BMW	Z4				E85 · E86:2002-2008
+BMW	M3 · M4		BMW-M4		F80:2014-2018|E90 · E92 · E93:2007-2013|E46:2000-2006|E36:1992-1999
+BMW	8시리즈				G14 · G15 · G16:2018-|E31:1990-1999
+BMW	i3		BMW-i3	E	I01:2013-2022
+BMW	i4		BMW-i4	E	G26:2021-
+BMW	i5		BMW-i5	E	1세대:2024-
+BMW	i7			E	G70:2022-
+BMW	i8		BMW-i8		I12:2014-2020
+BMW	iX1		BMW-iX1	E	U11:2023-
+BMW	iX2			E	U10:2024-
+BMW	iX3		BMW-iX3	E	G08:2020-2024
+BMW	M2		BMW-M2		G87:2023-|F87:2016-2021
+BMW	M5		BMW-M5		G90:2023-|F90:2017-2023|F10:2011-2016|E60 · E61:2005-2010|E39:1998-2003
+BMW	M6				F06 · F12 · F13:2012-2018|E63 · E64:2005-2010
+BMW	M8				F91 · F92 · F93:2019-
+BMW	X5 M		BMW-X5-M		F95:2020-|F85:2015-2018|E70:2010-2013
+BMW	XM		BMW-XM		G09:2023-
+BMW	Z3				E36/7 · E36/8:1995-2002
+BMW	Z8				E52:2000-2003
+MERCEDES	A클래스				W169:2004-2012|W168:1997-2004
+MERCEDES	CLA	CLA Class			
+MERCEDES	C클래스	C Class			W203:2000-2007|W202:1993-2000
+MERCEDES	E클래스	E Class			W211:2002-2009|W210:1995-2003|W124:1993-1997
+MERCEDES	CLS				C219:2004-2010
+MERCEDES	S클래스	S Class			W221:2005-2013|W220:1998-2005|W140:1991-1998
+MERCEDES	GLA	GLA Class	Mercedes-Benz-GLA-Class		
+MERCEDES	GLC	GLC Class	Mercedes-Benz-GLC-Class		
+MERCEDES	GLE	GLE Class	Mercedes-Benz-GLE-Class		
+MERCEDES	GLS	GLS Class			
+MERCEDES	G클래스	G Class			
+MERCEDES	EQA · EQB		Mercedes-Benz-EQB		
+MERCEDES	스프린터	Sprinter			NCV3, W906:2006-2018
+MERCEDES	메트리스	Metris			
+MERCEDES	비아노	Viano	Mercedes-Benz-Viano		W639:2003-2014
+MERCEDES	비토	Vito			W447:2014-|W639:2003-2014
+MERCEDES	시탄	Citan			W420:2021-|W415:2012-2021
+MERCEDES	AMG GT				C192:2023-|C190 · R190:2015-2023
+MERCEDES	B클래스	B Class	Mercedes-Benz-B-Class		W247:2019-|W246:2011-2018|W245:2005-2011
+MERCEDES	CL클래스	CL Class	Mercedes-Benz-CL-Class		C216:2006-2014|C215:1999-2006|C140:1992-1998
+MERCEDES	CLE				C236 · A236:2023-
+MERCEDES	CLK클래스	CLK Class	Mercedes-Benz-CLK-Class		C209 · A209:2002-2010|C208 · A208:1997-2003
+MERCEDES	EQC			E	N293:2019-2023
+MERCEDES	EQV		Mercedes-Benz-EQV	E	W447:2020-
+MERCEDES	GL클래스	GL Class			X166:2013-2016|X164:2007-2012
+MERCEDES	GLK클래스	GLK Class	Mercedes-Benz-GLK-Class		X204:2008-2015
+MERCEDES	M클래스 (ML)	M Class	Mercedes-Benz-M-Class		W166:2011-2015|W164:2005-2011|W163:1997-2005
+MERCEDES	R클래스				W251:2005-2017
+MERCEDES	SL클래스	SL Class	Mercedes-Benz-SL-Class		R232:2022-|R231:2012-2020|R230:2001-2011|R129:1990-2001
+MERCEDES	SLK · SLC	SLK Class	Mercedes-Benz-SLK-Class		R172 (SLK · SLC):2011-2020|R171:2004-2011|R170:1996-2004
+MERCEDES	SLR 맥라렌	SLR McLaren			C199 · R199:2003-2010
+MERCEDES	SLS AMG				C197 · R197:2010-2014
+MERCEDES	V클래스				W447:2014-|W639:2003-2014|W638:1996-2003
+MERCEDES	X클래스				W470:2017-2020
+AUDI	A3	A3, A3 e-tron	PHEV=Audi-A3-e-tron		8P:2003-2013|8L:1996-2006
+AUDI	A4				B7:2004-2008|B6:2000-2006|B5:1994-2001
+AUDI	A5				B10:2024-
+AUDI	A6				C6:2004-2011|C5:1997-2004|C4:1994-1997
+AUDI	A8				D3:2002-2010|D2:1994-2002
+AUDI	Q5				GU:2026-
+AUDI	e-tron · Q8 e-tron		Audi-Q8-e-tron		
+AUDI	A1		Audi-A1		GB:2018-|8X:2010-2018
+AUDI	A2				8Z:1999-2005
+AUDI	A6 e-tron			E	1세대:2024-
+AUDI	Q6 e-tron		Audi-Q6-e-tron	E	1세대:2024-
+AUDI	R8				4S:2015-2024|42:2006-2015
+AUDI	RS Q3				F3:2019-|8U:2013-2018
+AUDI	RS Q8				4M:2020-
+AUDI	RS3				8Y:2021-|8V:2015-2020|8P:2011-2012
+AUDI	RS4				
+AUDI	RS5				
+AUDI	RS6				
+AUDI	RS7				4K:2019-|4G:2013-2018
+AUDI	S1				
+AUDI	S3		Audi-S3		8Y:2020-|8V:2014-2020|8P:2006-2012|8L:1999-2003
+AUDI	S4		Audi-S4		B9:2017-2025|B8:2009-2016|B7:2005-2008|B6:2003-2005|B5:1997-2002
+AUDI	S5		Audi-S5		B10:2024-|B9:2017-2024|B8 · 8T:2007-2017
+AUDI	S6		Audi-S6		C8:2018-|C7:2012-2018|C6:2005-2011|C5:1999-2003|C4:1994-1997
+AUDI	S7				4K:2019-|4G:2012-2018
+AUDI	S8		Audi-S8		D5:2020-|D4:2012-2018
+AUDI	SQ2		Audi-SQ2		GA:2019-
+AUDI	SQ5		Audi-SQ5		FY:2017-2025|8R:2013-2017
+AUDI	SQ7		Audi-SQ7		1세대:2016-
+AUDI	SQ8		Audi-SQ8		4M:2020-
+AUDI	TT		Audi-TT		8S:2014-2023|8J:2006-2014|8N:1998-2006
+AUDI	TTS		Audi-TTS		8S:2015-2023|8J:2008-2014
+VOLKSWAGEN	골프	Golf			Mk6:2008-2012|Mk5:2003-2008|Mk4:1997-2003|Mk3:1991-1998
+VOLKSWAGEN	제타	Jetta, Vento, Bora			Mk5:2005-2010|Mk4 (보라):1999-2005|Mk3 (벤토):1992-1998
+VOLKSWAGEN	파사트	Passat			B9:2023-|B6:2005-2010|B5 · B5.5:1996-2005|B3 · B4:1990-1996
+VOLKSWAGEN	아테온	Arteon			
+VOLKSWAGEN	티구안	Tiguan			
+VOLKSWAGEN	투아렉	Touareg			7L:2002-2010
+VOLKSWAGEN	골	Gol			
+VOLKSWAGEN	골프 바리안트	Golf Variant			
+VOLKSWAGEN	골프 스포츠밴	Golf Sportsvan			
+VOLKSWAGEN	골프 플러스	Golf Plus			
+VOLKSWAGEN	골프 R32	R32			Mk5:2005-2008|Mk4:2002-2004
+VOLKSWAGEN	뉴 비틀	New Beetle			A4:1997-2011
+VOLKSWAGEN	니부스	Nivus	Volkswagen-Nivus		1세대:2020-
+VOLKSWAGEN	라만도	Lamando			
+VOLKSWAGEN	라비다	Lavida			
+VOLKSWAGEN	래빗	Rabbit			Mk5:2006-2009
+VOLKSWAGEN	루탄	Routan			
+VOLKSWAGEN	루포	Lupo			6X:1998-2005
+VOLKSWAGEN	마고탄	Magotan			
+VOLKSWAGEN	멀티밴	Multivan	Volkswagen-Multivan		T7:2021-|T6 · T6.1:2015-2021|T5:2003-2015
+VOLKSWAGEN	버투스	Virtus	Volkswagen-Virtus		1세대:2018-
+VOLKSWAGEN	보라	Bora			
+VOLKSWAGEN	보야지	Voyage			
+VOLKSWAGEN	비틀	Beetle	Volkswagen-Beetle		A5:2011-2019
+VOLKSWAGEN	빌로란	Viloran			
+VOLKSWAGEN	사베이로	Saveiro			
+VOLKSWAGEN	사지타	Sagitar			
+VOLKSWAGEN	산타나	Santana			
+VOLKSWAGEN	샤란	Sharan	Volkswagen-Sharan		7N:2010-2022|7M:1995-2010
+VOLKSWAGEN	수란	Suran			
+VOLKSWAGEN	시로코	Scirocco	Volkswagen-Scirocco		13:2008-2018
+VOLKSWAGEN	아마록	Amarok	Volkswagen-Amarok		2세대:2022-|1세대:2010-2022
+VOLKSWAGEN	아메오	Ameo			
+VOLKSWAGEN	아틀라스	Atlas	Volkswagen-Atlas		2세대:2025-|1세대:2017-2024
+VOLKSWAGEN	업!	Up	Volkswagen-Up		1세대:2011-2023
+VOLKSWAGEN	이오스	Eos			1F:2006-2015
+VOLKSWAGEN	제타 GLI	Jetta GLI	Volkswagen-Jetta-GLI		Mk7:2019-|Mk6:2011-2018|Mk5:2006-2010|Mk4:2002-2005
+VOLKSWAGEN	카라벨	Caravelle			
+VOLKSWAGEN	캐디	Caddy	Volkswagen-Caddy		SK:2020-|2K:2003-2020
+VOLKSWAGEN	코라도	Corrado			
+VOLKSWAGEN	크래프터	Crafter	Volkswagen-Crafter		2세대:2017-|1세대:2006-2016
+VOLKSWAGEN	크로스폭스	CrossFox			
+VOLKSWAGEN	타루	Tharu			
+VOLKSWAGEN	타오스	Taos	Volkswagen-Taos		1세대:2020-
+VOLKSWAGEN	타이고	Taigo	Volkswagen-Taigo		1세대:2021-
+VOLKSWAGEN	타이군	Taigun			
+VOLKSWAGEN	타이런	Tayron	Volkswagen-Tayron		2세대:2024-|1세대 (중국):2018-2023
+VOLKSWAGEN	타콰	Tacqua			
+VOLKSWAGEN	탈라곤	Talagon			
+VOLKSWAGEN	테라	Tera			
+VOLKSWAGEN	테라몬트	Teramont			
+VOLKSWAGEN	투란	Touran	Volkswagen-Touran		5T:2015-|1T:2003-2015
+VOLKSWAGEN	트랜스포터	Transporter	Volkswagen-Transporter		T7:2024-|T6 · T6.1:2015-2024|T5:2003-2015|T4:1990-2003
+VOLKSWAGEN	티구안 올스페이스	Tiguan Allspace			
+VOLKSWAGEN	파라티	Parati			
+VOLKSWAGEN	페이톤	Phaeton			3D:2002-2016
+VOLKSWAGEN	폭스	Fox			5Z:2005-2011
+VOLKSWAGEN	폴로	Polo	Volkswagen-Polo		AW:2017-|6R · 6C:2009-2017|9N:2002-2009|6N · 6KV:1994-2002
+VOLKSWAGEN	피데온	Phideon			
+VOLKSWAGEN	CC		Volkswagen-CC		1세대:2008-2017
+VOLKSWAGEN	e-골프	e-Golf	Volkswagen-e-Golf	E	1세대:2014-2020
+VOLKSWAGEN	e-업!	e-up	Volkswagen-e-up	E	1세대:2013-2023
+VOLKSWAGEN	e-크래프터	e-Crafter		E	
+VOLKSWAGEN	ID. 버즈	ID Buzz	Volkswagen-ID-Buzz	E	1세대:2022-
+VOLKSWAGEN	ID.3			E	E11:2019-
+VOLKSWAGEN	ID.5			E	E39:2021-
+VOLKSWAGEN	ID.6			E	
+VOLKSWAGEN	ID.7			E	ED:2023-
+VOLKSWAGEN	T-록	T-Roc	Volkswagen-T-Roc		A2:2025-|A1:2017-2025
+VOLKSWAGEN	T-크로스	T-Cross	Volkswagen-T-Cross		1세대:2018-
+PORSCHE	카이엔	Cayenne			9PA:2003-2010
+PORSCHE	마칸	Macan			
+PORSCHE	마칸 일렉트릭	Macan Electric	EV=Porsche-Macan-Electric		
+PORSCHE	911				997:2005-2012|996:1999-2004|993:1995-1998
+PORSCHE	파나메라	Panamera			970:2009-2016
+PORSCHE	타이칸	Taycan			
+PORSCHE	박스터	Boxster			981:2012-2016|987:2004-2012|986:1996-2004
+PORSCHE	카레라 GT	Carrera GT			980:2003-2006
+PORSCHE	카이맨	Cayman	Porsche-Cayman		981:2013-2016|987:2005-2012
+PORSCHE	718		Porsche-718		982:2016-
+PORSCHE	918 스파이더	918 Spyder			1세대:2013-2015
+PORSCHE	968				
+MINI	쿠퍼 (3도어 · 5도어)	Cooper, Cooper S			R56 · 57:2006-2013|R50 · 52 · 53:2001-2006
+MINI	컨트리맨	Countryman			R60:2010-2016
+MINI	클럽맨	Clubman			R55:2007-2014
+MINI	로드스터	Roadster			R59:2012-2015
+MINI	에이스맨	Aceman		E	J05:2024-
+MINI	컨버터블	Convertible			F67:2024-|F57:2016-2024|R57:2009-2015|R52:2004-2009
+MINI	쿠퍼 SE (전기)	Cooper SE	MINI-Cooper-SE		J01:2024-|F56:2020-2023
+MINI	쿠페	Coupe			R58:2011-2015
+MINI	페이스맨	Paceman			R61:2012-2016
+OPEL	그랜드랜드	Grandland, Grandland X			B:2024-|A (그랜드랜드 X):2017-2024
+OPEL	메리바	Meriva			B:2010-2017|A:2003-2010
+OPEL	모바노	Movano			
+OPEL	모카	Mokka			B:2020-|A:2012-2019
+OPEL	벡트라	Vectra			C:2002-2008|B:1995-2002
+OPEL	비바로	Vivaro			C:2019-|B:2014-2018|A:2001-2014
+OPEL	스피드스터	Speedster			
+OPEL	시그넘	Signum			
+OPEL	아길라	Agila			
+OPEL	아담	Adam			1세대:2012-2019
+OPEL	아스트라	Astra			L:2021-|K:2015-2021|J:2009-2015|H:2004-2010|G:1998-2004|F:1991-1998
+OPEL	안타라	Antara			1세대:2006-2015
+OPEL	암페라	Ampera			
+OPEL	암페라-e	Ampera-e		E	
+OPEL	오메가	Omega			
+OPEL	인시그니아	Insignia			B:2017-2022|A:2008-2017
+OPEL	자피라	Zafira			투어러 C:2011-2019|B:2005-2014|A:1999-2005
+OPEL	자피라 라이프	Zafira Life			
+OPEL	카스카다	Cascada			
+OPEL	칼	Karl			
+OPEL	코르사	Corsa	Opel-Corsa		F:2019-|E:2014-2019|D:2006-2014|C:2000-2006|B:1993-2000
+OPEL	콤보	Combo			
+OPEL	크로스랜드	Crossland			1세대:2017-2024
+OPEL	티그라	Tigra			
+OPEL	프론테라	Frontera			
+OPEL	GT				
+SMART	로드스터	Roadster			W452:2003-2006
+SMART	포투	Fortwo, EQ Fortwo	Smart-ForTwo		C453:2014-2024|W451:2007-2014|W450:1998-2007
+SMART	포포	Forfour, EQ Forfour			W453:2014-2021|W454:2004-2006
+SMART	#1	1		E	1세대:2022-
+SMART	#3	3		E	HC11:2023-
+SMART	#5	5		E	1세대:2025-2026
+TOYOTA	캠리	Camry, Camry Hybrid	HEV=Toyota-Camry-Hybrid		XV40:2006-2011|XV30:2001-2006|XV20:1996-2001|V30 · XV10:1991-1996
+TOYOTA	라브4	RAV4, RAV4 Prime, RAV4 Hybrid	HEV=Toyota-RAV4-Hybrid,PHEV=Toyota-RAV4-Prime		XA30:2005-2012|XA20:2000-2005|XA10:1994-2000
+TOYOTA	프리우스	Prius, Prius Prime	PHEV=Toyota-Prius-Prime		XW30:2009-2015|XW20:2003-2009|XW10:1997-2003
+TOYOTA	크라운	Crown			S220:2018-2022|S210:2012-2018|S200:2008-2012|S180:2003-2008|S130 · S140 · S150:1990-2003
+TOYOTA	시에나	Sienna			XL20:2004-2010|XL10:1998-2003
+TOYOTA	하이랜더	Highlander, Kluger			XU50:2014-2019|XU40:2008-2013|XU20:2001-2007
+TOYOTA	알파드	Alphard			AH20:2008-2015|AH10:2002-2008
+TOYOTA	GR86	GR86, GT86, 86			ZN6 · ZC6:2012-2020
+TOYOTA	그란에이스	GranAce			
+TOYOTA	글란자	Glanza			
+TOYOTA	노아	Noah			R90:2022-|R80:2014-2021|R70:2007-2014|R60:2001-2007
+TOYOTA	다이나	Dyna			
+TOYOTA	라움	Raum			
+TOYOTA	라이즈	Raize			A200 · A210:2019-
+TOYOTA	라이트에이스	LiteAce			
+TOYOTA	랙티스	Ractis			
+TOYOTA	랜드 크루저	Land Cruiser	Toyota-Land-Cruiser		J300:2021-|J200:2007-2021|J100:1998-2007|J80:1990-1997|J70:1990-
+TOYOTA	랜드 크루저 프라도	Land Cruiser Prado	Toyota-Land-Cruiser-Prado		J250:2024-2026|J150:2010-2023|J120:2003-2009
+TOYOTA	러시	Rush			F800 · F850:2017-|J200 · F700:2006-2017
+TOYOTA	레빈	Levin			
+TOYOTA	레이즈	Reiz			
+TOYOTA	루미	Roomy			
+TOYOTA	마크 II	Mark II			
+TOYOTA	마크 X	Mark X			
+TOYOTA	매트릭스	Matrix	Toyota-Matrix		2세대:2009-2014|1세대:2003-2008
+TOYOTA	미라이	Mirai	Toyota-Mirai		JPD20:2020-|JPD10:2014-2020
+TOYOTA	버소	Verso			
+TOYOTA	베로사	Verossa			
+TOYOTA	벤자	Venza	Toyota-Venza		XU80:2021-|AV10:2009-2015
+TOYOTA	벨로즈	Veloz	Toyota-Veloz		W100:2021-
+TOYOTA	벨타	Belta			
+TOYOTA	벨파이어	Vellfire			AH40:2023-|AH30:2015-2023|AH20:2008-2015
+TOYOTA	복시	Voxy			R90:2022-|R80:2014-2021|R70:2007-2014|R60:2001-2007
+TOYOTA	비스타	Vista			
+TOYOTA	비오스	Vios	Toyota-Vios		AC100:2022-|XP150:2013-2023|XP90:2007-2013|XP40:2002-2007
+TOYOTA	비츠	Vitz			XP130:2010-2019|XP90:2005-2010|XP10:1999-2005
+TOYOTA	사이	Sai			
+TOYOTA	사이언 FR-S	Scion FR-S	Scion-FR-S		1세대:2013-2016
+TOYOTA	사이언 iQ	Scion iQ	Scion-iQ		1세대:2012-2015
+TOYOTA	사이언 tC	Scion tC	Scion-tC		2세대:2011-2016|1세대:2005-2010
+TOYOTA	사이언 xB	Scion xB	Scion-xB		E150:2008-2015|XP30:2004-2006
+TOYOTA	세쿼이아	Sequoia	Toyota-Sequoia		XK80:2023-|XK60:2008-2022|XK30 · XK40:2000-2007
+TOYOTA	센추리	Century			
+TOYOTA	셀리카	Celica			7세대:1999-2006|6세대:1993-1999
+TOYOTA	셀시오	Celsior			
+TOYOTA	소아라	Soarer			
+TOYOTA	수프라	Supra	Toyota-Supra		A80:1993-2002
+TOYOTA	스탈렛	Starlet			
+TOYOTA	스페이드	Spade			
+TOYOTA	시엔타	Sienta			XP210:2022-|XP170:2015-2022|XP80:2003-2015
+TOYOTA	썩시드	Succeed			
+TOYOTA	아기야	Agya			
+TOYOTA	아리스토	Aristo			
+TOYOTA	아반자	Avanza			W100:2021-|F650:2011-2021|F600:2003-2011
+TOYOTA	아발론	Avalon, Avalon Hybrid	Toyota-Avalon,HEV=Toyota-Avalon-Hybrid		XX50:2019-2022|XX40:2013-2018|XX30:2005-2012|XX20:2000-2004|XX10:1994-1999
+TOYOTA	아벤시스	Avensis			T270:2009-2018|T250:2003-2009|T220:1997-2003
+TOYOTA	아이고	Aygo	Toyota-Aygo		AB40:2014-2022|AB10 · AB20 · AB30:2005-2014
+TOYOTA	아이고 X	Aygo X			
+TOYOTA	아쿠아	Aqua	Toyota-Aqua		P15:2021-|P10:2011-2021
+TOYOTA	알렉스	Allex			
+TOYOTA	알리온	Allion	Toyota-Allion		T260:2007-2021|T240:2001-2007
+TOYOTA	야리스	Yaris	Toyota-Yaris		XP210:2020-|XP130:2011-2020|XP90:2005-2013|XP10:1998-2005
+TOYOTA	야리스 버소	Yaris Verso			
+TOYOTA	야리스 크로스	Yaris Cross	Toyota-Yaris-Cross		AC200:2023-|XP210:2020-
+TOYOTA	어반 크루저	Urban Cruiser			
+TOYOTA	어반 크루저 하이라이더	Urban Cruiser Hyryder			
+TOYOTA	에스콰이어	Esquire			
+TOYOTA	에스티마	Estima			XR50:2006-2019|XR30 · XR40:2000-2005
+TOYOTA	에코	Echo			
+TOYOTA	에티오스	Etios			
+TOYOTA	오리스	Auris	Toyota-Auris		E210:2019-2020|E180:2012-2018|E150:2006-2012
+TOYOTA	와일드랜더	Wildlander			
+TOYOTA	위고	Wigo			
+TOYOTA	위시	Wish			AE20:2009-2017|AE10:2003-2009
+TOYOTA	이노바	Innova			3세대 (하이크로스):2022-|AN140:2015-|AN40:2004-2015
+TOYOTA	이스트	ist			XP110:2007-2016|XP60:2002-2007
+TOYOTA	이시스	Isis			
+TOYOTA	이조아	Izoa			
+TOYOTA	입섬	Ipsum			
+TOYOTA	체이서	Chaser			
+TOYOTA	카리나	Carina			
+TOYOTA	칼디나	Caldina			
+TOYOTA	칼리아	Calya			
+TOYOTA	캠리 솔라라	Camry Solara			
+TOYOTA	코로나	Corona			
+TOYOTA	코롤라	Corolla, Corolla Hybrid	Toyota-Corolla,HEV=Toyota-Corolla-Hybrid		E210:2018-|E160 · E170 · E180:2012-2019|E140 · E150:2006-2013|E120 · E130:2000-2008|E110:1995-2002
+TOYOTA	코롤라 버소	Corolla Verso			
+TOYOTA	코롤라 악시오	Corolla Axio			
+TOYOTA	코롤라 크로스	Corolla Cross	Toyota-Corolla-Cross		1세대:2020-
+TOYOTA	코롤라 필더	Corolla Fielder			
+TOYOTA	코스터	Coaster			
+TOYOTA	코펜 GR 스포츠	Copen GR Sport			
+TOYOTA	크라운 마제스타	Crown Majesta			
+TOYOTA	크라운 시그니아	Crown Signia			1세대:2024-
+TOYOTA	크레스타	Cresta			
+TOYOTA	타운에이스	TownAce			
+TOYOTA	타코마	Tacoma	Toyota-Tacoma		N400:2024-|N300:2016-2023|2세대:2005-2015|1세대:1995-2004
+TOYOTA	툰드라	Tundra	Toyota-Tundra		XK70:2022-|XK50:2007-2021|XK30 · XK40:1999-2006
+TOYOTA	파쏘	Passo			M700:2016-2023|XC30:2010-2016|XC10:2004-2010
+TOYOTA	펀카고	Funcargo			
+TOYOTA	포르테	Porte			
+TOYOTA	포추너	Fortuner	Toyota-Fortuner		AN150 · AN160:2015-|AN50 · AN60:2005-2015
+TOYOTA	프레비아	Previa			
+TOYOTA	프로박스	Probox			
+TOYOTA	프로에이스	ProAce			2세대:2016-
+TOYOTA	프로에이스 시티	ProAce City			
+TOYOTA	프리미오	Premio			
+TOYOTA	프리우스 v	Prius V	Toyota-Prius-V		1세대:2011-2017
+TOYOTA	플라츠	Platz			
+TOYOTA	피크닉	Picnic			
+TOYOTA	하이럭스	Hilux	Toyota-HiLux		AN120 · AN130:2015-|AN10 · AN20 · AN30:2004-2015|N140 · N150 · N160 · N170:1997-2005
+TOYOTA	하이럭스 챔프	Hilux Champ			
+TOYOTA	하이에이스	HiAce	Toyota-HiAce		H300:2019-|H200:2004-2019
+TOYOTA	해리어	Harrier			XU80:2020-|XU60:2013-2020|XU30:2003-2013|XU10:1997-2003
+TOYOTA	4Runner		Toyota-4Runner		N500:2024-|N280:2010-2023|N210:2003-2009|N180:1996-2002
+TOYOTA	bB				
+TOYOTA	bZ3			E	
+TOYOTA	bZ3X			E	
+TOYOTA	C-HR		Toyota-C-HR		2세대:2023-|1세대:2016-2023
+TOYOTA	FJ 크루저	FJ Cruiser	Toyota-FJ-Cruiser		1세대:2006-2014
+TOYOTA	GR 수프라	GR Supra	Toyota-GR-Supra		A90:2019-
+TOYOTA	GR 야리스	GR Yaris	Toyota-GR-Yaris		GXPA16:2020-
+TOYOTA	GR 코롤라	GR Corolla	Toyota-GR-Corolla		1세대:2022-
+TOYOTA	iQ				1세대:2008-2015
+TOYOTA	JPN 택시	JPN Taxi			
+TOYOTA	MR2				W30:1999-2007|W20:1990-1999
+TOYOTA	T100				1세대:1993-1998
+LEXUS	ES	ES, ES 300h	Lexus-ES-300h		XV40:2007-2012|XV30:2002-2006|XV20:1997-2001|XV10:1992-1996
+LEXUS	NX	NX, NX 350h	Lexus-NX-350h		
+LEXUS	RX				AL10:2010-2015|XU30:2004-2009|XU10:1999-2003
+LEXUS	LS				XF30:2001-2006|XF20:1995-2000
+LEXUS	IS				XE10:1998-2005
+LEXUS	RZ	RZ, RZ 450e	Lexus-RZ-450e		
+LEXUS	CT 200h		Lexus-CT-200h		1세대:2011-2022
+LEXUS	GS	GS, GS 350	Lexus-GS-350		L10:2012-2020|S190:2005-2011|S160:1997-2005|S140:1993-1997
+LEXUS	GX		Lexus-GX		J250:2024-|J150:2010-2023|J120:2003-2009
+LEXUS	HS				ANF10:2009-2018
+LEXUS	LBX				AY10:2023-
+LEXUS	LC				Z100:2017-
+LEXUS	LFA				LFA10:2010-2012
+LEXUS	LM				AH40:2023-|AH30:2020-2023
+LEXUS	LX				J300:2021-|J200:2007-2021|J100:1998-2007|J80:1996-1997
+LEXUS	RC		Lexus-RC		XC10:2015-
+LEXUS	SC				Z40:2001-2010|Z30:1991-2000
+LEXUS	TX				AU10:2023-
+HONDA	어코드	Accord, Accord Hybrid	HEV=Honda-Accord-Hybrid		8세대:2008-2012|7세대:2003-2007|6세대:1998-2002|5세대:1994-1998
+HONDA	CR-V	CR-V, CR-V Hybrid	HEV=Honda-CR-V-Hybrid		4세대:2012-2017|3세대:2007-2012|2세대:2001-2006|1세대:1995-2001
+HONDA	오딧세이	Odyssey			3세대:2005-2010|2세대:1999-2004|1세대:1994-1998
+HONDA	파일럿	Pilot			2세대:2009-2015|1세대:2003-2008
+HONDA	그레이스	Grace			
+HONDA	라이프	Life			
+HONDA	레전드	Legend			KC2:2014-2021|KB1:2004-2012|KA9:1996-2004
+HONDA	릿지라인	Ridgeline	Honda-Ridgeline		2세대:2017-|1세대:2006-2014
+HONDA	모빌리오	Mobilio			
+HONDA	바모스	Vamos			
+HONDA	발라드	Ballade			
+HONDA	베젤	Vezel			RV:2021-|RU:2013-2021
+HONDA	브리오	Brio			2세대:2018-|1세대:2011-2020
+HONDA	브리즈	Breeze			
+HONDA	셔틀	Shuttle	Honda-Shuttle		GK8 · GK9 · GP7 · GP8:2015-2022
+HONDA	스텝 WGN	Step WGN			RP6:2022-|RP1:2015-2022|RK:2009-2015|RG:2005-2009|RF:1996-2005
+HONDA	스트림	Stream			
+HONDA	스피리어	Spirior			
+HONDA	시빅	Civic	Honda-Civic		11세대:2022-|10세대:2016-2021|9세대:2012-2015|8세대:2006-2011|7세대:2001-2005|6세대:1996-2000
+HONDA	시티	City	Honda-City		7세대:2019-|6세대:2013-2023|5세대:2008-2013|4세대:2002-2008|3세대:1996-2002
+HONDA	아반시어	Avancier			
+HONDA	액티	Acty			
+HONDA	어메이즈	Amaze			
+HONDA	어코드 유로	Accord Euro			
+HONDA	에딕스	Edix			
+HONDA	에어웨이브	Airwave			
+HONDA	엔빅스	Envix			
+HONDA	엘리먼트	Element	Honda-Element		1세대:2003-2011
+HONDA	엘리베이트	Elevate			
+HONDA	엘리시온	Elysion			
+HONDA	인사이트	Insight	Honda-Insight		3세대:2018-2022|2세대:2009-2014|1세대:1999-2006
+HONDA	인스파이어	Inspire			
+HONDA	인테그라	Integra			DE:2022-|DC5:2001-2006|DC1 · DC2:1993-2001
+HONDA	재즈	Jazz	Honda-Jazz		4세대:2020-|3세대:2013-2022|2세대:2007-2014|1세대:2001-2008
+HONDA	제스트	Zest			
+HONDA	제이드	Jade			
+HONDA	크라이더	Crider			
+HONDA	크로스로드	Crossroad			
+HONDA	크로스투어	Crosstour	Honda-Crosstour		1세대:2010-2015
+HONDA	클래리티	Clarity	Honda-Clarity		2세대:2016-2021|FCX:2008-2014
+HONDA	패스포트	Passport	Honda-Passport		4세대:2026-|3세대:2019-2025|2세대:1998-2002|1세대:1994-1997
+HONDA	프렐류드	Prelude	Honda-Prelude		6세대:2025-|BB5-BB9:1997-2001
+HONDA	프롤로그	Prologue	Honda-Prologue	E	1세대:2024-
+HONDA	프리드	Freed			GT:2024-|GB5 · GB8:2016-2024|GB3 · GB4:2008-2016
+HONDA	피트	Fit	Honda-Fit		4세대:2020-|3세대:2013-2022|2세대:2007-2014|1세대:2001-2008
+HONDA	피트 셔틀	Fit Shuttle			
+HONDA	혼다 e	E		E	1세대:2020-2024
+HONDA	BR-V				
+HONDA	CR-Z		Honda-CR-Z		1세대:2010-2016
+HONDA	e:N1			E	
+HONDA	e:NP1			E	
+HONDA	e:NS1			E	
+HONDA	e:Ny1			E	
+HONDA	FR-V				
+HONDA	HR-V		Honda-HR-V		3세대:2021-|2세대:2013-2022|1세대:1998-2006
+HONDA	N-원	N-ONE			
+HONDA	N-BOX				JF5:2023-|JF3:2017-2023|JF1:2011-2017
+HONDA	N-VAN				
+HONDA	N-WGN				
+HONDA	S2000		Honda-S2000		AP2:2004-2009|AP1:1999-2003
+HONDA	S660				JW5:2015-2022
+HONDA	UR-V				
+HONDA	WR-V				
+HONDA	XR-V				
+HONDA	ZR-V		Honda-ZR-V		1세대:2022-
+ACURA	레전드	Legend			
+ACURA	인테그라	Integra	Acura-Integra		DE:2023-|RSX (DC5):2002-2006|3세대:1994-2001
+ACURA	ADX				
+ACURA	CDX				
+ACURA	CL				2세대:2001-2003|1세대:1997-1999
+ACURA	ILX		Acura-ILX		1세대:2013-2022
+ACURA	MDX		Acura-MDX		4세대:2022-|3세대:2014-2020|2세대:2007-2013|1세대:2001-2006
+ACURA	NSX				
+ACURA	RDX		Acura-RDX		3세대:2019-|2세대:2013-2018|1세대:2007-2012
+ACURA	RL				
+ACURA	RLX				
+ACURA	RSX				
+ACURA	TL		Acura-TL		4세대:2009-2014|3세대:2004-2008|2세대:1999-2003|1세대:1996-1998
+ACURA	TLX		Acura-TLX		2세대:2021-2025|1세대:2015-2020
+ACURA	TSX		Acura-TSX		2세대:2009-2014|1세대:2004-2008
+ACURA	ZDX		Acura-ZDX		2세대 (전기):2024-2024|1세대:2010-2013
+NISSAN	알티마	Altima			L32:2007-2012|L31:2002-2006|L30:1997-2001|U13:1993-1997
+NISSAN	로그	Rogue			T33:2021-|S35:2008-2013
+NISSAN	패스파인더	Pathfinder			R53:2021-|R51:2005-2012|R50:1996-2004
+NISSAN	리프	LEAF	Nissan-Leaf		ZE2:2025-|ZE1 (해외):2018-2025|ZE0:2010-2017
+NISSAN	그랜드 리비나	Grand Livina			
+NISSAN	나바라	Navara	Nissan-Navara		D27:2025-|D23:2014-|D40:2005-2021|D22:1997-2015|D21:1990-1997
+NISSAN	노트	Note			E13:2020-|E12:2012-2020|E11:2005-2012
+NISSAN	닷선 GO	Datsun GO			
+NISSAN	닷선 on-DO	Datsun on-DO			
+NISSAN	닷선 redi-GO	Datsun redi-GO			
+NISSAN	데이즈	Dayz			
+NISSAN	라티오	Latio			
+NISSAN	라페스타	Lafesta			
+NISSAN	로그 스포츠	Rogue Sport	Nissan-Rogue-Sport		1세대:2017-2022
+NISSAN	로렐	Laurel			
+NISSAN	루크스	Roox			
+NISSAN	리비나	Livina			
+NISSAN	마그나이트	Magnite			
+NISSAN	마이크라	Micra	Nissan-Micra		K14:2017-2023|K13:2010-2017|K12:2002-2010|K11:1992-2002
+NISSAN	마치	March			K13:2010-2022|K12:2002-2010|K11:1992-2002
+NISSAN	맥시마	Maxima	Nissan-Maxima		A36:2015-2023|A35:2009-2014|A34:2004-2008|A33:2000-2003|A32:1995-1999
+NISSAN	모코	Moco			
+NISSAN	무라노	Murano	Nissan-Murano		Z53:2025-|Z52:2015-2024|Z51:2009-2014|Z50:2003-2008
+NISSAN	바네트	Vanette			
+NISSAN	버사	Versa	Nissan-Versa		N18:2019-|N17 · E12:2012-2019|C11:2006-2012
+NISSAN	블루버드	Bluebird			
+NISSAN	사쿠라	Sakura		E	B6AW:2022-
+NISSAN	사파리	Safari			
+NISSAN	세레나	Serena			C28:2022-|C27:2016-2022|C26:2010-2016|C25:2005-2010|C24:1999-2005
+NISSAN	세피로	Cefiro			
+NISSAN	센트라	Sentra	Nissan-Sentra		B18:2020-|B17:2013-2019|B16:2007-2012|B15:2000-2006|B14:1995-1999
+NISSAN	스카이라인	Skyline			V37:2014-|V36:2006-2014|V35:2001-2007|R34:1998-2001|R33:1993-1998
+NISSAN	스테이지아	Stagea			
+NISSAN	시마	Cima			
+NISSAN	실비아	Silvia			S15:1999-2002|S14:1993-1998
+NISSAN	실피	Sylphy			
+NISSAN	써니	Sunny			
+NISSAN	아르마다	Armada	Nissan-Armada		3세대:2025-|2세대:2017-2024|1세대:2004-2015
+NISSAN	아리야	Ariya	Nissan-Ariya	E	1세대:2022-
+NISSAN	아베니르	Avenir			
+NISSAN	아우라	Aura			
+NISSAN	알메라	Almera			
+NISSAN	어반	Urvan			
+NISSAN	엑스테라	Xterra	Nissan-Xterra		N50:2005-2015|WD22:2000-2004
+NISSAN	엘그란드	Elgrand			E52:2010-|E51:2002-2010|E50:1997-2002
+NISSAN	오티	Otti			
+NISSAN	윙로드	Wingroad			
+NISSAN	인터스타	Interstar			
+NISSAN	쥬크	Juke	Nissan-Juke		F16:2020-|F15:2011-2019
+NISSAN	캐러밴	Caravan			
+NISSAN	캐시카이	Qashqai, Dualis	Nissan-Qashqai		J12:2021-|J11:2013-2021|J10:2007-2013
+NISSAN	캡스타	Cabstar			
+NISSAN	쿠비스타	Kubistar			
+NISSAN	퀘스트	Quest			
+NISSAN	큐브	Cube			Z12:2008-2019|Z11:2002-2008|Z10:1998-2002
+NISSAN	클리퍼	Clipper			
+NISSAN	킥스	Kicks	Nissan-Kicks		P16:2025-|P15:2016-2024
+NISSAN	킥스 (경차)	Kix			
+NISSAN	타운스타	Townstar			
+NISSAN	타이탄	Titan	Nissan-Titan		A61:2016-2024|A60:2004-2015
+NISSAN	타이탄 XD	Titan XD	Nissan-Titan-XD		A61:2016-2024
+NISSAN	테라	Terra			
+NISSAN	테라노	Terrano			
+NISSAN	티다	Tiida			C13:2016-|C12:2011-2016|C11:2004-2012
+NISSAN	티아나	Teana			L33:2013-2020|J32:2008-2013|J31:2003-2008
+NISSAN	패트롤	Patrol	Nissan-Patrol		Y63:2024-|Y62:2010-2024|Y61:1997-2024|Y60:1990-1997
+NISSAN	팰러딘	Paladin			
+NISSAN	펄사	Pulsar	Nissan-Pulsar		C13:2014-2018|N16:2001-2005|N15:1995-2000
+NISSAN	페어레이디 Z (RZ34)	Z	Nissan-Z		RZ34:2023-
+NISSAN	푸가	Fuga			Y51:2009-2022|Y50:2004-2009
+NISSAN	프레사지	Presage			
+NISSAN	프론티어	Frontier	Nissan-Frontier		D41:2022-|D40:2005-2021|D22:1997-2004
+NISSAN	프리마스타	Primastar			
+NISSAN	프리메라	Primera			
+NISSAN	피노	Pino			
+NISSAN	픽소	Pixo			
+NISSAN	200SX				
+NISSAN	240SX				
+NISSAN	350Z		Nissan-350Z		Z33:2003-2009
+NISSAN	370Z		Nissan-370Z		Z34:2009-2020
+NISSAN	AD				
+NISSAN	e-NV200			E	
+NISSAN	GT-R				R35:2007-2025
+NISSAN	N7			E	
+NISSAN	NP200				
+NISSAN	NP300				
+NISSAN	NV200		Nissan-NV200		M20:2009-2024
+NISSAN	NV300				
+NISSAN	NV350				
+NISSAN	NV400				
+NISSAN	X-트레일	X-Trail	Nissan-X-Trail		T33:2022-|T32:2014-2021|T31:2008-2013|T30:2001-2007
+INFINITI	EX35				J50:2008-2012
+INFINITI	EX37				J50:2013-2013
+INFINITI	FX35				S51:2009-2013|S50:2003-2008
+INFINITI	FX37				S51:2012-2013
+INFINITI	FX45				S50:2003-2008
+INFINITI	FX50				S51:2009-2013
+INFINITI	G25				V36:2010-2012
+INFINITI	G35				V35:2003-2007
+INFINITI	G37		INFINITI-G37		V36:2008-2013
+INFINITI	I30				
+INFINITI	I35				
+INFINITI	JX35				L50:2012-2013
+INFINITI	M35				Y50:2005-2010
+INFINITI	M37				Y51:2010-2013
+INFINITI	M45				Y50:2005-2010|Y34:2003-2004
+INFINITI	M56				Y51:2010-2013
+INFINITI	Q30				H15:2015-2019
+INFINITI	Q40				
+INFINITI	Q45				F50:2002-2006|FY33:1997-2001|G50:1990-1996
+INFINITI	Q50		INFINITI-Q50		V37:2013-2024
+INFINITI	Q60		INFINITI-Q60		CV37:2017-2022|CV36:2014-2015
+INFINITI	Q70				Y51:2013-2019
+INFINITI	QX30				H15:2016-2019
+INFINITI	QX4				
+INFINITI	QX50		INFINITI-QX50		J55:2019-2025|J50:2014-2017
+INFINITI	QX55		INFINITI-QX55		1세대:2022-2025
+INFINITI	QX56				Z62:2011-2013|JA60:2004-2010
+INFINITI	QX60		INFINITI-QX60		L51:2022-|L50:2013-2020
+INFINITI	QX65				
+INFINITI	QX70		INFINITI-QX70		S51:2009-2017|S50 (FX):2003-2008
+INFINITI	QX80		INFINITI-QX80		2세대:2025-|Z62:2014-2024
+MAZDA	밀레니아	Millenia			
+MAZDA	베리사	Verisa			
+MAZDA	트리뷰트	Tribute	Mazda-Tribute		2세대:2007-2011|1세대:2000-2010
+MAZDA	프레마시	Premacy			
+MAZDA	프로테제	Protege			
+MAZDA	플레어	Flair			
+MAZDA	2		Mazda-2		DJ:2014-|DE:2007-2014|DY:2003-2007
+MAZDA	3		Mazda-3		BP:2019-|BM:2014-2018|BL:2010-2013|BK:2004-2009
+MAZDA	323				
+MAZDA	5		Mazda-5		CW:2010-2018|CP · CR:1999-2010
+MAZDA	6		Mazda-6		GJ · GL:2014-2025|GH:2009-2013|GG · GY:2003-2008
+MAZDA	626				
+MAZDA	6e			E	1세대:2025-
+MAZDA	B-시리즈	B-Series			
+MAZDA	BT-50				TF:2020-|UP · UR:2011-2020|UN:2006-2011
+MAZDA	CX-3		Mazda-CX-3		DK:2015-
+MAZDA	CX-30		Mazda-CX-30		DM:2020-
+MAZDA	CX-4				
+MAZDA	CX-5		Mazda-CX-5		KI:2025-|KF:2017-2025|KE:2013-2016
+MAZDA	CX-50		Mazda-CX-50		1세대:2023-
+MAZDA	CX-60		Mazda-CX-60		1세대:2022-
+MAZDA	CX-6e			E	
+MAZDA	CX-7		Mazda-CX-7		ER:2007-2012
+MAZDA	CX-70		Mazda-CX-70		1세대:2024-
+MAZDA	CX-8				KG:2017-2023
+MAZDA	CX-80				KL:2024-
+MAZDA	CX-9		Mazda-CX-9		TC:2016-2024|TB:2006-2015
+MAZDA	CX-90		Mazda-CX-90		1세대:2023-
+MAZDA	EZ-6			E	
+MAZDA	EZ-60			E	
+MAZDA	MPV				LY:2006-2016|LW:1999-2006
+MAZDA	MX-30		Mazda-MX-30	E	1세대:2020-
+MAZDA	MX-5		Mazda-MX-5		ND:2016-|NC:2005-2015|NB:1998-2005|NA:1990-1997
+MAZDA	RX-7				FD:1993-2002
+MAZDA	RX-8				SE3P:2003-2012
+SUBARU	덱스	Dex			
+SUBARU	레거시	Legacy	Subaru-Legacy		BW:2020-2025|BN · BS:2015-2019|BM · BR:2010-2014|BL · BP:2005-2009|BE · BH:2000-2004|BD · BG · BK:1995-1999
+SUBARU	레보그	Levorg			VN:2020-|VM:2014-2020
+SUBARU	렉스	Rex			
+SUBARU	리버티	Liberty			
+SUBARU	바하	Baja			1세대:2002-2006
+SUBARU	삼바	Sambar			
+SUBARU	솔테라	Solterra	Subaru-Solterra	E	1세대:2023-
+SUBARU	스텔라	Stella			
+SUBARU	시폰	Chiffon			
+SUBARU	아웃백	Outback	Subaru-Outback		BU:2025-|BT:2020-2025|BS:2015-2019|BR:2010-2014|BP:2005-2009|BH:2000-2004|BG:1994-1999
+SUBARU	어센트	Ascent	Subaru-Ascent		1세대:2019-
+SUBARU	언차티드	Uncharted		E	
+SUBARU	엑시가	Exiga			
+SUBARU	임프레자	Impreza	Subaru-Impreza		G50:2023-|GK · GT:2016-2023|GJ · GP:2011-2016|GE · GH · GR · GV:2007-2011|GD · GG:2000-2007|GC · GF · GM:1992-2000
+SUBARU	저스티	Justy			
+SUBARU	크로스트렉	Crosstrek	Subaru-Crosstrek		3세대:2023-|2세대:2018-2023|1세대:2013-2017
+SUBARU	트라이베카	Tribeca	Subaru-Tribeca		1세대:2006-2014
+SUBARU	트레일시커	Trailseeker		E	
+SUBARU	트레지아	Trezia			
+SUBARU	포레스터	Forester	Subaru-Forester		SL:2025-|SK:2019-2024|SJ:2014-2018|SH:2009-2013|SG:2003-2008|SF:1997-2002
+SUBARU	플레오	Pleo			
+SUBARU	BRZ		Subaru-BRZ		ZD8:2022-|ZC6:2012-2020
+SUBARU	R1				
+SUBARU	R2				
+SUBARU	SVX				
+SUBARU	WRX · STI	WRX, WRX STI	Subaru-WRX		VB:2022-|VA:2015-2021|GE · GH · GR · GV:2007-2014|GD · GG:2000-2007|GC · GF:1992-2000
+SUBARU	XV				GT:2017-2023|GP:2012-2017
+MITSUBISHI	갤랑	Galant			DJ:2004-2012|EA · EC:1996-2003
+MITSUBISHI	그란디스	Grandis			NA:2003-2011
+MITSUBISHI	데스티네이터	Destinator			
+MITSUBISHI	델리카	Delica			
+MITSUBISHI	델리카 D:5	Delica D:5			
+MITSUBISHI	디아망테	Diamante			
+MITSUBISHI	랜서	Lancer	Mitsubishi-Lancer		그랜드 랜서 (대만):2017-2024|CY · GS:2007-2017|CS · LS · KS:2000-2003|CS · Cedia:2000-2007|CK · CM:1995-2000
+MITSUBISHI	랜서 에볼루션	Lancer Evolution			CZ4A:2007-2016|CT9A:2001-2007|CN9A · CP9A:1996-2001
+MITSUBISHI	레이더	Raider			
+MITSUBISHI	마그나	Magna			
+MITSUBISHI	미라지	Mirage			6세대:2012-|5세대:1995-2003
+MITSUBISHI	스트라다	Strada			
+MITSUBISHI	스페이스 스타	Space Star			
+MITSUBISHI	스페이스 왜건	Space Wagon			
+MITSUBISHI	아웃랜더	Outlander, Outlander PHEV	Mitsubishi-Outlander,PHEV=Mitsubishi-Outlander-PHEV		GM · GN:2021-|GF · GG:2012-2021|CW:2006-2012|CU0W:2001-2006
+MITSUBISHI	어트라지	Attrage			
+MITSUBISHI	엑스팬더	Xpander			
+MITSUBISHI	엑스포스	Xforce			
+MITSUBISHI	이클립스	Eclipse			DK:2006-2012|D50:2000-2005|D30:1995-1999
+MITSUBISHI	이클립스 크로스	Eclipse Cross, Eclipse Cross PHEV	Mitsubishi-Eclipse-Cross		1세대:2018-
+MITSUBISHI	익스프레스	Express			
+MITSUBISHI	인데버	Endeavor			
+MITSUBISHI	징거	Zinger			
+MITSUBISHI	챌린저	Challenger			QF · QG:2015-|KH:2008-2016|K90 · PA:1996-2008
+MITSUBISHI	카리스마	Carisma			
+MITSUBISHI	콜트	Colt	Mitsubishi-Colt		2세대 (클리오 기반):2023-|Z30:2004-2012
+MITSUBISHI	파제로	Pajero, Montero, Shogun			V80 · V90:2006-2021|V60 · V70:1999-2006|V20:1991-1999
+MITSUBISHI	파제로 스포츠	Pajero Sport, Montero Sport	Mitsubishi-Montero-Sport		QE:2015-|PB · PC:2008-2015
+MITSUBISHI	피닌	Pinin			
+MITSUBISHI	ASX	ASX, RVR, Outlander Sport	Mitsubishi-ASX		2세대:2023-|GA:2010-2022
+MITSUBISHI	eK				
+MITSUBISHI	eK X EV			E	
+MITSUBISHI	i				
+MITSUBISHI	i-MiEV			E	HA3W:2009-2021
+MITSUBISHI	L200 · 트라이톤	L200, Triton	Mitsubishi-Triton		LC · MV:2023-|KJ · KK · KL:2014-2023|KA · KB:2005-2014|3세대:1996-2006|2세대:1990-1996
+SUZUKI	그랜드 비타라	Grand Vitara			인도형:2022-|JT:2005-2015|FT · GT:1998-2005
+SUZUKI	디자이어	Dzire			4세대:2024-|3세대:2017-2024|1세대 · 2세대:2008-2017
+SUZUKI	라비	Ravi			
+SUZUKI	랜디	Landy			
+SUZUKI	리노	Reno			
+SUZUKI	리아나	Liana			
+SUZUKI	메란	Mehran			
+SUZUKI	발레노	Baleno	Suzuki-Baleno		2세대:2022-|1세대:2015-2022
+SUZUKI	베로나	Verona			
+SUZUKI	볼란	Bolan			
+SUZUKI	브레자	Brezza			
+SUZUKI	비타라	Vitara	Suzuki-Vitara		LY:2015-|JT:2005-2017|FT · GT:1998-2005|ET · TA:1990-1998
+SUZUKI	사이드킥	Sidekick			
+SUZUKI	셀레리오	Celerio			2세대:2021-|1세대:2014-2021
+SUZUKI	솔리오	Solio			
+SUZUKI	슈퍼 캐리	Super Carry			
+SUZUKI	스웨이스	Swace			
+SUZUKI	스위프트	Swift, Cultus	Suzuki-Swift		ZC__ (2023~):2023-|ZC53 · ZC33:2017-2024|ZC72 · ZC32:2010-2017|ZC11 · ZC31:2004-2010|HT51 · HT81:2000-2004|1세대:1994-2000
+SUZUKI	스위프트 스포츠	Swift Sport			
+SUZUKI	스페이시아	Spacia			
+SUZUKI	스플래시	Splash	Suzuki-Splash		1세대:2008-2017
+SUZUKI	시아즈	Ciaz			
+SUZUKI	알토	Alto			9세대:2021-|8세대:2014-2021|7세대:2009-2014|6세대:2004-2009|5세대:1998-2004|4세대:1994-1998
+SUZUKI	알토 라팡	Alto Lapin			
+SUZUKI	어크로스	Across			
+SUZUKI	에르티가	Ertiga			
+SUZUKI	에브리	Every			
+SUZUKI	에스쿠도	Escudo			
+SUZUKI	에스팀	Esteem			
+SUZUKI	에어리오	Aerio			
+SUZUKI	왜건 R	Wagon R			
+SUZUKI	이그니스	Ignis			MF:2016-|FH:2000-2006
+SUZUKI	이코	Eeco			
+SUZUKI	이퀘이터	Equator			
+SUZUKI	인빅토	Invicto			
+SUZUKI	짐니	Jimny	Suzuki-Jimny		JB64 · JB74:2018-|JB23 · JB43:1998-2018|SJ:1990-1998
+SUZUKI	카리문	Karimun			
+SUZUKI	캐리	Carry			
+SUZUKI	케이	Kei			
+SUZUKI	크로스비	Xbee			
+SUZUKI	키자시	Kizashi			
+SUZUKI	팔레트	Palette			
+SUZUKI	포렌자	Forenza			
+SUZUKI	프롱스	Fronx			
+SUZUKI	허슬러	Hustler			
+SUZUKI	APV				
+SUZUKI	e 비타라	e Vitara		E	
+SUZUKI	MR 왜건	MR Wagon			
+SUZUKI	S-크로스	S-Cross			
+SUZUKI	S-프레소	S-Presso			
+SUZUKI	SX4		Suzuki-SX4		3세대:2021-2025|2세대:2013-2020|1세대:2006-2014
+SUZUKI	X-90				
+SUZUKI	XL6				
+SUZUKI	XL7		Suzuki-XL7		2세대 (에르티가 기반):2020-|2세대:2007-2009
+DAIHATSU	그란 맥스	Gran Max			
+DAIHATSU	로키	Rocky			
+DAIHATSU	룩시오	Luxio			
+DAIHATSU	마테리아	Materia			
+DAIHATSU	무브	Move			
+DAIHATSU	미라	Mira			
+DAIHATSU	분	Boon			
+DAIHATSU	샤레이드	Charade			
+DAIHATSU	시그라	Sigra			
+DAIHATSU	시리온	Sirion			
+DAIHATSU	아일라	Ayla			
+DAIHATSU	웨이크	Wake			
+DAIHATSU	제니아	Xenia			
+DAIHATSU	캐스트	Cast			
+DAIHATSU	코펜	Copen			
+DAIHATSU	쿠오레	Cuore			
+DAIHATSU	탄토	Tanto			
+DAIHATSU	태프트	Taft			
+DAIHATSU	테리오스	Terios	Daihatsu-Terios		F800:2017-
+DAIHATSU	토르	Thor			
+DAIHATSU	트레비스	Trevis			
+DAIHATSU	하이젯	Hijet	Daihatsu-Hijet		S500:2014-
+DAIHATSU	YRV				
+ISUZU	로데오	Rodeo			
+ISUZU	비크로스	VehiCROSS			
+ISUZU	액시엄	Axiom			
+ISUZU	어센더	Ascender			
+ISUZU	트루퍼	Trooper			
+ISUZU	팬서	Panther			
+ISUZU	D-맥스	D-Max			
+ISUZU	i-시리즈	i-Series			
+ISUZU	MU-7				
+ISUZU	MU-X				
+ISUZU	N-시리즈	N-Series			
+TESLA	모델 3	Model 3			
+TESLA	모델 Y	Model Y			
+TESLA	모델 S	Model S			
+TESLA	모델 X	Model X			
+TESLA	로드스터	Roadster		E	1세대:2008-2012
+TESLA	사이버트럭	Cybertruck		E	1세대:2023-
+FORD	익스플로러	Explorer			4세대:2006-2010|3세대:2002-2005|2세대:1995-2001
+FORD	머스탱	Mustang			S197:2005-2014|SN95:1994-2004
+FORD	브롱코	Bronco			5세대:1992-1996
+FORD	레인저	Ranger			T6 (P375):2011-2022|PJ · PK:2006-2011|북미형 3세대:1998-2012|북미형 2세대:1993-1997
+FORD	갤럭시	Galaxy			3세대:2015-2023|2세대:2006-2015|1세대:1995-2006
+FORD	매버릭	Maverick	Ford-Maverick		P758:2022-
+FORD	머스탱 마하-E	Mustang Mach-E	Ford-Mustang-Mach-E	E	1세대:2021-
+FORD	머큐리 그랜드 마키스	Mercury Grand Marquis			
+FORD	머큐리 마운티니어	Mercury Mountaineer			
+FORD	머큐리 매리너	Mercury Mariner			
+FORD	머큐리 몬테고	Mercury Montego			
+FORD	머큐리 밀란	Mercury Milan			
+FORD	머큐리 세이블	Mercury Sable			
+FORD	몬데오	Mondeo	Ford-Mondeo		5세대 (중국):2022-|4세대 (CD391):2014-2022|3세대:2007-2014|2세대:2000-2007|1세대:1993-2000
+FORD	브롱코 스포츠	Bronco Sport	Ford-Bronco-Sport		1세대:2021-
+FORD	썬더버드	Thunderbird			11세대:2002-2005|10세대:1990-1997
+FORD	아이콘	Ikon			
+FORD	에베레스트	Everest	Ford-Everest		3세대:2022-|2세대:2015-2022|1세대:2003-2015
+FORD	에스코트	Escort			
+FORD	에코스포트	EcoSport	Ford-EcoSport		2세대:2012-2022|1세대:2003-2012
+FORD	엑스페디션	Expedition	Ford-Expedition		U717:2025-|U553:2018-2024|U324:2007-2017|U222:2003-2006|UN93:1997-2002
+FORD	엔데버	Endeavour			
+FORD	엣지	Edge	Ford-Edge		2세대:2015-2024|1세대:2007-2014
+FORD	윈드스타	Windstar			
+FORD	이스케이프	Escape	Ford-Escape		4세대:2020-2026|3세대:2013-2019|2세대:2008-2012|1세대:2001-2007
+FORD	익스커션	Excursion			1세대:2000-2005
+FORD	익스플로러 스포츠 트랙	Explorer Sport Trac	Ford-Explorer-Sport-Trac		2세대:2007-2010|1세대:2001-2005
+FORD	카프리	Capri			
+FORD	컨투어	Contour			
+FORD	쿠가	Kuga	Ford-Kuga		3세대:2019-|2세대:2012-2019|1세대:2008-2012
+FORD	쿠거	Cougar			
+FORD	쿠리어	Courier			
+FORD	크라운 빅토리아	Crown Victoria	Ford-Crown-Victoria		2세대:1998-2012|1세대:1992-1997
+FORD	테리토리	Territory	Ford-Territory		중국형:2018-|SX · SY · SZ (호주):2004-2016
+FORD	토러스	Taurus	Ford-Taurus		6세대:2010-2019|5세대:2008-2009|4세대:2000-2007|3세대:1996-1999
+FORD	토러스 X	Taurus X	Ford-Taurus-X		1세대:2008-2009
+FORD	투르네오 커넥트	Tourneo Connect			
+FORD	투르네오 커스텀	Tourneo Custom			
+FORD	투르네오 쿠리어	Tourneo Courier			
+FORD	트랜짓	Transit	Ford-Transit		4세대:2014-|3세대:2000-2014|2세대:1990-2000
+FORD	트랜짓 커넥트	Transit Connect	Ford-Transit-Connect		2세대:2012-2023|1세대:2002-2013
+FORD	트랜짓 커스텀	Transit Custom	Ford-Transit-Custom		V710:2023-|V362:2012-2023
+FORD	트랜짓 쿠리어	Transit Courier			
+FORD	파이브 헌드레드	Five Hundred			D258:2005-2007
+FORD	팰컨	Falcon			
+FORD	포커스	Focus	Ford-Focus		4세대 (C519):2018-2025|3세대 (C346):2010-2018|2세대 (C307):2004-2011|1세대 (C170):1998-2005
+FORD	포커스 일렉트릭	Focus Electric	Ford-Focus-Electric	E	C346:2012-2018
+FORD	포커스 RS	Focus RS	Ford-Focus-RS		3세대:2016-2018|2세대:2009-2010|1세대:2002-2003
+FORD	포커스 ST	Focus ST	Ford-Focus-ST		4세대:2019-|3세대:2012-2018|2세대:2005-2010|1세대:2002-2004
+FORD	푸마	Puma	Ford-Puma		2세대:2019-|1세대 (쿠페):1997-2002
+FORD	푸마 Gen-E	Puma Gen-E		E	
+FORD	퓨전	Fusion, Fusion Energi, Fusion Hybrid	Ford-Fusion,HEV=Ford-Fusion-Hybrid,PHEV=Ford-Fusion-Energi		2세대:2013-2020|1세대:2006-2012
+FORD	프로브	Probe			
+FORD	프리스타	Freestar			
+FORD	프리스타일	Freestyle			
+FORD	플렉스	Flex	Ford-Flex		1세대:2009-2019
+FORD	피고	Figo			
+FORD	피에스타	Fiesta	Ford-Fiesta		MK7:2017-2023|MK6:2008-2019|MK5:2002-2008|MK4:1995-2002|MK3:1990-1997
+FORD	B-MAX		Ford-B-MAX		1세대:2012-2017
+FORD	C-MAX	C-MAX, C-MAX Energi, C-MAX Hybrid	Ford-C-MAX,HEV=Ford-C-MAX-Hybrid,PHEV=Ford-C-MAX-Energi		2세대:2010-2019|1세대:2003-2010
+FORD	E 시리즈	E Series	Ford-E-Series		4세대 (섀시캡):2015-|4세대:1992-2014
+FORD	E-트랜짓	E-Transit		E	V363:2022-
+FORD	E-트랜짓 커스텀	E-Transit Custom		E	
+FORD	E-350				
+FORD	E-450				
+FORD	F-150		Ford-F-150		14세대:2021-|13세대:2015-2020|12세대:2009-2014|11세대:2004-2008|10세대:1997-2004|9세대:1992-1997
+FORD	F-150 라이트닝	F-150 Lightning	Ford-F-150-Lightning	E	1세대:2022-2025
+FORD	F-250		Ford-F-250		4세대:2017-2025|3세대:2011-2016|2세대:2008-2010|1세대:1999-2007
+FORD	F-350		Ford-F-350		5세대:2023-|4세대:2017-2022|3세대:2011-2016|2세대:2008-2010|1세대:1999-2007
+FORD	F-450				
+FORD	F-550				
+FORD	GT				2세대:2016-2022|1세대:2004-2006
+FORD	Ka		Ford-Ka		3세대:2014-2020|B420:2008-2016|BE146:1996-2008
+FORD	S-MAX		Ford-S-MAX		2세대:2015-2023|1세대:2006-2015
+LINCOLN	에비에이터	Aviator			UN152:2003-2005
+LINCOLN	노틸러스	Nautilus			
+LINCOLN	코세어	Corsair			
+LINCOLN	MKZ				CD3:2006-2012
+LINCOLN	네비게이터	Navigator			U228:2003-2006|UN173:1998-2002
+LINCOLN	마크 LT	Mark LT			
+LINCOLN	제퍼	Zephyr			CD3:2006-2006
+LINCOLN	컨티넨탈	Continental	Lincoln-Continental		10세대:2017-2020
+LINCOLN	타운카	Town Car	Lincoln-Town-Car		FN145:1998-2011|1세대 · 2세대:1990-1997
+LINCOLN	LS				1세대:2000-2006
+LINCOLN	MKC		Lincoln-MKC		1세대:2015-2019
+LINCOLN	MKS				1세대:2009-2016
+LINCOLN	MKT				1세대:2010-2019
+LINCOLN	MKX		Lincoln-MKX		U540:2016-2018|U388:2007-2015
+JEEP	랭글러	Wrangler, Wrangler JK, Wrangler 4xe	Jeep-Wrangler-JK,PHEV=Jeep-Wrangler-4xe		TJ:1997-2006
+JEEP	그랜드 체로키	Grand Cherokee			WK:2005-2010|WJ:1999-2004|ZJ:1993-1998
+JEEP	컴패스	Compass			
+JEEP	레니게이드	Renegade			
+JEEP	글래디에이터	Gladiator			
+JEEP	그랜드 왜고니어	Grand Wagoneer	Jeep-Grand-Wagoneer		WS:2022-
+JEEP	그랜드 커맨더	Grand Commander			
+JEEP	리콘	Recon		E	
+JEEP	메리디안	Meridian			
+JEEP	어벤저	Avenger	Jeep-Avenger		1세대:2023-
+JEEP	왜고니어	Wagoneer			WS:2021-
+JEEP	왜고니어 S	Wagoneer S		E	1세대:2024-
+JEEP	체로키	Cherokee, Liberty	Jeep-Cherokee		KL:2014-2023|KK (리버티):2008-2012|KJ (리버티):2002-2007|XJ:1990-2001
+JEEP	커맨더	Commander			H1 (남미 · 인도):2021-|K8 (중국):2018-2022|XK:2006-2010
+JEEP	패트리어트	Patriot	Jeep-Patriot		MK:2007-2017
+CADILLAC	에스컬레이드	Escalade			3세대:2007-2014|2세대:2001-2006|1세대:1999-2000
+CADILLAC	CT4 · CT5		Cadillac-CT4		
+CADILLAC	리릭	Lyriq			
+CADILLAC	드빌	DeVille			8세대:2000-2005|7세대:1994-1999
+CADILLAC	비스틱	Vistiq		E	1세대:2026-
+CADILLAC	셀레스틱	Celestiq		E	
+CADILLAC	스빌	Seville			5세대:1998-2004|4세대:1992-1997
+CADILLAC	에스컬레이드 IQ	Escalade IQ		E	1세대:2025-
+CADILLAC	엘도라도	Eldorado			
+CADILLAC	옵틱	Optiq		E	1세대:2025-
+CADILLAC	카테라	Catera			
+CADILLAC	ATS		Cadillac-ATS		1세대:2013-2019
+CADILLAC	BLS				1세대:2005-2010
+CADILLAC	CTS		Cadillac-CTS		3세대:2014-2019|2세대:2008-2014|1세대:2003-2007
+CADILLAC	DTS		Cadillac-DTS		1세대:2006-2011
+CADILLAC	ELR		Cadillac-ELR		1세대:2014-2016
+CADILLAC	SRX		Cadillac-SRX		2세대:2010-2016|1세대:2004-2009
+CADILLAC	STS				1세대:2005-2011
+CADILLAC	XLR				1세대:2004-2009
+CADILLAC	XTS				1세대:2013-2019
+GMC	사바나	Savana			2세대:2003-|1세대:1996-2002
+GMC	사파리	Safari			2세대:1995-2005
+GMC	소노마	Sonoma			
+GMC	시에라 1500	Sierra 1500	GMC-Sierra-1500		T1XX:2019-|K2XX:2014-2018|GMT900:2007-2013|GMT800:1999-2006|GMT400:1990-1998
+GMC	시에라 2500HD	Sierra 2500HD	GMC-Sierra-2500HD		T1XX:2020-|K2XX:2015-2019|GMT900:2007-2014|GMT800:2001-2007
+GMC	시에라 3500HD	Sierra 3500HD	GMC-Sierra-3500HD		T1XX:2020-|K2XX:2015-2019|GMT900:2007-2014
+GMC	시에라 EV	Sierra EV		E	
+GMC	아카디아	Acadia	GMC-Acadia		3세대:2024-|2세대:2017-2023|1세대:2007-2016
+GMC	엔보이	Envoy			GMT360:2002-2009
+GMC	유콘	Yukon	GMC-Yukon		T1XX:2021-|K2XX:2015-2020|GMT900:2007-2014|GMT800:2000-2006|1세대:1992-2000
+GMC	유콘 XL	Yukon XL	GMC-Yukon-XL		4세대:2021-|3세대:2015-2020|2세대:2007-2014|1세대:2000-2006
+GMC	지미	Jimmy			
+GMC	캐니언	Canyon	GMC-Canyon		3세대:2023-|2세대:2015-2022|1세대:2004-2012
+GMC	터레인	Terrain	GMC-Terrain		3세대:2025-|2세대:2018-2024|1세대:2010-2017
+BUICK	라크로스	LaCrosse	Buick-LaCrosse		3세대:2017-2019|2세대:2010-2016|1세대:2005-2009
+BUICK	랑데부	Rendezvous			
+BUICK	레이니어	Rainier			
+BUICK	루체른	Lucerne	Buick-Lucerne		1세대:2006-2011
+BUICK	르세이버	LeSabre			8세대:2000-2005|7세대:1992-1999
+BUICK	리갈	Regal			6세대:2018-2020|5세대:2009-2017|4세대:1997-2004
+BUICK	베라노	Verano			
+BUICK	벨라이트 6	Velite 6		E	
+BUICK	벨라이트 7	Velite 7		E	
+BUICK	센추리	Century			
+BUICK	앙코르	Encore	Buick-Encore		1세대:2013-2022
+BUICK	앙코르 GX	Encore GX			1세대:2020-
+BUICK	앙클레이브	Enclave	Buick-Enclave		3세대:2025-|2세대:2018-2024|1세대:2008-2017
+BUICK	엑셀	Excelle			
+BUICK	인비스타	Envista			1세대:2023-
+BUICK	인비전	Envision	Buick-Envision		2세대:2021-|1세대:2014-2020
+BUICK	일렉트라 E5	Electra E5		E	
+BUICK	카스카다	Cascada			
+BUICK	테라자	Terraza			
+BUICK	파크 애비뉴	Park Avenue			
+BUICK	GL8				
+DODGE	그랜드 캐러밴	Grand Caravan	Dodge-Grand-Caravan		5세대:2008-2020|4세대:2001-2007|3세대:1996-2000
+DODGE	네온	Neon			2세대:2000-2005|1세대:1995-1999
+DODGE	니트로	Nitro			KA:2007-2011
+DODGE	다코타	Dakota	Dodge-Dakota		3세대:2005-2011|2세대:1997-2004|1세대:1990-1996
+DODGE	다트	Dart	Dodge-Dart		PF:2013-2016
+DODGE	듀랑고	Durango	Dodge-Durango		WD:2011-|HB:2004-2009|DN:1998-2003
+DODGE	램 밴	Ram Van			
+DODGE	램 1500	Ram 1500			DS:2009-2018|DR · DH:2002-2008|BR · BE:1994-2001
+DODGE	램 2500	Ram 2500			
+DODGE	램 3500	Ram 3500			
+DODGE	매그넘	Magnum			LX:2005-2008
+DODGE	바이퍼	Viper			VX:2013-2017|ZB:2003-2010|1세대 · 2세대:1992-2002
+DODGE	스트라투스	Stratus			
+DODGE	스프린터	Sprinter			
+DODGE	애티튜드	Attitude			
+DODGE	어벤저	Avenger			JS:2008-2014|FJ:1995-2000
+DODGE	인트레피드	Intrepid			
+DODGE	저니	Journey	Dodge-Journey		1세대:2009-2020
+DODGE	차저	Charger	Dodge-Charger		LB:2024-|LD:2011-2023|LX:2006-2010
+DODGE	차저 데이토나	Charger Daytona		E	
+DODGE	챌린저	Challenger	Dodge-Challenger		LC · LA:2008-2023
+DODGE	캐러밴	Caravan			
+DODGE	캘리버	Caliber	Dodge-Caliber		PM:2007-2012
+DODGE	호넷	Hornet	Dodge-Hornet		1세대:2023-2025
+RAM	다코타	Dakota			
+RAM	램페이지	Rampage			
+RAM	프로마스터	ProMaster			
+RAM	프로마스터 시티	ProMaster City			
+RAM	프로마스터 EV	ProMaster EV		E	
+RAM	1500		RAM-1500		DT:2019-|DS:2009-2018
+RAM	1500 클래식	1500 Classic	RAM-1500-Classic		DS:2019-2024
+RAM	2500		RAM-2500		5세대:2019-|4세대:2010-2018
+RAM	3500		RAM-3500		5세대:2019-|4세대:2010-2018
+RAM	4500				
+RAM	5500				
+RAM	700				
+RAM	C/V				
+CHRYSLER	그랜드 보이저	Grand Voyager			RT:2008-2016|RG:2000-2007|GS:1996-2000
+CHRYSLER	네온	Neon			2세대:2000-2005|1세대:1995-1999
+CHRYSLER	보이저	Voyager			
+CHRYSLER	세브링	Sebring			JS:2007-2010|JR · ST:2001-2006|JX · FJ:1996-2000
+CHRYSLER	스트라투스	Stratus			
+CHRYSLER	시러스	Cirrus			
+CHRYSLER	아스펜	Aspen			
+CHRYSLER	콩코드	Concorde			
+CHRYSLER	크로스파이어	Crossfire			ZH:2004-2008
+CHRYSLER	타운 앤 컨트리	Town and Country			RT:2008-2016|RS:2001-2007|GS:1996-2000
+CHRYSLER	퍼시피카	Pacifica, Pacifica Hybrid	Chrysler-Pacifica,HEV=Chrysler-Pacifica-Hybrid		2세대 (미니밴):2017-|1세대 (크로스오버):2004-2008
+CHRYSLER	프라울러	Prowler			
+CHRYSLER	200		Chrysler-200		2세대:2015-2017|1세대:2011-2014
+CHRYSLER	300		Chrysler-300		LD:2011-2023|LX:2005-2010
+CHRYSLER	300C				LD:2011-2023|LX:2004-2010
+CHRYSLER	300M				LH:1999-2004
+CHRYSLER	LHS				
+CHRYSLER	PT 크루저	PT Cruiser			1세대:2000-2010
+HUMMER	H1				1세대:1992-2006
+HUMMER	H2				1세대:2003-2009
+HUMMER	H3				1세대:2006-2010
+PONTIAC	그랑프리	Grand Prix			
+PONTIAC	그랜드 앰	Grand Am			
+PONTIAC	몬타나	Montana			
+PONTIAC	바이브	Vibe			2세대:2009-2010|1세대:2003-2008
+PONTIAC	보네빌	Bonneville			
+PONTIAC	선파이어	Sunfire			
+PONTIAC	솔스티스	Solstice			1세대:2006-2009
+PONTIAC	아즈텍	Aztek			
+PONTIAC	토렌트	Torrent			
+PONTIAC	트랜스 스포츠	Trans Sport			
+PONTIAC	파이어버드	Firebird			
+PONTIAC	G3				
+PONTIAC	G5				
+PONTIAC	G6				1세대:2005-2010
+PONTIAC	G8				VE:2008-2009
+PONTIAC	GTO				
+SATURN	릴레이	Relay			
+SATURN	뷰	Vue			2세대:2008-2010|1세대:2002-2007
+SATURN	스카이	Sky			
+SATURN	아스트라	Astra			
+SATURN	아우라	Aura			
+SATURN	아웃룩	Outlook			
+SATURN	아이온	Ion			
+SATURN	L-시리즈	L-Series			
+SATURN	S-시리즈	S-Series			
+RIVIAN	EDV			E	
+RIVIAN	R1S			E	1세대:2022-
+RIVIAN	R1T			E	1세대:2021-
+RIVIAN	R2			E	
+VOLVO	XC40	XC40, XC40 Recharge	EV=Volvo-XC40-Recharge		
+VOLVO	S60				1세대:2000-2009
+VOLVO	V60 크로스컨트리	V60 Cross Country, V60			1세대:2010-2018
+VOLVO	V90 크로스컨트리	V90 Cross Country			
+VOLVO	850				
+VOLVO	C30				1세대:2006-2013
+VOLVO	C40			E	1세대:2021-
+VOLVO	C70				2세대:2006-2013|1세대:1997-2005
+VOLVO	EM90			E	
+VOLVO	ES90			E	
+VOLVO	EX40			E	
+VOLVO	EX60			E	
+VOLVO	EX90			E	1세대:2024-
+VOLVO	S40		Volvo-S40		2세대:2003-2012|1세대:1995-2004
+VOLVO	S70				1세대:1996-2000
+VOLVO	S80		Volvo-S80		AS (2세대):2006-2016|TS (1세대):1998-2006
+VOLVO	V40		Volvo-V40		P1:2012-2019
+VOLVO	V50		Volvo-V50		1세대:2004-2012
+VOLVO	V70				3세대:2008-2016|2세대:2001-2007|1세대:1997-2000
+VOLVO	V90		Volvo-V90		2세대:2017-2026|1세대:1997-1998
+VOLVO	XC70				P3 (2세대):2007-2016|P2 (1세대):2000-2007
+POLESTAR	폴스타 2	Polestar 2, 2			1세대 (해외):2020-
+POLESTAR	폴스타 4	Polestar 4	Polestar-4		
+POLESTAR	폴스타 1	Polestar 1			
+POLESTAR	폴스타 3	Polestar 3			1세대:2024-
+POLESTAR	폴스타 5	Polestar 5		E	
+LAND_ROVER	디펜더	Defender			L316 (90 · 110 · 130):1990-2016
+LAND_ROVER	레인지로버	Range Rover			L322:2001-2012|P38A:1996-2001|Classic:1990-1996
+LAND_ROVER	레인지로버 스포츠	Range Rover Sport			L320:2005-2013
+LAND_ROVER	레인지로버 이보크	Range Rover Evoque			
+LAND_ROVER	레인지로버 벨라	Range Rover Velar			
+LAND_ROVER	디스커버리	Discovery, LR3, LR4			L319 (디스커버리 3):2004-2009|2세대:1998-2004|1세대:1990-1998
+LAND_ROVER	디스커버리 스포츠	Discovery Sport			
+LAND_ROVER	프리랜더	Freelander			L314:1997-2006
+LAND_ROVER	프리랜더 2	Freelander 2			L359:2006-2014
+LAND_ROVER	LR2				L359:2006-2014
+JAGUAR	E-PACE		Jaguar-E-PACE		X540:2017-
+JAGUAR	F-PACE		Jaguar-F-PACE		X761:2016-
+JAGUAR	F-TYPE		Jaguar-F-TYPE		X152:2013-2024
+JAGUAR	I-PACE		Jaguar-I-PACE		X590:2018-2024
+JAGUAR	S-타입	S-Type			X200:1999-2007
+JAGUAR	X-타입	X-Type			X400:2001-2009
+JAGUAR	XE				X760:2015-2024
+JAGUAR	XF		Jaguar-XF		X260:2016-2024|X250:2008-2015
+JAGUAR	XJ				X351:2009-2019|X350 · X358:2003-2009|X300 · X308:1994-2003
+JAGUAR	XK		Jaguar-XK		X150:2006-2015|X100:1996-2006
+PEUGEOT	3008				P64:2024-
+PEUGEOT	5008				P64:2024-|T87:2009-2017
+PEUGEOT	308				T7:2007-2013
+PEUGEOT	랜드트렉	Landtrek			
+PEUGEOT	리프터	Rifter			
+PEUGEOT	복서	Boxer			250 · 290:2006-|230 · 244:1994-2006
+PEUGEOT	비퍼	Bipper			
+PEUGEOT	아이온	iOn		E	
+PEUGEOT	엑스퍼트	Expert			K0:2016-|2세대:2007-2016|1세대:1995-2006
+PEUGEOT	트래블러	Traveller			
+PEUGEOT	파트너	Partner	Peugeot-Partner		K9:2018-|B9:2008-2018
+PEUGEOT	1007				
+PEUGEOT	106				
+PEUGEOT	107		Peugeot-107		PN:2005-2014
+PEUGEOT	108				1세대:2014-2021
+PEUGEOT	205				1세대:1990-1998
+PEUGEOT	206				T1:1998-2012
+PEUGEOT	207		Peugeot-207		A7:2006-2014
+PEUGEOT	208		Peugeot-208		P21:2019-|A9:2012-2019
+PEUGEOT	301				
+PEUGEOT	306				N3 · N5:1993-2002
+PEUGEOT	307				T5:2001-2008
+PEUGEOT	4007				
+PEUGEOT	4008				
+PEUGEOT	405				
+PEUGEOT	406				D8 · D9:1995-2004
+PEUGEOT	407				D2:2004-2011
+PEUGEOT	408		Peugeot-408		P54:2022-|T7:2010-2022
+PEUGEOT	607				Z8 · Z9:1999-2010
+PEUGEOT	806				
+PEUGEOT	807				1세대:2002-2014
+PEUGEOT	e-2008			E	
+PEUGEOT	e-208		Peugeot-e-208	E	1세대:2019-
+PEUGEOT	e-3008			E	
+PEUGEOT	e-308			E	
+PEUGEOT	e-5008			E	
+PEUGEOT	RCZ		Peugeot-RCZ		1세대:2010-2015
+CITROEN	네모	Nemo			
+CITROEN	바살트	Basalt			1세대:2024-
+CITROEN	베를링고	Berlingo			3세대:2018-|2세대:2008-2018|1세대:1996-2008
+CITROEN	삭소	Saxo			
+CITROEN	스페이스투어러	SpaceTourer			
+CITROEN	아미	Ami		E	
+CITROEN	잔티아	Xantia			
+CITROEN	점퍼	Jumper			2세대:2006-|1세대:1994-2006
+CITROEN	크사라	Xsara			
+CITROEN	크사라 피카소	Xsara Picasso			
+CITROEN	C-엘리제	C-Elysee			
+CITROEN	C-제로	C-Zero		E	
+CITROEN	C-크로서	C-Crosser			
+CITROEN	C1				
+CITROEN	C2				
+CITROEN	C3				4세대:2022-|3세대:2016-2023|2세대:2009-2016|1세대:2002-2010
+CITROEN	C3 에어크로스	C3 Aircross			2세대:2025-2026|1세대:2017-2024
+CITROEN	C3 플뤼리엘	C3 Pluriel			
+CITROEN	C3 피카소	C3 Picasso			1세대:2008-2017
+CITROEN	C4				3세대:2020-|2세대:2010-2018|1세대:2004-2010
+CITROEN	C4 에어크로스	C4 Aircross			
+CITROEN	C4 칵투스	C4 Cactus			E3:2014-2020
+CITROEN	C4 피카소	C4 Picasso			B78:2013-2022|B58:2006-2013
+CITROEN	C4 X				
+CITROEN	C5				2세대:2008-2017|1세대:2001-2007
+CITROEN	C5 에어크로스	C5 Aircross			2세대:2025-|C84:2017-2025
+CITROEN	C5 X				
+CITROEN	C6				
+CITROEN	C8				
+CITROEN	DS3				A55:2009-2019
+CITROEN	DS4				1세대:2010-2018
+CITROEN	DS5				1세대:2011-2018
+CITROEN	E-메하리	E-Mehari		E	
+CITROEN	e-C3			E	
+CITROEN	e-C4			E	1세대:2020-
+DS	DS 3				D34:2019-
+DS	DS 4				D41:2021-
+DS	DS 5				
+DS	DS 7				X74:2017-
+DS	DS 9				X83:2020-
+DS	N8			E	
+RENAULT	그랜드 세닉	Grand Scenic			
+RENAULT	더스터	Duster	Renault-Duster		HM:2018-2024|HS:2010-2017
+RENAULT	더스터 오로크	Duster Oroch			
+RENAULT	라구나	Laguna	Renault-Laguna		3세대:2007-2015|2세대:2001-2007|1세대:1994-2001
+RENAULT	라팔	Rafale			1세대:2024-
+RENAULT	래티튜드	Latitude			
+RENAULT	로간	Logan			3세대:2020-|2세대:2012-2020|1세대:2004-2012
+RENAULT	롯지	Lodgy			
+RENAULT	마스터	Master			4세대:2024-|3세대 (X62):2010-2024|2세대:1997-2010
+RENAULT	마스터 E-Tech	Master E-Tech		E	
+RENAULT	메간	Megane	Renault-Megane		4세대:2016-2024|3세대:2008-2016|2세대:2002-2009|1세대:1995-2002
+RENAULT	메간 E-Tech	Megane E-Tech	Renault-Megane-E-Tech	E	1세대:2022-
+RENAULT	모두스	Modus			
+RENAULT	벨 사티스	Vel Satis			
+RENAULT	보레알	Boreal			
+RENAULT	사프란	Safrane			
+RENAULT	산데로	Sandero			3세대:2020-|2세대:2012-2020|1세대:2007-2012
+RENAULT	세닉	Scenic	Renault-Scenic		4세대:2016-2022|3세대:2009-2016|2세대:2003-2009|1세대:1996-2003
+RENAULT	세닉 E-Tech	Scenic E-Tech		E	5세대:2023-
+RENAULT	심볼	Symbol			3세대:2012-|2세대:2008-2012|1세대:1999-2008
+RENAULT	심비오즈	Symbioz	Renault-Symbioz		1세대:2024-
+RENAULT	아르카나	Arkana			LJL:2019-
+RENAULT	아방타임	Avantime			
+RENAULT	알래스칸	Alaskan			
+RENAULT	에스파스	Espace			6세대:2023-|5세대:2015-2023|4세대:2002-2014|3세대:1996-2002
+RENAULT	오스트랄	Austral			1세대:2023-2026
+RENAULT	윈드	Wind			
+RENAULT	익스프레스	Express			
+RENAULT	조에	ZOE	Renault-ZOE	E	1세대:2012-2024
+RENAULT	카디안	Kardian			
+RENAULT	카이거	Kiger			
+RENAULT	카자르	Kadjar	Renault-Kadjar		1세대:2015-2022
+RENAULT	캉구	Kangoo			3세대:2021-|2세대:2007-2021|1세대:1997-2007
+RENAULT	캉구 E-Tech	Kangoo E-Tech		E	
+RENAULT	캡처	Captur, Kaptur	Renault-Captur		JB · JE:2020-|J87:2013-2019
+RENAULT	콜레오스	Koleos			3세대:2024-|2세대:2016-2023|1세대:2008-2015
+RENAULT	크위드	Kwid			1세대:2015-
+RENAULT	클리오	Clio	Renault-Clio		5세대:2019-|4세대:2012-2019|3세대:2005-2012|2세대:1998-2005|1세대:1990-1998
+RENAULT	탈리스만	Talisman			LFD:2015-2022
+RENAULT	트라이버	Triber			
+RENAULT	트래픽	Trafic	Renault-Trafic		X82:2014-|X83:2001-2014|1세대:1990-2001
+RENAULT	트위지	Twizy		E	1세대:2012-2023
+RENAULT	트윙고	Twingo	Renault-Twingo		AH:2014-2024|N:2007-2014|C06:1992-2007
+RENAULT	트윙고 E-Tech	Twingo E-Tech		E	
+RENAULT	플루언스	Fluence			L38:2009-2016
+RENAULT	플루언스 ZE	Fluence ZE		E	
+RENAULT	4 E-Tech			E	1세대:2025-
+RENAULT	5 E-Tech			E	1세대:2024-
+RENAULT	K-ZE			E	
+DACIA	더스터	Duster	Dacia-Duster		P1310:2023-|HM:2017-2024|HS:2010-2017
+DACIA	도커	Dokker	Dacia-Dokker		1세대:2012-2021
+DACIA	로간	Logan			3세대:2020-|2세대:2012-2020|1세대:2004-2012
+DACIA	롯지	Lodgy			1세대:2012-2022
+DACIA	빅스터	Bigster			1세대:2025-
+DACIA	산데로	Sandero	Dacia-Sandero		3세대:2020-|2세대:2012-2020|1세대:2008-2012
+DACIA	솔렌자	Solenza			
+DACIA	스프링	Spring	Dacia-Spring	E	1세대:2021-
+DACIA	조거	Jogger			1세대:2021-
+ALPINE	A110				
+ALPINE	A290			E	
+ALPINE	A390			E	
+FIAT	그란데 판다	Grande Panda			1세대:2024-
+FIAT	그란데 푼토	Grande Punto			199:2005-2018
+FIAT	도블로	Doblo			K9:2022-|263:2010-2022|223:2000-2010
+FIAT	두카토	Ducato			250 · 290:2006-|230 · 244:1994-2006
+FIAT	리네아	Linea			
+FIAT	마레아	Marea			
+FIAT	모비	Mobi			
+FIAT	물티플라	Multipla			
+FIAT	바르케타	Barchetta			
+FIAT	브라바	Brava			
+FIAT	브라보	Bravo	FIAT-Bravo		198:2007-2014|182:1995-2001
+FIAT	세디치	Sedici			
+FIAT	세이첸토	Seicento			
+FIAT	스쿠도	Scudo			
+FIAT	스트라다	Strada			2세대:2020-|1세대:1996-2020
+FIAT	스틸로	Stilo			192:2001-2010
+FIAT	시에나	Siena			
+FIAT	아르고	Argo			
+FIAT	알베아	Albea			
+FIAT	우노	Uno			
+FIAT	율리세	Ulysse			
+FIAT	이데아	Idea			
+FIAT	친퀘첸토	Cinquecento			
+FIAT	쿠보	Qubo	FIAT-Qubo		1세대:2008-2020
+FIAT	쿠페	Coupe			
+FIAT	크로노스	Cronos			
+FIAT	크로마	Croma			
+FIAT	탈렌토	Talento			
+FIAT	토로	Toro			
+FIAT	토폴리노	Topolino		E	
+FIAT	티타노	Titano			
+FIAT	티포	Tipo			356:2015-
+FIAT	판다	Panda	FIAT-Panda		326:2024-|312:2011-|169:2003-2012|141:1990-2003
+FIAT	팔리오	Palio			
+FIAT	패스트백	Fastback	FIAT-Fastback		1세대:2022-
+FIAT	펄스	Pulse			
+FIAT	푼토	Punto			199:2005-2018|188:1999-2010|176:1993-1999
+FIAT	풀백	Fullback			
+FIAT	프리몬트	Freemont			1세대:2011-2016
+FIAT	피오리노	Fiorino			
+FIAT	124 스파이더	124 Spider			348:2016-2020
+FIAT	500		FIAT-500		312:2007-2024
+FIAT	500e		FIAT-500e		332:2020-|312:2012-2019
+FIAT	500L				1세대:2012-2022
+FIAT	500X		FIAT-500X		334:2014-2024
+FIAT	600				
+FIAT	600e			E	1세대:2023-
+FIAT	E-도블로	E-Doblo		E	
+FIAT	e-두카토	e-Ducato		E	
+FIAT	E-스쿠도	E-Scudo		E	
+FIAT	E-율리세	E-Ulysse		E	
+ABARTH	그란데 푼토	Grande Punto			
+ABARTH	푼토 에보	Punto Evo			
+ABARTH	124 스파이더	124 Spider			348:2016-2019
+ABARTH	500				312:2008-2023
+ABARTH	500e			E	1세대:2023-
+ABARTH	595				312:2012-2023
+ABARTH	600e			E	1세대:2024-
+ABARTH	695				
+ALFA_ROMEO	미토	MiTo	Alfa-Romeo-MiTo		1세대:2008-2020
+ALFA_ROMEO	브레라	Brera			
+ALFA_ROMEO	스텔비오	Stelvio	Alfa-Romeo-Stelvio		949:2017-2026
+ALFA_ROMEO	스파이더	Spider			
+ALFA_ROMEO	주니어	Junior		E	1세대:2024-
+ALFA_ROMEO	줄리아	Giulia	Alfa-Romeo-Giulia		952:2015-
+ALFA_ROMEO	줄리에타	Giulietta			940:2010-2020
+ALFA_ROMEO	토날레	Tonale			1세대:2022-
+ALFA_ROMEO	147				937:2000-2010
+ALFA_ROMEO	156				932:1997-2007
+ALFA_ROMEO	159				939:2005-2011
+ALFA_ROMEO	166				
+ALFA_ROMEO	33 스트라달레	33 Stradale			
+ALFA_ROMEO	4C				960:2013-2020
+ALFA_ROMEO	GT				
+LANCIA	델타	Delta			
+LANCIA	리브라	Lybra			
+LANCIA	무사	Musa			
+LANCIA	보이저	Voyager			
+LANCIA	입실론	Ypsilon			
+LANCIA	테마	Thema			
+LANCIA	테시스	Thesis			
+LANCIA	페드라	Phedra			
+MASERATI	그란카브리오	GranCabrio			M189:2024-|M145:2010-2019
+MASERATI	그란투리스모	GranTurismo			M189:2023-|M145:2007-2019
+MASERATI	그레칼레	Grecale			M182:2022-
+MASERATI	기블리	Ghibli	Maserati-Ghibli		M157:2013-2023
+MASERATI	르반떼	Levante			M161:2016-2024
+MASERATI	스파이더	Spyder			
+MASERATI	콰트로포르테	Quattroporte			M156:2013-2023|M139:2003-2012|4세대:1994-2001
+MASERATI	쿠페	Coupe			
+MASERATI	MC20				M240:2020-
+SKODA	래피드	Rapid			1세대:2012-2023
+SKODA	룸스터	Roomster			5J:2006-2015
+SKODA	수퍼브	Superb			4세대:2023-|3V:2015-2023|3T:2008-2015|3U:2001-2008
+SKODA	스칼라	Scala			1세대:2019-
+SKODA	슬라비아	Slavia			
+SKODA	씨티고	Citigo			1세대:2011-2019
+SKODA	에픽	Epiq		E	
+SKODA	엔야크	Enyaq	Skoda-Enyaq	E	1세대:2020-
+SKODA	엘록	Elroq		E	1세대:2025-
+SKODA	예티	Yeti			5L:2009-2017
+SKODA	옥타비아	Octavia	Skoda-Octavia		NX:2020-|5E:2013-2019|1Z:2004-2013|1U:1996-2010
+SKODA	카로크	Karoq	Skoda-Karoq		NU7:2017-
+SKODA	카미크	Kamiq			1세대:2019-
+SKODA	카일라크	Kylaq			
+SKODA	코디악	Kodiaq			2세대:2024-|1세대:2016-2024
+SKODA	쿠샤크	Kushaq			
+SKODA	파비아	Fabia			PJ:2021-|NJ:2014-2022|5J:2007-2014|6Y:1999-2007
+SKODA	펠리시아	Felicia			
+SEAT	레온	Leon	SEAT-Leon		KL:2020-|5F:2012-2020|1P:2005-2012|1M:1999-2005
+SEAT	미	Mii	SEAT-Mii		1세대:2011-2021
+SEAT	미 일렉트릭	Mii Electric	SEAT-Mii-Electric	E	1세대:2019-2021
+SEAT	아로나	Arona	SEAT-Arona		1세대:2017-
+SEAT	아로사	Arosa			
+SEAT	아테카	Ateca	SEAT-Ateca		1세대:2016-
+SEAT	알테아	Altea			5P:2004-2015
+SEAT	알테아 XL	Altea XL			
+SEAT	알함브라	Alhambra	SEAT-Alhambra		2세대:2010-2020|1세대:1996-2010
+SEAT	엑세오	Exeo			3R:2008-2013
+SEAT	이비자	Ibiza	SEAT-Ibiza		6F:2017-|6J:2008-2017|6L:2002-2008|6K:1993-2002
+SEAT	잉카	Inca			
+SEAT	코르도바	Cordoba			6L:2002-2009
+SEAT	타라코	Tarraco	SEAT-Tarraco		1세대:2018-
+SEAT	톨레도	Toledo			KG:2012-2019|5P:2004-2009|1M:1998-2004
+CUPRA	라발	Raval		E	
+CUPRA	레온	Leon	CUPRA-Leon		KL:2020-
+CUPRA	본	Born	CUPRA-Born	E	1세대:2021-
+CUPRA	아테카	Ateca			1세대:2018-
+CUPRA	타바스칸	Tavascan	CUPRA-Tavascan	E	1세대:2024-
+CUPRA	테라마르	Terramar	CUPRA-Terramar		1세대:2024-
+CUPRA	포멘토	Formentor	CUPRA-Formentor		1세대:2020-
+BENTLEY	뮬산	Mulsanne			1세대:2010-2020
+BENTLEY	벤테이가	Bentayga	Bentley-Bentayga		1세대:2015-
+BENTLEY	브루클랜즈	Brooklands			
+BENTLEY	아르나지	Arnage			1세대:1998-2009
+BENTLEY	아주르	Azure			
+BENTLEY	컨티넨탈 GT	Continental GT			3세대:2018-|2세대:2011-2018|1세대:2003-2011
+BENTLEY	플라잉 스퍼	Flying Spur			3세대:2019-|2세대:2013-2019|1세대:2005-2013
+LAMBORGHINI	가야르도	Gallardo			L140:2003-2013
+LAMBORGHINI	디아블로	Diablo			1세대:1990-2001
+LAMBORGHINI	레부엘토	Revuelto			1세대:2023-
+LAMBORGHINI	무르시엘라고	Murcielago			L147:2001-2010
+LAMBORGHINI	아벤타도르	Aventador			LB834:2011-2022
+LAMBORGHINI	우라칸	Huracan			LB724:2014-2024
+LAMBORGHINI	우루스	Urus			1세대:2018-
+LAMBORGHINI	테메라리오	Temerario			1세대:2025-
+ROLLS_ROYCE	고스트	Ghost			RR21:2020-|RR04:2009-2020
+ROLLS_ROYCE	던	Dawn			RR06:2015-2022
+ROLLS_ROYCE	레이스	Wraith			RR05:2013-2022
+ROLLS_ROYCE	스펙터	Spectre		E	RR25:2023-
+ROLLS_ROYCE	실버 세라프	Silver Seraph			
+ROLLS_ROYCE	컬리넌	Cullinan			RR31:2018-
+ROLLS_ROYCE	팬텀	Phantom			RR11 (8세대):2017-|RR01 (7세대):2003-2016
+FERRARI	라페라리	LaFerrari			
+FERRARI	로마	Roma			F169:2020-2025
+FERRARI	아말피	Amalfi			
+FERRARI	엔초	Enzo			
+FERRARI	캘리포니아	California			F149:2008-2017
+FERRARI	포르토피노	Portofino			F164:2017-2023
+FERRARI	푸로산게	Purosangue			F175:2022-
+FERRARI	12칠린드리	12Cilindri			
+FERRARI	296				F171:2021-
+FERRARI	296 GTB				
+FERRARI	360				F131:1999-2005
+FERRARI	458	458, 458 Italia			F142:2009-2015
+FERRARI	488				F142M:2015-2020
+FERRARI	599				F141:2006-2012
+FERRARI	612				F137:2004-2011
+FERRARI	812				F152M:2017-2024
+FERRARI	F12				F152:2012-2017
+FERRARI	F355				
+FERRARI	F430				F131:2004-2009
+FERRARI	F8				F142MFL:2019-2023
+FERRARI	FF				F151:2011-2016
+FERRARI	GTC4Lusso				F151M:2016-2020
+FERRARI	SF90				F173:2019-2024
+ASTON_MARTIN	라피드	Rapide			1세대:2010-2020
+ASTON_MARTIN	밴티지	Vantage			2세대:2018-|V8 · V12:2005-2017
+ASTON_MARTIN	뱅퀴시	Vanquish			3세대:2024-|2세대:2012-2018|1세대:2001-2007
+ASTON_MARTIN	비라지	Virage			
+ASTON_MARTIN	시그넷	Cygnet			
+ASTON_MARTIN	DB11				1세대:2016-2023
+ASTON_MARTIN	DB12				1세대:2023-
+ASTON_MARTIN	DB9				1세대:2004-2016
+ASTON_MARTIN	DBS				2세대:2018-2023|1세대:2007-2012
+ASTON_MARTIN	DBX				1세대:2020-
+MCLAREN	세나	Senna			
+MCLAREN	아투라	Artura			1세대:2022-
+MCLAREN	540C				
+MCLAREN	570S				
+MCLAREN	600LT				
+MCLAREN	650S				
+MCLAREN	675LT				
+MCLAREN	720S				
+MCLAREN	750S				
+MCLAREN	765LT				
+MCLAREN	GT				
+MCLAREN	MP4-12C				
+MCLAREN	P1				
+LOTUS	에메야	Emeya		E	133:2024-
+LOTUS	에미라	Emira			131:2022-
+LOTUS	에보라	Evora			122:2009-2021
+LOTUS	엑시지	Exige			3세대:2012-2021|2세대:2004-2011|1세대:2000-2001
+LOTUS	엘레트라	Eletre		E	132:2023-
+LOTUS	엘리스	Elise			3세대:2011-2021|2세대:2001-2011|1세대:1996-2001
+LOTUS	유로파	Europa			
+SAAB	9-2X				
+SAAB	9-3				2세대:2003-2014|1세대:1998-2002
+SAAB	9-4X				
+SAAB	9-5				2세대:2010-2012|1세대:1997-2009
+SAAB	9-7X				
+SAAB	900				
+SAAB	9000				
+LADA	그란타	Granta			
+LADA	니바 레전드	Niva Legend			
+LADA	니바 트래블	Niva Travel			
+LADA	라르구스	Largus			
+LADA	베스타	Vesta			
+LADA	이스크라	Iskra			
+LADA	칼리나	Kalina			
+LADA	프리오라	Priora			
+LADA	2110				
+LADA	2114				
+LADA	XRAY				
+TOGG	T10F			E	
+TOGG	T10X			E	
+BYD	아토 3	ATTO 3	BYD-Atto-3		1세대 (해외):2022-
+BYD	씰	Seal			
+BYD	씨라이언 7	Sealion 7			
+BYD	덴자 D9	Denza D9			
+BYD	돌핀	Dolphin		E	1세대:2021-
+BYD	돌핀 미니	Dolphin Mini		E	1세대:2023-
+BYD	돌핀 서프	Dolphin Surf		E	
+BYD	디스트로이어 05	Destroyer 05			
+BYD	레오파드 5	Leopard 5			
+BYD	샤크 6	Shark 6			
+BYD	시걸	Seagull		E	1세대:2023-
+BYD	쑹	Song			
+BYD	쑹 프로	Song Pro			
+BYD	쑹 플러스	Song Plus			
+BYD	쑹 L	Song L			
+BYD	씨라이언 5	Sealion 5			
+BYD	씨라이언 6	SEALION 6	BYD-SEALION-6		1세대:2020-
+BYD	씨라이언 8	Sealion 8			
+BYD	씰 6	Seal 6			
+BYD	씰 U	Seal U			
+BYD	아토 1	ATTO 1		E	
+BYD	아토 2	ATTO 2		E	
+BYD	위안 업	Yuan Up		E	
+BYD	위안 프로	Yuan Pro		E	
+BYD	위안 플러스	Yuan Plus		E	
+BYD	친	Qin			
+BYD	친 플러스	Qin Plus			
+BYD	친 L	Qin L			
+BYD	탕	Tang			
+BYD	한	Han		E	1세대:2020-
+BYD	E6			E	
+BYD	F3				
+BYD	M6			E	
+BYD	T3			E	
+MG	글로스터	Gloster			
+MG	마블 R	Marvel R		E	
+MG	사이버스터	Cyberster		E	1세대:2023-
+MG	애스터	Astor			
+MG	원	One	MG-One		1세대:2021-
+MG	윈저	Windsor		E	
+MG	익스텐더	Extender			
+MG	코멧	Comet		E	1세대:2023-
+MG	헥터	Hector			2세대:2023-|1세대:2019-2022
+MG	GS				
+MG	GT				
+MG	HS		MG-HS		2세대:2024-|1세대:2018-2024
+MG	IM5			E	
+MG	IM6			E	
+MG	MG3		MG-MG3		2세대:2024-|1세대:2011-2024
+MG	MG4		MG-MG4	E	1세대:2022-
+MG	MG5		MG-MG5		2세대:2020-|1세대:2012-2018
+MG	MG6				2세대:2017-|1세대:2009-2016
+MG	MG7		MG-MG7		2세대:2023-|1세대:2007-2013
+MG	MGS5			E	
+MG	MGS6			E	
+MG	RX5				
+MG	RX8				
+MG	TF				
+MG	ZR				
+MG	ZS		MG-ZS		2세대:2021-|1세대:2017-2020
+MG	ZS EV		MG-ZS-EV	E	1세대:2019-
+GEELY	갤럭시 E5	Galaxy E5		E	
+GEELY	갤럭시 E8	Galaxy E8		E	
+GEELY	몬자로	Monjaro			
+GEELY	보위에	Boyue			
+GEELY	비전	Vision			
+GEELY	스타레이	Starray			
+GEELY	스타십 7	Starship 7			
+GEELY	싱위에	Xingyue			
+GEELY	아즈카라	Azkarra			
+GEELY	아틀라스	Atlas			
+GEELY	엠그란드	Emgrand			
+GEELY	오카방고	Okavango			
+GEELY	지오메트리 A	Geometry A		E	
+GEELY	지오메트리 C	Geometry C		E	
+GEELY	쿨레이	Coolray			
+GEELY	투겔라	Tugella			
+GEELY	판다 미니	Panda Mini		E	
+GEELY	프리페이스	Preface			
+GEELY	EX2			E	
+GEELY	EX5			E	
+GEELY	GX3				
+ZEEKR	믹스	Mix		E	
+ZEEKR	001			E	
+ZEEKR	007			E	
+ZEEKR	009			E	1세대:2022-
+ZEEKR	7GT			E	
+ZEEKR	7X			E	
+ZEEKR	X			E	
+LYNK_CO	01				
+LYNK_CO	02				
+LYNK_CO	03				
+LYNK_CO	05				
+LYNK_CO	06				
+LYNK_CO	08				
+LYNK_CO	09				
+CHERY	아리조 5	Arrizo 5			
+CHERY	아리조 6	Arrizo 6			
+CHERY	아리조 8	Arrizo 8			
+CHERY	아이카 03	iCar 03		E	
+CHERY	엑시드 LX	Exeed LX			
+CHERY	엑시드 RX	Exeed RX			
+CHERY	엑시드 TXL	Exeed TXL			
+CHERY	엑시드 VX	Exeed VX			
+CHERY	오모다 5	Omoda 5			
+CHERY	오모다 C7	Omoda C7			
+CHERY	오모다 C9	Omoda C9			
+CHERY	오모다 E5	Omoda E5		E	
+CHERY	재쿠 J5	Jaecoo J5			
+CHERY	재쿠 J7	Jaecoo J7			1세대:2023-
+CHERY	재쿠 J8	Jaecoo J8			
+CHERY	제투어 대싱	Jetour Dashing			
+CHERY	제투어 T1	Jetour T1			
+CHERY	제투어 T2	Jetour T2			
+CHERY	제투어 X50	Jetour X50			
+CHERY	제투어 X70	Jetour X70			
+CHERY	제투어 X90	Jetour X90			
+CHERY	티고 2	Tiggo 2			
+CHERY	티고 3	Tiggo 3			
+CHERY	티고 4	Tiggo 4			
+CHERY	티고 5X	Tiggo 5X			
+CHERY	티고 7	Tiggo 7, Tiggo 7 Pro			3세대:2024-|2세대:2020-2024|1세대:2016-2020
+CHERY	티고 8	Tiggo 8			2세대:2024-|1세대:2017-2024
+CHERY	티고 8 프로	Tiggo 8 Pro			
+CHERY	티고 9	Tiggo 9			
+CHERY	eQ1			E	
+CHERY	QQ				
+GREAT_WALL	스티드	Steed			
+GREAT_WALL	오라 굿캣	ORA Good Cat		E	
+GREAT_WALL	오라 03	ORA 03		E	
+GREAT_WALL	오라 07	ORA 07		E	
+GREAT_WALL	윙글 5	Wingle 5			
+GREAT_WALL	윙글 7	Wingle 7			
+GREAT_WALL	캐넌	Cannon			
+GREAT_WALL	캐넌 알파	Cannon Alpha			
+GREAT_WALL	탱크 300	Tank 300			
+GREAT_WALL	탱크 400	Tank 400			
+GREAT_WALL	탱크 500	Tank 500			
+GREAT_WALL	탱크 700	Tank 700			
+GREAT_WALL	포어	Poer			
+GREAT_WALL	하발 다고	Haval Dargo			
+GREAT_WALL	하발 졸리온	Haval Jolion	Haval-Jolion		1세대:2021-
+GREAT_WALL	하발 F7	Haval F7			
+GREAT_WALL	하발 H1	Haval H1			
+GREAT_WALL	하발 H2	Haval H2			
+GREAT_WALL	하발 H5	Haval H5			
+GREAT_WALL	하발 H6	Haval H6			
+GREAT_WALL	하발 H7	Haval H7			
+GREAT_WALL	하발 H9	Haval H9			2세대:2025-2026|1세대:2015-2024
+GREAT_WALL	하발 M6	Haval M6			
+GREAT_WALL	호버	Hover			
+GREAT_WALL	WEY 03				
+GREAT_WALL	WEY 05				
+GREAT_WALL	WEY 07				
+GREAT_WALL	WEY VV5				
+GREAT_WALL	WEY VV7				
+CHANGAN	디팔 L07	Deepal L07			
+CHANGAN	디팔 S05	Deepal S05			
+CHANGAN	디팔 S07	Deepal S07	Changan-Deepal-S07		1세대:2023-
+CHANGAN	루민	Lumin		E	
+CHANGAN	아바타 11	Avatr 11		E	
+CHANGAN	아바타 12	Avatr 12		E	
+CHANGAN	알스빈	Alsvin			
+CHANGAN	이아도	Eado			
+CHANGAN	헌터	Hunter			
+CHANGAN	CS35 플러스	CS35 Plus			
+CHANGAN	CS55 플러스	CS55 Plus			
+CHANGAN	CS75 플러스	CS75 Plus			
+CHANGAN	CS85				
+CHANGAN	CS95				
+CHANGAN	UNI-K				
+CHANGAN	UNI-S				
+CHANGAN	UNI-T				
+CHANGAN	UNI-V				
+GAC	아이온 LX	Aion LX		E	
+GAC	아이온 S	Aion S		E	
+GAC	아이온 UT	Aion UT		E	
+GAC	아이온 V	AION V	GAC-AION-V	E	2세대:2024-
+GAC	아이온 Y	Aion Y		E	
+GAC	엠쿠	Emkoo			
+GAC	엠파우	Empow			1세대:2021-2026
+GAC	하입텍 HT	Hyptec HT		E	
+GAC	GN8				
+GAC	GS3				
+GAC	GS4				
+GAC	GS5				
+GAC	GS8				
+GAC	M8				
+DONGFENG	나미 01	Nammi 01		E	
+DONGFENG	리치 6	Rich 6			
+DONGFENG	박스	Box		E	
+DONGFENG	보야 드림	Voyah Dream			
+DONGFENG	보야 패션	Voyah Passion			
+DONGFENG	보야 프리	Voyah Free			Free+:2025-|1세대:2021-2025
+DONGFENG	세레스 3	Seres 3			1세대:2019-
+DONGFENG	에올루스 AX7	Aeolus AX7			
+DONGFENG	에올루스 S30	Aeolus S30			
+DONGFENG	포팅 T5	Forthing T5			
+DONGFENG	DFSK 펑광 580	DFSK Fengon 580			
+DONGFENG	DFSK C31				
+DONGFENG	DFSK C35				
+ROEWE	350				
+ROEWE	550				
+ROEWE	750				
+ROEWE	950				
+ROEWE	D7				
+ROEWE	Ei5			E	
+ROEWE	i5				
+ROEWE	i6				
+ROEWE	RX3				
+ROEWE	RX5				
+ROEWE	RX8				
+MAXUS	딜리버 9	Deliver 9			
+MAXUS	D60				
+MAXUS	D90				
+MAXUS	eDeliver 3			E	1세대:2020-
+MAXUS	eDeliver 5			E	
+MAXUS	eDeliver 7			E	
+MAXUS	eDeliver 9			E	
+MAXUS	eTerron 9			E	
+MAXUS	EUNIQ 5			E	
+MAXUS	EUNIQ 6			E	
+MAXUS	G10				
+MAXUS	G50				
+MAXUS	G90				
+MAXUS	MIFA 7			E	
+MAXUS	MIFA 9			E	
+MAXUS	T60				
+MAXUS	T70				
+MAXUS	T90				
+MAXUS	T90 EV			E	
+MAXUS	V80				
+WULING	바오쥔 옙	Baojun Yep		E	
+WULING	바오쥔 510	Baojun 510			
+WULING	바오쥔 530	Baojun 530			
+WULING	바오쥔 730	Baojun 730			
+WULING	바오쥔 E100	Baojun E100		E	
+WULING	바오쥔 RS-5	Baojun RS-5			
+WULING	빅토리	Victory			
+WULING	빙고	Bingo		E	
+WULING	스타라이트	Starlight			
+WULING	알마즈	Almaz			
+WULING	알베즈	Alvez			
+WULING	에어 EV	Air EV		E	
+WULING	코르테즈	Cortez			
+WULING	콘페로	Confero			
+WULING	클라우드 EV	Cloud EV		E	
+WULING	포르모	Formo			
+WULING	훙광 미니 EV	Hongguang Mini EV		E	
+JAC	리파인	Refine			
+JAC	e-JS1			E	
+JAC	E-JS4			E	
+JAC	J7				
+JAC	JS2				
+JAC	JS3				
+JAC	JS4				
+JAC	JS6				
+JAC	S2				
+JAC	S3				
+JAC	S4				
+JAC	S5				
+JAC	T6				
+JAC	T8				
+JAC	T9				
+BAIC	아크폭스 알파 S	Arcfox Alpha S		E	
+BAIC	아크폭스 알파 T	Arcfox Alpha T		E	
+BAIC	BJ30				
+BAIC	BJ40				
+BAIC	BJ60				
+BAIC	BJ80				
+BAIC	EU5			E	
+BAIC	EX5			E	
+BAIC	X3				
+BAIC	X35				
+BAIC	X5				
+BAIC	X55				
+BAIC	X7				
+FAW	베스튠 B70	Bestune B70			
+FAW	베스튠 T55	Bestune T55			
+FAW	베스튠 T77	Bestune T77			
+FAW	훙치 E-HS9	Hongqi E-HS9		E	
+FAW	훙치 E-QM5	Hongqi E-QM5		E	
+FAW	훙치 EH7	Hongqi EH7		E	
+FAW	훙치 EHS7	Hongqi EHS7		E	
+FAW	훙치 H5	Hongqi H5			
+FAW	훙치 H9	Hongqi H9			
+FAW	훙치 HS3	Hongqi HS3			
+FAW	훙치 HS5	Hongqi HS5			
+FAW	훙치 HS7	Hongqi HS7			
+FAW	V2				
+FAW	V5				
+NIO	온보 L60	Onvo L60		E	
+NIO	파이어플라이	Firefly		E	
+NIO	EC6			E	
+NIO	EC7			E	
+NIO	EL6			E	
+NIO	EL7			E	
+NIO	EL8			E	
+NIO	ES6			E	
+NIO	ES7			E	
+NIO	ES8			E	
+NIO	ET5			E	
+NIO	ET7			E	
+NIO	ET9			E	
+XPENG	G3			E	
+XPENG	G6			E	
+XPENG	G7			E	
+XPENG	G9			E	
+XPENG	MONA M03			E	
+XPENG	P5			E	
+XPENG	P7			E	
+XPENG	X9			E	
+LI_AUTO	원	ONE			
+LI_AUTO	i6			E	
+LI_AUTO	i8			E	
+LI_AUTO	L6				
+LI_AUTO	L7				
+LI_AUTO	L8				
+LI_AUTO	L9				
+LI_AUTO	MEGA			E	
+LEAPMOTOR	B05			E	
+LEAPMOTOR	B10			E	
+LEAPMOTOR	C01			E	
+LEAPMOTOR	C10			E	
+LEAPMOTOR	C11			E	
+LEAPMOTOR	C16			E	
+LEAPMOTOR	T03			E	
+SERES	3				
+SERES	5			E	
+SERES	AITO M5				
+SERES	AITO M7				
+SERES	AITO M8				
+SERES	AITO M9				
+XIAOMI	SU7			E	
+XIAOMI	YU7			E	
+TATA	나노	Nano			
+TATA	넥슨	Nexon			
+TATA	넥슨 EV	Nexon EV		E	
+TATA	만자	Manza			
+TATA	볼트	Bolt			
+TATA	사파리	Safari			
+TATA	수모	Sumo			
+TATA	시에라	Sierra			
+TATA	아리아	Aria			
+TATA	알트로즈	Altroz			1세대:2020-
+TATA	인디고	Indigo			
+TATA	인디카	Indica			
+TATA	제논	Xenon			
+TATA	제스트	Zest			
+TATA	커브	Curvv			
+TATA	커브 EV	Curvv EV		E	
+TATA	티고르	Tigor			
+TATA	티고르 EV	Tigor EV		E	
+TATA	티아고	Tiago			2세대:2025-|1세대:2016-2024
+TATA	티아고 EV	Tiago EV		E	
+TATA	펀치	Punch			
+TATA	펀치 EV	Punch EV		E	
+TATA	해리어	Harrier			1세대:2019-
+TATA	해리어 EV	Harrier EV		E	
+TATA	헥사	Hexa			
+MAHINDRA	마라조	Marazzo			
+MAHINDRA	볼레로	Bolero			
+MAHINDRA	스콜피오	Scorpio			
+MAHINDRA	스콜피오-N	Scorpio-N			
+MAHINDRA	알투라스	Alturas			
+MAHINDRA	타르	Thar			
+MAHINDRA	픽업	Pik Up			
+MAHINDRA	BE 6			E	1세대:2025-
+MAHINDRA	KUV100				
+MAHINDRA	TUV300				
+MAHINDRA	XEV 9e			E	
+MAHINDRA	XUV 3XO				
+MAHINDRA	XUV300				
+MAHINDRA	XUV400			E	
+MAHINDRA	XUV500				
+MAHINDRA	XUV700				
+PROTON	사가	Saga			
+PROTON	사트리아	Satria			
+PROTON	수프리마 S	Suprima S			
+PROTON	아이리즈	Iriz			
+PROTON	엑소라	Exora			
+PROTON	와자	Waja			
+PROTON	위라	Wira			
+PROTON	인스피라	Inspira			
+PROTON	퍼다나	Perdana			
+PROTON	페르소나	Persona			
+PROTON	프레베	Preve			
+PROTON	e.MAS 5			E	
+PROTON	e.MAS 7			E	
+PROTON	Gen-2				
+PROTON	S70				
+PROTON	X50				
+PROTON	X70				
+PROTON	X90				
+PERODUA	노티카	Nautica			
+PERODUA	마이비	Myvi			
+PERODUA	베자	Bezza			1세대:2016-
+PERODUA	비바	Viva			
+PERODUA	아루즈	Aruz			
+PERODUA	아티바	Ativa			
+PERODUA	알자	Alza			
+PERODUA	액시아	Axia			
+PERODUA	칸칠	Kancil			
+PERODUA	케나리	Kenari			
+PERODUA	켈리사	Kelisa			
+PERODUA	켐바라	Kembara			
+PERODUA	QV-E			E	
+VINFAST	럭스 A2.0	Lux A2.0			
+VINFAST	럭스 SA2.0	Lux SA2.0			
+VINFAST	파딜	Fadil			
+VINFAST	VF 3			E	
+VINFAST	VF 5			E	
+VINFAST	VF 6			E	
+VINFAST	VF 7			E	
+VINFAST	VF 8			E	
+VINFAST	VF 9			E	
+VINFAST	VF e34			E	
+HOLDEN	로데오	Rodeo			
+HOLDEN	말리부	Malibu			
+HOLDEN	바리나	Barina			
+HOLDEN	벡트라	Vectra			
+HOLDEN	볼트	Volt			
+HOLDEN	비바	Viva			
+HOLDEN	스테이츠맨	Statesman			
+HOLDEN	스파크	Spark			
+HOLDEN	아스트라	Astra			
+HOLDEN	아카디아	Acadia			
+HOLDEN	에피카	Epica			
+HOLDEN	유트	Ute			
+HOLDEN	이쿼녹스	Equinox			
+HOLDEN	인시그니아	Insignia			
+HOLDEN	자피라	Zafira			
+HOLDEN	카프리스	Caprice			
+HOLDEN	칼레이	Calais			
+HOLDEN	캡티바	Captiva			
+HOLDEN	코모도어	Commodore	Holden-Commodore		ZB:2018-2020|VE · VF:2006-2017|VT ~ VZ:1997-2007|VN · VP · VR · VS:1990-1997
+HOLDEN	콜로라도	Colorado	Holden-Colorado		RG:2012-2020|RC:2008-2012
+HOLDEN	콤보	Combo			
+HOLDEN	크루즈	Cruze	Holden-Cruze		JG · JH:2009-2016|YG:2002-2006
+HOLDEN	트랙스	Trax			
+HOLDEN	트레일블레이저	Trailblazer			
+OTHER	24V 트럭 · 버스 · 건설기계	Truck, Bus			
