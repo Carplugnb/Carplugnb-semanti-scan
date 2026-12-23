@@ -76,6 +76,8 @@ fun truckTests(check: (String, Boolean, Any?) -> Unit) {
         val seen = mutableListOf<Double?>(); val cool = listOfNotNull(dev.semanti.scan.core.obd.Pids.find("coolant"))
         val both = J1939.survey(e, 0.6) { _, _ -> seen += o.readPids(cool).firstOrNull()?.value }      // 듣기 단계 사이마다 엔진에 물어요
         ok("묻기와 듣기를 번갈아 해도 둘 다 온전함", seen.size == 4 && seen.all { it == 82.0 } && both.vin == t.vin && both.nodes.first { it.sa == 0 }.let { n -> n.active.size == 3 && n.previous.size == 2 && "HYUNDAI" in n.info }, seen to both.nodes.first { it.sa == 0 })
+        J1939.enter(e); val found = dev.semanti.scan.core.uds.UdsService(e).scan29(listOf(0x00, 0x03, 0x0B, 0x17)).map { it.tx }
+        ok("방송을 듣다 말았어도 제어기 찾기가 처음부터 제대로 됨", found.toSet() == setOf("18DA00F1", "18DA03F1", "18DA0BF1", "18DA17F1"), found); e.listening = null
         val picked = FullScan(e).run(null, only = setOf(0x18DA0BF1), brandHint = Brand.HYUNDAI)
         ok("유로6: 고른 제어기만", picked.systems.map { it.tx } == listOf("18DA0BF1") && picked.obdDtcs.isEmpty(), picked.systems)
         // 제어기 하나만 소거: 다른 제어기 고장은 그대로 남아야 해요

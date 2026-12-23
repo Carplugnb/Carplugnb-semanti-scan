@@ -248,6 +248,7 @@ class UdsService(private val elm: ElmConnection) {
         val hits = mutableListOf<ScanHit>()
         @Suppress("NAME_SHADOWING") val ids = ids.distinct()
         elm.exclusive {
+            ready()
             setTimeout(100)
             ids.forEachIndexed { idx, id ->
                 onProgress(idx + 1, ids.size)
@@ -279,6 +280,7 @@ class UdsService(private val elm: ElmConnection) {
         val ids = EcuHints.fullRange().filter { "%03X".format(it) !in skip }
         val hits = mutableListOf<ScanHit>()
         elm.exclusive {
+            ready()
             setTimeout(80)
             ids.forEachIndexed { idx, id ->
                 onProgress(idx + 1, ids.size)
@@ -301,6 +303,7 @@ class UdsService(private val elm: ElmConnection) {
     fun scan29(each: Collection<Int> = emptyList(), onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
         val hits = linkedMapOf<String, ScanHit>()
         elm.exclusive {
+            ready()     // 다른 화면이 방송을 듣던 중이면 진단 모드로 돌려놓고 시작해요
             setTimeout(150)
             if (profile.supportsMask) runCatching {
                 onProgress(1, 2)

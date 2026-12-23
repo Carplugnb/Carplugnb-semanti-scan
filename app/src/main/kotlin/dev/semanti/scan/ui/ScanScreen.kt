@@ -168,7 +168,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
     val focusHex = focus?.first?.let { "%03X".format(it) }
     // 검색 중에는 볼 시스템을 미리 다 늘어놓고 끝나는 대로 제자리에서 채워요. 지난 결과와 섞이거나 칸이 튀지 않아요
     val plan = if (run.running && focusHex == null) run.plan else emptyList()
-    val r = if (run.running && focusHex == null && (plan.isNotEmpty() || run.live.isNotEmpty())) dev.semanti.scan.core.obd.ScanReport(System.currentTimeMillis(), 0.0, null, "", emptyList(), emptyList(), run.live) else report
+    val r = if (run.running && focusHex == null) dev.semanti.scan.core.obd.ScanReport(System.currentTimeMillis(), 0.0, null, "", emptyList(), emptyList(), run.live) else report
 
     /** 재검색: 지난번과 같은 방식(엔진만·선택·정밀)으로 */
     fun again() = ScanRunner.start(if (focus != null) ScanRunner.Request(only = setOf(focus.first), focus = focus) else ScanRunner.last.copy(focus = null).let { if (it.only != null && ScanRunner.last.focus != null) ScanRunner.Request() else it })
@@ -185,7 +185,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
     InnerBack(open && !twoPane) { close() }
 
     Column(Modifier.fillMaxSize()) {
-        if (focusHex != null) PaneTitle("${focus.second}  ·  $focusHex") else TabStrip(listOf("시스템", "고장코드"), if (byCode) 1 else 0) { byCode = it == 1 }
+        if (focusHex != null) PaneTitle("${focus.second}  ·  ${HeavyEcus.shown(focusHex)}") else TabStrip(listOf("시스템", "고장코드"), if (byCode) 1 else 0) { byCode = it == 1 }
         // 끝나는 순간 상태가 비워져요. 접히는 동안에는 마지막 단계와 %를 그대로 보여 줘요
         Reveal(run.takeIf { it.busy }) { run ->
             Column(Modifier.padding(horizontal = sidePad, vertical = 8.dp)) {
@@ -239,7 +239,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                             item(key = "time", span = { GridItemSpan(maxLineSpan) }) { Text(if (run.running) "끝난 시스템부터 결과가 나와요" else java.text.SimpleDateFormat("M월 d일 HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt)) + "에 ${"%.1f".format(r.seconds)}초 동안 검색했어요" + if (r.stopped) "(중간에 멈춤)" else "",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             // 표준 OBD 칸은 검색하는 동안에도 자리를 지켜요(끝나는 순간 다른 칸이 밀리지 않게)
-                            val obdPlan = plan.any { it.first == "7E0" } && (group == null || group == SystemGroup.POWERTRAIN)
+                            val obdPlan = plan.any { AppGraph.isEngine(it.first) } && conn.truck?.let { it.unitsOnly || it.dialect == dev.semanti.scan.core.elm.Dialect.J1939 } != true && (group == null || group == SystemGroup.POWERTRAIN)
                             if ((obdOk || obdPlan) && filter < 2 && query.isBlank()) item(key = "OBD") { SystemCard(obdSys.name, "OBD", obdSys.takeIf { !obdPlan }, selected == "OBD", wait = if (!obdPlan) null else if (run.frac < 0.14f) "읽는 중" else "읽음") { if (!obdPlan) { selected = "OBD"; selCode = null } } }
                             items(shown, key = { it.tx }) { c -> SystemCard(c.name, c.tx, c.result, selected == c.tx, Modifier.animateItem(), wait = if (!run.running) null else if (c.name == now) "읽는 중" else "대기") { if (c.result != null) { selected = c.tx; selCode = null } } }
                         }
