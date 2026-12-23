@@ -9,8 +9,10 @@ import kotlin.random.Random
  * 고장: P0300(실화, 3번 실린더 실화 많음), P0171(희박), 임시 P0420, ABS C1611.
  * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
  */
-class FakeElm327(private val clone: Boolean = true, private val latencyMs: Long = 0, private val noMode09Vin: Boolean = false,
+class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private val noMode09Vin: Boolean = false,
                  private val quirks: Quirks = Quirks()) : ElmTransport {
+    /** 한 번 묻고 답하는 데 걸리는 시간. 느린 블루투스 진단기를 흉내 낼 때 늘려요 */
+    @Volatile var latencyMs = latencyMs
     /**
      * 실차에서 본 어댑터·ECU 버릇(자체 검사용). 기본값은 전부 꺼짐이라 데모 차량은 그대로예요.
      * 현장 기록 2026-12-21 의 v1.5 클론 = noCraReset + maskOk(true), 스타리아 엔진 ECU = manyDtcsOn + bufferFrames, 현대 KMF 상용차 엔진 ECU = pendingOn

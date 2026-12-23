@@ -58,6 +58,15 @@
      "covers": []
     },
     {
+     "name": "JSpecify",
+     "by": "The JSpecify Authors",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "covers": [
+      "org.jspecify:"
+     ]
+    },
+    {
      "name": "PdfBox-Android",
      "by": "Tom Roush · The Apache Software Foundation · Adobe",
      "license": "Apache-2.0 외",

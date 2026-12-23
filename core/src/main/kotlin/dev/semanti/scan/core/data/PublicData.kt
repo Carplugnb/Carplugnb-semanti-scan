@@ -18,18 +18,43 @@ object ObdEx {
             "symptoms" to symptoms, "repairDifficulty" to difficulty, "relatedCodes" to related, "source" to SOURCE, "language" to "en")
     }
 
-    private val db: Map<String, Any?> by lazy {
+    private const val QUOTE: Byte = 34; private const val ESCAPE: Byte = 92; private const val OPEN: Byte = 123; private const val CLOSE: Byte = 125; private const val LIST: Byte = 91; private const val LIST_END: Byte = 93
+
+    /** 풀어 둔 자료(글자 그대로)와 코드마다 그 안의 자리(시작 32비트, 끝 32비트) */
+    private class Index(val raw: ByteArray, val at: Map<String, Long>)
+
+    /**
+     * 9천여 개(4.4MB)를 한꺼번에 풀면 폰에서 화면이 몇 초 멈춰요. 그래서 코드마다 어디에 있는지만 훑어 두고, 찾는 코드만 그때 풀어요.
+     * 자료 모양은 {"B0001":{…},"B0002":{…}} — 바깥 이름만 읽고 안쪽은 괄호 짝만 맞춰 건너뛰어요
+     */
+    private val db: Index by lazy {
         runCatching {
-            val input = ObdEx::class.java.getResourceAsStream("/obdex.json.gz") ?: return@runCatching emptyMap<String, Any?>()
-            Json.parse(GZIPInputStream(input).bufferedReader(Charsets.UTF_8).readText()).obj()
-        }.getOrElse { emptyMap() }
+            val b = GZIPInputStream(ObdEx::class.java.getResourceAsStream("/obdex.json.gz")!!, 65536).use { it.readBytes() }
+            val at = HashMap<String, Long>(20_000); var i = 1
+            while (i < b.size) {
+                if (b[i] != QUOTE) { i++; continue }
+                val k = ++i; while (b[i] != QUOTE) i++
+                val name = String(b, k, i - k, Charsets.US_ASCII); i++
+                while (b[i] != OPEN) i++
+                val from = i; var depth = 0; var text = false
+                do {
+                    val c = b[i]
+                    if (text) { if (c == ESCAPE) i++ else if (c == QUOTE) text = false }
+                    else if (c == QUOTE) text = true else if (c == OPEN || c == LIST) depth++ else if (c == CLOSE || c == LIST_END) depth--
+                    i++
+                } while (depth > 0)
+                at[name] = from.toLong().shl(32) or i.toLong()
+            }
+            Index(b, at)
+        }.getOrElse { Index(ByteArray(0), emptyMap()) }
     }
-    val size get() = db.size
-    fun codes(): Set<String> = db.keys
+    val size get() = db.at.size
+    fun codes(): Set<String> = db.at.keys
 
     fun get(code: String): Info? {
         val c = code.uppercase().substringBefore('-').trim()
-        val m = db[c]?.obj() ?: return null
+        val p = db.at[c] ?: return null; val from = (p ushr 32).toInt()
+        val m = Json.parse(String(db.raw, from, (p and 0xFFFFFFFFL).toInt() - from, Charsets.UTF_8)).obj()
         val lk = mapOf("h" to "높음", "m" to "중간", "l" to "낮음")
         return Info(c, m.str("t") ?: "", m["c"].arr().map { p -> p.arr().let { (lk[it.getOrNull(0)?.toString()] ?: "") to (it.getOrNull(1)?.toString() ?: "") } },
             m["s"].arr().map { it.toString() }, m.str("d") ?: "", m["r"].arr().map { it.toString() })

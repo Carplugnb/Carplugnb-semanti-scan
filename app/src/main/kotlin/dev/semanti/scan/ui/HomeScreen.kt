@@ -100,8 +100,9 @@ fun HomeScreen(activity: MainActivity) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = if (shortWindow) 8.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tight) Column { notices() }
                 // 제일 많이 누르는 고장코드 검색만 브랜드색으로
-                TileGrid(main, top) { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
-                TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }
+                val tile: @Composable (M, Modifier) -> Unit = { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
+                // 두 묶음의 줄 수가 같으면 이어서 놔요(큰 글씨 두 줄 배치에서 가운데 칸이 비지 않게)
+                if (top == cols) TileGrid(main + menu, cols, tile) else { TileGrid(main, top, tile); TileGrid(menu, cols, tile) }
             }
         }
         FunctionKeys(listOf(

@@ -17,12 +17,17 @@ object DtcKo {
     private val maxN by lazy { terms.keys.maxOfOrNull { it.size } ?: 1 }
     private val TOKEN = Regex("""\(|\)|[,?:]|'[^']*'|[^\s(),?:]+""")
 
+    // 고장코드 표가 그려질 때마다 불려서, 규칙은 한 번만 만들어 둬요
+    private val LOST = Regex("^Lost Communication With (.+)$"); private val INVALID = Regex("^Invalid Data Received From (.+)$")
+    private val SOFT = Regex("^Software Incompatibility With (.+)$"); private val REPLACE = Regex("^Replace (.+)$")
+    private val GAP = Regex(" ([,?:])"); private val SPACES = Regex("\\s+")
+
     fun translate(title: String): String {
         val t = title.trim()
-        Regex("^Lost Communication With (.+)$").find(t)?.let { return translate(it.groupValues[1]) + " 통신 끊김" }
-        Regex("^Invalid Data Received From (.+)$").find(t)?.let { return translate(it.groupValues[1]) + "에서 잘못된 데이터 받음" }
-        Regex("^Software Incompatibility With (.+)$").find(t)?.let { return translate(it.groupValues[1]) + " 소프트웨어 호환 안 됨" }
-        Regex("^Replace (.+)$").find(t)?.let { return translate(it.groupValues[1]) + " 교체 필요" }
+        LOST.find(t)?.let { return translate(it.groupValues[1]) + " 통신 끊김" }
+        INVALID.find(t)?.let { return translate(it.groupValues[1]) + "에서 잘못된 데이터 받음" }
+        SOFT.find(t)?.let { return translate(it.groupValues[1]) + " 소프트웨어 호환 안 됨" }
+        REPLACE.find(t)?.let { return translate(it.groupValues[1]) + " 교체 필요" }
         val w = TOKEN.findAll(t).map { it.value }.toList()
         val out = ArrayList<String>(); var i = 0
         while (i < w.size) {
@@ -38,6 +43,6 @@ object DtcKo {
                 else -> { out += w[i]; i++ }
             }
         }
-        return out.joinToString(" ").replace("( ", "(").replace(" )", ")").replace(Regex(" ([,?:])"), "$1").replace(Regex("\\s+"), " ").trim()
+        return out.joinToString(" ").replace("( ", "(").replace(" )", ")").replace(GAP, "$1").replace(SPACES, " ").trim()
     }
 }

@@ -69,7 +69,7 @@ object DiagRunner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var agent: AgentLoop? = null; private var agentKey = ""
 
-    fun init() { scope.launch(Dispatchers.Default) { Kb.default; Craft.default }   // 처음 물을 때 기다리지 않게 미리 열어 둬요
+    fun init() { scope.launch(Dispatchers.Default) { dev.semanti.scan.core.obd.DtcText.warm(); Kb.default; Craft.default }   // 처음 검색하고 물을 때 기다리지 않게 미리 열어 둬요
         log.value = runCatching { Json.parse(logFile().readText()).arr().map { it.obj() } }.getOrElse { emptyList() } }
     private fun logFile() = File(AppGraph.app.filesDir, "diaglog.json")
 

@@ -204,8 +204,9 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
             val obdSys = SystemResult("OBD", "표준 OBD (배출가스)", if (r.obdDtcs.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", r.obdDtcs)
             val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty()) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || focusHex == "7E0")
             val now = run.step.removeSuffix(" 고장코드")
+            // 칸 표 안에 넣을 때는 표가 이미 여백을 주니까 따로 주지 않아요
             val chips: @Composable (Boolean) -> Unit = { codes ->
-                if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = if (shortWindow && !codes) 0.dp else EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!codes) listOf("전체 ${cells.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "응답 없음 ${r.silentCount}").forEachIndexed { i, l -> PickChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
                     SystemGroup.entries.forEach { g -> PickChip(selected = group == g, onClick = { group = if (group == g) null else g }, label = { Text(g.label) }) }
                 }
@@ -262,7 +263,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
         // 바닥 기능키(스캐너와 같은 자리). 검색을 시작하면 같은 자리의 단추가 '중지'로 바뀌어요
         FunctionKeys(
             listOf(
-                if (run.running) FKey("중지", Icons.Outlined.Close, danger = true, main = true) { ScanRunner.stop() } else FKey(if (r == null) "검색" else "재검색", Icons.Outlined.Refresh, enabled = !run.busy, main = true) { again() },
+                if (run.running) FKey("중지", Icons.Outlined.Close, danger = true, main = true) { ScanRunner.stop() } else FKey(if (r == null) "검색" else "재검색", Icons.Outlined.Refresh, enabled = !run.busy, main = true) { if (!ScanRunner.justEnded) again() },
                 FKey(if (focusHex != null) "소거" else "전체 소거", Icons.Outlined.DeleteOutline, enabled = !run.busy && report != null && targetsHaveCodes(report!!, focusHex), hold = true, danger = true) { ScanRunner.clear(focus) },
                 FKey("AI 진단", Icons.Outlined.SmartToy, enabled = report != null && !run.busy) { dev.semanti.scan.DiagRunner.start(report = AppGraph.lastReport.value); Ui.openAi() },
                 FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() },

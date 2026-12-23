@@ -134,7 +134,7 @@ object LiveState {
     var paused by mutableStateOf(false); var frozenEnd by mutableStateOf(0L); var cursor by mutableStateOf<Long?>(null); var cursorB by mutableStateOf<Long?>(null); var abMode by mutableStateOf(false); val markers = mutableStateListOf<Long>()
     var wiggle by mutableStateOf(false); var holeOnly by mutableStateOf(false); val limits = mutableStateMapOf<String, Wiggle.Limit>()
     /** 어느 연결에서 확인한 지원 항목인지(차를 바꿔 꽂으면 다시 확인) */
-    var checkedFor: Any? = null; var lastValue = 0L
+    var checkedFor by mutableStateOf<Any?>(null); var lastValue = 0L
 
     /** 확장 센서에서 고른 제조사 항목을 실시간 화면으로 */
     fun addMaker(ids: List<String>) { val k = ids.map { "s:$it" }; selected = (selected.filter { !it.startsWith("s:") }.let { l -> if (group == ALL_ITEMS) l.take(6) else l } + k).distinct(); group = null; touched = true; paused = false; view = 0 }
@@ -218,6 +218,8 @@ fun LiveScreen(activity: MainActivity) {
         if (uri != null) runCatching { loadCsv(activity.contentResolver.openInputStream(uri)!!.bufferedReader().readLines().filter { it.isNotBlank() }, uri.lastPathSegment ?: "파일") }
     }
 
+    // 처음 열면 이 차에 있는 항목부터 물어요. 그동안 임시 목록을 보여 줬다가 통째로 바꾸지 않고, 확인하는 중이라고 알려요
+    val checking = AppGraph.elm.let { it != null && L.checkedFor !== it } && !touched && !paused
     // 지원 항목 알아내기(연결마다 한 번)
     LaunchedEffect(AppGraph.elm) {
         val e = AppGraph.elm ?: return@LaunchedEffect
@@ -236,8 +238,8 @@ fun LiveScreen(activity: MainActivity) {
     LaunchedEffect(multi) { if (multi && customs.isNotEmpty() && selected.none { it.startsWith("c:") || it.startsWith("s:") }) { selected = (selected.let { l -> if (group == ALL_ITEMS) l.take(6) else l } + customs.take(8).map { it.key }).distinct(); group = null } }
     // 읽기 루프
     val reading = if (fixedOnly && pinned.isNotEmpty()) selected.filter { it in pinned } else selected
-    LaunchedEffect(reading, paused, diagRunning) {
-        if (paused || diagRunning) return@LaunchedEffect
+    LaunchedEffect(reading, paused, diagRunning, checking) {
+        if (paused || diagRunning || checking) return@LaunchedEffect
         val defs = reading.mapNotNull { k -> if (k[1] == ':') null else Pids.find(k) }
         val makers = reading.filter { it.startsWith("s:") }.mapNotNull { Maker.all()[it] }
         val cps = reading.mapNotNull { k -> if (k.startsWith("c:")) AppGraph.customPids.value.firstOrNull { it.key == k } else null }
@@ -345,7 +347,7 @@ fun LiveScreen(activity: MainActivity) {
     val narrow = maxWidth < 600.dp; val tiny = maxWidth < 350.dp
     val twoColOk = maxWidth > 840.dp; val maxH = maxHeight
     Column(Modifier.fillMaxSize()) {
-        val info: @Composable (Modifier) -> Unit = { m -> Text("%d개 항목, 1초에 %.1f번 읽어요%s%s%s".format(items.size, rate, if (paused) " · 정지" else "", if (recording) " · 기록 ${recRows}줄" else "", if (wiggle) " · 위글" else ""), m,
+        val info: @Composable (Modifier) -> Unit = { m -> Text(if (checking) "이 차에 있는 항목을 확인하는 중" else (if (rate > 0) "%d개 항목, 1초에 %.1f번 읽어요".format(items.size, rate) else "${items.size}개 항목") + "%s%s%s".format(if (paused) " · 정지" else "", if (recording) " · 기록 ${recRows}줄" else "", if (wiggle) " · 위글" else ""), m,
             style = MaterialTheme.typography.bodySmall, maxLines = 1, color = if (recording || wiggle) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
         // 보기 방식. 글씨를 키운 폰에서는 묶음 이름이 잘리지 않게 아래 줄로 내려요
         val stacked = narrow && (tiny || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f)
@@ -356,7 +358,7 @@ fun LiveScreen(activity: MainActivity) {
         Row(Modifier.fillMaxWidth().padding(horizontal = EDGE).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             var gm by remember { mutableStateOf(false) }
             Box(if (narrow) Modifier.weight(1f).padding(end = 8.dp) else Modifier) {
-                DropButton(group?.removePrefix("u:") ?: "직접 고른 항목") { gm = true }
+                DropButton(if (checking) ALL_ITEMS else group?.removePrefix("u:") ?: "직접 고른 항목") { gm = true }
                 DropdownMenu(gm, { gm = false }) {
                     DropdownMenuItem(text = { Text("전체 항목") }, onClick = { gm = false; group = ALL_ITEMS; selected = supported.map { it.key }; fixedOnly = false })
                     Pids.presetNames(engine.kind).forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { gm = false; group = p; selected = Pids.preset(p, engine.kind, supported.takeIf { it.size < Pids.ALL.size }?.map { it.pid }?.toSet()) }) }
@@ -402,8 +404,9 @@ fun LiveScreen(activity: MainActivity) {
 
         val togglePin: (String) -> Unit = { k -> if (k in pinned) pinned.remove(k) else pinned.add(0, k) }
         val cycleUnit: (String) -> Unit = { k -> itemOf(k)?.let { it0 -> val opts = Units.options(it0.unit); val cur = units[k] ?: it0.unit; units[k] = opts[(opts.indexOf(cur) + 1) % opts.size] } }
-        AnimatedContent(if (view == 1) 0 else view, Modifier.weight(1f).fillMaxWidth(), transitionSpec = { Motion.fade() }, label = "view") { way ->
+        AnimatedContent(if (checking) -1 else if (view == 1) 0 else view, Modifier.weight(1f).fillMaxWidth(), transitionSpec = { Motion.fade() }, label = "view") { way ->
         when (way) {
+            -1 -> Box(Modifier.fillMaxSize()) { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) }
             0 -> {
                 val row: @Composable (Int, ChartSeries, Boolean) -> Unit = { i, s, compact ->
                     DataRow(i, s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, bar = view == 1, compact = compact, { togglePin(s.key) }, { cycleUnit(s.key) })
@@ -480,7 +483,7 @@ fun LiveScreen(activity: MainActivity) {
             listOf(
                 FKey(if (paused) "시작" else "정지", if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, selected = paused) { paused = !paused; if (paused) frozenEnd = now else { cursor = null; cursorB = null } },
                 FKey(if (fixedOnly) "고정 해제" else "고정출력", Icons.Outlined.PushPin, selected = fixedOnly) { if (!fixedOnly && pinned.isEmpty()) Ui.snack("왼쪽 칸을 눌러 항목을 고른 뒤 고정출력을 누르세요. 고른 항목만 읽어서 더 빨라져요") else fixedOnly = !fixedOnly },
-                FKey(if (recording) "기록 정지" else "기록", if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, selected = recording) { if (!recording) startRecording() else stopRecording() },
+                FKey(if (recording) "기록 정지" else "기록", if (recording) Icons.Outlined.Stop else Icons.Outlined.FiberManualRecord, selected = recording, enabled = !checking) { if (!recording) startRecording() else stopRecording() },
                 FKey("초기화", Icons.Outlined.RestartAlt) { resetAt = System.currentTimeMillis(); markers.clear(); cursor = null; cursorB = null },
                 FKey("항목선택", Icons.Outlined.Checklist) { picker = true },
                 FKey("저장데이터", Icons.Outlined.FolderOpen) { recDlg = true },

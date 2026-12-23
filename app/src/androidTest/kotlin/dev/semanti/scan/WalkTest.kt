@@ -119,7 +119,9 @@ class WalkTest {
     }
 
     @Test fun a05_rescanStop() {
-        scanned(); ui { Ui.openScan(null, null) }; key("재검색"); key("중지"); until("중지", 20_000) { !ScanRunner.state.value.busy }; assertEquals("중지했으면 멈춘 검색이어야 해요", true, AppGraph.lastReport.value?.stopped); see("멈춤"); key("재검색"); until("다시 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value?.stopped == false }
+        // 느린 진단기처럼 답을 늦춰야 다 찾기 전에 멈출 수 있어요
+        scanned(); AppGraph.demoCar!!.latencyMs = 150; ui { Ui.openScan(null, null) }; key("재검색"); key("중지"); until("중지", 20_000) { !ScanRunner.state.value.busy }; assertEquals("중지했으면 멈춘 검색이어야 해요", true, AppGraph.lastReport.value?.stopped); see("멈춤"); AppGraph.demoCar!!.latencyMs = 15
+        Thread.sleep(500); key("재검색"); until("다시 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value?.stopped == false }
     }
 
     // ── AI 진단 ──

@@ -186,6 +186,12 @@ object DtcText {
         return dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.exact != true
     }
 
+    /** 고장코드 자료를 뒤에서 미리 열어 둬요. 첫 검색이 끝나는 순간 화면이 자료를 푸느라 멈추지 않게 */
+    fun warm() {
+        describe("P2539"); dev.semanti.scan.core.data.MakerDtc.size; dev.semanti.scan.core.data.HkDtc.size
+        dev.semanti.scan.core.data.HkDtc.bulletins("P0300", dev.semanti.scan.core.vehicle.Brand.KIA)
+    }
+
     fun describe(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
         EXACT[c]?.let { return it }

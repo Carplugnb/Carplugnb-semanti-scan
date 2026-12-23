@@ -58,6 +58,7 @@ object Collector {
     /** 화면에 미리 보여 줄 순서 */
     val PLAN = listOf("codes" to "고장코드", "freeze" to "고장 순간 기록", "sensors" to "센서 값", "mode06" to "온보드 시험·실화 수", "volt" to "전압")
 
+    private const val SKIPPED = "건너뛰었어요"
     /** 디젤에서만 더 읽어요. 지원하는 차만 값이 나와요 */
     private val DIESEL = listOf("rail_cmd", "rail_act", "boost_cmd", "boost_act", "vgt_cmd", "vgt_act", "egr_a_cmd", "egr_a_act", "dpf_dp", "dpf_regen", "dpf_regen_pct", "dpf_regen_km", "egt_1", "egt_2", "def_level")
     private val EXTRA = listOf("fuel_sys1", "lambda_b1s1", "lambda_c_b1s1", "frp", "egr_cmd", "purge_cmd", "fuel_level", "clr_distance", "warmups", "odometer", "runtime", "oil_temp", "baro", "maf", "map", "load", "speed")
@@ -105,12 +106,12 @@ object Collector {
         val rep = step("codes") { val r = report ?: scan?.invoke() ?: FullScan(elm).run(runCatching { o.readVin() }.getOrNull()); val n = codesOf(r).size; r to if (n == 0) "고장코드 없음" else "${n}개" }
         val codes = rep?.let { codesOf(it) }.orEmpty()
         val guess = runCatching { o.engineGuess() }.getOrDefault(EngineGuess.UNKNOWN)
-        val ff = if (stop() || codes.none { it.code.startsWith("P") }) { onStep(Step("freeze", "고장 순간 기록", State.SKIP, "해당 없음")); null } else step("freeze") {
+        val ff = if (stop() || codes.none { it.code.startsWith("P") }) { onStep(Step("freeze", "고장 순간 기록", State.SKIP, if (stop()) SKIPPED else "해당 없음")); null } else step("freeze") {
             val f = o.freezeFrame().firstOrNull { it.values.isNotEmpty() && it.dtc != null }
             f to (f?.let { "${it.dtc} · 값 ${it.values.size}개" } ?: "저장된 기록 없음")
         }
         var idle: Map<String, Stat> = emptyMap(); var findings: List<SensorDiagnosis.Finding> = emptyList(); var secs = 0.0
-        if (!stop()) step("sensors") {
+        if (stop()) onStep(Step("sensors", "센서 값", State.SKIP, SKIPPED)) else step("sensors") {
             val defs = sensorDefs(o, guess.kind)
             val (s, sec) = sample(o, defs, seconds, stop) { p -> onStep(Step("sensors", "센서 값", State.RUN, "${(p * 100).toInt().coerceAtMost(100)}%")) }
             secs = sec; idle = s.mapNotNull { (k, v) -> Stat.of(v)?.let { k to it } }.toMap()
@@ -118,7 +119,7 @@ object Collector {
             val bad = findings.count { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
             Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else " · 모두 정상 범위"
         }
-        val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, "CAN 차만 돼요")); null } else step("mode06") {
+        val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, if (stop()) SKIPPED else "CAN 차만 돼요")); null } else step("mode06") {
             val sup = o.supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted()
             val r = if (sup.isEmpty()) emptyList() else o.mode06(sup.take(40))
             val mis = misfireOf(r).values.sum()

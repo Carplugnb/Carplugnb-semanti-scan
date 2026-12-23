@@ -397,6 +397,10 @@ object SelfTest {
         println("== 공개 데이터")
         val ox = dev.semanti.scan.core.data.ObdEx.get("P0301")
         check("OBDex 내장 자료(코드 9천여 개)", dev.semanti.scan.core.data.ObdEx.size > 9000 && ox != null && ox.causes.isNotEmpty() && ox.title.contains("Misfire"), ox?.title)
+        // 코드마다 자리만 훑어 두고 하나씩 푸는 방식이, 통째로 푼 것과 한 글자도 다르지 않은지 전부 맞춰 봐요
+        run { val whole = Json.parse(java.util.zip.GZIPInputStream(SelfTest::class.java.getResourceAsStream("/obdex.json.gz")!!).bufferedReader(Charsets.UTF_8).readText()).obj()
+            val bad = whole.keys.filter { k -> val m = whole[k].obj(); val i = dev.semanti.scan.core.data.ObdEx.get(k); i == null || i.title != m["t"] || i.symptoms != m["s"].arr().map { it.toString() } || i.causes.map { it.second } != m["c"].arr().map { it.arr()[1].toString() } || i.related != m["r"].arr().map { it.toString() } }
+            check("OBDex 하나씩 풀기 = 통째로 풀기", bad.isEmpty() && dev.semanti.scan.core.data.ObdEx.codes() == whole.keys, "다른 코드 ${bad.take(5)}, ${dev.semanti.scan.core.data.ObdEx.size}/${whole.size}") }
         val fakeNet = dev.semanti.scan.core.data.Nhtsa.Get { url -> when {
             url.contains("DecodeVinValues") -> "{\"Results\":[{\"Make\":\"KIA\",\"Model\":\"K5\",\"ModelYear\":\"2021\"}]}"
             url.contains("recallsByVehicle") -> "{\"results\":[{\"NHTSACampaignNumber\":\"21V000\",\"Component\":\"ENGINE\",\"Summary\":\"Piston rings\"}]}"

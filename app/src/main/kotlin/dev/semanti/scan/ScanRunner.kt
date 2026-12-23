@@ -30,6 +30,9 @@ object ScanRunner {
     val state = MutableStateFlow(State())
     var last = Request(); private set
     @Volatile private var stop = false
+    /** '중지'를 누르려는 순간 검색이 끝나면 같은 자리의 '재검색'이 눌려요. 끝난 직후 잠깐은 그 누름을 받지 않아요(직접 멈췄으면 두 번 눌린 것만 걸러요) */
+    @Volatile private var quietUntil = 0L
+    val justEnded get() = System.currentTimeMillis() < quietUntil
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun start(r: Request) { if (state.value.busy) return; scope.launch { runCatching { run(r) } } }
@@ -53,11 +56,11 @@ object ScanRunner {
             val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
             val out = merge(r, fresh)
-            finish(r, out)
+            finish(r, out); quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
             state.value = State(message = if (out.stopped) "검색을 멈췄어요. 보지 못한 시스템은 '검색 안 함'으로 표시돼요" else null)
             return out
         } catch (ex: Throwable) {
-            state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "스캔 실패: ${ex.message}")
+            quietUntil = System.currentTimeMillis() + 700; state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "스캔 실패: ${ex.message}")
             throw ex
         }
     }

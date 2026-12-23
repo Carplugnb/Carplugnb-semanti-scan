@@ -53,8 +53,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
+    // Compose 런타임은 1.9 이상이어야 해요. 그 전 판은 key() 뒤에 기억해 둔 것을 잃어버려서, 폰에서 정비 수첩 찾기가 첫 목록 그대로였어요
+    // 머티리얼 3 은 1.4 부터 단추·칩의 기본 모양이 바뀌어서 1.3.2 를 쓰는 묶음(2025.09.00)에, 나머지만 고침판(1.9.5)으로 올려요
+    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
+    val compose = "1.9.5"
+    listOf("runtime:runtime", "ui:ui", "foundation:foundation", "animation:animation").forEach { implementation("androidx.compose.$it:$compose") }
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.materialkolor:material-kolor:2.0.0")         // 차량 브랜드 색(시드) → Material 3 색 체계
@@ -79,6 +82,9 @@ dependencies {
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+
+// 컴파일러의 이 최적화를 켜 두면, 센서데이터를 띄운 폰을 눕혔다 세울 때 없는 칸을 지우려다 앱이 꺼져요(같은 글 묶음을 두 자리에서 번갈아 부르는 곳). 끄면 720번 돌려도 괜찮았어요
+composeCompiler { featureFlags.add(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.OptimizeNonSkippingGroups.disabled()) }
 
 // 라이브러리를 더하고 라이선스 표기(assets/licenses/index.json)를 빠뜨리면 빌드를 멈춰요
 val checkLicenses by tasks.registering {

@@ -127,8 +127,9 @@ fun ScanTopBar(title: String, system: String?, canBack: Boolean, typing: Boolean
             navigationIcon = { AnimatedVisibility(canBack, enter = Motion.openSide, exit = Motion.closeSide) { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "뒤로") } } },
             actions = {
                 if (wide) VehicleInfo(system, Modifier.widthIn(max = if (short) 400.dp else 620.dp).padding(end = 8.dp), fill = false)
+                // 첫 화면에서는 갈 곳이 없으니 빼요. 캡처 단추는 늘 맨 오른쪽 같은 자리예요
+                AnimatedVisibility(canBack, enter = Motion.openSide, exit = Motion.closeSide) { IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, "첫 화면") } }
                 IconButton(onClick = onCapture) { Icon(Icons.Outlined.PhotoCamera, "화면 캡처") }
-                IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, "첫 화면") }
             })
         if (!wide) Reveal(!typing) { Surface(color = bar, modifier = Modifier.fillMaxWidth()) { VehicleInfo(system, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = EDGE - 8.dp, end = EDGE).height(48.dp), fill = true) } }
     } }
