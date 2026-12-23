@@ -46,18 +46,20 @@ abstract class Hand {
     /** 목록의 줄 누르기: 글 적는 칸과 맨 위 차 이름 줄은 빼요 */
     protected fun tapRow(text: String, ms: Long = 6000) { val top = d.displayHeight * 0.16
         hit(fresh(ms) { d.findObjects(By.pkg(pkg).textContains(text)).filter { it.className != "android.widget.EditText" }.map { it.visibleCenter }.filter { it.y > top }.minByOrNull { it.y } } ?: throw AssertionError("'$text' 줄이 화면에 없어요")) }
-    /** 넓은 화면은 왼쪽·오른쪽 칸이 따로 밀려서 둘 다 밀어 봐요 */
+    /** 넓은 화면은 왼쪽·오른쪽 칸이 따로 밀려서 둘 다 밀어 봐요. 낮은 상세 칸에서는 지나칠 수 있어서, 없으면 거꾸로도 훑어요 */
     protected fun scrollTo(text: String): Point? {
+        val w = d.displayWidth; val h = d.displayHeight; val xs = listOf(w / 3, w * 3 / 4)
+        fun look() = spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }
+        for (x in xs) repeat(8) { look()?.let { return it }; d.swipe(x, h * 3 / 5, x, h * 2 / 5, 24); Thread.sleep(400) }
+        return look() ?: seekUp(text)
+    }
+    /** 위로 밀려 올라간 것을 다시 내려서 찾아요. 아래에 펼친 상세 칸 안에서 밀어요 */
+    private fun seekUp(text: String): Point? {
         val w = d.displayWidth; val h = d.displayHeight
-        for (x in listOf(w / 3, w * 3 / 4)) { repeat(6) { spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }?.let { return it }; d.swipe(x, h * 3 / 5, x, h * 3 / 10, 24); Thread.sleep(400) } }
-        return spot(By.pkg(pkg).textContains(text), 0)
+        for (x in listOf(w * 3 / 4, w / 3)) repeat(8) { d.swipe(x, h * 62 / 100, x, h * 82 / 100, 24); Thread.sleep(400); spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }?.let { return it } }
+        return null
     }
-    /** 화면 위쪽으로 밀려 올라간 것을 다시 내려서 찾아요 */
-    protected fun seeUp(text: String) {
-        val w = d.displayWidth; val h = d.displayHeight; if (spot(By.pkg(pkg).textContains(text), 800) != null) return
-        for (x in listOf(w * 3 / 4, w / 3)) repeat(6) { d.swipe(x, h * 45 / 100, x, h * 75 / 100, 24); Thread.sleep(400); if (spot(By.pkg(pkg).textContains(text), 0) != null) return }
-        throw AssertionError("'$text' 가 화면에 없어요(위로 밀어 봄)")
-    }
+    protected fun seeUp(text: String) { spot(By.pkg(pkg).textContains(text), 800) ?: seekUp(text) ?: throw AssertionError("'$text' 가 화면에 없어요(위로 밀어 봄)") }
     /** 기능키를 누르고 바뀔 때까지. 화면이 넘어가는 중이라 누름이 먹지 않았으면 한 번 더 눌러요 */
     protected fun keyUntil(label: String, what: String, ms: Long, why: () -> Any? = { null }, ok: () -> Boolean) {
         key(label); val t = System.currentTimeMillis(); while (!ok() && System.currentTimeMillis() - t < 4000) Thread.sleep(200); if (!ok()) runCatching { key(label) }; until(what, ms, why, ok)
