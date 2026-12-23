@@ -51,6 +51,10 @@ jobs:
               if not c.strip(): continue
               subj, _, tr = c.strip().partition("\x1f")
               notes += [l[5:].strip() for l in tr.splitlines() if l.startswith("Note:")]; subjects.append(subj.strip())
+          # 여러 커밋을 한꺼번에 내는 병합 커밋이 따로 요약을 적어 뒀으면 그것만(긴 목록에서 중요한 것이 묻히지 않게)
+          head = subprocess.run(["git", "log", "-1", "--format=%P%x1f%B"], capture_output=True, text=True).stdout; parents, _, body = head.partition("\x1f")
+          own = [l[5:].strip() for l in body.splitlines() if l.startswith("Note:")]
+          if len(parents.split()) > 1 and own: notes = own
           notes = notes or subjects
           json.dump({"build": int(os.environ["GITHUB_RUN_NUMBER"]), "sha": os.environ["GITHUB_SHA"],
                      "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
