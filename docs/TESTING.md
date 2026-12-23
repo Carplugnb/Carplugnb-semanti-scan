@@ -1,6 +1,6 @@
 # 실차 테스트 체크리스트 / Real-vehicle test checklist
 
-화면을 누르는 검사는 GitHub Actions 의 **Walk** 작업이 데모 차량으로 태블릿·폰 크기에서 자동으로 돌려요(`WalkTest`, 38가지). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
+화면을 누르는 검사는 GitHub Actions 의 **Walk** 작업이 데모 차량으로 태블릿·폰 크기에서 자동으로 돌려요(`WalkTest`, 39가지). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
 The Walk workflow already taps through every screen on the demo vehicle. This list only covers what needs a real car. Never operate the app while driving.
 
 차 상태: **키 ON** = 시동 끄고 계기판만 켜짐 · **공회전** = 정차 상태로 시동
@@ -25,6 +25,8 @@ The Walk workflow already taps through every screen on the demo vehicle. This li
 | 9 | BLE · 와이파이 · USB 진단기 (있는 것만) | 키 ON | 찾아지고 연결됨. 인터넷 없는 와이파이여도 됨 | |
 | 10 | 센서데이터를 켠 채 시동 끄기 | — | 몇 초 뒤 "차가 값을 보내지 않아요", 다시 켜면 돌아옴 | |
 | 10-2 | 키를 끈 채 연결했다가 켜기 | 키 OFF → ON | 끈 동안은 어느 화면이든 "차가 답하지 않아요"라고 나오고(고장코드 없음이라고 하지 않음), 켠 뒤 '다시 찾기'나 검색을 누르면 ABS·에어백까지 나옴 | |
+| 10-3 | 진단기를 뽑아 다른 차에 꽂기 | 키 ON | 5초쯤 뒤 "진단기와 연결이 끊겼어요"가 뜨고, 꽂은 뒤 '다시 연결'이나 검색을 누르면 새 차로 붙음. 앞 차의 고장코드·정기검사 결과가 남아 있지 않음 | |
+| 10-4 | 센서데이터를 켠 채 시동 걸기 | 키 ON → 시동 | 값이 이어짐. 전압이 떨어져 진단기가 꺼졌다 켜져도 저절로 다시 붙음 | |
 | 11 | 다른 브랜드로 골라 둔 채 연결(기아로 골라 두고 현대 차) | 키 ON | 차대번호의 제조사로 바뀜 | |
 | 12 | 2015년 이전 차 · K-line 차 | 키 ON | 표준 OBD 는 되고, 안 되는 것은 안내가 나옴 | |
 
