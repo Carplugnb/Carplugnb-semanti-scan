@@ -32,9 +32,7 @@ class AdapterCalibrator(private val conn: ElmConnection) {
 
         // 2. ELM 응답
         emit(CalibrationStep(2, "ELM 응답", "리셋 중…", CalibrationStep.State.RUNNING))
-        val z = conn.command("ATZ", 4000)
-        val version = z.lines.firstOrNull { it.uppercase().contains("ELM") }?.trim()
-            ?: throw ElmException("ELM327 응답이 없어요 (${z.lines.joinToString(" ")})")
+        val version = conn.hello()
         listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) }
         emit(CalibrationStep(2, "ELM 응답", version, CalibrationStep.State.OK))
 

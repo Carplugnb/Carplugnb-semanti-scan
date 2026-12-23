@@ -58,7 +58,7 @@ fun ObdScreen(start: Int? = null) {
     var busy by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var failOnly by remember { mutableStateOf(false) }
-    fun read() {
+    fun read(again: Boolean = false) {
         if (busy != null) return
         err = null; busy = "읽는 중…"
         val t = s.tab
@@ -70,7 +70,7 @@ fun ObdScreen(start: Int? = null) {
                 3 -> if (e.protocol.isCan) { val m = o.mode06(); { s.tests = m; s.o2 = emptyList() } } else { val x = o.o2Tests(); { s.o2 = x; s.tests = emptyList() } }
                 else -> { val i = o.vehicleInfo(); { s.info = i } }
             }
-        }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it() }.onFailure { err = it.message } }
+        }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it(); if (again) Ui.snack("다시 읽었어요") }.onFailure { err = it.message } }
     }
     OpenTab(start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
@@ -78,7 +78,7 @@ fun ObdScreen(start: Int? = null) {
 
     Tabbed(OTABS, s.tab, { s.tab = it; err = null }) { t -> ToolPage(
         keys = listOf(
-            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read() },
+            FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(again = true) },
             FKey("고장코드 화면", Icons.Outlined.Search) { Ui.openScan(ScanRunner.Request(quick = true), null) },
             FKey("OBD 소거", Icons.Outlined.DeleteOutline, enabled = busy == null && !run.busy && s.dtcs.isNotEmpty(), hold = true, danger = true) {
                 if (AppGraph.lastReport.value == null) err = "소거 전에 고장코드를 한 번 검색해 주세요(지우기 전 기록을 남겨요)" else ScanRunner.clear(0x7E0 to "표준 OBD") { _, _ -> s.ready = null; s.dtcs = emptyList() }

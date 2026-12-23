@@ -130,6 +130,7 @@ class BleUartTransport private constructor(ctx: Context, address: String) : ElmT
     companion object {
         /** 붙을 때까지 세 번. 끊긴 직후 바로 다시 하면 또 실패해서 조금씩 쉬어요 */
         fun open(ctx: Context, address: String): BleUartTransport {
+            if (ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == false) throw ElmException(BluetoothSppTransport.OFF)
             for (i in 1..2) try { return BleUartTransport(ctx, address) } catch (_: Again) { Thread.sleep(600L * i) }
             return BleUartTransport(ctx, address)
         }

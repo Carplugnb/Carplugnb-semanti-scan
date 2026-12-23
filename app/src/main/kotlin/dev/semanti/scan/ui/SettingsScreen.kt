@@ -144,7 +144,7 @@ private fun LinkPane(activity: MainActivity) {
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
     // 알림창에서 블루투스를 켜고 끄거나 페어링이 끝난 때에도(이 화면을 떠나지 않아서 위의 것으로는 몰라요)
     DisposableEffect(allowed) {
-        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { tick++ } }
+        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { tick++; if (adapter?.isEnabled == true) AppGraph.forget(dev.semanti.scan.transport.BluetoothSppTransport.OFF) } }
         ContextCompat.registerReceiver(activity, r, IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
         onDispose { runCatching { activity.unregisterReceiver(r) } }
     }
@@ -152,7 +152,7 @@ private fun LinkPane(activity: MainActivity) {
     val bonded = remember(tick, type) { if (!allowed) emptyList() else runCatching { adapter?.bondedDevices?.toList() }.getOrNull().orEmpty().sortedByDescending { OBD_NAME.containsMatchIn(it.name ?: "") } }
     val found = remember { mutableStateListOf<Pair<String, String>>() }; var scanning by remember { mutableStateOf(false) }; var none by remember { mutableStateOf<String?>(null) }
     var sel by remember(type) { mutableStateOf(if (type == AdapterType.BLE) s.bleAddress else s.btAddress) }
-    fun link(calibrate: Boolean) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(calibrate) } } }
+    fun link(calibrate: Boolean) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(calibrate) }; if (AppGraph.conn.value.connected) Ui.snack("연결했어요 · ${AppGraph.conn.value.adapterLabel}") } }
     fun ble() {
         // 안드로이드 11 까지는 위치 권한이 있어야 블루투스 LE 기기가 보여요
         if (Build.VERSION.SDK_INT < 31 && ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { activity.askPermissions(); return }

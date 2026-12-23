@@ -57,9 +57,12 @@ class KeysTest : Hand() {
         tapHas("고장상황 · 발생 횟수"); until("제어기에 저장된 고장상황", 15_000) { has("고장상황:") }
         // 내가 적은 설명이 표에도 나오고, 지우면 원래대로
         tapHas("설명 적기"); see("C1611 설명"); type("시험으로 적은 설명"); tapTop("저장"); until("적은 설명이 표에", 6000) { has("시험으로 적은 설명") }; tapHas("설명 고치기"); type(""); tapTop("저장"); until("설명 지우기", 5000) { !has("시험으로 적은 설명") }
-        // 이 시스템만 소거하면 다른 시스템의 코드는 남아야 해요
-        see("길게 눌러 이 시스템 소거"); hold("길게 눌러 이 시스템 소거"); until("한 시스템만 소거", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value!!.systems.none { s -> s.dtcs.any { it.code == "C1611" } } }
-        assertTrue("다른 시스템 코드까지 지워졌어요", codes().contains("P0300")); freshCar(); AppGraph.lastReport.value = null
+        // 이 시스템만 소거: 가상 차의 ABS 는 지금도 고장이라 바로 다시 떠요. 그 코드만 말해야 하고, 다른 시스템의 코드는 남아야 해요
+        see("길게 눌러 이 시스템 소거"); hold("길게 눌러 이 시스템 소거"); until("한 시스템만 소거", 60_000, { ScanRunner.state.value }) { ScanRunner.state.value.let { !it.busy && it.message?.contains("다시 뜬 코드") == true } }
+        val m = ScanRunner.state.value.message!!; assertTrue("소거하지 않은 코드를 말해요: $m", m.contains("C1611") && !m.contains("P0300")); assertTrue("다른 시스템 코드까지 지워졌어요", codes().contains("P0300"))
+        // 엔진만 소거하면 엔진 코드만 없어져요
+        ui { Ui.goHome(); Ui.openScan(null, 0x7E0 to "엔진 ECM") }; Thread.sleep(900); hold("소거"); until("엔진만 소거", 60_000, { ScanRunner.state.value }) { ScanRunner.state.value.let { !it.busy && it.message?.contains("고장코드가 없어요") == true } }
+        assertTrue("엔진 코드가 남았어요", codes().isEmpty()); assertTrue("ABS 코드까지 없어졌어요", AppGraph.lastReport.value!!.systems.any { s -> s.dtcs.any { it.code == "C1611" } }); freshCar(); AppGraph.lastReport.value = null
     }
 
     /** AI 가 고장코드를 지우려 하면 사람이 길게 눌러야만 지워져요 */
@@ -132,7 +135,7 @@ class KeysTest : Hand() {
         tap("추가"); see("정의 1개를 넣었어요"); tap("확인"); see("조향각 센서(SAS)"); see("SAS 영점(시험)"); tap("단계 보기"); see("핸들을 정중앙에")
         see("길게 눌러 실행"); hold("길게 눌러 실행"); see("직접 해 주세요"); tap("했어요, 계속"); see("완료", 30_000)
         // 사람이 중단하면 거기서 멈춰야 해요
-        Thread.sleep(800); see("길게 눌러 실행"); hold("길게 눌러 실행"); see("직접 해 주세요"); tap("중단"); see("중단했어요", 15_000); tapHas("지우기"); until("정의 지우기") { AppGraph.specials.value.isEmpty() }
+        Thread.sleep(800); seeUp("길게 눌러 실행"); hold("길게 눌러 실행"); see("직접 해 주세요"); tap("중단"); see("중단했어요", 15_000); tapHas("지우기"); until("정의 지우기") { AppGraph.specials.value.isEmpty() }
         // 형식이 틀린 글은 까닭을 말해 줘요
         key("정의 넣기"); type("{틀린 글"); tap("추가"); see("형식 오류"); tap("확인")
     }
@@ -203,7 +206,7 @@ class KeysTest : Hand() {
                 AppGraph.disconnect(); AppGraph.lastReport.value = null; ui { Ui.openSettings("link") }; tap("와이파이"); see("진단기 IP"); type("127.0.0.1", 0); type("${w.port}", 1); key("통신 연결"); until("와이파이 연결", 90_000, { AppGraph.conn.value.error }) { AppGraph.conn.value.let { it.connected && it.busy == null } }
                 assertEquals("KNAGT41AXM5123456", AppGraph.conn.value.vin); home(); tap("고장코드 검색"); until("와이파이로 전체 검색", 90_000) { idle() }; assertTrue("코드가 없어요", AppGraph.lastReport.value!!.obdDtcs.isNotEmpty())
                 home(); w.drop(); until("끊긴 걸 알아채기", 30_000) { !AppGraph.conn.value.connected }; see("연결이 끊겼어요"); tap("다시 연결"); until("다시 붙기", 60_000) { AppGraph.conn.value.let { it.connected && it.busy == null } }
-                AppGraph.disconnect(); s.wifiPort = "1"; ui { Ui.goHome(); Ui.openSettings("link") }; key("통신 연결"); see("와이파이 진단기(127.0.0.1:1)에 연결하지 못했어요", 30_000)
+                AppGraph.disconnect(); s.wifiPort = "1"; ui { Ui.goHome(); Ui.openSettings("link") }; Thread.sleep(900); keyUntil("통신 연결", "없는 진단기", 30_000, { AppGraph.conn.value }) { AppGraph.conn.value.let { it.busy == null && it.error != null } }; see("와이파이 진단기(127.0.0.1:1)에 연결하지 못했어요")
             } finally { s.wifiHost = "192.168.0.10"; s.wifiPort = "35000"; s.adapterType = AdapterType.DEMO; freshCar(); AppGraph.lastReport.value = null }
         }
     }
@@ -245,7 +248,7 @@ class KeysTest : Hand() {
 
     /** 업데이트: 확인 → 받기 → 원본과 같은지 확인 → 설치 허용 안내까지(설치는 사람이) */
     @Test fun k19_updateDownload() {
-        ui { AppUpdater.state.value = AppUpdater.State.Idle; Ui.openSettings("update") }; see("지금 버전"); key("업데이트 확인"); until("새 버전 찾기", 40_000, { AppUpdater.state.value }) { AppUpdater.state.value.let { it is AppUpdater.State.Available || it is AppUpdater.State.UpToDate } }
+        ui { AppUpdater.state.value = AppUpdater.State.Idle; Ui.openSettings("update") }; see("지금 버전"); Thread.sleep(600); keyUntil("업데이트 확인", "새 버전 찾기", 40_000, { AppUpdater.state.value }) { AppUpdater.state.value.let { it is AppUpdater.State.Available || it is AppUpdater.State.UpToDate } }
         // 이 검사 빌드의 번호가 더 클 수도 있어요. 그때도 받는 길은 똑같이 써 봐요
         if (AppUpdater.state.value is AppUpdater.State.UpToDate) { val U = dev.semanti.scan.core.update.UpdateInfo; val latest = U.parse(Http.get(U.LATEST_URL))!!; ui { AppUpdater.state.value = AppUpdater.State.Available(latest) } }; see("바뀐 것")
         hit(fresh(5000) { d.findObjects(By.pkg(pkg).textStartsWith("받기 ")).map { it.visibleCenter }.maxByOrNull { it.y } }!!); until("받기", 240_000, { AppUpdater.state.value }) { AppUpdater.state.value.let { it is AppUpdater.State.Ready || it is AppUpdater.State.Failed } }; assertTrue("받기 실패: ${AppUpdater.state.value}", AppUpdater.state.value is AppUpdater.State.Ready)

@@ -223,10 +223,32 @@ class ElmConnection(
             .filter { it.isNotEmpty() }
     }
 
+    /**
+     * 첫인사: 어댑터를 리셋하고 버전을 받아요. 갓 붙은 클론은 첫 글자를 흘리기도 하고, 앞 연결이 남긴 것(덜 적힌 명령, 하던 일)에 걸려 엉뚱한 답을 하기도 해요.
+     * 그럴 땐 남은 것을 털고 두 번 더 해요
+     */
+    fun hello(): String = lock.withLock {
+        var said = ""
+        for (i in 0 until 3) {
+            if (i > 0) flushLine()
+            val z = try { command("ATZ", if (i < 2) 2_500 else 4_000) } catch (_: ElmTimeout) { continue }
+            z.lines.firstOrNull { it.uppercase().contains("ELM") }?.let { return@withLock it.trim() }
+            z.lines.joinToString(" ").trim().ifBlank { null }?.let { said = it }
+        }
+        // 이름에 ELM 이 없는 호환 어댑터도 있어요. 설정 명령을 알아들으면 그대로 써요
+        if (said.isNotEmpty() && said != "?" && accepted(command("ATE0"))) return@withLock said
+        throw ElmException(if (said.isEmpty()) "붙었지만 진단기가 답하지 않아요. 뽑았다가 다시 꽂고, 다른 앱이 쓰고 있지 않은지 봐 주세요" else "ELM327 진단기가 아닌 것 같아요 ($said)")
+    }
+    /** 덜 적힌 줄을 끝내고 밀린 답을 다 버려요. 줄바꿈만 보내면 앞 명령을 되풀이하는 어댑터가 있어서, 아무 일도 안 하는 "AT" 를 보내요 */
+    private fun flushLine() {
+        overdue = false; send("AT\r".toByteArray(Charsets.US_ASCII))
+        val buf = ByteArray(512); val end = System.currentTimeMillis() + 1_500; var still = 0
+        while (System.currentTimeMillis() < end && still < 4) { val n = transport.read(buf, 100); if (n < 0) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }; if (n == 0) still++ else still = 0 }
+    }
+
     /** 리셋과 기본 설정만. 차에는 아직 아무것도 보내지 않아요 */
     fun reset(): Unit = lock.withLock {
-        val z = command("ATZ", 4000)
-        version = z.lines.firstOrNull { it.uppercase().contains("ELM") } ?: z.lines.lastOrNull().orEmpty()
+        version = hello()
         listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
         currentAdaptive = true
     }

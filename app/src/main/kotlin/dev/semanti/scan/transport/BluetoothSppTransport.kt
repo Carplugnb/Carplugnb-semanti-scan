@@ -17,7 +17,7 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
     private val socket: BluetoothSocket
 
     init {
-        if (!adapter.isEnabled) throw ElmException("블루투스가 꺼져 있어요")
+        if (!adapter.isEnabled) throw ElmException(OFF)
         adapter.cancelDiscovery()
         // 싼 ELM327 클론은 연결 방식마다 되고 안 되고가 달라요. 차례로 시도해요:
         // 1) 보안 SPP  2) 비보안 SPP  3) 1번 채널 직접(서비스 기록이 없는 클론용)
@@ -54,5 +54,5 @@ class BluetoothSppTransport(ctx: Context, address: String) : ElmTransport {
 
     override fun close() { runCatching { socket.close() } }
 
-    companion object { val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB") }
+    companion object { const val OFF = "블루투스가 꺼져 있어요"; val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB") }
 }

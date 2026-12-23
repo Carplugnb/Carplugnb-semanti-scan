@@ -52,6 +52,16 @@ abstract class Hand {
         for (x in listOf(w / 3, w * 3 / 4)) { repeat(6) { spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }?.let { return it }; d.swipe(x, h * 3 / 5, x, h * 3 / 10, 24); Thread.sleep(400) } }
         return spot(By.pkg(pkg).textContains(text), 0)
     }
+    /** 화면 위쪽으로 밀려 올라간 것을 다시 내려서 찾아요 */
+    protected fun seeUp(text: String) {
+        val w = d.displayWidth; val h = d.displayHeight; if (spot(By.pkg(pkg).textContains(text), 800) != null) return
+        for (x in listOf(w * 3 / 4, w / 3)) repeat(6) { d.swipe(x, h * 45 / 100, x, h * 75 / 100, 24); Thread.sleep(400); if (spot(By.pkg(pkg).textContains(text), 0) != null) return }
+        throw AssertionError("'$text' 가 화면에 없어요(위로 밀어 봄)")
+    }
+    /** 기능키를 누르고 바뀔 때까지. 화면이 넘어가는 중이라 누름이 먹지 않았으면 한 번 더 눌러요 */
+    protected fun keyUntil(label: String, what: String, ms: Long, why: () -> Any? = { null }, ok: () -> Boolean) {
+        key(label); val t = System.currentTimeMillis(); while (!ok() && System.currentTimeMillis() - t < 4000) Thread.sleep(200); if (!ok()) runCatching { key(label) }; until(what, ms, why, ok)
+    }
     /** 바닥 기능키: 자리가 모자라 '기능' 안에 들어갔으면 열어서 눌러요 */
     protected fun key(label: String) {
         fun bottom(t: String) = spots(By.pkg(pkg).text(t)).filter { it.y > d.displayHeight * 0.72 }.maxByOrNull { it.y }

@@ -300,6 +300,23 @@ object SelfTest {
         check("집 안 주소", listOf("192.168.0.2", "10.0.0.5", "172.20.1.1", "127.0.0.1", "localhost", "mypc", "mypc.local", "100.101.102.103", "[fe80::1]", "fd12::3").all { dev.semanti.scan.core.agent.Lan.isLocal(it) })
         check("바깥 주소", listOf("8.8.8.8", "172.32.0.1", "192.169.0.1", "example.com", "192.168.0.2.example.com", "api.anthropic.com", "2606:4700::1", "100.128.0.1").none { dev.semanti.scan.core.agent.Lan.isLocal(it) })
 
+        println("== 진단기와 첫인사")
+        run {
+            /** 첫 명령을 흘리거나(lose), 앞 연결이 하던 일이 남아 첫 글자에 멈추거나(busy), 이름이 ELM 이 아닌(other) 진단기 */
+            class Odd(val car: FakeElm327 = FakeElm327(), var lose: Int = 0, var busy: Boolean = false, val other: Boolean = false) : dev.semanti.scan.core.elm.ElmTransport {
+                override val name = "odd"; override fun close() = car.close()
+                override fun write(data: ByteArray) { if (lose > 0) { lose--; return }; if (busy) { busy = false; car.write("ATMA\r".toByteArray()); car.write(data.copyOf(1)); car.write(data.copyOfRange(1, data.size)) } else car.write(data) }
+                override fun read(buffer: ByteArray, timeoutMs: Long): Int { val n = car.read(buffer, timeoutMs); if (n == 0) Thread.sleep(minOf(timeoutMs, 20)); if (other && n > 0) String(buffer, 0, n, Charsets.US_ASCII).replace("ELM327", "OBD327").toByteArray(Charsets.US_ASCII).copyInto(buffer); return n }
+            }
+            fun meet(t: dev.semanti.scan.core.elm.ElmTransport) = runCatching { AdapterCalibrator(ElmConnection(t)).run("시험") }
+            val vin = "KNAGT41AXM5123456"
+            check("첫 명령을 흘려도 붙음", meet(Odd(lose = 1)).getOrNull()?.vin == vin)
+            check("덜 적힌 명령이 남아 있어도 붙음", meet(FakeElm327().also { it.write("01".toByteArray()) }).getOrNull()?.vin == vin)
+            check("앞 앱이 하던 일이 남아 있어도 붙음", meet(Odd(busy = true)).getOrNull()?.vin == vin)
+            check("이름이 ELM 이 아닌 호환품도 씀", meet(Odd(other = true)).getOrNull()?.vin == vin)
+            val t0 = System.currentTimeMillis(); val none = meet(Odd(lose = 99)).exceptionOrNull()?.message.orEmpty(); check("답이 없으면 15초 안에 무엇을 할지 알려 줌", "다시 꽂고" in none && System.currentTimeMillis() - t0 < 15_000, none)
+        }
+
         println("== 와이파이 진단기")
         run {
             val home = java.net.InetAddress.getByName("127.0.0.1"); val srv = java.net.ServerSocket(0, 1, home); val car = FakeElm327()

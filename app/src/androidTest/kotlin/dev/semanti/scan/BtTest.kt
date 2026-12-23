@@ -74,7 +74,7 @@ class BtTest : Hand() {
     /** 꺼 두면 꺼졌다고 알려 주고, 켜면 저절로 바뀌어요. 곁에 없는 진단기에 붙으려 하면 까닭과 할 일을 말해 줘요 */
     @Test fun b03_offAndAway() {
         AppGraph.disconnect(); ui { Ui.openSettings("link") }; tap("블루투스"); off(); until("꺼진 걸 알아채기", 10_000) { has("블루투스가 꺼져 있어요") }; key("통신 연결"); until("까닭", 20_000) { AppGraph.conn.value.error?.contains("꺼져") == true }
-        on(); until("켜진 걸 알아채기", 15_000) { !has("블루투스가 꺼져 있어요") }; val old = AppGraph.settings.btAddress
+        on(); until("켜진 걸 알아채기", 15_000) { !has("블루투스가 꺼져 있어요") }; assertEquals("까닭이 사라졌는데 오류가 남았어요", null, AppGraph.conn.value.error); val old = AppGraph.settings.btAddress
         try { AppGraph.settings.btAddress = "00:11:22:33:44:55"; key("통신 연결"); until("없는 진단기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.error?.contains("블루투스 연결 실패") == true } }; see("시동 키 ON") } finally { AppGraph.settings.btAddress = old }
     }
 }

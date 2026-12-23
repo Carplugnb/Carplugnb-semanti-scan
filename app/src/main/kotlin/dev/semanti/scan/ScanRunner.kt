@@ -37,7 +37,9 @@ object ScanRunner {
     val justEnded get() = System.currentTimeMillis() < quietUntil
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun start(r: Request) { if (state.value.busy) return; scope.launch { runCatching { run(r) } } }
+    fun start(r: Request) { if (state.value.busy) return; val again = AppGraph.lastReport.value != null
+        // 같은 결과가 나오면 화면이 그대로라, 다시 본 것인지 알 수 없어요
+        scope.launch { runCatching { run(r) }.onSuccess { if (again && !it.stopped) dev.semanti.scan.ui.Ui.snack("다시 검색했어요 · " + if (it.faultCount == 0) "고장코드가 없어요" else "고장이 있는 시스템 ${it.faultCount}개") } } }
     fun stop() { stop = true; state.update { it.copy(step = "멈추는 중") } }
     fun say(text: String?) = state.update { it.copy(message = text, error = null) }
 
@@ -153,12 +155,14 @@ object ScanRunner {
                 val late = first.values.filter { !it.state.read }
                 val after = if (late.isEmpty()) first else { Thread.sleep(1500); first + fs.scanMany(late.map { it.tx to it.name }) }
                 val mute = after.values.filter { !it.state.read }.map { it.name }
-                val obdNow = if (before.obdDtcs.isNotEmpty() && (hex == null || AppGraph.isEngine(hex))) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
+                val obdRead = before.obdDtcs.isNotEmpty() && (hex == null || AppGraph.isEngine(hex))
+                val obdNow = if (obdRead) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
                 val now = before.copy(startedAt = System.currentTimeMillis(), systems = before.systems.map { after[it.tx] ?: it }, obdDtcs = obdNow)
                 AppGraph.lastReport.value = now; runCatching { AppGraph.history.save(now.toMap()) }
-                val back = after.values.filter { it.dtcs.isNotEmpty() }
+                // 다시 뜬 코드는 이번에 소거한 곳에서만 세요. 한 시스템만 소거했을 때 건드리지도 않은 엔진 코드를 '다시 떴다'고 하면 안 돼요
+                val back = (after.values.flatMap { it.dtcs.map { d: Dtc -> d.full } } + if (obdRead) obdNow.map { it.full } else emptyList()).distinct(); val who = focus?.let { it.second + ": " }.orEmpty()
                 val air = hex == null && targets.any { isAirbag(it) && it.dtcs.isNotEmpty() }
-                state.value = State(message = (if (back.isEmpty() && obdNow.isEmpty()) (if (mute.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거했는데 ${mute.joinToString()} 이(가) 다시 읽을 때 답하지 않았어요. 잠시 뒤 재검색해서 확인하세요") else "소거 뒤 바로 다시 뜬 코드가 있어요: " + (back.flatMap { it.dtcs.map { d: Dtc -> d.full } } + obdNow.map { it.full }).distinct().take(5).joinToString()) +
+                state.value = State(message = who + (if (back.isEmpty()) (if (mute.isEmpty()) "소거 뒤 다시 읽어 보니 고장코드가 없어요" else "소거했는데 ${mute.joinToString()} 이(가) 다시 읽을 때 답하지 않았어요. 잠시 뒤 재검색해서 확인하세요") else "소거 뒤 바로 다시 뜬 코드가 있어요: " + back.take(5).joinToString()) +
                     (if (bad.isNotEmpty()) " · 못 지운 시스템: ${bad.joinToString()} — 시동을 끄고 키 ON 에서 다시 해 보세요. 요즘 차는 제조사 보안 때문에 전용 장비로만 지워지기도 해요" else "") + (if (air) " · 에어백은 건너뛰었어요(시스템 상세에서 따로 소거하세요)" else ""))
                 onDone(before, now)
             }.onFailure { state.value = State(error = "소거 실패: ${it.message}") }

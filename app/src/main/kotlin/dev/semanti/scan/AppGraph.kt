@@ -228,6 +228,8 @@ object AppGraph {
         if (elm !== e) return
         FieldLog.event("오류", "진단기와 연결이 끊김"); close(); lost = true; conn.update { it.copy(busy = null, error = LOST) }
     }
+    /** 까닭이 사라진 연결 실패 글은 지워요(블루투스를 켰는데 '꺼져 있어요'가 남지 않게) */
+    fun forget(why: String) = conn.update { if (it.error == why) it.copy(error = null) else it }
     /** 붙어 있는 동안 5초마다 전압을 새로 고치고, 진단기가 빠졌으면 바로 알려요 */
     private fun watch(e: ElmConnection) = kotlin.concurrent.thread(name = "link-watch", isDaemon = true) {
         var miss = 0
