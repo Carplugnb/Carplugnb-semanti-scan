@@ -120,7 +120,7 @@ private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?
     }
     val err = r.systems.count { it.state == SystemResult.State.ERROR }; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
     val answered = r.okCount + r.faultCount
-    return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요"
+    return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요" + if (Volts.truck) "" else ". 24V 트럭·버스는 차종을 먼저 골라야 통신이 돼요"
         else "고장코드가 없습니다" to listOfNotNull("응답한 시스템 ${answered}개", if (err > 0) "읽기 실패 ${err}개" else null, if (skip > 0) "검색 안 함 ${skip}개" else null).joinToString(" · ")
 }
 
