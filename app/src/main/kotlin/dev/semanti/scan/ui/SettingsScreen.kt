@@ -5,7 +5,10 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -52,6 +55,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -138,12 +142,21 @@ private fun LinkPane(activity: MainActivity) {
     val adapter = remember { activity.getSystemService(BluetoothManager::class.java)?.adapter }
     // 블루투스 설정이나 권한 창에 다녀오면 목록과 상태를 저절로 다시 읽어요
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
+    // 알림창에서 블루투스를 켜고 끄거나 페어링이 끝난 때에도(이 화면을 떠나지 않아서 위의 것으로는 몰라요)
+    DisposableEffect(allowed) {
+        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { tick++ } }
+        ContextCompat.registerReceiver(activity, r, IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
+        onDispose { runCatching { activity.unregisterReceiver(r) } }
+    }
     val off = remember(tick, type) { type in setOf(AdapterType.BT_CLASSIC, AdapterType.BLE) && adapter?.isEnabled != true }
     val bonded = remember(tick, type) { if (!allowed) emptyList() else runCatching { adapter?.bondedDevices?.toList() }.getOrNull().orEmpty().sortedByDescending { OBD_NAME.containsMatchIn(it.name ?: "") } }
     val found = remember { mutableStateListOf<Pair<String, String>>() }; var scanning by remember { mutableStateOf(false) }; var none by remember { mutableStateOf<String?>(null) }
     var sel by remember(type) { mutableStateOf(if (type == AdapterType.BLE) s.bleAddress else s.btAddress) }
     fun link(calibrate: Boolean) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(calibrate) } } }
-    fun ble() { val sc = adapter?.bluetoothLeScanner ?: run { tick++; return }; found.clear(); scanning = true; none = null
+    fun ble() {
+        // 안드로이드 11 까지는 위치 권한이 있어야 블루투스 LE 기기가 보여요
+        if (Build.VERSION.SDK_INT < 31 && ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { activity.askPermissions(); return }
+        val sc = adapter?.bluetoothLeScanner ?: run { tick++; return }; found.clear(); scanning = true; none = null
         val cb = object : ScanCallback() {
             // 이름은 처음엔 광고 안에만 있기도 해요
             override fun onScanResult(callbackType: Int, result: ScanResult) { val n = result.device.name ?: result.scanRecord?.deviceName ?: return; if (found.none { it.second == result.device.address }) found += n to result.device.address }

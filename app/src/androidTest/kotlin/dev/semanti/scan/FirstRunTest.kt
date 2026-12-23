@@ -1,0 +1,29 @@
+package dev.semanti.scan
+
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import dev.semanti.scan.ui.MainActivity
+import dev.semanti.scan.ui.Ui
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** 막 깔고 처음 켰을 때. 권한을 하나도 주지 않은 채 시작해서, 다른 검사보다 먼저 돌아요 */
+@RunWith(AndroidJUnit4::class)
+class FirstRunTest : Hand() {
+    override fun ready() { Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0 }
+    private fun system(id: String) = By.res("com.android.permissioncontroller", id)
+    /** 권한 창이 뜨는 대로 눌러요. 몇 번 떴는지 */
+    private fun answer(vararg ids: String): Int { var n = 0; while (true) { val p = ids.firstNotNullOfOrNull { spot(system(it), if (n == 0) 4000 else 900) } ?: return n; hit(p); n++; Thread.sleep(900); if (n > 6) return n } }
+
+    /** 거절해도 데모 차량과 화면은 다 쓸 수 있고, 통신 연결에서 까닭을 알려 주고, 거기서 허용하면 바로 목록이 나와요 */
+    @Test fun denyThenAllow() {
+        inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        val asked = answer("permission_deny_button", "permission_deny_and_dont_ask_again_button"); assertTrue("처음 켤 때 권한을 묻지 않아요", asked > 0)
+        see("고장코드 검색", 30_000); see("아직 진단기를 고르지 않았어요"); key("통신 연결"); until("권한 없이 데모 차량", 30_000) { AppGraph.conn.value.connected }
+        ui { Ui.openSettings("link") }; tap("블루투스"); see("블루투스 권한이 없어서"); tap("권한 허용"); assertTrue("다시 허용할 길이 없어요", answer("permission_allow_button") > 0); until("허용하면 바로 바뀌기", 8000) { !has("블루투스 권한이 없어서") }
+        assertTrue("목록도 까닭도 안 보여요", has("페어링한 진단기가 없어요") || has("블루투스가 꺼져 있어요") || has("이 기기에는 블루투스가 없어요") || has("페어링한 기기")); tap("데모 차량")
+    }
+}

@@ -21,11 +21,11 @@ import kotlin.concurrent.thread
 private val HOME: InetAddress = InetAddress.getByName("127.0.0.1")
 
 /** 와이파이 진단기: 받은 글자를 가상 차에 넘기고 답을 돌려줘요 */
-class FakeWifiDongle : AutoCloseable {
-    private val srv = ServerSocket(0, 4, HOME); val port = srv.localPort; var car = FakeElm327(latencyMs = 5); @Volatile private var now: Socket? = null
+class FakeWifiDongle(at: Int = 0) : AutoCloseable {
+    private val srv = ServerSocket(at, 4, HOME); val port = srv.localPort; var car = FakeElm327(latencyMs = 5); @Volatile private var now: Socket? = null
     init { thread(isDaemon = true) { while (!srv.isClosed) { val s = runCatching { srv.accept() }.getOrNull() ?: break; now = s; s.tcpNoDelay = true; val c = car
         thread(isDaemon = true) { val x = ByteArray(512); while (!s.isClosed) { val n = runCatching { c.read(x, 20) }.getOrDefault(-1); if (n < 0) break; if (n > 0) runCatching { s.getOutputStream().write(x, 0, n) } } }
-        thread(isDaemon = true) { val b = ByteArray(512); while (true) { val n = runCatching { s.getInputStream().read(b) }.getOrDefault(-1); if (n < 0) break; c.write(b.copyOf(n)) } } } } }
+        thread(isDaemon = true) { val b = ByteArray(512); while (true) { val n = runCatching { s.getInputStream().read(b) }.getOrDefault(-1); if (n < 0) break; c.write(b.copyOf(n)) }; runCatching { s.close() } } } } }   // 앱이 끊으면 여기서도 닫아야, 옛 연결이 다음 연결의 답을 가로채지 않아요
     /** 진단기를 뽑은 것처럼 */
     fun drop() { runCatching { now?.close() } }
     override fun close() { drop(); runCatching { srv.close() } }
