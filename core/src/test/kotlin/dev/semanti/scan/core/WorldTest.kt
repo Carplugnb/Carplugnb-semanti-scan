@@ -160,7 +160,7 @@ fun worldTests(check: (String, Boolean, Any?) -> Unit) {
             listOf(at(Brand.TESLA, "모델 3", 2024), at(Brand.BMW, "3시리즈", 2004), at(Brand.GEELY, "쿨레이", 2023))) }
 
     run { fun us(b: Brand, m: String, y: Int? = null) = dev.semanti.scan.core.vehicle.VinResolve.usName(VehicleRecord("t", brand = b, model = m, year = y))
-        ok("리콜 조회용 미국 이름", us(Brand.HYUNDAI, "아반떼") == "Elantra" && us(Brand.KIA, "K5", 2018) == "Optima" && us(Brand.KIA, "K5", 2022) == "K5" && us(Brand.HYUNDAI, "쏘나타") == "Sonata" && us(Brand.TOYOTA, "캠리") == "Camry" && us(Brand.BMW, "") == "", listOf(us(Brand.TOYOTA, "캠리"), us(Brand.HYUNDAI, "쏘나타"))) }
+        ok("리콜 조회용 미국 이름", us(Brand.HYUNDAI, "아반떼") == "Elantra" && us(Brand.KIA, "K5", 2018) == "Optima" && us(Brand.KIA, "K5", 2022) == "K5" && us(Brand.HYUNDAI, "쏘나타") == "Sonata" && us(Brand.TOYOTA, "캠리") == "Camry" && us(Brand.TOYOTA, "하이랜더") == "Highlander" && us(Brand.BMW, "") == "", listOf(us(Brand.TOYOTA, "캠리"), us(Brand.HYUNDAI, "쏘나타"))) }
 
     ok("겹치는 세대도 빠지지 않음", Catalog.generations(Brand.BMW, "3시리즈").map { it.code }.containsAll(listOf("G20", "F30", "E90", "E46", "E36")) && Catalog.generationFor(Brand.BMW, "3시리즈", 2003)?.code == "E46" && Catalog.generationFor(Brand.AUDI, "A3", 2010)?.code == "8P" && Catalog.generationFor(Brand.CHEVROLET, "콜로라도", 2020)?.code == "2세대", Catalog.generations(Brand.BMW, "3시리즈").map { it.label })
     ok("전기차로만 나온 차는 연료를 묻지 않음", Catalog.electricOnly(Brand.TESLA, "모델 3") && Catalog.electricOnly(Brand.NISSAN, "리프") && Catalog.generations(Brand.NISSAN, "리프").all { g -> g.engines.any { it.fuel == "전기" } } && !Catalog.electricOnly(Brand.HYUNDAI, "코나") && !Catalog.electricOnly(Brand.TOYOTA, "코롤라") && Catalog.electricOnly(Brand.NIO, WorldCatalog.cars(Brand.NIO).first().name))

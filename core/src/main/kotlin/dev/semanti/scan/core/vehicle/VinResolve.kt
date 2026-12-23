@@ -71,7 +71,7 @@ object VinResolve {
         else -> US_ONLY[r.brand to r.model] ?: WorldCatalog.english(r.brand, r.model)
     }
     private val US_ONLY = mapOf((Brand.HYUNDAI to "아반떼") to "Elantra", (Brand.HYUNDAI to "그랜저") to "Azera", (Brand.KIA to "K3") to "Forte", (Brand.KIA to "포르테") to "Forte", (Brand.KIA to "K7") to "Cadenza",
-        (Brand.KIA to "K9") to "K900", (Brand.KIA to "로체") to "Optima", (Brand.KIA to "프라이드") to "Rio", (Brand.KIA to "카렌스") to "Rondo", (Brand.KIA to "오피러스") to "Amanti")
+        (Brand.KIA to "K9") to "K900", (Brand.KIA to "로체") to "Optima", (Brand.KIA to "프라이드") to "Rio", (Brand.KIA to "카렌스") to "Rondo", (Brand.KIA to "오피러스") to "Amanti", (Brand.KIA to "모하비") to "Borrego", (Brand.GENESIS to "EQ900") to "G90")
 
     fun fuelFromNhtsa(primary: String?, electrification: String?): String = when {
         electrification?.contains("PHEV", true) == true || electrification?.contains("Plug", true) == true -> "하이브리드"
