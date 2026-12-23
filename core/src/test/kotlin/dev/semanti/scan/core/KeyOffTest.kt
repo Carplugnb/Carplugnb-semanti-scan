@@ -71,6 +71,8 @@ fun keyOffTests(check: (String, Boolean, Any?) -> Unit) {
     slow.ignition = true
     ok("찾기가 긴 어댑터: 키를 켜면 찾음", e5.findCar() && e5.protocol == ObdProtocol.CAN_11_500 && FullScan(e5).run(null).systems.count { it.state.answered } >= 7, e5.log.tail(12))
 
+    // 연결 확인은 통신 기록을 채우지 않음
+    val last = e.log.tail(1); e.batteryVoltage(quiet = true); ok("연결 확인은 통신 기록에 남기지 않음", e.log.tail(1) == last)
     // 진단기를 뽑음
     val pulled = FakeElm327(); val e6 = ElmConnection(pulled); AdapterCalibrator(e6).run("뽑힐 진단기"); val was = e6.dead; pulled.unplugged = true
     ok("진단기를 뽑으면 끊긴 연결로 표시", !was && runCatching { e6.batteryVoltage() }.isFailure && e6.dead)

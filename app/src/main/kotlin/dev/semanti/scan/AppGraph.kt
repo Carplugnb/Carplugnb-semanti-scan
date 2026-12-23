@@ -229,7 +229,7 @@ object AppGraph {
         var miss = 0
         while (elm === e) {
             Thread.sleep(5_000); if (elm !== e) break
-            val r = runCatching { e.batteryVoltage() }
+            val r = runCatching { e.batteryVoltage(quiet = true) }
             r.getOrNull()?.let { v -> miss = 0; if (elm === e) conn.update { it.copy(voltage = v) } }
             if (r.exceptionOrNull() is dev.semanti.scan.core.elm.ElmTimeout) miss++   // 전압은 어댑터가 늘 답하는 명령이에요
             if (e.dead || miss >= 2) { dropped(e); break }

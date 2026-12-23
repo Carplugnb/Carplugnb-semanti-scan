@@ -148,15 +148,15 @@ class ElmConnection(
     /** 어댑터가 통신 방식부터 찾아야 하는 요청. 안 맞는 방식까지 다 해 보느라 너무 길어지면 멈추고 '답 없음'으로 봐요 */
     fun search(hex: String): ElmReply = try { command(hex, searchMs) } catch (_: ElmTimeout) { ElmReply(hex, listOf("UNABLE TO CONNECT"), "", searchMs) }
 
-    /** 명령 하나 보내고 '>' 까지 받기 */
-    fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs): ElmReply = lock.withLock {
+    /** 명령 하나 보내고 '>' 까지 받기. quiet 면 잘된 것은 통신 기록에 남기지 않아요(5초마다 하는 연결 확인이 기록을 채우지 않게) */
+    fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs, quiet: Boolean = false): ElmReply = lock.withLock {
         if (overdue) settle()
         val start = System.nanoTime()
         // 리셋·기본값·프로토콜 바꾸기·흐름 제어 명령 뒤에는 흐름 제어 설정을 다시 보내야 해요
         cmd.uppercase().replace(" ", "").let { u ->
             if (u == "ATZ" || u == "ATD" || u == "ATWS" || u == "ATPC" || u.startsWith("ATSP") || u.startsWith("ATTP") || u.startsWith("ATFC")) flowControlHeader = null
         }
-        trafficLog.add(">> $cmd")
+        if (!quiet) trafficLog.add(">> $cmd")
         send((cmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder()
         val buf = ByteArray(512)
@@ -164,7 +164,7 @@ class ElmConnection(
         while (true) {
             val left = deadline - System.currentTimeMillis()
             if (left <= 0) {
-                trafficLog.add("<< (시간 초과) ${sb.toString().trim()}")
+                trafficLog.add((if (quiet) ">> $cmd " else "") + "<< (시간 초과) ${sb.toString().trim()}")
                 overdue = true
                 throw ElmTimeout("어댑터 응답 시간 초과: $cmd")
             }
@@ -181,7 +181,7 @@ class ElmConnection(
         val raw = sb.substring(0, sb.lastIndexOf(">"))
         val lines = clean(raw, cmd)
         val elapsed = (System.nanoTime() - start) / 1_000_000
-        trafficLog.add("<< " + lines.joinToString(" | ") + "  (${elapsed}ms)")
+        if (!quiet) trafficLog.add("<< " + lines.joinToString(" | ") + "  (${elapsed}ms)")
         val c = cmd.replace(" ", "").uppercase()
         track(c)
         ElmReply(cmd, lines, raw, elapsed).also { if (!heard && it.ok && lines.isNotEmpty() && c.length >= 2 && c.all { ch -> ch in '0'..'9' || ch in 'A'..'F' }) heard = true }
@@ -311,7 +311,7 @@ class ElmConnection(
         return protocol
     }
 
-    fun batteryVoltage(): Double? = command("ATRV").lines.firstOrNull()?.trim()?.removeSuffix("V")?.toDoubleOrNull()
+    fun batteryVoltage(quiet: Boolean = false): Double? = command("ATRV", quiet = quiet).lines.firstOrNull()?.trim()?.removeSuffix("V")?.toDoubleOrNull()
 
     /** CAN 송신 헤더 설정(같으면 생략) */
     fun setHeader(header: String) {
