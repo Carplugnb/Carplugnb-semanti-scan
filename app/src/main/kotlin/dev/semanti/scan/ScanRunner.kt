@@ -61,7 +61,7 @@ object ScanRunner {
             val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
             // 차가 아무 답도 안 했으면 결과로 남기지 않아요('고장코드 없음'처럼 보이지 않게). 지난 결과는 그대로 둬요
-            if (r.only == null && fresh.silent && !fresh.stopped) error(ScanReport.SILENT)
+            if (r.only == null && fresh.silent && !fresh.stopped) error(if (r.quick && e.heard) "엔진이 표준 OBD 에 답하지 않아요. 키 ON 인지 확인하고, 그대로면 '전체 다시 검색'을 눌러 주세요" else ScanReport.SILENT)
             val out = merge(r, fresh)
             finish(r, out); quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
             state.value = State(message = if (out.stopped) "검색을 멈췄어요. 보지 못한 시스템은 '검색 안 함'으로 표시돼요" else null)
