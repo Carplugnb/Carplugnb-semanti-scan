@@ -323,7 +323,7 @@ fun TableRow(index: Int, selected: Boolean = false, minHeight: Dp = 48.dp, onCli
 @Composable
 fun PaneTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = sidePad, end = if (LocalOnCell.current) 4.dp else EDGE - 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); trailing()
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis); trailing()
     }
 
 /** 첫 화면·도구 모음의 카드: 위에 아이콘, 아래에 이름. main 은 첫 화면에서 제일 많이 누르는 것 */

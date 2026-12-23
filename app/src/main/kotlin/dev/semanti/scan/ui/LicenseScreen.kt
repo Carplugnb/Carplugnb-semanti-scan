@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -53,8 +55,8 @@ fun LicenseList() {
     val groups = remember { Licenses.groups(ctx) }
     var open by remember { mutableStateOf<License?>(null) }
     groups.forEach { (title, items) ->
-        TableHead { HeadCell(title, Modifier.weight(1f)); HeadCell("라이선스", Modifier.weight(0.5f)) }
-        items.forEachIndexed { i, l -> TableRow(i, minHeight = 56.dp, onClick = { if (l.text != null) open = l else l.url?.let { u -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } } }) {
+        TableHead { HeadCell(title, Modifier.weight(1f)); HeadCell("라이선스", Modifier.weight(0.5f)); Spacer(Modifier.width(24.dp)) }
+        items.forEachIndexed { i, l -> TableRow(i, minHeight = 56.dp, onClick = { if (l.text != null) open = l else l.url?.let { u -> openWeb(ctx, u) } }) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(l.name, fontWeight = FontWeight.Medium)
                 Text(listOf(l.by, l.note).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

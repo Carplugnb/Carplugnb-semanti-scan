@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -375,7 +374,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
             else if (tx != null && !d.isSpn && !dev.semanti.scan.core.heavy.KLine.isTx(tx)) OutlinedButton(onClick = { scope.launch { extra = "읽는 중…"; extra = withContext(Dispatchers.IO) { faultData(tx, d) } } }) { Text("고장상황 · 발생 횟수") }
             if (d.code.startsWith("P030")) OutlinedButton(onClick = { Ui.openTool("obd:3") }) { Text("실린더별 실화") }
             OutlinedButton(onClick = { askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. 이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.") }) { Text("지침서에서 찾기") }
-            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())))) } }) { Text("웹에서 찾기") }
+            TextButton(onClick = { openWeb(activity, "https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())) }) { Text("웹에서 찾기") }
         }
         extra?.let { Text(it, style = ty.bodyMedium) }
         Bulletins(activity, d.code)
@@ -389,7 +388,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         AlertDialog(onDismissRequest = { editing = false }, properties = STAY, title = { Text("${d.code} 설명") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("정비지침서나 경험으로 확인한 뜻을 한 줄로 적어 두면 이 기기에서 계속 보여요(최대 80자). 비우고 저장하면 지워요.", style = ty.bodySmall)
-                OutlinedTextField(txt, { txt = it.take(80) }, singleLine = false, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(txt, { txt = it.take(80) }, visualTransformation = KoWrap, singleLine = false, minLines = 2, modifier = Modifier.fillMaxWidth())
             } }, confirmButton = { Button(onClick = { dev.semanti.scan.DtcNotes.save(d.code, txt, "직접 적음"); editing = false }) { Text("저장") } }, dismissButton = { TextButton(onClick = { editing = false }) { Text("취소") } })
     }
 }
@@ -419,7 +418,7 @@ private fun Bulletins(activity: MainActivity, code: String) {
                 Text((if (t.fits(veh?.model, veh?.year)) "● " else "") + "${t.number} · ${t.date}", style = MaterialTheme.typography.bodyMedium)
                 Text(t.cars.joinToString { it.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("원문") }
+            TextButton(onClick = { openWeb(activity, t.url) }) { Text("원문") }
         } }
         if (list.size > 3) TextButton(onClick = { all = !all }) { Text(if (all) "접기" else "${list.size - 3}건 더 보기") }
         Text("미국에 공개된 북미용 원문(영문 PDF)이에요. 국내 차와 부품·절차가 다를 수 있어요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

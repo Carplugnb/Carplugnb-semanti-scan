@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +151,7 @@ private fun ReportTab(activity: MainActivity) {
     fun uri(f: File) = FileProvider.getUriForFile(activity, activity.packageName + ".files", f)
     ToolPage(keys = listOf(
         FKey("보내기", Icons.Outlined.Share, enabled = picked != null, main = true) { make()?.let { f -> activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트 보내기")) } },
-        FKey("열어 보기", Icons.Outlined.Visibility, enabled = picked != null) { make()?.let { f -> runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), "text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } } },
+        FKey("열어 보기", Icons.Outlined.Visibility, enabled = picked != null) { make()?.let { f -> openOut(activity, Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), "text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "리포트를 열 수 있는 앱이 없어요. '보내기'로 다른 앱에 보내 주세요") } },
     )) {
         TableHead { HeadCell("리포트로 만들 검색", Modifier.weight(1f)) }
         if (entries.isEmpty()) EmptyBody("저장된 검색이 없어요", "고장코드 검색을 먼저 해 주세요")
@@ -160,7 +159,7 @@ private fun ReportTab(activity: MainActivity) {
         Block {
             OutlinedTextField(km, { km = it.filter(Char::isDigit) }, label = { Text("주행거리 km") }, singleLine = true, keyboardOptions = NUMBER_KEYS, modifier = Modifier.widthIn(max = col(240)))
             OutlinedTextField(shop, { shop = it }, label = { Text("점검자 · 업체") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(note, { note = it }, label = { Text("소견") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(note, { note = it }, label = { Text("소견") }, visualTransformation = KoWrap, minLines = 3, modifier = Modifier.fillMaxWidth())
         }
         Note("브라우저에서 열고 'PDF로 저장'하면 고객용 진단서가 돼요.")
     }
@@ -222,7 +221,7 @@ private fun CaseEditor(c0: RepairCase, onDone: () -> Unit) {
     ToolPage(keys = listOf(FKey("저장", Icons.Outlined.Save, main = true) { AppGraph.saveCase(c); leave() }, FKey("수리 검증", Icons.Outlined.Verified, enabled = busy == null) { verify() }, FKey("재검색", Icons.Outlined.Search) { AppGraph.saveCase(c); kept = c; Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }, FKey("삭제", Icons.Outlined.DeleteOutline, hold = true, danger = true) { AppGraph.deleteCase(c.id); leave() })) {
         StatusLine(busy, null, msg)
         Block {
-            @Composable fun field(label: String, v: String, lines: Int = 1, set: (String) -> Unit) = OutlinedTextField(v, set, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), minLines = lines)
+            @Composable fun field(label: String, v: String, lines: Int = 1, set: (String) -> Unit) = OutlinedTextField(v, set, label = { Text(label) }, visualTransformation = KoWrap, modifier = Modifier.fillMaxWidth(), minLines = lines)
             // 적는 중인 글은 그대로 두고, 다섯 글자가 넘은 것만 코드로 읽어요
             field("고장코드 (쉼표로)", codes) { codes = it; c = c.copy(codes = it.split(',', ' ').map { s -> s.trim().uppercase() }.filter { s -> s.length >= 5 }) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -278,15 +277,15 @@ private fun Review(c: RepairCase, set: (RepairCase) -> Unit) {
             listOf("hit" to "맞음", "partial" to "일부 맞음", "miss" to "틀림").forEach { (k, l) -> PickChip(selected = d.verdict == k, onClick = { edit(d) { it.copy(verdict = if (d.verdict == k) null else k) } }, label = { Text(l) }) }
             TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses.filter { it.id != d.id })) }) { Text("빼기") }
         }
-        OutlinedTextField(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(d.note, { v -> edit(d) { it.copy(note = v.take(300)) } }, label = { Text("한마디") }, visualTransformation = KoWrap, modifier = Modifier.fillMaxWidth())
     } }
     cand.take(4).forEachIndexed { i, d -> TableRow(i) { Column(Modifier.weight(1f)) { Text(d.who, fontWeight = FontWeight.Medium); Text(dateFmt.format(Date(d.at)) + " · " + d.causes.take(3).joinToString(" / "), style = MaterialTheme.typography.bodySmall, maxLines = 2) }; TextButton(onClick = { set(c.copy(diagnoses = c.diagnoses + d)) }) { Text("붙이기") } } }
     Block {
         if (!adding) OutlinedButton(onClick = { adding = true }) { Text("다른 곳에서 물어본 AI 진단 적기") }
         else { var model by remember { mutableStateOf("") }; var sum by remember { mutableStateOf("") }; var causes by remember { mutableStateOf("") }
             OutlinedTextField(model, { model = it }, label = { Text("AI 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(sum, { sum = it }, label = { Text("한 말 요약") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(causes, { causes = it }, label = { Text("말한 원인 (한 줄에 하나, 가능성 높은 순)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(sum, { sum = it }, label = { Text("한 말 요약") }, visualTransformation = KoWrap, minLines = 2, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(causes, { causes = it }, label = { Text("말한 원인 (한 줄에 하나, 가능성 높은 순)") }, visualTransformation = KoWrap, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = model.isNotBlank() && causes.isNotBlank(), onClick = { set(c.copy(diagnoses = c.diagnoses + AiDiagnosis("dx_${System.currentTimeMillis()}", System.currentTimeMillis(), model.trim().take(60), "manual", false, c.vin11, c.codes, sum.trim(), causes.lines().map { it.trim().trimStart('-', '·', '*', ' ') }.filter { it.isNotEmpty() }.take(8)))); adding = false }) { Text("추가") }
                 TextButton(onClick = { adding = false }) { Text("취소") }

@@ -167,7 +167,7 @@ fun Root(activity: MainActivity) {
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
     // 스캐너처럼 앱 바 → 차량 줄 → 본문 → 기능키 순서로 쌓아요. 앱 바와 기능키는 제자리에 있고 본문만 바뀌어요
-    val slot = remember { KeySlot() }; val typing = typingTight(); val rail = shortWindow && !narrowWindow
+    val slot = remember { KeySlot().also { Ui.slots["main"] = it } }; val typing = typingTight(); val rail = shortWindow && !narrowWindow
     val safe = WindowInsets.safeDrawing; val shift = with(LocalDensity.current) { 30.dp.roundToPx() }
     val body: @Composable (Modifier) -> Unit = { m -> Surface(color = MaterialTheme.colorScheme.surface, modifier = m) { Box(Modifier.windowInsetsPadding(safe.only(if (rail) WindowInsetsSides.Start + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal))) {
         // 화면마다 스크롤·고른 줄을 기억해 뒀다가 '뒤로' 오면 그대로 보여 줘요. 새로 연 화면은 처음부터

@@ -108,16 +108,20 @@ fun StatusLine(busy: String?, error: String? = null, message: String? = null, fr
 @Composable
 fun Progress(frac: Float, modifier: Modifier = Modifier) { val f by animateFloatAsState(frac.coerceIn(0f, 1f), ProgressIndicatorDefaults.ProgressAnimationSpec, label = "progress"); LinearProgressIndicator(progress = { f }, modifier = modifier.fillMaxWidth()) }
 
-/** 표 한 줄: 이름 · 값 · 판정 */
+/**
+ * 표 한 줄: 이름 · 값 · 판정
+ * @param long 차대번호처럼 띄어쓰기 없이 긴 값. 좁은 폰에서는 한 줄에 들어가게 값 칸을 넓히고 조금 작게, 글씨까지 키웠으면 이름 아래로 내려요. 긴 값과 짧은 값이 섞인 표는 모든 줄에 같이 줘서 값이 한 줄로 맞게 해요
+ */
 @Composable
-fun KvRow(i: Int, name: String, value: String, level: Level? = null, note: String = "", onClick: (() -> Unit)? = null) = TableRow(i, onClick = onClick) {
-    // 차대번호처럼 띄어쓰기 없이 긴 값은 한 줄에 들어가게 칸을 넓히고 조금 작게. 글씨를 키운 폰에서는 이름 아래로 내려요
-    val long = value.length > 14 && ' ' !in value; val under = long && stackRows
+fun KvRow(i: Int, name: String, value: String, level: Level? = null, note: String = "", long: Boolean = value.length > 14 && ' ' !in value, onClick: (() -> Unit)? = null) = TableRow(i, onClick = onClick) {
+    val under = long && stackRows; val wide = long && narrowPane
     Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(name, style = MaterialTheme.typography.bodyLarge); if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (under) LongText(value, MaterialTheme.typography.titleSmall, if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
-    if (!under) Text(value, Modifier.weight(if (long) 1.4f else 1f), style = if (long) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-        color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-    if (level != null) LevelText(level, Modifier.width(col(48)))
+    // 판정이 있는 줄과 없는 줄이 섞여도 값이 같은 자리에서 시작해요
+    if (!under) Row(Modifier.weight(if (wide) 1.4f else 1f), verticalAlignment = Alignment.CenterVertically) {
+        Text(value, Modifier.weight(1f), style = if (wide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium, color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        if (level != null) LevelText(level, Modifier.padding(start = 8.dp).width(col(40)))
+    } else if (level != null) LevelText(level, Modifier.width(col(40)))
 }
 
 @Composable

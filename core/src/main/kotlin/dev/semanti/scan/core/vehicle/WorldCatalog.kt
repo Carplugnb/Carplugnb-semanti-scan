@@ -37,9 +37,19 @@ object WorldCatalog {
     fun byEnglish(b: Brand, en: String): String? { val n = norm(en); return if (n.isEmpty()) null else cars(b).firstOrNull { c -> norm(c.name) == n || c.english.any { norm(it) == n } }?.name }
     private class Key(val brand: Brand, val name: String, val keys: List<String>)
     private val index: List<Key> by lazy { Brand.entries.flatMap { b -> Catalog.models(b).map { m -> Key(b, m, (listOf(m) + find(b, m)?.english.orEmpty()).map { norm(it) }.distinct()) } } }
-    /** 제조사를 몰라도 차종 이름으로 찾기: 이름이 그 말로 시작하는 것부터 */
-    fun search(q: String, limit: Int = 40): List<Pair<Brand, String>> { val n = norm(q); if (n.length < 2 && n.none { it in '가'..'힣' }) return emptyList()
-        return index.mapNotNull { k -> if (k.keys.any { it.startsWith(n) }) 0 to k else if (k.keys.any { n in it }) 1 to k else null }.sortedBy { it.first }.take(limit).map { it.second.brand to it.second.name } }
+    /**
+     * 제조사를 몰라도 차종 이름으로 찾기: 이름이 그 말로 시작하는 것부터. "기아 쏘렌토"처럼 제조사를 붙여 쳐도 되고, 제조사만 치면 그 제조사의 차를 모두 보여 줘요.
+     * @param first 이미 고른 제조사(그 차들을 앞에)
+     */
+    fun search(q: String, limit: Int = 40, first: Brand? = null): List<Pair<Brand, String>> {
+        val n = norm(q); if (n.length < 2 && n.none { it in '가'..'힣' }) return emptyList()
+        fun hits(n: String, among: List<Brand>?) = index.filter { among == null || it.brand in among }.mapNotNull { k -> if (k.keys.any { it.startsWith(n) }) 0 to k else if (k.keys.any { n in it }) 1 to k else null }
+            .sortedWith(compareBy({ it.first }, { it.second.brand != first })).map { it.second }
+        val words = q.trim().split(Regex("\\s+"))
+        val named = (words.size - 1 downTo 1).firstNotNullOfOrNull { i -> val b = Brand.named(words.take(i).joinToString("")); val rest = norm(words.drop(i).joinToString("")); if (b.isEmpty() || rest.isEmpty()) null else hits(rest, b).ifEmpty { null } }.orEmpty()
+        val whole = Brand.named(n).singleOrNull()?.let { b -> index.filter { it.brand == b } }.orEmpty()
+        return ((hits(n, null) + named).take(limit) + whole).distinct().map { it.brand to it.name }
+    }
 
     /** 차종 찾기: 한글·영어 모두, 띄어쓰기와 줄표는 무시 */
     fun matches(b: Brand, name: String, q: String): Boolean = norm(q).let { n -> n.isEmpty() || n in norm(name) || find(b, name)?.english?.any { n in norm(it) } == true }

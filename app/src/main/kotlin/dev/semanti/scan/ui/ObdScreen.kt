@@ -176,13 +176,13 @@ private fun Tests(list: List<Mode06Result>?, o2: List<Map<String, Any?>>, failOn
 @Composable
 private fun Info(list: List<Map<String, Any?>>?) {
     if (list == null) { EmptyBody("아직 읽지 않았어요", "차대번호 · 보정 ID(CAL ID) · 보정 확인 번호(CVN)예요. 소프트웨어 업데이트 여부를 볼 때 써요"); return }
-    AppGraph.conn.value.vin?.let { KvRow(0, "차대번호", it, note = AppGraph.conn.value.vinSource ?: "") }
+    AppGraph.conn.value.vin?.let { KvRow(0, "차대번호", it, note = AppGraph.conn.value.vinSource ?: "", long = true) }
     if (list.isEmpty()) { EmptyBody("응답이 없어요", "오래된 차는 지원하지 않을 수 있어요"); return }
     list.forEach { e ->
         TableHead { HeadCell("제어기 ${e.str("ecu") ?: ""}" + (e.str("ecuName")?.let { " · $it" } ?: ""), Modifier.weight(1f)) }
         var i = 0
-        e["calibrationIds"].arr().forEach { c -> KvRow(i++, "보정 ID", c.toString()) }
-        e["cvn"].arr().forEach { c -> KvRow(i++, "보정 확인 번호(CVN)", c.toString()) }
+        e["calibrationIds"].arr().forEach { c -> KvRow(i++, "보정 ID", c.toString(), long = true) }
+        e["cvn"].arr().forEach { c -> KvRow(i++, "보정 확인 번호(CVN)", c.toString(), long = true) }
     }
     Note("다른 제어기의 부품 번호·소프트웨어 버전은 '시스템 사양'에서 읽어요.")
 }

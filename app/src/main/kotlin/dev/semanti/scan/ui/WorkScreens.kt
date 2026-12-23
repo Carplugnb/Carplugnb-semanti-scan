@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -111,7 +110,7 @@ fun ActuatorScreen() {
                     val a = acts[i]; val time = if (a.max > 0) "${secs[a.id] ?: a.max.coerceAtMost(5)}초" else "–"; val state = lastState[a.id]
                     val stateColor = if (state == "안 됨") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     TableRow(i, selected = pick == a.id, minHeight = 48.dp, onClick = { if (busy == null) pick = a.id }) {
-                        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                        Column(Modifier.weight(1f).padding(vertical = 4.dp).padding(end = if (stack) 0.dp else 16.dp)) {
                             Text(a.name, style = MaterialTheme.typography.bodyLarge)
                             Text(a.blocked?.let { "실행 불가: $it" } ?: ((if (narrow) a.cond + " · " else "") + a.sub), style = MaterialTheme.typography.bodySmall, color = if (a.blocked != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             if (stack) Text("작동시간 $time" + (state?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = if (state != null) stateColor else androidx.compose.ui.graphics.Color.Unspecified)

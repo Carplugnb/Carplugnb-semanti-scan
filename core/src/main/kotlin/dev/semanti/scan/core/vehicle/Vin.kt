@@ -36,6 +36,8 @@ enum class Brand(val label: String, val en: String, val region: Region) {
         private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
         /** 이름으로 찾기: 한글·영어·붙여 쓴 것 모두("벤츠", "benz", "mercedes") */
         fun find(q: String): List<Brand> = norm(q).let { n -> if (n.isEmpty()) entries.toList() else entries.filter { b -> n in norm(b.label) || n in norm(b.en) || ALSO[b]?.any { n in norm(it) } == true } }
+        /** 이름이 이 말로 시작하는 제조사. "기아 쏘렌토"처럼 차종 앞에 붙여 적은 제조사를 가려낼 때 써요 */
+        fun named(q: String): List<Brand> = norm(q).let { n -> if (n.length < 2 && n.none { it in '가'..'힣' }) emptyList() else entries.filter { b -> b != OTHER && (listOf(b.label, b.en) + ALSO[b].orEmpty()).any { norm(it).startsWith(n) } } }
         /** 다른 이름(옛 이름·나라마다 다른 이름) */
         private val ALSO: Map<Brand, List<String>> = mapOf(KGM to listOf("쌍용", "KG모빌리티", "KG Mobility"), RENAULT_KOREA to listOf("르노삼성", "삼성", "Samsung"), CHEVROLET to listOf("대우", "Daewoo", "GM대우", "시보레"), OPEL to listOf("Vauxhall", "복스홀", "오펠"),
             MERCEDES to listOf("메르세데스", "Maybach", "마이바흐", "AMG"), VOLKSWAGEN to listOf("VW", "폭스바겐"), GREAT_WALL to listOf("Haval", "ORA", "Tank", "WEY", "Great Wall", "장성", "하발", "오라", "탱크"), CHERY to listOf("Omoda", "Jaecoo", "Exeed", "Jetour", "iCar", "오모다", "재쿠", "제투어"),

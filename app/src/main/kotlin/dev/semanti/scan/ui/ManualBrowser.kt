@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -168,6 +167,11 @@ private fun SiteTab(activity: MainActivity) {
                         "http" -> { view.loadUrl(request.url.buildUpon().scheme("https").build().toString(), KO_HEADERS); true }
                         else -> true
                     }
+                    // 양식을 보낼 때(POST)는 위를 거치지 않아요. 암호화 안 된 곳으로는 아무것도 나가지 않게 여기서 한 번 더 막아요
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = if (request.url.scheme != "http") null else {
+                        if (request.isForMainFrame) view.post { err = "보안 연결(https)이 아닌 주소라 열지 않았어요" }
+                        android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
                     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                         if (request.isForMainFrame) err = "이 페이지를 열지 못했어요(${error.description}). 인터넷을 확인해 주세요. 보안 연결(https)을 지원하지 않는 사이트는 앱에서 열 수 없어요"
                     }
@@ -240,8 +244,14 @@ private fun PdfTab(activity: MainActivity) {
 private fun displayName(ctx: Context, u: Uri): String =
     ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: u.lastPathSegment ?: "문서"
 
-private fun extractPages(ctx: Context, u: Uri, name: String): List<String> {
+/** 자료를 쪽마다 글로. 지침서 PDF 는 수백 MB 이기도 해서 메모리 대신 임시 파일에 두고 읽어요 */
+internal fun extractPages(ctx: Context, u: Uri, name: String): List<String> {
     val input = ctx.contentResolver.openInputStream(u) ?: error("열 수 없어요")
-    if (!name.lowercase().endsWith(".pdf")) return input.bufferedReader().use { it.readText() }.chunked(3000)
-    return input.use { s -> PDDocument.load(s).use { doc -> val strip = PDFTextStripper(); (1..doc.numberOfPages).map { p -> strip.startPage = p; strip.endPage = p; strip.getText(doc) } } }
+    if (!name.lowercase().endsWith(".pdf") && ctx.contentResolver.getType(u) != "application/pdf") return koText(input.use { it.readBytes() }).chunked(3000)
+    val mem = com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly().setTempDir(ctx.cacheDir)
+    return input.use { s -> PDDocument.load(s, mem).use { doc -> val strip = PDFTextStripper(); (1..doc.numberOfPages).map { p -> strip.startPage = p; strip.endPage = p; strip.getText(doc) } } }
 }
+
+/** 한글 텍스트 파일은 윈도우에서 만든 옛 방식(CP949)도 흔해요. UTF-8 로 안 읽히면 그걸로 읽어요 */
+internal fun koText(b: ByteArray): String = try { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString().removePrefix("\uFEFF") }
+    catch (_: java.nio.charset.CharacterCodingException) { String(b, runCatching { java.nio.charset.Charset.forName("MS949") }.getOrElse { java.nio.charset.Charset.forName("EUC-KR") }) }
