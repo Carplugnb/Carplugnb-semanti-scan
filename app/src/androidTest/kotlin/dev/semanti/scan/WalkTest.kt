@@ -131,7 +131,9 @@ class WalkTest : Hand() {
     @Test fun b09_testDrive() {
         freshCar(); AppGraph.lastReport.value = null; val n = TripRunner.past.value.size; fun st() = TripRunner.state.value
         try {
-            tool("trip"); see("감시 시작"); key("말로 알림 끔"); see("말로 알림 켬"); key("말로 알림 켬"); see("말로 알림 끔")
+            // 달리다 꺼진다는 차에는 시운전 감시를 권하고, 누르면 바로 열려요
+            DiagRunner.start(symptom = "s_stall"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600); tapHas("시운전 감시로 잡기"); until("시운전 화면", 5000) { Ui.place.value.tool == "trip" }; ui { DiagRunner.reset() }
+            see("감시 시작"); key("말로 알림 끔"); see("말로 알림 켬"); key("말로 알림 켬"); see("말로 알림 끔")
             key("감시 시작"); until("값 읽기", 25_000, { st() }) { st().running && st().rpm != null }; see("지켜보고 있어요"); see("끝내기")
             until("서 있을 때 희박한 걸 잡기", 60_000, { st().events.map { it.title } }) { st().events.any { it.kind == "lean_idle" } }; see("서 있을 때 희박해요")
             // 내비게이션을 켠 것처럼 다른 앱으로: 감시가 이어지고 알림이 떠 있어요
@@ -139,6 +141,7 @@ class WalkTest : Hand() {
             assertTrue("감시 중 알림이 없어요", inst.targetContext.getSystemService(android.app.NotificationManager::class.java).activeNotifications.any { it.id == 78 })
             inst.targetContext.startActivity(android.content.Intent(inst.targetContext, dev.semanti.scan.ui.MainActivity::class.java).putExtra("tab", "trip").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("알림에서 돌아오기", 10_000) { d.currentPackageName == pkg && Ui.place.value.tool == "trip" }
             tapHas("서 있을 때 희박해요"); see("연료 보정"); d.takeScreenshot(java.io.File(out, "trip_graph.png")); key("끝내기"); until("끝내기", 15_000) { !st().running }; see("시운전을 마쳤어요"); assertEquals(n + 1, TripRunner.past.value.size)
+            AppGraph.tools.call("test_drive", mapOf("event" to "lean_idle")).let { r -> assertTrue("AI 가 시운전 기록을 못 읽어요: ${r.text.take(300)}", !r.isError && "clip" in r.text) }
             until("알림 치우기", 8000) { inst.targetContext.getSystemService(android.app.NotificationManager::class.java).activeNotifications.none { it.id == 78 } }
             key("AI 진단"); until("시운전으로 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue("시운전에서 잡은 것이 근거에 없어요", DiagRunner.state.value.session!!.all().any { v -> v.evidence.any { it.text.startsWith("시운전: 서 있을 때") } })
         } finally { TripRunner.finish(); until("시운전 끝", 15_000) { !st().running }; AppGraph.settings.tripVoice = "0"; if (TripRunner.past.value.size > n) TripRunner.delete(TripRunner.past.value.first().at); ui { DiagRunner.reset() } }

@@ -58,7 +58,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
                 // 고치는 법은 앞쪽 셋만(글이 길어지지 않게)
                 (if (i < 3) mapOf("repair" to c.fix, "afterRepair" to c.after) else emptyMap()) },
             "nextTests" to v.tests.take(4).map { t -> linkedMapOf("test" to t.test.id, "title" to t.title, "byApp" to t.test.auto, "how" to t.test.how, "separates" to t.splits, "outcomes" to t.test.outcomes.associate { it.key to it.label }) },
-            "done" to v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }) })
+            "roadTest" to Trip.advice(v, facts), "done" to v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }) })
 
     fun answer(a: Answer) = copy(answers = answers.filterNot { it.problemId == a.problemId && it.testId == a.testId } + a)
     fun undo() = copy(answers = answers.dropLast(1))

@@ -171,6 +171,8 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             at a time and report the result with diagnose(action=answer) or let the app measure it with action=measure.
             Before explaining how to check or repair something, read shop_notes and answer the way a senior mechanic talks to a junior at the car:
             what to check first, how to check it by hand and what each result means, then the usual wrong replacement. No textbook definitions first.
+            For a complaint that comes and goes or only happens while driving read test_drive; when it is empty, have the user record a drive with
+            시운전 감시 in the app before guessing at parts.
             Use the other tools for details (sensors, freeze frame, on-board tests, battery, bulletins, manual). Cite actual values you read.
             Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device approval; explain that
             readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.

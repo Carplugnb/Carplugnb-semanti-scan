@@ -239,6 +239,7 @@ object Advisor {
                 if (repair || v.settled) appendLine("[1위를 고치는 법] ${v.top.fix}. 고친 뒤에는 ${v.top.after}")
                 v.tests.take(2).forEachIndexed { i, t -> appendLine(if (i == 0) "[다음 확인] ${t.title}: ${t.test.how}" else "[그다음 확인] ${t.title}") }
                 kb.drive(v.problem.families.map { it.id })?.let { appendLine("[계속 타도 되나] ${it.label}: ${it.text}") }
+                if (smart >= 2) Trip.advice(v, s.facts)?.let { appendLine("[달리면서 잡기] $it") }
             } else if (EngineKind.current.spark && Craft.kindIn(q, EngineKind.current) == EngineKind.DIESEL) appendLine("(질문은 지금 연결된 차가 아니라 디젤 차 이야기야. 아래 정비 지식은 디젤 차에 맞는 내용이야)")
             else if (car.isNotBlank()) appendLine("차: $car")
             if (read != null) { appendLine("[방금 읽은 값]"); appendLine(read.text(if (smart >= 2) 12 else 7)) }

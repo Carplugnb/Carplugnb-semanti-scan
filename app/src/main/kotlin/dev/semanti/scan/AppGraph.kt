@@ -131,6 +131,7 @@ object AppGraph {
         override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController
         override fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean { AppGraph.saveDiagnosis(d); return true }
         override fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = DiagRunner.tool(action, a)
+        override fun testDrives() = TripRunner.past.value.map { it.toMap() }
         override fun saveDtcNote(code: String, text: String, source: String): Boolean = DtcNotes.save(code, text, source)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()

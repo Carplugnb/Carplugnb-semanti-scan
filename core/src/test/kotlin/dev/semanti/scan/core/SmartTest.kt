@@ -17,9 +17,11 @@ import dev.semanti.scan.core.diag.Rules
 import dev.semanti.scan.core.diag.Stat
 import dev.semanti.scan.core.diag.TripEvent
 import dev.semanti.scan.core.diag.TripWatch
+import dev.semanti.scan.core.diag.Trip
 import dev.semanti.scan.core.elm.AdapterCalibrator
 import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.json.Json
+import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.obd.EngineGuess
 import dev.semanti.scan.core.obd.EngineKind
@@ -139,6 +141,15 @@ object SmartTest {
 
     /** 어댑터에게 몇 줄 올지 알려 주기: 값은 그대로, 읽기에만, 못 알아듣는 어댑터에서는 안 써요 */
     private fun speed(ok: (String, Boolean, Any?) -> Unit) {
+        println("== 달리면서 잡기 권하기")
+        val lean = TripWatch(EngineKind.GASOLINE).also { w -> repeat(600) { i -> w.feed(i / 5.0, mapOf("rpm" to 720.0, "speed" to 0.0, "load" to 22.0, "stft1" to 9.0, "ltft1" to 9.0, "map" to 32.0, "ecu_voltage" to 14.1, "coolant" to 90.0, "fuel_sys1" to 2.0)) } }
+        val kept = Json.parse(Json.stringify(mapOf("at" to 1_800_000_000_000L, "car" to "시험차", "seconds" to 120.0, "km" to 0.0, "events" to lean.events.map { it.toMap() }))).obj()
+        val drives = dev.semanti.scan.core.tools.DiagnosticTools.build(object : dev.semanti.scan.core.tools.VehicleHost { override val elm: dev.semanti.scan.core.elm.ElmConnection? get() = null; override val signalSet: dev.semanti.scan.core.vehicle.SignalSet? get() = null; override fun connect() = emptyMap<String, Any?>(); override fun status() = emptyMap<String, Any?>(); override fun testDrives() = listOf(kept) }, dev.semanti.scan.core.tools.ApprovalGate { _, _, _, _ -> false })
+        val listed = drives.call("test_drive", emptyMap()); val around = drives.call("test_drive", mapOf("event" to "lean_idle")); val none = drives.call("test_drive", mapOf("event" to "없는것"))
+        ok("AI 가 시운전 기록과 그 순간의 값을 읽음", !listed.isError && "서 있을 때 희박해요" in listed.text && "clip" !in listed.text && "weights" !in listed.text && !around.isError && Json.parse(around.text).obj()["clip"].arr().size in 10..80 && none.isError && "lean_idle" in none.text, listed.text.take(300) + around.text.take(300) + none.text)
+        fun road(f: Facts) = DiagSession(f).all().first().let { Trip.advice(it, f) }
+        ok("달리다 꺼지는 차·힘이 없는 차·가끔 나는 고장에만 권함", road(facts().copy(symptom = "s_stall"))?.startsWith("꺼지는 순간") == true && road(facts().copy(symptom = "s_lowpower"))?.startsWith("힘을 쓸 때") == true && road(facts("P0171").copy(note = "언덕에서만 떨려요"))?.startsWith("가끔") == true && road(facts("P0171")) == null && road(facts("P0443").copy(note = "가끔 떠요")) == null,
+            listOf(road(facts().copy(symptom = "s_stall")), road(facts().copy(symptom = "s_lowpower")), road(facts("P0171").copy(note = "언덕에서만 떨려요")), road(facts("P0171")), road(facts("P0443").copy(note = "가끔 떠요"))))
         println("== 통신 속도")
         val defs = listOf("rpm", "speed", "load", "coolant", "map", "maf", "stft1", "ltft1").mapNotNull { dev.semanti.scan.core.obd.Pids.find(it) }
         fun link(q: FakeElm327.Quirks): Triple<FakeElm327, LinkBench.Count, ElmConnection> { val car = FakeElm327(quirks = q); val c = LinkBench.Count(car); val e = ElmConnection(c); AdapterCalibrator(e).run("시험") {}; c.sent.clear(); return Triple(car, c, e) }

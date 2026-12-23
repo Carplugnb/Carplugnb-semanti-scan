@@ -396,6 +396,9 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
                     Reveal(others) { Column { w.tests.filter { it.test.id != t.test.id }.take(8).forEachIndexed { i, o -> TableRow(i, onClick = { pick = o.test.id; others = false }) {
                         Text(o.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(if (o.test.auto) "앱이 재요" else cost(o.test.cost), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } } }
                 }
+                // 가끔 나거나 힘을 쓸 때만 나는 고장: 달리면서 그 순간을 잡는 게 빨라요
+                x.session?.let { s -> dev.semanti.scan.core.diag.Trip.advice(w, s.facts) }?.let { why -> Column { HorizontalDivider(Modifier.padding(bottom = 12.dp)); Text(why, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { Ui.openTool("trip") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Icon(Icons.Outlined.DirectionsCar, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("시운전 감시로 잡기") } } }
                 Done(w)
             }
         }

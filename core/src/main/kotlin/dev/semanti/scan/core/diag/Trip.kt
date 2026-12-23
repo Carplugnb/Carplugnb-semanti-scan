@@ -20,6 +20,21 @@ data class TripEvent(val kind: String, val title: String, val at: Double, val co
 }
 
 object Trip {
+    /** 달리는 동안 이 감시가 잡을 수 있는 고장 */
+    private val CATCH = setOf("s_stall", "s_lowpower", "crank", "vss", "ect", "iat", "maf", "map", "etc", "volt", "overv", "lean", "rich", "overheat", "thermo", "raillowd", "boostlow", "boosthigh", "oilp", "dpf", "misfire", "misfired")
+    private val SOMETIMES = Regex("가끔|간헐|어쩌다|이따금|됐다 안|달리다|달릴\\s?때|주행\\s?중|고속|가속|언덕|오르막|밟으면|밟을\\s?때")
+    /** 서 있을 때는 잘 안 잡히는 고장이면, 달리면서 그 순간을 잡으라고 알려 주는 말. 이미 시운전을 했거나 원인이 갈렸으면 null */
+    fun advice(v: ProblemView, f: Facts): String? {
+        if (v.settled || f.trip.isNotEmpty() || f.kind == EngineKind.EV || v.problem.families.none { it.id in CATCH }) return null
+        val few = v.problem.families.any { it.id == "misfire" || it.id == "misfired" } && f.running && f.misfire.isNotEmpty() && f.misfire.values.sum() < 10
+        return when {
+            v.problem.symptom == "s_stall" -> "꺼지는 순간의 값이 있으면 연료·점화·전기 가운데 어느 쪽인지 바로 갈려요. 시운전 감시를 켜고 차가 드문 길을 달려 보세요. 꺼지면 핸들과 브레이크가 무거워져요."
+            v.problem.symptom == "s_lowpower" -> "힘을 쓸 때의 연료·과급 값은 서서는 못 봐요. 시운전 감시를 켜고 언덕이나 가속 구간을 달리면 앱이 그 순간을 잡아 둬요."
+            SOMETIMES.containsMatchIn(f.note) || few || v.problem.codes.isNotEmpty() && v.problem.codes.none { it.live } -> "가끔 나는 고장은 서 있을 때 잘 안 잡혀요. 시운전 감시를 켜고 달리면 앱이 그 순간의 값을 잡아 둬요."
+            else -> null
+        }
+    }
+
     /** 시운전 동안 볼 값. 앞의 것은 매번, 뒤의 것은 가끔 읽어요 */
     fun fast(k: EngineKind) = if (k == EngineKind.DIESEL) listOf("rpm", "speed", "load", "ecu_voltage", "map", "rail_cmd", "rail_act", "frp", "boost_cmd", "boost_act", "oil_press", "air_brake1", "air_brake2")
         else if (k == EngineKind.EV) listOf("speed", "ecu_voltage") else listOf("rpm", "speed", "load", "stft1", "map", "ecu_voltage")
