@@ -288,6 +288,25 @@ object SelfTest {
         println("== 세계 제조사: 주소와 통신 방식이 다른 가상 차들")
         worldTests { n, c, d -> check(n, c, d) }
 
+        println("== http 는 집 안 주소로만")
+        check("집 안 주소", listOf("192.168.0.2", "10.0.0.5", "172.20.1.1", "127.0.0.1", "localhost", "mypc", "mypc.local", "100.101.102.103", "[fe80::1]", "fd12::3").all { dev.semanti.scan.core.agent.Lan.isLocal(it) })
+        check("바깥 주소", listOf("8.8.8.8", "172.32.0.1", "192.169.0.1", "example.com", "192.168.0.2.example.com", "api.anthropic.com", "2606:4700::1", "100.128.0.1").none { dev.semanti.scan.core.agent.Lan.isLocal(it) })
+
+        println("== 와이파이 진단기")
+        run {
+            val home = java.net.InetAddress.getByName("127.0.0.1"); val srv = java.net.ServerSocket(0, 1, home); val car = FakeElm327()
+            kotlin.concurrent.thread(isDaemon = true) {
+                val s = srv.accept(); val x = ByteArray(256); val b = ByteArray(256); s.soTimeout = 5
+                while (!s.isClosed) { val n = try { s.getInputStream().read(b) } catch (_: java.net.SocketTimeoutException) { 0 }; if (n < 0) break; if (n > 0) car.write(b.copyOf(n)); val k = car.read(x, 1); if (k > 0) s.getOutputStream().write(x, 0, k) }
+            }
+            val t = dev.semanti.scan.core.elm.TcpTransport("127.0.0.1", srv.localPort); val e = ElmConnection(t); e.reset(); e.probe()
+            check("와이파이로 붙어 차까지 답을 받음", e.version.contains("ELM", true) && e.heard, e.version)
+            t.close(); val gone = runCatching { e.command("ATRV", 500) }.exceptionOrNull()
+            check("끊기면 끊겼다고 함", e.dead && gone is dev.semanti.scan.core.elm.ElmException, gone); srv.close()
+            val none = runCatching { dev.semanti.scan.core.elm.TcpTransport("127.0.0.1", srv.localPort) }.exceptionOrNull()
+            check("없는 주소면 무엇을 볼지 알려 줌", none is dev.semanti.scan.core.elm.ElmException && "와이파이" in none.message!!, none)
+        }
+
         println("== 다리 인사")
         run {
             val out = mutableListOf<String>(); val pr = dev.semanti.scan.core.bridge.BridgeProtocol(dev.semanti.scan.core.tools.ToolRegistry(), "시험", { out += it }); pr.onOpen(); pr.shutdown()
@@ -919,6 +938,22 @@ object SelfTest {
         }
         val answer = AgentLoop(fake, reg).ask("고장 있어?")
         check("에이전트가 도구 부르고 답함", answer.startsWith("확인했어요"), answer)
+        run {
+            // 집 컴퓨터 모델은 한 번에 읽는 길이가 짧아요. 넘치면 앞의 대화를 덜고 이어서 답해야 해요
+            val E = dev.semanti.scan.core.agent.AiError; var limit = 100_000; var calls = 0; var seen = 0; var last = 0
+            val small = dev.semanti.scan.core.agent.HttpPost { _, _, body, _ -> val m = Json.parse(body).obj()["messages"].arr().map { it.obj() }.filter { it.str("role") != "system" }
+                val size = m.sumOf { Json.stringify(it).length }; calls++; seen = m.size; last = size
+                if (size > limit) 400 to """{"error":{"code":400,"message":"the request exceeds the available context size"}}"""
+                else 200 to if (m.last().str("role") == "user") """{"choices":[{"message":{"content":"","tool_calls":[{"id":"t","function":{"name":"obd_read_dtcs","arguments":"{}"}}]}}]}""" else """{"choices":[{"message":{"content":"답"}}]}""" }
+            val a = AgentLoop(dev.semanti.scan.core.agent.OpenAiCompatBackend(small, "http://10.0.0.2:8080", "m"), reg)
+            a.ask("질문 0"); limit = last * 3   // 질문 세 개쯤에서 넘치게
+            val all = (1..6).map { a.ask("질문 $it") }
+            check("길어지면 앞의 대화를 덜고 계속 답함", all.all { it == "답" } && calls > 14 && a.history.size <= 12 && a.history.first() is Turn.User, "호출 $calls · 남은 말 ${a.history.size}")
+            limit = 10; val before = a.history.size; val err = runCatching { a.ask("또") }.exceptionOrNull()
+            check("그래도 안 되면 까닭을 말하고, 못 답한 질문은 안 남김", err is dev.semanti.scan.core.agent.AiError.TooLong && "새 진단" in err.message!! && a.history.none { it is Turn.User && it.text == "또" } && a.history.size <= before, err?.message)
+            limit = 100_000; check("그다음 질문은 다시 답함", a.ask("다시") == "답", seen)
+            check("AI 오류를 할 일로 바꿔 말함", "키" in E.of("Claude API", 401, """{"error":{"message":"invalid x-api-key"}}""").message!! && "모델" in E.of("집 컴퓨터 AI", 404, """{"error":"model not found"}""").message!! && "조금 뒤" in E.of("Claude API", 529, "").message!!)
+        }
         run {
             // 앞부분(도구 설명·지시문·지난 대화)을 싸게 다시 쓰는 표시: 지시문에 하나, 마지막 메시지 끝에 하나
             val bodies = mutableListOf<Map<String, Any?>>(); var n = 0

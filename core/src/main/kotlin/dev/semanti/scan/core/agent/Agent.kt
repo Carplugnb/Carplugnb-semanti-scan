@@ -50,9 +50,10 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
         // 도구 설명·지시문과 앞서 나눈 대화는 매번 똑같이 다시 보내야 해서, 저장해 둔 앞부분을 싸게 다시 쓰게(프롬프트 캐시) 표시해요
         val body = mapOf("model" to model, "max_tokens" to 4096, "system" to listOf(mapOf("type" to "text", "text" to system) + CACHE), "messages" to marked(msgs),
             "tools" to tools.map { mapOf("name" to it.name, "description" to it.description, "input_schema" to it.inputSchema) })
-        val (code, text) = http.post("$baseUrl/v1/messages",
+        val (code, text) = try { http.post("$baseUrl/v1/messages",
             mapOf("x-api-key" to apiKey, "anthropic-version" to "2023-06-01", "content-type" to "application/json"), Json.stringify(body), 120_000)
-        if (code !in 200..299) throw IllegalStateException("Claude API $code: ${text.take(400)}")
+        } catch (e: java.io.IOException) { throw IllegalStateException("Claude API 에 연결하지 못했어요. 인터넷을 확인해 주세요 (${e.message})", e) }
+        if (code !in 200..299) throw AiError.of("Claude API", code, text)
         val content = Json.parse(text).obj()["content"].arr()
         val sb = StringBuilder(); val calls = mutableListOf<ToolCall>()
         content.forEach { b0 -> val b = b0.obj()
@@ -88,11 +89,13 @@ class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: Strin
                 is Turn.ToolResults -> t.results.forEach { (c, out, _) -> msgs += mapOf("role" to "tool", "tool_call_id" to c.id, "content" to out) }
             }
         }
-        val body = mapOf("model" to model, "messages" to msgs,
-            "tools" to tools.map { mapOf("type" to "function", "function" to mapOf("name" to it.name, "description" to it.description, "parameters" to it.inputSchema)) })
+        // 도구가 없으면 아예 빼요. 빈 목록을 오류로 돌려주는 서버가 있어요
+        val body = mapOf("model" to model, "messages" to msgs) + if (tools.isEmpty()) emptyMap() else
+            mapOf("tools" to tools.map { mapOf("type" to "function", "function" to mapOf("name" to it.name, "description" to it.description, "parameters" to it.inputSchema)) })
         val headers = buildMap { put("content-type", "application/json"); apiKey?.takeIf { it.isNotBlank() }?.let { put("authorization", "Bearer $it") } }
-        val (code, text) = http.post(baseUrl.trimEnd('/') + "/v1/chat/completions", headers, Json.stringify(body), 300_000)
-        if (code !in 200..299) throw IllegalStateException("AI 서버 $code: ${text.take(400)}")
+        val (code, text) = try { http.post(baseUrl.trimEnd('/').removeSuffix("/v1") + "/v1/chat/completions", headers, Json.stringify(body), 300_000) }
+            catch (e: java.io.IOException) { throw IllegalStateException(if (e.message == Lan.WHY) Lan.WHY else "집 컴퓨터(${baseUrl.substringAfter("://")})에 연결하지 못했어요. 컴퓨터에서 AI 서버가 켜져 있는지, 같은 와이파이인지, 주소가 맞는지 확인해 주세요 (${e.message})", e) }
+        if (code !in 200..299) throw AiError.of("집 컴퓨터 AI", code, text)
         val msg = Json.parse(text).obj()["choices"].arr().firstOrNull().obj()["message"].obj()
         val calls = msg["tool_calls"].arr().mapIndexed { i, tc0 -> val tc = tc0.obj(); val f = tc["function"].obj()
             val args = f["arguments"].let { a -> if (a is String) runCatching { Json.parse(a).obj() }.getOrElse { emptyMap() } else a.obj() }
@@ -101,14 +104,49 @@ class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: Strin
     }
 }
 
+/** AI 서버가 돌려준 오류를 '무엇을 하면 되는지'로 바꿔요. 원래 말도 뒤에 짧게 붙여요 */
+object AiError {
+    /** 보낸 글이 모델이 한 번에 읽을 수 있는 길이를 넘음 */
+    class TooLong(message: String) : IllegalStateException(message)
+
+    fun of(who: String, code: Int, text: String): IllegalStateException {
+        val why = (runCatching { Json.parse(text).obj()["error"].let { e -> e as? String ?: e.obj().str("message") } }.getOrNull() ?: text).trim().take(160)
+        val long = listOf("context", "too long", "exceed", "maximum").count { it in why.lowercase() } >= 2
+        val todo = when {
+            long -> "대화가 길어서 모델이 한 번에 못 읽어요. '새 진단'으로 다시 시작해 주세요" + if (who.startsWith("집")) ". 자주 그러면 서버를 켤 때 -c 값을 늘려 주세요" else ""
+            code == 401 || code == 403 -> "키가 맞지 않아요. 환경설정 › AI 에서 키를 확인해 주세요"
+            code == 404 -> "그런 모델이나 주소가 없대요. 환경설정 › AI 에서 모델 이름을 확인해 주세요"
+            code == 429 -> "쓸 수 있는 양을 다 썼거나 너무 빨리 물었어요. 조금 뒤에 다시 해 주세요"
+            code >= 500 -> "서버가 지금 답하지 못해요. 조금 뒤에 다시 해 주세요"
+            else -> "요청을 받아 주지 않았어요"
+        }
+        return "$who: $todo ($code · $why)".let { if (long) TooLong(it) else IllegalStateException(it) }
+    }
+}
+
 /** 대화 한 차례: AI가 도구를 다 부를 때까지 돌리고 최종 답을 돌려줘요 */
 class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistry, private val maxSteps: Int = 12, private val extraSystem: String = "") {
     val history = mutableListOf<Turn>()
+    /** 지금 묻는 말이 history 의 몇 번째인지 */
+    private var now = 0
 
     fun ask(userText: String, onEvent: (String) -> Unit = {}): String {
-        history += Turn.User(userText)
+        now = history.size; history += Turn.User(userText)
+        // 답을 못 받은 말이 남아 있으면 다음 질문에도 따라가서 계속 실패해요
+        return try { loop(onEvent) } catch (e: Exception) { while (history.size > now) history.removeAt(history.lastIndex); throw e }
+    }
+
+    /** 모델이 한 번에 못 읽을 만큼 길면 앞의 대화부터 덜고, 그래도 길면 도구가 준 긴 자료를 줄여요. 더 줄일 게 없으면 false */
+    private fun shorten(): Boolean {
+        if (now > 0) { repeat(now) { history.removeAt(0) }; now = 0; return true }
+        val i = history.indexOfFirst { t -> t is Turn.ToolResults && t.results.any { it.second.length > SHORT + 40 } }; if (i < 0) return false
+        history[i] = Turn.ToolResults((history[i] as Turn.ToolResults).results.map { (c, out, bad) -> Triple(c, if (out.length > SHORT + 40) out.take(SHORT) + " …(길어서 줄임)" else out, bad) }); return true
+    }
+    private fun complete(): Turn.Assistant { while (true) try { return backend.complete(if (extraSystem.isBlank()) SYSTEM else SYSTEM + "\n" + extraSystem, history, tools.all()) } catch (e: AiError.TooLong) { if (!shorten()) throw e } }
+
+    private fun loop(onEvent: (String) -> Unit): String {
         repeat(maxSteps) {
-            val a = backend.complete(if (extraSystem.isBlank()) SYSTEM else SYSTEM + "\n" + extraSystem, history, tools.all())
+            val a = complete()
             history += a
             if (a.text.isNotBlank()) onEvent(a.text)
             if (a.calls.isEmpty()) return a.text
@@ -123,6 +161,7 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
     }
 
     companion object {
+        private const val SHORT = 1200
         val SYSTEM = """
             You are a master automotive diagnostic technician working through a live ELM327 connection to the user's car.
             Answer in Korean, concise and practical. Work like a workshop, not a chatbot: never ask the user for values you can read.

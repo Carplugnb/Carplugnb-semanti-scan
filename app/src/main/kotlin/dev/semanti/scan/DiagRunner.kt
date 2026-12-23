@@ -229,7 +229,7 @@ object DiagRunner {
             LocalAgent.onStatus = { st -> state.update { it.copy(aiBusy = st) } }
             val r = runCatching(block)
             LocalAgent.onStatus = null
-            state.update { it.copy(aiBusy = null, aiPartial = "", aiError = r.exceptionOrNull()?.message?.take(200)) }
+            state.update { it.copy(aiBusy = null, aiPartial = "", aiError = r.exceptionOrNull()?.message?.take(400)) }
             r.exceptionOrNull()?.let { FieldLog.event("오류", "AI: ${it.message?.take(300)}") }
         }
     }

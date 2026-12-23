@@ -165,7 +165,7 @@ object AppGraph {
             // 상용차를 골라 두면 데모도 24V 상용차로
             AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
-            AdapterType.BLE -> BleUartTransport(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
+            AdapterType.BLE -> BleUartTransport.open(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") })
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
             AdapterType.WIFI -> {
                 // 인터넷 없는 OBD 와이파이에 붙어 있어도 소켓이 그 와이파이로 나가게 해요

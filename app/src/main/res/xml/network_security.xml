@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- '집 컴퓨터 AI' 서버(llama.cpp, Ollama)는 http 라서 허용해요. 집 안 주소가 아닌 http 는 Http.client 가 막고, 정비지침서 브라우저는 https 만 열어요 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

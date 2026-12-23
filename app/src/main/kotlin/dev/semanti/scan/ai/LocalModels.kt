@@ -67,7 +67,7 @@ object LocalModels {
     val download = MutableStateFlow<Download?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
-    private val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).followRedirects(true).build()
+    private val http = dev.semanti.scan.Http.client.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
 
     /** 이어받기 지원(.part). 화면을 벗어나도 계속 받아요. */
     fun start(ctx: Context, m: Model) {

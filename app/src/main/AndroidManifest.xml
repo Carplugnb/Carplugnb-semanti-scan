@@ -43,6 +43,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.SemantiScan"
+        android:networkSecurityConfig="@xml/network_security"
         android:resizeableActivity="true">
 
         <!-- 기기 안 AI 모델을 GPU 로 돌릴 때(없으면 CPU 로) -->

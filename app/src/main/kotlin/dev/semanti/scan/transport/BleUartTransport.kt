@@ -20,9 +20,10 @@ import java.util.concurrent.TimeUnit
 /**
  * BLE ELM327 (vLinker, OBDLink CX, iCar, 각종 BLE 동글).
  * 알려진 UART 서비스(FFF0·FFE0·18F0·Nordic)를 먼저 찾고, 없으면 알림+쓰기 특성이 있는 서비스를 골라요.
+ * 안드로이드의 BLE 는 첫 연결이 이유 없이 실패하는 일이 흔해서(상태 133 등) [open] 이 세 번까지 다시 해요.
  */
 @SuppressLint("MissingPermission")
-class BleUartTransport(ctx: Context, address: String) : ElmTransport {
+class BleUartTransport private constructor(ctx: Context, address: String) : ElmTransport {
     private val dev: BluetoothDevice = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address)
         ?: throw ElmException("블루투스를 쓸 수 없는 기기예요")
     override val name: String = dev.name ?: address
@@ -34,21 +35,28 @@ class BleUartTransport(ctx: Context, address: String) : ElmTransport {
     private val writeLock = Object()
     @Volatile private var writeDone = true
     private val gatt: BluetoothGatt
+    /** 다시 해 보면 될 수 있는 실패인지(중간에 끊김·답 없음). 서비스가 없는 것은 다시 해도 같아요 */
+    @Volatile private var again = false
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var discovering = false
+    private fun discover(g: BluetoothGatt) { synchronized(writeLock) { if (discovering) return; discovering = true }; g.discoverServices() }
 
     private val cb = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            if (newState == BluetoothProfile.STATE_CONNECTED) { g.requestMtu(185) }
-            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { failure = "BLE 연결이 끊겼어요 ($status)"; incoming.offer(ByteArray(0)); ready.countDown() }
+            // 싼 동글은 MTU 요청에 답하지 않기도 해요. 1.5초 안에 답이 없으면 그냥 서비스 찾기로 넘어가요
+            if (newState == BluetoothProfile.STATE_CONNECTED) { if (g.requestMtu(185)) main.postDelayed({ if (failure == null) discover(g) }, 1500) else discover(g) }
+            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { again = true; failure = "BLE 연결이 끊겼어요 ($status)"; incoming.offer(ByteArray(0)); ready.countDown() }
         }
-        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { g.discoverServices() }
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { discover(g) }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             val (notify, write) = pick(g) ?: run { failure = "ELM UART 서비스를 못 찾았어요"; ready.countDown(); return }
             writeChar = write
             g.setCharacteristicNotification(notify, true)
-            notify.getDescriptor(CCCD)?.let { d ->
-                if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                else legacyWriteDescriptor(g, d)
-            } ?: ready.countDown()
+            // 알림(notify)이 없고 표시(indicate)만 있는 동글도 있어요
+            val on = if (notify.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+            // 켜는 요청을 넣지 못했으면 답이 안 와요. 15초를 기다리지 말고 넘어가요(켜지 않아도 알림을 보내는 동글도 있어요)
+            val sent = notify.getDescriptor(CCCD)?.let { d -> if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(d, on) == android.bluetooth.BluetoothStatusCodes.SUCCESS else legacyWriteDescriptor(g, d, on) } ?: false
+            if (!sent) ready.countDown()
         }
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) { ready.countDown() }
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
@@ -64,8 +72,8 @@ class BleUartTransport(ctx: Context, address: String) : ElmTransport {
 
     init {
         gatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE)
-        if (!ready.await(15, TimeUnit.SECONDS)) { gatt.close(); throw ElmException("BLE 연결 시간 초과") }
-        failure?.let { gatt.close(); throw ElmException(it) }
+        val why = if (!ready.await(15, TimeUnit.SECONDS)) "BLE 연결 시간 초과" else failure   // 닫으면서 '끊겼어요'가 또 와서 까닭을 덮어써요. 먼저 받아 둬요
+        if (why != null) { val retry = again; failure = why; close(); throw if (retry) Again(why) else ElmException(why) }
     }
 
     private fun pick(g: BluetoothGatt): Pair<BluetoothGattCharacteristic, BluetoothGattCharacteristic>? {
@@ -93,8 +101,10 @@ class BleUartTransport(ctx: Context, address: String) : ElmTransport {
                 while (!writeDone && System.currentTimeMillis() - t0 < 1000) writeLock.wait(50)
                 writeDone = false
             }
-            if (Build.VERSION.SDK_INT >= 33) gatt.writeCharacteristic(c, bytes, type)
-            else legacyWrite(c, bytes, type)
+            // 앞의 쓰기가 덜 끝났으면 안 받아 줘요(BUSY). 조각이 빠지면 명령이 깨지니까 받아 줄 때까지 잠깐씩 다시 넣어요
+            var ok = false
+            for (i in 0 until 25) { ok = if (Build.VERSION.SDK_INT >= 33) gatt.writeCharacteristic(c, bytes, type) == android.bluetooth.BluetoothStatusCodes.SUCCESS else legacyWrite(c, bytes, type); if (ok || failure != null) break; Thread.sleep(20) }
+            if (!ok) { writeDone = true; if (failure != null) throw ElmException(failure!!) }
         }
     }
 
@@ -108,14 +118,21 @@ class BleUartTransport(ctx: Context, address: String) : ElmTransport {
     }
 
     @Suppress("DEPRECATION")
-    private fun legacyWrite(c: BluetoothGattCharacteristic, bytes: ByteArray, type: Int) { c.writeType = type; c.value = bytes; gatt.writeCharacteristic(c) }
+    private fun legacyWrite(c: BluetoothGattCharacteristic, bytes: ByteArray, type: Int): Boolean { c.writeType = type; c.value = bytes; return gatt.writeCharacteristic(c) }
 
     @Suppress("DEPRECATION")
-    private fun legacyWriteDescriptor(g: BluetoothGatt, d: BluetoothGattDescriptor) { d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(d) }
+    private fun legacyWriteDescriptor(g: BluetoothGatt, d: BluetoothGattDescriptor, v: ByteArray): Boolean { d.value = v; return g.writeDescriptor(d) }
 
     override fun close() { runCatching { gatt.disconnect(); gatt.close() } }
 
+    private class Again(m: String) : ElmException(m)
+
     companion object {
+        /** 붙을 때까지 세 번. 끊긴 직후 바로 다시 하면 또 실패해서 조금씩 쉬어요 */
+        fun open(ctx: Context, address: String): BleUartTransport {
+            for (i in 1..2) try { return BleUartTransport(ctx, address) } catch (_: Again) { Thread.sleep(600L * i) }
+            return BleUartTransport(ctx, address)
+        }
         private fun u(s: String) = UUID.fromString(if (s.length == 4) "0000$s-0000-1000-8000-00805f9b34fb" else s)
         val CCCD: UUID = u("2902")
         val KNOWN = listOf(
