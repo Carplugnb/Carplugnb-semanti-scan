@@ -3,6 +3,9 @@ package dev.semanti.scan.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +115,7 @@ private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?
     if (focusHex != null) {
         val s = r.systems.firstOrNull { it.tx.equals(focusHex, true) }
         return when (s?.state) {
-            SystemResult.State.OK, SystemResult.State.FAULT -> "고장코드가 없습니다" to ""
+            SystemResult.State.OK, SystemResult.State.FAULT -> "고장코드가 없습니다" to (s.note ?: "")
             SystemResult.State.NO_RESPONSE -> "이 시스템이 응답하지 않았어요" to (s.note ?: "이 차에 없는 시스템이거나 전원·통신이 끊긴 거예요. IG ON 인지 확인하고 재검색하세요")
             SystemResult.State.ERROR -> "고장코드를 읽지 못했어요" to (s.note ?: "재검색해 보고, 계속 그러면 환경설정에서 어댑터 맞춤을 다시 해 주세요")
             else -> "아직 이 시스템을 검색하지 않았어요" to "아래 '재검색'을 눌러 주세요"
@@ -221,7 +224,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
             val short = shortWindow; val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
             // 시트가 닫히는 동안에도 보던 내용을 그대로 보여 줘요
             val last = remember { arrayOfNulls<String>(2) }; if (open) { last[0] = selected; last[1] = selCode }
-            ListDetail(open, full, { full = it }, { close() }, Modifier.weight(1f).fillMaxWidth(), list = { pad ->
+            ListDetail(open, full, { full = it }, { close() }, Modifier.weight(1f).fillMaxWidth(), cells = !codeView, list = { pad ->
                 val hidden by rememberUpdatedState(pad)   // 돌리는 순간에는 앞 배치의 값이 한 번 더 와요. 자리를 잡은 뒤의 값으로 봐요
                 // 시스템 ↔ 고장코드도 탭이라 고른 쪽에서 밀려 들어와요
                 AnimatedContent(codeView, Modifier.fillMaxSize(), transitionSpec = { Motion.screen(targetState, shift) }, label = "view") { codesTab -> Column {
@@ -233,21 +236,27 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                         suspend fun show() { if (open && hidden > 0.dp) gs.layoutInfo.run { visibleItemsInfo.firstOrNull { it.key == selected }?.let { it.offset.y + it.size.height - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { gs.animateScrollBy(it.toFloat()) } } }
                         LaunchedEffect(open, selected) { withFrameNanos { }; show() }
                         SettleTop({ gs.firstVisibleItemIndex }, { show() }) { gs.scrollToItem(0) }
+                        // 표준 OBD 칸은 검색하는 동안에도 자리를 지켜요(끝나는 순간 다른 칸이 밀리지 않게)
+                        val obdPlan = plan.any { AppGraph.isEngine(it.first) } && conn.truck?.let { it.unitsOnly || it.dialect == dev.semanti.scan.core.elm.Dialect.J1939 } != true && (group == null || group == SystemGroup.POWERTRAIN)
+                        val obdCard = (obdOk || obdPlan) && filter < 2 && query.isBlank()
+                        // 옆에 상세가 열려 칸이 줄을 옮기면 고른 칸이 화면 밖으로 밀려날 수 있어요. 새 배치가 나타나기 전에 보이게 맞춰요
+                        val side = twoPane
+                        LaunchedEffect(open, selected, side) { if (open && side) androidx.compose.runtime.snapshotFlow { gs.layoutInfo.viewportSize.width }.collect {
+                            val i = gs.layoutInfo.visibleItemsInfo.firstOrNull { it.key == selected }; val at = if (selected == "OBD") 0 else shown.indexOfFirst { it.tx == selected } + if (obdCard) 1 else 0
+                            if (at >= 0 && (i == null || i.offset.y < 0 || i.offset.y + i.size.height > gs.layoutInfo.viewportEndOffset)) gs.scrollToItem(at + if (short) 2 else 1)
+                        } }
                         LazyVerticalGrid(GridCells.Adaptive(if (narrowPane) col(156) else col(210)), Modifier.weight(1f).fillMaxWidth(), gs, contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 8.dp, bottom = 16.dp + pad),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (short) item(key = "chips", span = { GridItemSpan(maxLineSpan) }) { chips(false) }
                             item(key = "time", span = { GridItemSpan(maxLineSpan) }) { Text(if (run.running) "끝난 시스템부터 결과가 나와요" else java.text.SimpleDateFormat("M월 d일 HH:mm", java.util.Locale.KOREA).format(java.util.Date(r.startedAt)) + "에 ${"%.1f".format(r.seconds)}초 동안 검색했어요" + if (r.stopped) "(중간에 멈춤)" else "",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            // 표준 OBD 칸은 검색하는 동안에도 자리를 지켜요(끝나는 순간 다른 칸이 밀리지 않게)
-                            val obdPlan = plan.any { AppGraph.isEngine(it.first) } && conn.truck?.let { it.unitsOnly || it.dialect == dev.semanti.scan.core.elm.Dialect.J1939 } != true && (group == null || group == SystemGroup.POWERTRAIN)
-                            val obdCard = (obdOk || obdPlan) && filter < 2 && query.isBlank()
                             // 보여 줄 칸이 없으면 빈 화면 대신 까닭을 적어요
                             if (shown.isEmpty() && !obdCard && !run.busy) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                                 val (big, small) = when { query.isNotBlank() -> "'$query' 에 맞는 시스템이 없어요" to ""; cells.isEmpty() -> emptyText(r, null); filter == 1 && group == null -> "고장코드가 있는 시스템이 없어요" to ""; else -> "여기에 해당하는 시스템이 없어요" to "" }
                                 EmptyBody(big, small)
                             }
                             if (obdCard) item(key = "OBD") { SystemCard(obdSys.name, "OBD", obdSys.takeIf { !obdPlan }, selected == "OBD", wait = if (!obdPlan) null else if (run.frac < 0.14f) "읽는 중" else "읽음") { if (!obdPlan) { selected = "OBD"; selCode = null } } }
-                            items(shown, key = { it.tx }) { c -> SystemCard(c.name, c.tx, c.result, selected == c.tx, Modifier.animateItem(), wait = if (!run.running) null else if (c.name == now) "읽는 중" else "대기") { if (c.result != null) { selected = c.tx; selCode = null } } }
+                            items(shown, key = { it.tx }) { c -> SystemCard(c.name, c.tx, c.result, selected == c.tx, Modifier.animateItem(placementSpec = if (LocalReflow.current) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)), wait = if (!run.running) null else if (c.name == now) "읽는 중" else "대기") { if (c.result != null) { selected = c.tx; selCode = null } } }
                         }
                     } else {
                         val codes = shown.mapNotNull { it.result }.flatMap { s -> s.dtcs.filter { d -> query.isBlank() || d.full.contains(query, true) || d.description.contains(query) || s.name.contains(query, true) }.map { s to it } } +
@@ -312,7 +321,11 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     val sysName = if (isObd) "표준 OBD" else sys!!.name
     val grp = if (isObd) SystemGroup.POWERTRAIN else SystemGroup.of(sys!!.name, sys.tx)
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (dtcs.isEmpty()) Text("고장코드 없음", style = MaterialTheme.typography.headlineSmall)
+        // 답이 없었거나 못 읽은 시스템을 '고장코드 없음'이라고 하지 않아요
+        if (dtcs.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val (big, small) = if (isObd) "고장코드 없음" to "" else emptyText(r, tx)
+            Text(big, style = MaterialTheme.typography.headlineSmall); if (small.isNotBlank()) Text(small, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }
         // 스마트 링크: 이 시스템과 관련된 기능으로 바로 가기
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
