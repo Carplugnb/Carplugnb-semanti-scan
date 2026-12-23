@@ -28,7 +28,7 @@ class UsbSerialTransport(ctx: Context, baud: String) : ElmTransport {
         }
         val conn = um.openDevice(driver.device) ?: throw ElmException("USB 장치를 열 수 없어요")
         port = driver.ports.first()
-        port.open(conn)
+        try { port.open(conn) } catch (e: Exception) { runCatching { conn.close() }; throw ElmException("USB 장치를 열 수 없어요: ${e.message}") }
         name = "USB " + driver.javaClass.simpleName.removeSuffix("SerialDriver")
         val candidates = baud.toIntOrNull()?.let { listOf(it) } ?: listOf(38400, 115200, 9600, 500000)
         var found: Int? = null

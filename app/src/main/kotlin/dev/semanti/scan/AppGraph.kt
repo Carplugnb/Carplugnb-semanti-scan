@@ -186,8 +186,9 @@ object AppGraph {
         close()
         conn.update { it.copy(busy = "연결 중…", error = null, steps = emptyList(), adapterLabel = settings.adapterType.label) }
         FieldLog.event("연결", "${settings.adapterType.label}" + if (forceCalibrate) " · 어댑터 맞춤 다시" else "")
+        var opened: ElmTransport? = null
         try {
-            val t = openTransport()
+            val t = openTransport().also { opened = it }
             val e = ElmConnection(t)
             val saved = settings.profileFor(adapterId())
             // 연결 중에 알아낸 것(수신 필터 푸는 방법)도 어댑터별 맞춤값에 남겨서 다음 연결부터 바로 써요
@@ -214,6 +215,8 @@ object AppGraph {
             watch(e)
         } catch (ex: Exception) {
             FieldLog.event("오류", "연결 실패: ${ex.message ?: ex.javaClass.simpleName}")
+            // 붙다가 말았으면 진단기를 놓아 줘요. 진단기는 한 번에 하나만 받아서, 쥐고 있으면 앱을 껐다 켤 때까지 다시 못 붙어요
+            close(); runCatching { opened?.close() }
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
         }
     }

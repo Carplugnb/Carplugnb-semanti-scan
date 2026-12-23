@@ -28,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.net.ServerSocket
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -65,6 +66,14 @@ class LinkTest {
             thread(isDaemon = true) { val x = ByteArray(256); while (true) { val n = runCatching { car.read(x, 20) }.getOrDefault(-1); if (n < 0) break; if (n > 0) runCatching { s.getOutputStream().write(x, 0, n) } } }
             val b = ByteArray(256); while (true) { val n = runCatching { s.getInputStream().read(b) }.getOrDefault(-1); if (n < 0) break; car.write(b.copyOf(n)) } }
         try { drive(TcpTransport("127.0.0.1", srv.localPort)) } finally { srv.close() }
+    }
+
+    /** 붙다가 실패했으면 진단기를 놓아 줘야 해요. 쥐고 있으면 다음에 다시 못 붙어요(진단기는 한 번에 하나만 받아요) */
+    @Test fun letsGoAfterFailure() {
+        val srv = ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")); val gone = CountDownLatch(1); val s = AppGraph.settings
+        thread(isDaemon = true) { val c = srv.accept(); runCatching { while (c.getInputStream().read() >= 0) Unit }; gone.countDown() }   // 붙기만 하고 아무 말도 안 하는 진단기
+        try { s.adapterType = AdapterType.WIFI; s.wifiHost = "127.0.0.1"; s.wifiPort = "${srv.localPort}"; AppGraph.connect(true); assertTrue("${AppGraph.conn.value}", AppGraph.conn.value.let { !it.connected && it.busy == null && it.error != null }); assertTrue("진단기를 쥐고 있어요", gone.await(3, TimeUnit.SECONDS)) }
+        finally { srv.close(); s.adapterType = AdapterType.DEMO; s.wifiHost = "192.168.0.10"; s.wifiPort = "35000" }
     }
 
     // ── 블루투스 LE ──
