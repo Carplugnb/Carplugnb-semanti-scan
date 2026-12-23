@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "work/**", "bt/**"]
-    paths: ["app/src/main/kotlin/dev/semanti/scan/transport/**", "app/src/androidTest/kotlin/dev/semanti/scan/BtTest.kt", "scripts/bt*", ".github/workflows/bluetooth.yml"]
+    paths: ["app/src/main/kotlin/dev/semanti/scan/transport/**", "app/src/androidTest/kotlin/dev/semanti/scan/BtTest.kt", "app/src/androidTest/kotlin/dev/semanti/scan/Hand.kt", "app/src/androidTest/kotlin/dev/semanti/scan/Fakes.kt", "scripts/bt*", ".github/workflows/bluetooth.yml"]
 
 permissions:
   contents: write

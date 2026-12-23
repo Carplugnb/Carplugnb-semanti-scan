@@ -16,7 +16,8 @@ class FirstRunTest : Hand() {
     override fun ready() { Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0 }
     private fun system(id: String) = By.res("com.android.permissioncontroller", id)
     /** 권한 창이 뜨는 대로 눌러요. 몇 번 떴는지 */
-    private fun answer(vararg ids: String): Int { var n = 0; while (true) { val p = ids.firstNotNullOfOrNull { spot(system(it), if (n == 0) 4000 else 900) } ?: return n; hit(p); n++; Thread.sleep(900); if (n > 6) return n } }
+    private fun answer(vararg ids: String): Int { var n = 0; while (true) { spot(By.res("android", "aerr_wait"), 0)?.let { hit(it) }   // 느린 에뮬레이터의 런처가 띄우는 '응답 없음' 창
+        val p = ids.firstNotNullOfOrNull { spot(system(it), if (n == 0) 4000 else 900) } ?: return n; hit(p); n++; Thread.sleep(900); if (n > 6) return n } }
 
     /** 거절해도 데모 차량과 화면은 다 쓸 수 있고, 통신 연결에서 까닭을 알려 주고, 거기서 허용하면 바로 목록이 나와요 */
     @Test fun denyThenAllow() {
