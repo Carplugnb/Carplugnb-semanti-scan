@@ -343,12 +343,12 @@ class WalkTest {
 
     /** 진단기를 뽑아 다른 차에 옮겨 꽂기: 끊긴 걸 알려 주고, 앞 차의 결과를 이 차의 것으로 보여 주지 않아요 */
     @Test fun t03_swapCar() {
-        freshCar(); ScanRunner.start(ScanRunner.Request()); until("첫 차 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null }; tool("obd"); see("P0300")
+        freshCar(); ScanRunner.start(ScanRunner.Request()); until("첫 차 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null }; tool("obd:4"); see("KNAGT41AXM5123456", 20_000)
         fun pull() { (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeElm327).unplugged = true }
         try {
             AppGraph.demoVin = "KMHL14JA5MA098765"; pull(); until("뽑힌 걸 알아채기", 20_000) { !AppGraph.conn.value.connected }; home(); see("진단기와 연결이 끊겼어요"); tap("다시 연결")
             until("다른 차에 붙기", 40_000) { AppGraph.conn.value.let { it.connected && it.vin == AppGraph.demoVin && it.busy == null } }; assertEquals("앞 차의 결과가 남아 있어요", null, AppGraph.lastReport.value)
-            ui { Ui.goHome(); Ui.openScan(null, null) }; see("아직 검색한 적이 없어요")
+            ui { Ui.goHome(); Ui.openScan(null, null) }; see("아직 검색한 적이 없어요"); tool("obd:4"); see("KMHL14JA5MA098765", 20_000)
             // 센서데이터를 보다가 끊기면 저절로 다시 붙어요
             ui { Ui.goHome(); Ui.openLive() }; until("값", 30_000) { LiveState.data["rpm"]?.isNotEmpty() == true }; pull(); val at = System.currentTimeMillis()
             until("저절로 다시 붙어 값이 이어지기", 50_000) { LiveState.lastValue > at + 1000 && AppGraph.conn.value.connected }
