@@ -1,7 +1,7 @@
 # 실차 테스트 체크리스트 / Real-vehicle test checklist
 
-화면을 누르는 검사는 GitHub Actions 의 **Walk** 작업이 데모 차량으로 태블릿·폰 크기에서 자동으로 돌려요(`WalkTest`, 39가지). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
-The Walk workflow already taps through every screen on the demo vehicle. This list only covers what needs a real car. Never operate the app while driving.
+GitHub Actions 가 에뮬레이터에서 자동으로 하는 검사는 세 가지예요. **Walk** 는 데모 차량으로 쓰는 순서대로 해 보고(`WalkTest`) 모든 기능키를 눌러 봐요(`KeysTest`). **Bluetooth** 는 가상 진단기 두 개(클래식·BLE)와 진짜 블루투스로 페어링하고 연결해요(`BtTest`). **On-device AI** 는 기기 안 모델을 받아 물어봐요(`AiTest`). 여기에는 **실제 차에 꽂아야 알 수 있는 것**만 적었어요. 주행 중에는 조작하지 않아요.
+CI already taps through every screen and every bottom key on the demo vehicle (Walk), links to two virtual adapters over real Bluetooth (Bluetooth) and downloads and asks an on-device model (On-device AI). This list only covers what needs a real car. Never operate the app while driving.
 
 차 상태: **키 ON** = 시동 끄고 계기판만 켜짐 · **공회전** = 정차 상태로 시동
 

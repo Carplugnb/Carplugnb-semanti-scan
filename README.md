@@ -104,9 +104,10 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 ## Build and test
 
 ```bash
-gradle :core:selfTest          # about 300 checks against the simulated ELM327 + car
+gradle :core:selfTest          # about 520 checks against the simulated ELM327 + car
 gradle :app:assembleDebug      # APK (CI does this on every push — see Actions)
 bash scripts/walk.sh           # taps through the app on an emulator, tablet and phone size (the Walk workflow)
+bash scripts/bt.sh             # pairs and links over real Bluetooth with two virtual adapters (the Bluetooth workflow)
 
 cd worker && npm install
 printf 'PHONE_TOKEN=dev-phone-token\nMCP_SECRET=dev-mcp-secret\n' > .dev.vars

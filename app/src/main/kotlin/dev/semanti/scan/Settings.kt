@@ -26,6 +26,7 @@ class Settings(ctx: Context) {
     var obdbRepo by str("obdbRepo")                    // 예: Kia-K5
     var aiBackend by str("aiBackend", "anthropic")     // anthropic | openai | local
     var aiMode by str("aiMode", "")                    // "" (아직 안 고름) | claude_app | in_app
+    var aiCpu by str("aiCpu", "")                      // GPU 로는 답을 못 만들어서 CPU 로 돌리는 모델("모델:앱 번호"). 앱이 바뀌면 GPU 를 다시 써 봐요
     var localModel by str("localModel", "")            // 기기 안 모델 id(LocalModels)
     var apiKey by str("apiKey"); var aiBaseUrl by str("aiBaseUrl", "http://192.168.0.2:11434"); var aiModel by str("aiModel", "claude-sonnet-5-6")
     var cylinders by str("cylinders", "4"); var tireCircM by str("tireCircM", "2.0")

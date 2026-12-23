@@ -36,8 +36,13 @@ class AiTest : Hand() {
         assertEquals(null, LocalModels.download.value?.error); assertEquals(m.id, AppGraph.settings.localModel); see("사용 중"); note("받기 ${m.name}: ${(System.currentTimeMillis() - t) / 1000}초")
     }
 
+    /** 화면 맨 아래 묻는 칸에 적고 보내요(위쪽 '손님 말' 칸이 아니라) */
+    private fun send(q: String) {
+        val box = fresh(8000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).maxByOrNull { it.visibleCenter.y } } ?: throw AssertionError("묻는 칸이 없어요"); box.text = q; Thread.sleep(500)
+        hit(spot(By.pkg(pkg).desc("보내기"), 5000) ?: throw AssertionError("보내기 단추가 없어요")); until("보내기", 8000) { st.chat.any { it.mine && it.text == q } }
+    }
     private fun ask(q: String, min: Int = 20): String {
-        val n = st.chat.size; val t = System.currentTimeMillis(); type(q); hit(spot(By.pkg(pkg).desc("보내기"), 5000) ?: throw AssertionError("보내기 단추가 없어요"))
+        val n = st.chat.size; val t = System.currentTimeMillis(); send(q)
         until("'$q' 답", 20 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiBusy == null && (st.chat.size >= n + 2 || st.aiError != null) }
         assertEquals(null, st.aiError); val a = st.chat.last(); note("\n[$q] ${(System.currentTimeMillis() - t) / 1000}초 · ${LocalAgent.backendLabel} · ${a.model} · 메모리 ${mem()}MB\n${a.text}\n수첩: ${a.notes} · 의심 숫자: ${a.odd}")
         assertTrue("답이 너무 짧아요: ${a.text}", a.text.length >= min); assertTrue("한국어가 아니에요: ${a.text}", a.text.count { it in '가'..'힣' } * 2 > a.text.count { it.isLetter() }); return a.text
@@ -58,8 +63,8 @@ class AiTest : Hand() {
 
     /** 답이 길어지면 멈출 수 있고, 멈춘 뒤에도 다시 물을 수 있어요 */
     @Test fun a04_stop() {
-        use(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); type("겨울철 차량 관리 방법을 하나하나 자세히 설명해 줘"); hit(spot(By.pkg(pkg).desc("보내기"), 5000)!!)
-        until("답이 나오기 시작", 15 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiPartial.length > 10 || st.aiBusy == null }; DiagRunner.stopAi(); until("멈추기", 30_000, { st.aiBusy }) { st.aiBusy == null }; note("\n[멈춤] ${st.chat.lastOrNull()?.text?.take(80)} · 오류 ${st.aiError}")
+        use(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); send("겨울철 차량 관리 방법을 하나하나 자세히 설명해 줘")
+        until("답이 나오기 시작", 15 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiPartial.length > 10 || st.aiBusy == null }; DiagRunner.stopAi(); until("멈추기", 30_000, { st.aiBusy }) { st.aiBusy == null }; assertEquals("멈춘 걸 오류로 알려요", null, st.aiError); note("\n[멈춤] ${st.chat.lastOrNull()?.text?.take(80)} · 오류 ${st.aiError}")
         ui { DiagRunner.reset() }; ask("엔진오일 점도는 뭘 보고 골라?")
     }
 }

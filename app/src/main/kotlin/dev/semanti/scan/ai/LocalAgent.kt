@@ -43,7 +43,7 @@ object LocalAgent {
         var gpuErr: Throwable? = null
         // GPU 먼저, 안 되면 CPU 로
         val e = try {
-            if (m.cpuOnly) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = tokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
+            if (m.cpuOnly || AppGraph.settings.aiCpu == cpuKey(m)) cpu() else runCatching { Engine(EngineConfig(modelPath = path, backend = Backend.GPU(), maxNumTokens = tokens, cacheDir = ctx.cacheDir.path)).also { it.initialize(); backendLabel = "GPU" } }
                 .getOrElse { gpuErr = it; FieldLog.event("AI", "GPU 로 못 열어서 CPU 로: ${it.message?.lineSequence()?.firstOrNull()}"); cpu() }
         } catch (t: Throwable) {
             FieldLog.event("오류", "기기 안 모델 열기 실패 ${m.id}: GPU=${gpuErr?.message?.take(300)} / CPU=${t.message?.take(300)}")
@@ -59,20 +59,33 @@ object LocalAgent {
         runCatching { engine?.close() }; engine = null; loadedId = null
     }
 
+    private fun cpuKey(m: LocalModels.Model) = "${m.id}:${dev.semanti.scan.BuildConfig.VERSION_CODE}"
+
+    /** 사람이 멈췄는지. 멈춘 것은 실패가 아니라서 다시 하거나 오류로 알리지 않아요 */
+    @Volatile private var stopped = false
     /** 답을 만드는 중이면 멈추기 */
-    fun cancel() { runCatching { conversation?.cancelProcess() } }
+    fun cancel() { stopped = true; runCatching { conversation?.cancelProcess() } }
 
     /** 한 번 묻고 답 받기. schema 가 있으면 그 모양의 JSON 으로만 나오게 해요(안 되는 모델이면 글로 받아 해석해요) */
     @Synchronized
     fun complete(ctx: Context, ask: AiAsk, onPartial: (String) -> Unit = {}): String {
         val m = model(ctx) ?: error("기기 안 모델을 아직 받지 않았어요. 환경설정 › AI 에서 받아 주세요.")
         if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
-        load(ctx, m)
-        onStatus?.invoke("AI 가 생각하는 중 ($backendLabel)")
-        return try { send(ask, ask.schema != null, onPartial) } catch (t: Throwable) {
-            if (ask.schema == null) throw t
-            FieldLog.event("AI", "정해진 모양으로 답 받기 실패, 글로 다시: ${t.message?.take(160)}")
-            send(ask.copy(user = ask.user + "\n\n아래 JSON 모양으로만 답해: " + Json.stringify(ask.schema).take(600)), false, onPartial)
+        stopped = false; load(ctx, m)
+        fun once(): String {
+            onStatus?.invoke("AI 가 생각하는 중 ($backendLabel)")
+            return try { send(ask, ask.schema != null, onPartial) } catch (t: Throwable) {
+                if (ask.schema == null || stopped) throw t
+                FieldLog.event("AI", "정해진 모양으로 답 받기 실패, 글로 다시: ${t.message?.take(160)}")
+                send(ask.copy(user = ask.user + "\n\n아래 JSON 모양으로만 답해: " + Json.stringify(ask.schema).take(600)), false, onPartial)
+            }
+        }
+        return try { once() } catch (t: Throwable) {
+            if (stopped) throw java.util.concurrent.CancellationException("멈췄어요")
+            if (backendLabel != "GPU") throw t
+            // GPU 로 열리기는 하는데 첫 답에서 실패하는 기기가 있어요(OpenCL 이 없는 기기). CPU 로 바꿔 다시 하고, 다음부터는 처음부터 CPU 로 열어요
+            FieldLog.event("AI", "GPU 로 답을 못 만들어서 CPU 로 바꿔요: ${t.message?.take(200)}")
+            AppGraph.settings.aiCpu = cpuKey(m); unload(); onStatus?.invoke("CPU 로 다시 여는 중 · ${m.name}"); load(ctx, m); once()
         }
     }
 

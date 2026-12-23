@@ -229,8 +229,9 @@ object DiagRunner {
             LocalAgent.onStatus = { st -> state.update { it.copy(aiBusy = st) } }
             val r = runCatching(block)
             LocalAgent.onStatus = null
-            state.update { it.copy(aiBusy = null, aiPartial = "", aiError = r.exceptionOrNull()?.message?.take(400)) }
-            r.exceptionOrNull()?.let { FieldLog.event("오류", "AI: ${it.message?.take(300)}") }
+            val bad = r.exceptionOrNull()?.takeIf { it !is java.util.concurrent.CancellationException }   // 사람이 멈춘 것은 오류가 아니에요
+            state.update { it.copy(aiBusy = null, aiPartial = "", aiError = bad?.message?.take(400)) }
+            bad?.let { FieldLog.event("오류", "AI: ${it.message?.take(300)}") }
         }
     }
     fun stopAi() { LocalAgent.cancel() }
