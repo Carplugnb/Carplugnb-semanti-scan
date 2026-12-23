@@ -54,6 +54,8 @@ interface VehicleHost {
     fun diagnose(action: String, a: Map<String, Any?>): Map<String, Any?>? = null
     /** VIN(알면) */
     val vin: String? get() = null
+    /** 앱의 고장코드 검색: 고른 제조사와 지난번에 찾아 둔 제어기를 쓰고, 화면과 기록에도 남아요. 앱이 아니면 null — 그러면 도구가 스스로 훑어요 */
+    fun scan(quick: Boolean, deep: Boolean): dev.semanti.scan.core.obd.ScanReport? = null
     /** 사용자 PID */
     fun customPids(): List<dev.semanti.scan.core.obd.CustomPid> = emptyList()
     /** 불러온 특수 기능 정의 */
@@ -91,13 +93,16 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("full_scan", "전체 스캔",
-            "Health check of the whole car (~20-90 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then probes the known diagnostic addresses for the decoded make (Hyundai/Kia, Renault, GM, VW group, Toyota, Mercedes; 29-bit CAN by functional discovery; BMW extended addressing experimentally) and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). deep=true also sweeps every 11-bit address (slower, finds modules missing from the lists). Start here when the user asks what is wrong with the car.",
-            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep all 11-bit addresses"))) { a ->
-            val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
-            val rep = FullScan(e).run(vin, a.bool("quick") ?: false, a.bool("deep") ?: false).toMap()
-            // 차가 답하지 않은 검색은 기록에 남기지 않아요('고장 없음' 기록처럼 보여서)
-            val id = if (dev.semanti.scan.core.history.ScanHistory.silent(rep)) null else runCatching { host.history?.save(rep) }.getOrNull()
-            rep + mapOf("savedAs" to id)
+            "Health check of the whole car (~20-90 s): generic OBD DTCs (stored/pending/permanent), readiness monitors, then asks the other control units at the addresses and in the transport the car's make uses (52 makes: Hyundai/Kia, Renault-Nissan, Toyota, Honda, Ford, GM, VW group, BMW, Mercedes, Stellantis, Volvo and others) and reads each responding ECU's DTCs via UDS 0x19 (or KWP 0x18). A make without public addresses is swept once (about a minute) and its units are remembered. deep=true sweeps every diagnostic address on any car (slower, finds modules missing from the lists). Start here when the user asks what is wrong with the car.",
+            Schema.obj("quick" to Schema.bool("true = generic OBD only (fast)"), "deep" to Schema.bool("true = also sweep every diagnostic address"))) { a ->
+            val quick = a.bool("quick") ?: false; val deep = a.bool("deep") ?: false; val shown = host.scan(quick, deep)
+            if (shown != null) shown.toMap() + mapOf("savedAs" to "scan_${shown.startedAt}") else {
+                val e = elm(); val vin = runCatching { obd().readVin() }.getOrNull()
+                val rep = FullScan(e).run(vin, quick, deep).toMap()
+                // 차가 답하지 않은 검색은 기록에 남기지 않아요('고장 없음' 기록처럼 보여서)
+                val id = if (dev.semanti.scan.core.history.ScanHistory.silent(rep)) null else runCatching { host.history?.save(rep) }.getOrNull()
+                rep + mapOf("savedAs" to id)
+            }
         })
 
         reg.add(ToolSpec("sensor_diagnose", "센서 데이터 진단",

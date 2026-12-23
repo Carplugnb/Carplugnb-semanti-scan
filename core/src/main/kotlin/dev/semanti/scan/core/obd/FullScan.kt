@@ -77,7 +77,7 @@ class FullScan(private val elm: ElmConnection) {
 
         val systems = mutableListOf<SystemResult>()
         fun put(r: SystemResult) { systems += r; onSystem(r) }
-        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != Brand.OTHER } ?: brandHint
+        val brand = vin?.let { runCatching { dev.semanti.scan.core.vehicle.Vin.decode(it).brand }.getOrNull() }?.takeIf { it != Brand.OTHER } ?: brandHint ?: elm.maker
         if (truck?.kline == true && !quick) {
             // K라인 중형 트럭·버스: 제어기를 하나씩 깨워서 KWP2000 으로
             try {

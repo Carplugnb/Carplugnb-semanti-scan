@@ -123,6 +123,7 @@ object AppGraph {
         override fun specials() = AppGraph.specials.value
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
         override val vin: String? get() = conn.value.vin
+        override fun scan(quick: Boolean, deep: Boolean) = ScanRunner.run(ScanRunner.Request(quick = quick, deep = deep))
         override fun customPids() = AppGraph.customPids.value
         override val shopTerms: Boolean get() = settings.termStyle == "shop"
         override val httpGet get() = dev.semanti.scan.core.data.Nhtsa.Get { Http.get(it) }

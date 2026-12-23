@@ -109,6 +109,8 @@ class WalkTest {
         see("엔진 ECM"); tap("고장코드"); tap("P0300"); see("흔한 원인"); key("강제구동"); until("강제구동 열기") { Ui.place.value.tool == "actuator" }; see("구동 항목"); back()
         // 돌아오면 보던 표와 고른 코드가 그대로여야 해요
         see("P0171"); see("P0300 ".trim()); see("상세")
+        // AI 가 도구로 부른 검색도 앱의 검색이라 결과가 화면과 기록에 남아요
+        AppGraph.lastReport.value = null; val byAi = AppGraph.tools.call("full_scan", emptyMap()); assertTrue("AI 검색 결과에 기록 이름이 없어요: ${byAi.toString().take(200)}", byAi.toString().contains("scan_")); assertTrue("AI 가 부른 검색이 화면에 안 남아요", AppGraph.lastReport.value != null)
     }
 
     @Test fun a03_pickSystems() {

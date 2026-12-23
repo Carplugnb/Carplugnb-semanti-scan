@@ -89,7 +89,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var find by remember { mutableStateOf("") }; var findModel by remember(r.brand) { mutableStateOf("") }
     fun edited(n: VehicleRecord): VehicleRecord = if (initial != null && n.id == initial.id && initial.model.isNotBlank() && (n.brand != initial.brand || n.model != initial.model))
-        VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = n.brand, model = n.model, generation = n.generation, year = n.year) else n
+        VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = n.brand, model = n.model, generation = n.generation, year = n.year, engineLabel = n.engineLabel, fuel = n.fuel) else n
 
     val gens = remember(r.brand, r.model) { Catalog.generations(r.brand, r.model) }
     val gen = gens.firstOrNull { it.code == r.generation }
