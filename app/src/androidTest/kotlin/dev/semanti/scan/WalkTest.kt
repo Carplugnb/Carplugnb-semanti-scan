@@ -119,7 +119,7 @@ class WalkTest {
     }
 
     @Test fun a05_rescanStop() {
-        scanned(); ui { Ui.openScan(null, null) }; key("재검색"); key("중지"); until("중지", 20_000) { !ScanRunner.state.value.busy }; see("멈춤"); key("재검색"); until("다시 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value?.stopped == false }
+        scanned(); ui { Ui.openScan(null, null) }; key("재검색"); key("중지"); until("중지", 20_000) { !ScanRunner.state.value.busy }; assertEquals("중지했으면 멈춘 검색이어야 해요", true, AppGraph.lastReport.value?.stopped); see("멈춤"); key("재검색"); until("다시 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value?.stopped == false }
     }
 
     // ── AI 진단 ──
@@ -269,6 +269,34 @@ class WalkTest {
 
     @Test fun g03_rotateKeepsPlace() {
         scanned(); ui { Ui.openAi() }; val p = Ui.place.value; val n = d.displayRotation; if (n % 2 == 0) d.setOrientationLeft() else d.setOrientationNatural(); Thread.sleep(2500); assertEquals(p, Ui.place.value); assertTrue(d.hasObject(By.pkg(pkg))); if (n % 2 == 0) d.setOrientationNatural() else d.setOrientationLeft(); Thread.sleep(1500)
+    }
+
+    // ── 돌리기 · 뒤로 · 적던 글 ──
+
+    private fun turned(f: () -> Unit) { val n = d.displayRotation; if (n % 2 == 0) d.setOrientationLeft() else d.setOrientationNatural(); Thread.sleep(2500); try { f() } finally { if (n % 2 == 0) d.setOrientationNatural() else d.setOrientationLeft(); Thread.sleep(1500) } }
+
+    /** 기기를 돌리거나 다른 화면에 다녀와도 적던 글이 남아야 해요 */
+    @Test fun i01_typedTextStays() {
+        freshCar(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(600); type("비 오는 날 떨려요"); turned { see("비 오는 날 떨려요") }; see("비 오는 날 떨려요"); key("AI 바꾸기"); see("쓸 AI"); back(); see("비 오는 날 떨려요")
+    }
+
+    /** 돌려도 녹화가 이어지고, 고른 코드와 상세가 그대로여야 해요 */
+    @Test fun i02_rotateKeepsWork() {
+        freshCar(); ui { Ui.openLive() }; until("값", 15_000) { LiveState.data["rpm"]?.isNotEmpty() == true }; key("기록"); see("기록 "); turned { see("기록 정지") }; key("기록 정지"); outside("보내기")
+        scanned(); ui { Ui.goHome(); Ui.openScan(null, null) }; Thread.sleep(500); tap("고장코드"); tap("P0300"); see("상세"); turned { see("상세"); see("P0300") }; see("상세")
+    }
+
+    /** 폰에서는 상세 시트가 올라와 있으면 '뒤로'와 화살표가 시트부터 닫아요 */
+    @Test fun i03_backClosesSheetFirst() {
+        scanned(); ui { Ui.goHome(); Ui.openScan(null, null) }; Thread.sleep(500); tap("고장코드"); tap("P0300"); see("상세"); val here = Ui.place.value
+        if (!Ui.wide) { back(); until("시트 닫기", 5000) { !has("상세") }; assertEquals(here, Ui.place.value); tap("P0300"); see("상세"); desc("뒤로"); until("화살표로 시트 닫기", 5000) { !has("상세") }; assertEquals(here, Ui.place.value) }
+        back(); until("화면 나가기", 5000) { Ui.place.value != here }
+    }
+
+    /** 고장코드 칸에 한 글자씩 쳐도 들어가고, 저장하지 않고 나가려 하면 물어봐요 */
+    @Test fun i04_unsavedRepairNote() {
+        freshCar(); AppGraph.lastReport.value = null; tool("repair"); val n = AppGraph.cases.value.size; key("새 기록"); see("결국 진짜 원인"); hit(spot(By.pkg(pkg).clazz("android.widget.EditText"), 5000)!!); Thread.sleep(800); d.executeShellCommand("input text P0420"); Thread.sleep(1200); assertTrue("친 글이 사라져요", has("P0420"))
+        back(); if (!has("저장하지 않은 내용")) back(); see("저장하지 않은 내용"); tap("저장"); until("저장") { AppGraph.cases.value.size == n + 1 }; assertEquals(listOf("P0420"), AppGraph.cases.value.maxByOrNull { it.createdAt }!!.codes); tapHas("P0420"); hold("삭제"); until("지우기") { AppGraph.cases.value.size == n }
     }
 
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */

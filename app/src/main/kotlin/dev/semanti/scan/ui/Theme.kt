@@ -6,6 +6,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -13,8 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +70,31 @@ val ColorScheme.okContainer: Color get() = if (isDark) Color(0xFF075315) else Co
 val ColorScheme.onOkContainer: Color get() = if (isDark) Color(0xFFABF5A3) else Color(0xFF002204)
 
 /** 화면 가장자리 여백: 휴대전화 16dp, 태블릿 24dp */
-val EDGE: Dp @Composable @ReadOnlyComposable get() = if (LocalConfiguration.current.screenWidthDp < 600) 16.dp else 24.dp
+val EDGE: Dp @Composable @ReadOnlyComposable get() = if (narrowWindow) 16.dp else 24.dp
+
+// 창 크기 갈래는 머티리얼 3 의 경계(가로 600·840, 세로 480)를 그대로 써요. 기기가 아니라 지금 창의 크기라서 화면 분할에서도 맞아요
+/** 휴대전화 세로만큼 좁은 창 */
+val narrowWindow: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenWidthDp < 600
+/** 휴대전화 가로나 화면 분할처럼 세로가 짧은 창 */
+val shortWindow: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenHeightDp < 480
+/** 목록과 상세를 나란히 둘 수 있는 창 */
+val twoPane: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenWidthDp.let { it >= 840 || it >= 600 && shortWindow }
+
+/** 기기에서 키운 글씨 배율. dp 로 정해 둔 자리(표의 칸 너비 등)에 곱해서 글씨와 같이 커지게 해요 */
+val textScale: Float @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+/** 표의 칸 너비 */
+@Composable @ReadOnlyComposable fun col(n: Int): Dp = n.dp * textScale
+/** 아이콘 카드의 칸 수. 좁은 폰에서 글씨를 키우면 이름이 낱말 가운데서 끊기지 않게 두 칸으로 줄여요 */
+@Composable @ReadOnlyComposable fun tileCols(n: Int): Int = if (narrowWindow && LocalDensity.current.fontScale > 1.15f) 2 else n
+/** 창은 넓어도 상세 카드와 나눠 써서 이 칸은 좁은지(휴대전화를 눕혔을 때) */
+val LocalTight = compositionLocalOf { false }
+val narrowPane: Boolean @Composable @ReadOnlyComposable get() = narrowWindow || LocalTight.current
+/** 좁은 폰에서 글씨까지 크게 쓰거나 칸이 반으로 나뉘면 표를 여러 칸으로 나눌 수 없어요. 그때는 두 줄로 쌓아요 */
+val stackRows: Boolean @Composable @ReadOnlyComposable get() = LocalTight.current || narrowWindow && LocalDensity.current.fontScale > 1.25f
+
+/** 높이가 정해진 앱 바와 기능키의 글자는 조금만 커져요(안드로이드 기본 아래 바와 같은 방식). 두 배로 키우면 이름이 잘려요 */
+@Composable
+fun BarText(max: Float, content: @Composable () -> Unit) { val d = LocalDensity.current; CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, max)), content = content) }
 /** 카드나 대화창 안인지. 안에서는 목록과 글의 좌우 여백이 달라져요 */
 val LocalOnCell = compositionLocalOf { false }
 

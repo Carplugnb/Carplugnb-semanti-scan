@@ -64,7 +64,7 @@ fun BatteryScreen() {
         if (samples.size > 1) Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) { val end = samples.last().first
             MultiChart(listOf(ChartSeries("v", "전압", "V", cs.primary, samples.toList())), end, maxOf(end, secs * 1000L), Modifier.fillMaxWidth().height(208.dp).padding(16.dp), normalized = false) }
         result?.let { r ->
-            TableHead { HeadCell("항목", Modifier.weight(1f)); HeadCell("측정값", Modifier.weight(1f)); HeadCell("판정", Modifier.width(48.dp)) }
+            TableHead { HeadCell("항목", Modifier.weight(1f)); HeadCell("측정값", Modifier.weight(1f)); HeadCell("판정", Modifier.width(col(48))) }
             r.findings.forEachIndexed { i, f -> KvRow(i, f.item, f.evidence, f.level, f.detail) }
         }
     }

@@ -1,11 +1,16 @@
 package dev.semanti.scan.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.ScanRunner
@@ -56,6 +61,9 @@ object Ui {
     /** 스캐너의 '뒤로' */
     fun back() { forward = false; now.value = trail.removeLastOrNull() ?: Place() }
     fun goHome() { trail.clear(); forward = false; now.value = Place() }
+    /** 화면 안에서 한 단계 들어가 있으면(상세 시트, 고치는 글) 앱 바의 화살표도 거기부터 닫아요 */
+    internal val inner = ArrayList<() -> Unit>()
+    fun up() { inner.lastOrNull()?.invoke() ?: back() }
     val atRoot get() = now.value == Place()
 
     fun openTool(id: String) = go(now.value.copy(tab = Tab.TOOLS, tool = id))
@@ -81,6 +89,10 @@ object Ui {
     val shopTerms = MutableStateFlow(false)          // 현장용어 부가설명 붙이기
     val shotOpt = MutableStateFlow("")               // 화면 촬영(CI)용 보기 옵션
 
+    /** 잠깐 보였다 사라지는 알림 */
+    val snacks = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
+    fun snack(text: String) { snacks.tryEmit(text) }
+
     /** 화면 촬영·검사용: 지나온 길 없이 바로 그 자리로 */
     fun jump(p: Place) { trail.clear(); forward = true; now.value = p }
 }
@@ -90,3 +102,11 @@ fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop) dev.seman
 
 /** 앱 안 AI 를 쓰도록 골랐는지(아니면 Claude 앱) */
 fun inAppAi() = AppGraph.settings.aiMode == "in_app"
+
+/** 화면 안의 '뒤로'. 기기의 뒤로 가기와 앱 바의 화살표가 똑같이 움직여요 */
+@Composable
+fun InnerBack(enabled: Boolean, onBack: () -> Unit) {
+    val on = enabled && LocalScreen.current.front; val go by rememberUpdatedState(onBack)
+    BackHandler(on) { go() }
+    if (on) DisposableEffect(Unit) { val f = { go() }; Ui.inner += f; onDispose { Ui.inner -= f } }
+}

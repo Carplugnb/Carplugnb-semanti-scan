@@ -42,7 +42,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
     var showAbsent by remember { mutableStateOf(false) }
     var sel by remember { mutableStateOf(initial.filter { id -> every.any { it.first == id } }.toSet().ifEmpty { all.filter { verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES }.map { it.first }.toSet() }) }
     val groups = remember(all) { all.groupBy { (tx, name) -> SystemGroup.of(name, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal }) }
-    AlertDialog(onDismissRequest = { onDone(null) },
+    AlertDialog(onDismissRequest = { onDone(null) }, properties = STAY,
         title = { Text("검색할 시스템 고르기") },
         text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {

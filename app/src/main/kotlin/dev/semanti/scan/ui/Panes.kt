@@ -1,0 +1,82 @@
+package dev.semanti.scan.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/**
+ * 목록과 상세를 같이 두는 틀. 넓은 창은 오른쪽 카드, 좁은 창은 아래에서 올라오는 시트예요(머티리얼 3 목록-상세, 표준 하단 시트).
+ *  - 시트는 손잡이를 끌어서 반쯤 · 가득 사이를 오가고, 아래로 끝까지 내리면 닫혀요.
+ *  - 움직이는 동안에는 자리만 다시 잡고 내용은 다시 그리지 않아서 느린 태블릿에서도 끊기지 않아요.
+ * list 에 주는 값은 시트가 가리는 높이예요(목록 아래 여백으로 써서 마지막 줄까지 올려 볼 수 있게).
+ */
+@Composable
+fun ListDetail(open: Boolean, full: Boolean, onFull: (Boolean) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, list: @Composable (Dp) -> Unit, detail: @Composable () -> Unit) = BoxWithConstraints(modifier.clipToBounds()) {
+    val side = twoPane; val whole = (if (side) constraints.maxWidth else constraints.maxHeight).toFloat()
+    // 화면 분할처럼 낮은 창에서는 반쪽 시트에 글이 몇 줄 안 들어가서 바로 가득 열어요
+    val part = if (side) whole * 0.48f else if (maxHeight < 360.dp) whole else whole * 0.56f
+    val goal = if (!open) 0f else if (full) whole else part
+    val shown = remember(side) { Animatable(goal) }; val scope = rememberCoroutineScope()
+    suspend fun go(to: Float) = shown.animateTo(to, tween(if (to > shown.value) 350 else 220, easing = if (to > shown.value) Motion.Enter else Motion.Exit))
+    LaunchedEffect(goal) { go(goal) }
+    val there by remember(side) { derivedStateOf { shown.value > 0.5f } }
+    // 닫히는 동안에는 열려 있던 크기 그대로 밀려 나가요(글이 좁아지며 다시 접히지 않게)
+    val last = remember { floatArrayOf(part) }; if (goal > 0f) last[0] = goal
+    val drag = if (side) Modifier else Modifier.draggable(rememberDraggableState { dy -> scope.launch { shown.snapTo((shown.value - dy).coerceIn(0f, whole)) } }, Orientation.Vertical, onDragStopped = { v ->
+        val stops = listOf(0f, part, whole).distinct(); val now = shown.value
+        val to = if (v > 900) stops.last { it < now || it == 0f } else if (v < -900) stops.first { it > now || it == whole } else stops.minBy { kotlin.math.abs(it - now) }
+        if (to == 0f) onClose() else onFull(to == whole && part != whole); scope.launch { go(to) }
+    })
+    val pad = with(androidx.compose.ui.platform.LocalDensity.current) { (if (side || goal == 0f) 0f else part).toDp() }
+    val tight = side && maxWidth * 0.5f < 480.dp   // 나눠 쓰면 한쪽이 폰보다 좁아지는 창
+    Layout(content = {
+        CompositionLocalProvider(LocalTight provides (tight && (open || there))) { Box { list(pad) } }
+        if (there || open) CompositionLocalProvider(LocalTight provides tight) { Box { DetailFrame(side, drag, detail) } }
+    }) { ms, c ->
+        val v = shown.value; val size = maxOf(v, last[0]).roundToInt()
+        val l = ms[0].measure(if (side) Constraints.fixed((whole - minOf(v, part)).roundToInt(), c.maxHeight) else Constraints.fixed(c.maxWidth, c.maxHeight))
+        val d = ms.getOrNull(1)?.measure(if (side) Constraints.fixed(size, c.maxHeight) else Constraints.fixed(c.maxWidth, size))
+        layout(c.maxWidth, c.maxHeight) { l.place(0, 0); d?.place(if (side) c.maxWidth - v.roundToInt() else 0, if (side) 0 else c.maxHeight - v.roundToInt()) }
+    }
+}
+
+@Composable
+private fun DetailFrame(side: Boolean, drag: Modifier, detail: @Composable () -> Unit) {
+    val cs = MaterialTheme.colorScheme; val gap = if (shortWindow) 8.dp else 16.dp
+    Surface(if (side) Modifier.padding(end = EDGE, top = gap, bottom = gap) else Modifier, shape = if (side) MaterialTheme.shapes.medium else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = cs.surfaceContainerLow) {
+        CompositionLocalProvider(LocalOnCell provides true) { androidx.compose.foundation.layout.Column {
+            if (!side) Box(Modifier.fillMaxWidth().height(24.dp).then(drag), contentAlignment = Alignment.Center) { Box(Modifier.size(32.dp, 4.dp).clip(CircleShape).background(cs.onSurfaceVariant.copy(alpha = 0.4f))) }
+            Box(if (side) Modifier else drag) { detail() }
+        } }
+    }
+}

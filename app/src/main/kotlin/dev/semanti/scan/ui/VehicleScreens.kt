@@ -79,14 +79,14 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
             vinNote = if (g.model.isBlank()) "${g.source}: 제조사·연식만 알 수 있었어요. 차종은 직접 골라 주세요 (고르면 같은 앞자리 차는 다음부터 자동)" else "${g.source}에서 채웠어요"
         }
     }
-    AlertDialog(onDismissRequest = onDone, title = { Text("차량 상세 입력") },
+    AlertDialog(onDismissRequest = onDone, properties = STAY, title = { Text("차량 상세 입력") },
         text = {
             Column(Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 0. 차대번호 — 먼저 넣으면 아래 칸이 채워져요
                 Step("차대번호 (VIN)")
-                OutlinedTextField(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it.isLetterOrDigit() }.take(17)); vinNote = null }, label = { Text("17자리") },
+                OutlinedTextField(r.vin, { v -> r = r.copy(vin = v.uppercase().filter { it in 'A'..'Z' || it.isDigit() }.take(17)); vinNote = null }, label = { Text("17자리") },
                     supportingText = { Text("차에서 읽히면 자동으로 들어가요") },
-                    singleLine = true, textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.fillMaxWidth())
+                    singleLine = true, keyboardOptions = CODE_KEYS, textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val vi = remember(r.vin) { r.vin.takeIf { it.length >= 10 }?.let { Vin.decode(it) } }
                     Text(vi?.let { listOfNotNull(it.maker.ifBlank { null }, it.country.ifBlank { null }, it.modelYear?.let { y -> "${y}년형" }, it.plant.takeIf { p -> p.length > 1 }?.let { p -> "$p 공장" },
@@ -151,7 +151,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                     }
                     if (Models.needsEngine(r.fuel)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OutlinedTextField(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, modifier = Modifier.widthIn(max = 180.dp))
+                            OutlinedTextField(dispText, { v -> dispText = v.filter { it.isDigit() || it == '.' }.take(4); r = r.copy(displacementL = dispText.toDoubleOrNull()) }, label = { Text("배기량 L (예: 2.0)") }, singleLine = true, keyboardOptions = NUMBER_KEYS, modifier = Modifier.widthIn(max = col(180)))
                             listOf(3, 4, 6, 8).forEach { c -> PickChip(selected = r.cylinders == c, onClick = { r = r.copy(cylinders = c) }, label = { Text("${c}기통") }) }
                         }
                     }
@@ -169,7 +169,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Step("차량 정보 (선택)")
                 OutlinedTextField(r.plate, { r = r.copy(plate = it.take(12)) }, label = { Text("차량번호") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(r.mileageKm?.toString() ?: "", { v -> r = r.copy(mileageKm = v.filter(Char::isDigit).take(7).toIntOrNull()) }, label = { Text("주행거리 km") }, singleLine = true, keyboardOptions = NUMBER_KEYS, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(r.memo, { r = r.copy(memo = it.take(300)) }, label = { Text("메모 (고객·증상 등)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             }
         },

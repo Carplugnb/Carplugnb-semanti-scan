@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,7 +33,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -90,8 +91,9 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     val gen = gens.firstOrNull { it.code == r.generation }
     val years = gen?.let { g -> Models.years().filter { g.covers(it) } } ?: Models.years()
 
-    val brandCol: @Composable (Modifier) -> Unit = { m -> Zone("제조사", Brand.entries.toList(), { it.label }, r.brand, m) { b -> if (b != r.brand) r = edited(r.copy(brand = b, model = "", generation = "", engineLabel = "", year = null)); step = 1 } }
-    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone("차종", Models.BY_BRAND[r.brand].orEmpty(), { it }, r.model, m, "이 제조사는 목록이 없어요.\n'상세 입력'에서 직접 적어 주세요") { x ->
+    val steps = narrowWindow || shortWindow   // 한 단계씩 고르는 배치(칸 이름은 탭에 있어요)
+    val brandCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "제조사", Brand.entries.toList(), { it.label }, r.brand, m) { b -> if (b != r.brand) r = edited(r.copy(brand = b, model = "", generation = "", engineLabel = "", year = null)); step = 1 } }
+    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "차종", Models.BY_BRAND[r.brand].orEmpty(), { it }, r.model, m, "이 제조사는 목록이 없어요.\n'상세 입력'에서 직접 적어 주세요") { x ->
         if (x != r.model) r = edited(r.copy(model = x, generation = Catalog.generations(r.brand, x).singleOrNull()?.code ?: Catalog.generationFor(r.brand, x, r.year)?.code ?: "", engineLabel = "")); step = 2 } }
     val genCol: @Composable (Modifier) -> Unit = { m -> Zone("세대", gens.map { it.code }, { c -> gens.first { it.code == c }.label }, r.generation, m, if (r.model.isBlank()) "차종을 먼저 고르세요" else "세대 정보 없음") { c ->
         val g = gens.first { it.code == c }; r = r.copy(generation = c, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (c == r.generation) r.engineLabel else "") } }
@@ -108,27 +110,34 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
 
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogBars()
-        val bar = MaterialTheme.colorScheme.surfaceContainer
-        Column(Modifier.fillMaxSize().background(bar).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            TopAppBar(title = { Column {
-                Text("차종 선택")
-                Text(listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.generation, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ").ifBlank { "왼쪽부터 차례로 고르세요" },
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } }, navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.Outlined.Close, "닫기") } }, windowInsets = WindowInsets(0), colors = TopAppBarDefaults.topAppBarColors(containerColor = bar))
-            Surface(Modifier.weight(1f).fillMaxWidth(), color = MaterialTheme.colorScheme.surface) { BoxWithConstraints(Modifier.fillMaxSize()) {
-                if (maxWidth > 600.dp) Column(Modifier.fillMaxSize().padding(EDGE), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        brandCol(Modifier.weight(0.85f)); modelCol(Modifier.weight(1.15f))
-                        Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(16.dp)) { genCol(Modifier.weight(0.45f)); yearCol(Modifier.weight(0.55f)) }
-                        Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(16.dp)) { engCol(Modifier.weight(0.6f)); txCol(Modifier.weight(0.4f)) }
-                    }
-                } else Column(Modifier.fillMaxSize()) {
-                    TabStrip(listOf("제조사", "차종", "세대·연식", "엔진·변속기"), step) { step = it }
-                    msg?.let { Note(it) }
-                    when (step) { 0 -> brandCol(Modifier.weight(1f)); 1 -> modelCol(Modifier.weight(1f)); 2 -> { genCol(Modifier.weight(0.45f)); HorizontalDivider(); yearCol(Modifier.weight(0.55f)) }; else -> { engCol(Modifier.weight(0.6f)); HorizontalDivider(); txCol(Modifier.weight(0.4f)) } }
+        val bar = MaterialTheme.colorScheme.surfaceContainer; val short = shortWindow; val rail = short && !narrowWindow; val slot = remember { KeySlot() }
+        val picked = listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.generation, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ")
+        // 두 칸씩 고르는 단계: 낮은 창에서는 옆으로, 폰을 세우면 위아래로 나눠요
+        val pair: @Composable (Float, @Composable (Modifier) -> Unit, @Composable (Modifier) -> Unit) -> Unit = { part, one, two ->
+            if (short) Row(Modifier.fillMaxSize()) { one(Modifier.weight(part)); VerticalDivider(); two(Modifier.weight(1 - part)) } else Column(Modifier.fillMaxSize()) { one(Modifier.weight(part)); HorizontalDivider(); two(Modifier.weight(1 - part)) }
+        }
+        CompositionLocalProvider(LocalKeySlot provides slot, LocalScreen provides ScreenRef("vehicle", true)) { Column(Modifier.fillMaxSize().background(bar).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            BarText(1.15f) { TopAppBar(title = { Column {
+                if (!short) Text("차종 선택")
+                Text(picked.ifBlank { if (narrowWindow || short) "제조사부터 차례로 고르세요" else "왼쪽부터 차례로 고르세요" }, style = if (short) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium, color = if (short) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } }, navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.Outlined.Close, "닫기") } }, expandedHeight = if (short) 48.dp else TopAppBarDefaults.TopAppBarExpandedHeight, windowInsets = WindowInsets(0), colors = TopAppBarDefaults.topAppBarColors(containerColor = bar)) }
+            Row(Modifier.weight(1f)) {
+                Surface(Modifier.weight(1f).fillMaxHeight(), color = MaterialTheme.colorScheme.surface) {
+                    if (!steps) Column(Modifier.fillMaxSize().padding(EDGE), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Reveal(msg) { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            brandCol(Modifier.weight(0.85f)); modelCol(Modifier.weight(1.15f))
+                            Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(16.dp)) { genCol(Modifier.weight(0.45f)); yearCol(Modifier.weight(0.55f)) }
+                            Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(16.dp)) { engCol(Modifier.weight(0.6f)); txCol(Modifier.weight(0.4f)) }
+                        }
+                    } else Tabbed(listOf("제조사", "차종", "세대·연식", "엔진·변속기"), step, { step = it }) { t -> Column(Modifier.fillMaxSize()) {
+                        Reveal(msg) { Note(it) }
+                        Box(Modifier.weight(1f)) { when (t) { 0 -> brandCol(Modifier.fillMaxHeight()); 1 -> modelCol(Modifier.fillMaxHeight()); 2 -> pair(0.45f, genCol, yearCol); else -> pair(0.6f, engCol, txCol) } }
+                    } }
                 }
-            } }
+                if (rail) KeyRailHost(slot)
+            }
+            if (!rail) KeyBarHost(slot, false)
             FunctionKeys(listOf(
                 FKey("확인", Icons.Outlined.Check, enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), main = true) { saveAndApplyVehicle(r); onDone() },
                 FKey(if (busy) "읽는 중" else "VIN 자동", Icons.Outlined.QrCodeScanner, enabled = !busy) {
@@ -147,7 +156,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
                 FKey("상세 입력", Icons.Outlined.EditNote) { detail = true },
                 FKey("차량 기록", Icons.Outlined.History) { onDone(); Ui.openTool("vehicles") },
             ))
-        }
+        } }
     }
     if (detail) VehicleSelectDialog(r) { detail = false; onDone() }
 }
@@ -161,7 +170,7 @@ private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selecte
     // 태블릿은 칸마다 카드, 휴대전화는 화면 가득한 목록
     val body: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
-            Text(title, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant)
+            if (title.isNotEmpty()) Text(title, Modifier.padding(start = 16.dp, top = if (shortWindow) 8.dp else 16.dp, bottom = if (shortWindow) 4.dp else 8.dp), style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant)
             if (list.isEmpty()) Text(empty, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = state) {
                 items(list) { x ->
@@ -175,5 +184,5 @@ private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selecte
             }
         }
     }
-    if (LocalConfiguration.current.screenWidthDp > 600) Panel(modifier) { body() } else Box(modifier.fillMaxWidth()) { body() }
+    if (!narrowWindow && !shortWindow) Panel(modifier) { body() } else Box(modifier.fillMaxWidth()) { body() }
 }

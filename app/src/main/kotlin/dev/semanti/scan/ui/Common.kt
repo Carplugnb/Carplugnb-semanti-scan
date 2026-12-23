@@ -11,19 +11,23 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,8 +38,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 /** 상태 칩(점 + 글) */
@@ -50,26 +61,27 @@ fun StatusChip(text: String, ok: Boolean?) {
 @Composable
 fun HoldButton(text: String, modifier: Modifier = Modifier, danger: Boolean = true, onConfirmed: () -> Unit) {
     val progress = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope(); val click by rememberUpdatedState(onConfirmed)
     val base = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     val on = if (danger) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
     Surface(
         shape = RoundedCornerShape(20.dp), color = base.copy(alpha = 0.16f), contentColor = base,
-        modifier = modifier.height(40.dp).pointerInput(Unit) {
+        // 누르는 자리는 48dp. 화면을 읽어 주는 기능으로 쓸 때도 길게 누르기로 실행할 수 있어요
+        modifier = modifier.minimumInteractiveComponentSize().heightIn(min = 40.dp).semantics { role = Role.Button; onLongClick(text) { click(); true } }.pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown()
                 val job = scope.launch {
                     progress.animateTo(1f, tween(1200, easing = LinearEasing))
-                    onConfirmed(); progress.snapTo(0f)
+                    click(); progress.snapTo(0f)
                 }
                 waitForUpOrCancellation()
                 job.cancel(); scope.launch { progress.animateTo(0f, tween(150)) }
             }
         },
     ) {
-        Box(Modifier.fillMaxHeight().drawBehind { drawRect(base, size = Size(size.width * progress.value, size.height)) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.drawBehind { drawRect(base, size = Size(size.width * progress.value, size.height)) }, contentAlignment = Alignment.Center) {
             Text(text, color = if (progress.value > 0.5f) on else base, fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(horizontal = 20.dp))
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
     }
 }
@@ -116,3 +128,10 @@ fun KeyValueRow(k: String, v: String) {
         Text(v, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
     }
 }
+
+/** 영문 대문자와 숫자만 넣는 칸(차대번호·고장코드·제어기 주소)의 자판 */
+internal val CODE_KEYS = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)
+/** 숫자만 넣는 칸의 자판 */
+internal val NUMBER_KEYS = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+/** 글을 적는 창: 창 밖을 잘못 눌러도 닫히지 않아요(뒤로 가기와 취소로는 닫혀요) */
+internal val STAY = DialogProperties(dismissOnClickOutside = false)

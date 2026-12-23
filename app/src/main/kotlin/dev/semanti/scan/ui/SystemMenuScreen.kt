@@ -1,15 +1,16 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
@@ -45,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,17 +59,19 @@ import dev.semanti.scan.core.vehicle.Fit
 
 /** 시스템 한 칸: 이름과 상태. 고장이 있으면 카드 전체가 error 색이라 멀리서도 보여요 */
 @Composable
-fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boolean = false, onClick: () -> Unit) {
+fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boolean = false, modifier: Modifier = Modifier, wait: String? = null, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme; val ty = MaterialTheme.typography
-    val n = result?.dtcs?.size ?: 0; val fault = n > 0 && result!!.state == SystemResult.State.FAULT; val quiet = n == 0 && result != null && result.state != SystemResult.State.OK
+    val n = result?.dtcs?.size ?: 0; val fault = n > 0 && result!!.state == SystemResult.State.FAULT; val quiet = n == 0 && (result != null && result.state != SystemResult.State.OK || result == null && wait != null)
     val (bg, fg) = when { fault -> cs.errorContainer to cs.onErrorContainer; quiet -> cs.surface to cs.onSurfaceVariant; else -> cs.surfaceContainer to cs.onSurface }
-    Card(onClick, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = bg, contentColor = fg), border = if (selected) BorderStroke(2.dp, cs.primary) else if (quiet) CardDefaults.outlinedCardBorder() else null) {
-        Column(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+    val shade by animateColorAsState(bg, tween(250), label = "card")   // 결과가 들어오는 순간 색이 번지듯 바뀌어요
+    Card(onClick, modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = shade, contentColor = fg), border = if (selected) BorderStroke(2.dp, cs.primary) else if (quiet) CardDefaults.outlinedCardBorder() else null) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, Modifier.weight(1f, fill = false), style = ty.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!hex.startsWith("OBD")) Text(hex, Modifier.padding(start = 8.dp), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant)
             }
-            Text(when { fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
+            if (result == null && wait == "읽는 중") Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Text("읽는 중", Modifier.padding(start = 8.dp), style = ty.bodyMedium, maxLines = 1) }
+            else Text(when { fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> wait ?: "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
                 style = ty.bodyMedium, maxLines = 1, color = when { fault -> fg; n > 0 -> cs.onSurfaceVariant; result?.state == SystemResult.State.OK -> cs.ok; result?.state == SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
         }
     }
@@ -97,13 +100,13 @@ fun SystemSelectScreen() {
     fun search(q: Boolean, deep: Boolean, only: Set<Int>?) = Ui.openScan(dev.semanti.scan.ScanRunner.Request(q, deep, only), null)
 
     Column(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(GridCells.Adaptive(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 170.dp else 210.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = EDGE, end = EDGE, bottom = 16.dp),
+        LazyVerticalGrid(GridCells.Adaptive(if (narrowWindow) col(156) else col(210)), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = EDGE, end = EDGE, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             groups.forEach { (g, list) ->
                 item(key = "h${g.name}", span = { GridItemSpan(maxLineSpan) }) {
                     Text(g.label, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
                 }
-                items(list, key = { it.first }) { (tx, name) -> SystemCard(name, "%03X".format(tx), st(tx)) { Ui.openSystem(tx, name) } }
+                items(list, key = { it.first }) { (tx, name) -> SystemCard(name, "%03X".format(tx), st(tx), modifier = Modifier.animateItem()) { Ui.openSystem(tx, name) } }
             }
             if (silent.isNotEmpty()) item(key = "silent", span = { GridItemSpan(maxLineSpan) }) {
                 TextButton(onClick = { showSilent = !showSilent }) { Text(if (showSilent) "응답 없던 시스템 숨기기" else "지난 검색에서 응답 없던 시스템 ${silent.size}개 보기") }
@@ -156,10 +159,7 @@ fun SystemMenuScreen(sys: Pair<Int, String>?) {
                 }
             }
             if (state != null && state.dtcs.isNotEmpty()) {
-                TableHead { HeadCell("고장코드", Modifier.width(100.dp)); HeadCell("고장코드명", Modifier.weight(1f)); HeadCell("상태", Modifier.width(56.dp)) }
-                state.dtcs.forEachIndexed { i, d -> TableRow(i, onClick = { Ui.openScan() }) {
-                    Text(d.full, Modifier.width(100.dp), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Box(Modifier.width(56.dp)) { DtcStateChip(d) }
-                } }
+                CodeHead(false); state.dtcs.forEachIndexed { i, d -> CodeRow(i, d, null) { Ui.openScan() } }
             }
             if (!conn.connected) Text("통신이 연결되지 않았어요. 위 차량 줄 오른쪽을 눌러 연결해 주세요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }

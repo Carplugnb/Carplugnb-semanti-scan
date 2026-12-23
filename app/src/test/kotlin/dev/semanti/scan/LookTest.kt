@@ -3,7 +3,17 @@ package dev.semanti.scan
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import dev.semanti.scan.ui.MainActivity
+import dev.semanti.scan.ui.textProbe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -17,35 +27,89 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * 에뮬레이터 없이 이 컴퓨터에서 진짜 화면을 그려 PNG 로 저장해요(scripts/look.sh). 모습을 고칠 때 빨리 보려고 써요.
- * 한 줄에 하나: 파일이름 크기(p 폰 · t 태블릿 세로 · l 태블릿 가로) 화면 [기다릴 초] [브랜드] [누를 곳 x,y(dp) …]
+ * 에뮬레이터 없이 이 컴퓨터에서 진짜 화면을 그려 PNG 로 저장하고(scripts/look.sh), 깨진 곳을 찾아 audit.txt 에 적어요.
+ * 한 줄에 하나: 파일이름 크기[@글씨배율] 화면 [기다릴 초] [브랜드] [누를 곳 x,y(dp) …]
+ * 누를 곳 대신 film:x,y:장수:간격ms 를 쓰면 누른 뒤의 움직임을 프레임으로 찍어요(파일이름-01.png …).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class LookTest {
-    private val size = mapOf("p" to "w393dp-h873dp-port-notnight-440dpi", "t" to "w900dp-h1280dp-port-notnight-xhdpi", "l" to "w1280dp-h900dp-land-notnight-xhdpi")
+    /** s 아주 작은 폰 · n 작은 폰 · p 폰 · w 폰 가로 · h 화면 분할 · k 키보드가 올라온 폰 · f 접는 폰 · t 태블릿 세로 · l 태블릿 가로 (상태 표시줄과 제스처 자리 48dp 를 뺀 높이) */
+    private val size = mapOf("s" to "w320dp-h520dp-port-notnight-xhdpi", "n" to "w360dp-h592dp-port-notnight-xhdpi", "p" to "w393dp-h873dp-port-notnight-440dpi", "w" to "w800dp-h336dp-land-notnight-xhdpi",
+        "h" to "w411dp-h400dp-land-notnight-xhdpi", "k" to "w393dp-h545dp-port-notnight-xhdpi", "f" to "w673dp-h800dp-port-notnight-xhdpi", "t" to "w900dp-h1280dp-port-notnight-xhdpi", "l" to "w1280dp-h900dp-land-notnight-xhdpi")
 
-    private fun spin(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); Thread.sleep(3) } }
+    private fun spin(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); Thread.sleep(3) }; repeat(40) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }   // 마지막 40장은 움직임이 끝까지 가게
 
     /** 화면의 한 곳을 눌렀다 떼기(창이 떠 있으면 그 창 안) */
-    private fun tap(v: android.view.View, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); val d = v.resources.displayMetrics.density
-        listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).forEach { a -> android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, x * d, y * d, 0).let { v.dispatchTouchEvent(it); it.recycle() }; spin(60) } }
+    private fun touch(v: View, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); val d = v.resources.displayMetrics.density
+        listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).forEach { a -> android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, x * d, y * d, 0).let { v.dispatchTouchEvent(it); it.recycle() }; ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }
+
+    private fun dialog() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+    private fun save(v: View, f: File) { val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); val cv = Canvas(b); v.draw(cv)
+        dialog()?.let { d -> cv.drawColor(0x66000000); cv.save(); cv.translate((v.width - d.width) / 2f, (v.height - d.height) / 2f); d.draw(cv); cv.restore() }
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
 
     @Test fun draw() {
-        val out = File(System.getProperty("look.out")!!).apply { mkdirs() }
+        // 프레임을 16ms 마다 한 장씩: 이렇게 안 하면 움직임이 시작하자마자 끝나 있어요
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        val out = File(System.getProperty("look.out")!!).apply { mkdirs() }; val audit = StringBuilder()
         File(System.getProperty("look.list")!!).readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.map { it.split(Regex("\\s+")) }.groupBy { it[1] }.forEach { (sz, l) ->
-            RuntimeEnvironment.setQualifiers("ko-rKR-" + size.getValue(sz))
+            RuntimeEnvironment.setQualifiers("ko-rKR-" + size.getValue(sz.substringBefore('@'))); RuntimeEnvironment.setFontScale(sz.substringAfter('@', "1").toFloat())
+            val texts = LinkedHashMap<String, TextLayoutResult>(); textProbe = { s, r -> texts[s] = r }
             val c = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("shot", l[0][2])).setup(); spin(7000)
             l.forEach { a -> val name = a[0]; val shot = a[2]; val b0 = a.getOrNull(4)?.let { dev.semanti.scan.core.vehicle.Brand.valueOf(it) }
                 AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름")
-                c.newIntent(Intent().putExtra("shot", shot)); spin((a.getOrElse(3) { "2.5" }.toDouble() * 1000).toLong())
-                a.drop(5).forEach { p -> val (x, y) = p.split(",").map { it.toFloat() }; tap(ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView ?: c.get().window.decorView, x, y); spin(900) }
-                val v = c.get().window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); val cv = Canvas(b); v.draw(cv)
-                ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let { d -> cv.drawColor(0x66000000); cv.save(); cv.translate((v.width - d.width) / 2f, (v.height - d.height) / 2f); d.draw(cv); cv.restore() }
-                File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; println("그림 $name ${b.width}x${b.height}")
+                c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
+                a.firstOrNull { it.startsWith("roll:") }?.split(":")?.let { q -> repeat(q[1].toInt()) { i -> val end = System.currentTimeMillis() + 60; while (System.currentTimeMillis() < end) Thread.sleep(5); repeat(q[2].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }; save(v, File(out, "%s-%02d.png".format(name, i))) } }   // 누르지 않고 화면을 연 순간부터 찍어요
+                // 값이 계속 바뀌는 화면은 여기서 자리 잡기(레이아웃)가 뒤로 밀려서, 한 번 그려 자리를 잡게 한 다음 더 기다려요
+                val nap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); spin(300); v.draw(Canvas(nap)); spin((a.getOrElse(3) { "2.5" }.toDouble() * 1000).toLong()); v.draw(Canvas(nap)); nap.recycle(); spin(300)
+                a.drop(5).filter { !it.startsWith("roll:") }.forEach { p -> if (p.startsWith("film:")) { val q = p.split(":"); val (x, y) = q[1].split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y)
+                        repeat(q[2].toInt()) { i -> save(v, File(out, "%s-%02d.png".format(name, i))); repeat(q[3].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }; spin(600) }
+                    else { val (x, y) = p.split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y); spin(900) } }
+                save(v, File(out, "$name.png")); println("그림 $name ${v.width}x${v.height}")
+                Audit.check(listOfNotNull(dialog() ?: v), texts).forEach { audit.append(name).append('\t').append(sz).append('\t').append(it).append('\n') }
             }
-            c.pause().stop().destroy()
+            c.pause().stop().destroy(); textProbe = null
         }
+        File(out, "audit.txt").writeText(audit.toString())
+    }
+}
+
+/** 그려진 화면에서 깨진 곳 찾기: 말줄임, 낱말 가운데서 끊긴 줄, 화면 밖으로 잘린 것, 서로 겹친 글, 48dp 보다 작은 누름칸 */
+private object Audit {
+    private fun roots(v: View): List<RootForTest> = if (v is RootForTest) listOf(v) else if (v is ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList()
+    private fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { walk(it) }
+    private fun name(n: SemanticsNode): String = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: n.children.firstNotNullOfOrNull { name(it).ifBlank { null } } ?: ""
+    private fun up(n: SemanticsNode) = generateSequence(n.parent) { it.parent }
+    private fun word(a: Char, b: Char) = !a.isWhitespace() && !b.isWhitespace() && (a == '\uFEFF' || b == '\uFEFF' || (a.isLetterOrDigit() && b.isLetterOrDigit()))
+
+    fun check(views: List<View>, texts: Map<String, TextLayoutResult>): List<String> {
+        val out = ArrayList<String>()
+        views.flatMap { roots(it) }.forEach { root -> val d = root.density.density; val all = walk(root.semanticsOwner.unmergedRootSemanticsNode); val screen = root.semanticsOwner.unmergedRootSemanticsNode.boundsInRoot
+            val seen = all.filter { it.config.contains(SemanticsProperties.Text) }.flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }.toSet()
+            texts.filterKeys { it in seen }.forEach { (s, r) ->
+                if ((0 until r.lineCount).any { r.isLineEllipsized(it) }) out += "말줄임\t$s"
+                else if (r.hasVisualOverflow) out += "글 잘림\t$s"
+                val t = r.layoutInput.text.text; (0 until r.lineCount - 1).forEach { i -> val e = r.getLineEnd(i); if (e in 1 until t.length && word(t[e - 1], t[e])) out += "낱말 끊김\t" + s.take(60) }
+            }
+            val leaves = all.filter { it.config.contains(SemanticsProperties.Text) && it.boundsInRoot.width > 1 && it.boundsInRoot.height > 1 }
+            all.forEach { n ->
+                val click = n.config.contains(SemanticsActions.OnClick) && !n.config.contains(SemanticsProperties.Disabled); val text = n.config.contains(SemanticsProperties.Text); if (!click && !text) return@forEach
+                val full = Rect(n.positionInRoot, androidx.compose.ui.geometry.Size(n.size.width.toFloat(), n.size.height.toFloat())); val b = n.boundsInRoot
+                val vs = up(n).any { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }; val hs = up(n).any { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
+                val off = b.width < 1 || b.height < 1   // 스크롤 안에서 아직 안 보이는 자리는 괜찮아요
+                if (if (off) !vs && !hs else (!vs && full.height - b.height > 1.5f || !hs && full.width - b.width > 1.5f)) out += "잘려 나감\t${name(n).take(50)} (${((full.width - b.width) / d).toInt()}x${((full.height - b.height) / d).toInt()}dp)"
+                val t = n.touchBoundsInRoot
+                if (click && b.width > 1 && b.height > 1 && !vs && !hs && (t.width / d < 47.5f || t.height / d < 47.5f) && full.height - b.height < 1.5f) out += "누름칸 작음\t${name(n).take(40)} (${(t.width / d).toInt()}x${(t.height / d).toInt()}dp)"
+            }
+            leaves.forEachIndexed { i, a -> leaves.drop(i + 1).forEach { b -> if (up(b).none { it.id == a.id } && up(a).none { it.id == b.id }) { val x = a.boundsInRoot.intersect(b.boundsInRoot); if (x.width > 3 && x.height > 3) out += "겹침\t${name(a).take(30)} × ${name(b).take(30)}" } } }
+            // 옆 칸 글과 4dp 도 안 떨어져 붙어 보이는 것(칸 너비가 아니라 글자가 그려진 끝을 봐요)
+            fun ink(n: SemanticsNode): Pair<Float, Float>? = texts[n.config[SemanticsProperties.Text].joinToString("") { it.text }]?.takeIf { it.lineCount > 0 }?.let { r -> n.positionInRoot.x + (0 until r.lineCount).minOf { r.getLineLeft(it) } to n.positionInRoot.x + (0 until r.lineCount).maxOf { r.getLineRight(it) } }
+            leaves.forEach { a -> val ia = ink(a) ?: return@forEach; leaves.forEach { b -> if (a.id != b.id) { val ib = ink(b); if (ib != null) { val gap = ib.first - ia.second; val x = minOf(a.boundsInRoot.bottom, b.boundsInRoot.bottom) - maxOf(a.boundsInRoot.top, b.boundsInRoot.top)
+                if (gap > -2f && gap < 4 * d && ib.first > ia.first && x > 6 * d) out += "붙음\t${name(a).take(24)} | ${name(b).take(24)}" } } } }
+            if (screen.width < 1) out += "빈 화면\t"
+        }
+        return out.distinct()
     }
 }

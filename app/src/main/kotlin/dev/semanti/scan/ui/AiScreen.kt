@@ -47,14 +47,14 @@ import kotlinx.coroutines.delay
 
 /** 어떤 AI 를 쓸지 고르고 준비하는 칸(환경설정 › AI). 진단 화면의 'AI 바꾸기'도 여기로 와요 */
 @Composable
-fun AiPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+fun AiPane(activity: MainActivity) {
     val s = AppGraph.settings; val ctx = LocalContext.current
     var mode by remember { mutableStateOf(s.aiMode) }; var backend by remember { mutableStateOf(s.aiBackend) }; var tick by remember { mutableIntStateOf(0) }
     val dl by LocalModels.download.collectAsStateWithLifecycle(); val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
     val ready = remember(mode, backend, tick, dl?.finished) { AiEngine.current(ctx) }
     val linked = mode == "claude_app" && s.bridgeUrl.isNotEmpty() && s.mcpSecret.isNotEmpty()
     fun copy(label: String, t: String) = ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, t))
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOfNotNull(
+    ToolPage(keys = listOfNotNull(
         FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
         if (mode == "claude_app") FKey("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) } else null,
         if (linked) FKey("커넥터 주소 복사", Icons.Outlined.ContentCopy) { copy("MCP", s.bridgeUrl.trimEnd('/') + "/mcp/" + s.mcpSecret) } else null,
@@ -90,11 +90,12 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
         C("in_app", "openai", "집 컴퓨터 AI", "같은 와이파이의 컴퓨터에서 도는 큰 공개 모델(Qwen4 35B 등)에 붙어요 · 컴퓨터 램 24GB 이상"),
         C("", null, "AI 안 쓰기", "정비 규칙만으로 진단해요"),
     )
-    TableHead { HeadCell("쓸 AI", Modifier.width(120.dp)); HeadCell("설명", Modifier.weight(1f)) }
+    val stack = stackRows; TableHead { HeadCell("쓸 AI", Modifier.width(col(120))); if (!stack) HeadCell("설명", Modifier.weight(1f)) }
     list.forEachIndexed { i, c -> val sel = mode == c.m && (c.b == null || backend == c.b)
         TableRow(i, selected = sel, minHeight = 56.dp, onClick = if (c.on) ({ if (c.b == "local" && AppGraph.settings.localModel.isEmpty() && rec != null) AppGraph.settings.localModel = rec.id; onPick(c.m, c.b) }) else null) {
-            Text(c.title, Modifier.width(120.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = if (c.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(c.body, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val name: @Composable (Modifier) -> Unit = { m -> Text(c.title, m, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = if (c.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
+            val body: @Composable (Modifier) -> Unit = { m -> Text(c.body, m, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (stack) Column(Modifier.weight(1f)) { name(Modifier); body(Modifier) } else { name(Modifier.width(col(120)).padding(end = 8.dp)); body(Modifier.weight(1f)) }
             if (sel) Text("사용 중", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         } }
 }
@@ -104,7 +105,7 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
 private fun LocalModelTable() {
     val ctx = LocalContext.current; val dl by LocalModels.download.collectAsStateWithLifecycle(); val rec = remember { LocalModels.recommended(ctx) }; val ram = remember { LocalModels.ramGb(ctx) + 0.5 }
     var selected by remember(dl?.finished) { mutableStateOf(AppGraph.settings.localModel) }; var tick by remember { mutableIntStateOf(0) }
-    TableHead { HeadCell("모델 · 남은 저장공간 %.1fGB".format(remember(tick, dl?.finished) { LocalModels.freeGb(ctx) }), Modifier.weight(1f)); HeadCell("", Modifier.width(92.dp)) }
+    TableHead { HeadCell("모델 · 남은 저장공간 %.1fGB".format(remember(tick, dl?.finished) { LocalModels.freeGb(ctx) }), Modifier.weight(1f)); HeadCell("", Modifier.width(col(92))) }
     LocalModels.CATALOG.forEachIndexed { i, m ->
         val ready = remember(tick, dl) { LocalModels.isReady(ctx, m) }; val mine = dl?.takeIf { it.id == m.id }; val getting = mine != null && !mine.finished && mine.error == null; val using = ready && selected == m.id
         TableRow(i, selected = using, minHeight = 60.dp) {
@@ -115,7 +116,7 @@ private fun LocalModelTable() {
                 if (getting) { LinearProgressIndicator(progress = { if (mine!!.total > 0) mine.done.toFloat() / mine.total else 0f }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     Text(when { mine!!.total == 1L -> "다 받았어요. 원본과 같은 파일인지 확인하는 중…"; mine.total > 0 -> "%d%% · %.1f / %.1f GB · 다른 화면으로 가도 계속 받아요".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9); else -> "연결하는 중…" }, style = MaterialTheme.typography.bodySmall) }
             }
-            Column(Modifier.width(92.dp)) { when {
+            Column(Modifier.width(col(92))) { when {
                 ready -> { if (using) Text("사용 중", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) else TextButton(onClick = { AppGraph.settings.localModel = m.id; selected = m.id; LocalAgent.unload() }) { Text("쓰기") }
                     TextButton(onClick = { LocalModels.delete(ctx, m); selected = AppGraph.settings.localModel; tick++ }) { Text("지우기") } }
                 getting -> TextButton(onClick = { LocalModels.cancel() }) { Text("멈춤") }
@@ -171,11 +172,11 @@ private fun ManualLink() {
 @Composable
 private fun ActivityTable() {
     val items by AppGraph.activity.collectAsStateWithLifecycle(); val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.KOREA) }
-    TableHead { HeadCell("Claude 가 한 일", Modifier.weight(1f)); HeadCell("결과", Modifier.width(48.dp)) }
+    TableHead { HeadCell("Claude 가 한 일", Modifier.weight(1f)); HeadCell("결과", Modifier.width(col(48))) }
     if (items.isEmpty()) EmptyBody("아직 없어요", "연결한 뒤 Claude 앱에서 \"차 전체 진단해 줘\"처럼 말해 보세요")
     items.take(50).forEachIndexed { i, a -> TableRow(i) {
         Column(Modifier.weight(1f)) { Text(a.title, fontWeight = FontWeight.Medium); Text(fmt.format(Date(a.at)) + " · " + a.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
-        Text(when { a.blocked -> "막음"; a.ok -> "완료"; else -> "실패" }, Modifier.width(48.dp), style = MaterialTheme.typography.labelLarge, color = if (a.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        Text(when { a.blocked -> "막음"; a.ok -> "완료"; else -> "실패" }, Modifier.width(col(48)), style = MaterialTheme.typography.labelLarge, color = if (a.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     } }
 }
 

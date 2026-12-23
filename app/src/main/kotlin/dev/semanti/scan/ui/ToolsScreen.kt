@@ -91,7 +91,7 @@ fun toolTitle(id: String): String = GROUPS.flatMap { it.second }.firstOrNull { i
 private fun ToolList() {
     val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cols = if (maxWidth > 900.dp) 8 else if (maxWidth > 560.dp) 5 else 3
+        val cols = tileCols(if (maxWidth > 900.dp) 8 else if (maxWidth > 560.dp) 5 else 3)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GROUPS.forEach { (g, items) ->
                 Text(g, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)

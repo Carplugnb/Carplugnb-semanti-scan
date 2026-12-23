@@ -30,9 +30,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
@@ -81,10 +83,10 @@ fun EcuInfoScreen() {
     LaunchedEffect(Unit) { if (AppGraph.elm != null && place.system != null) read(listOf(tx)) }
     ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
         StatusLine(busy, err)
-        TableHead { HeadCell("시스템", Modifier.weight(1f)); HeadCell("주소", Modifier.width(72.dp)); HeadCell("읽은 항목", Modifier.width(72.dp)) }
+        TableHead { HeadCell("시스템", Modifier.weight(1f)); HeadCell("주소", Modifier.width(col(72))); HeadCell("읽은 항목", Modifier.width(col(72))) }
         list.forEachIndexed { i, (t, n) ->
             val r = got.firstOrNull { it.first == t }?.second
-            TableRow(i, selected = tx == t, onClick = { tx = t; if (r == null && busy == null) read(listOf(t)) }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Text(t, Modifier.width(72.dp), style = MaterialTheme.typography.bodyMedium); Text(r?.let { "${it.size}" } ?: "–", Modifier.width(72.dp)) }
+            TableRow(i, selected = tx == t, onClick = { tx = t; if (r == null && busy == null) read(listOf(t)) }) { Text(n, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge); Text(t, Modifier.width(col(72)), style = MaterialTheme.typography.bodyMedium); Text(r?.let { "${it.size}" } ?: "–", Modifier.width(col(72))) }
             if (tx == t && r != null) { if (r.isEmpty()) Note("이 제어기는 사양을 답하지 않아요"); r.forEachIndexed { k, m -> KvRow(k, m.str("name") ?: "", m.str("value") ?: "") } }
         }
         if (report == null) Note("고장코드 검색을 한 번 하면 이 차에 있는 시스템이 모두 나와요.")
@@ -97,8 +99,8 @@ fun EcuInfoScreen() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DtcLookupScreen(activity: MainActivity) {
-    var q by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf(AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand ?: Brand.KIA) }
+    var q by rememberSaveable { mutableStateOf("") }
+    var brand by rememberSaveable { mutableStateOf(AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand ?: Brand.KIA) }
     var hits by remember { mutableStateOf<List<DtcSearch.Hit>>(emptyList()) }
     var open by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -121,16 +123,16 @@ fun DtcLookupScreen(activity: MainActivity) {
         LazyColumn(Modifier.weight(1f)) {
             if (q.isBlank()) item { EmptyBody("코드 앞자리만 넣어도 돼요", "앱 안 자료에서 찾아요(인터넷 필요 없음). 뜻을 모르는 제조사 코드는 '모름'이라고 나와요") }
             else if (hits.isEmpty() && !busy) item { val c = q.trim().uppercase()
-                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c)) { TableRow(0) { Text(c, Modifier.width(88.dp), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P·C·B·U 로 시작하는 5자리 코드나 부품 이름으로 찾아 보세요") }
+                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c)) { TableRow(0) { Text(c, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P·C·B·U 로 시작하는 5자리 코드나 부품 이름으로 찾아 보세요") }
             items(hits.size) { i -> val h = hits[i]
                 Column {
-                    TableRow(i, selected = open == h.code, onClick = { open = if (open == h.code) null else h.code }) { Text(h.code, Modifier.width(88.dp), fontWeight = FontWeight.Medium); Text(term(h.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
-                    if (open == h.code) Block {
+                    TableRow(i, selected = open == h.code, onClick = { open = if (open == h.code) null else h.code }) { Text(h.code, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(term(h.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
+                    Reveal(open == h.code) { Block {
                         CodeKnowledge(h.code)
                         val v = AppGraph.currentVehicle.value; val b = remember(h.code, brand) { HkDtc.bulletins(h.code, brand, v?.model, v?.year) }
                         if (b.isNotEmpty()) { Text("제조사 기술회보 ${b.size}건 (미국 공개 원문)", style = MaterialTheme.typography.titleSmall)
-                            b.take(5).forEach { t -> TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 1) } } }
-                    }
+                            b.take(5).forEach { t -> TextButton(onClick = { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url))) } }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 2, overflow = TextOverflow.Ellipsis) } } }
+                    } }
                 }
             }
         }
@@ -144,10 +146,10 @@ fun DtcLookupScreen(activity: MainActivity) {
 fun RecallScreen(activity: MainActivity) {
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var make by remember { mutableStateOf(when (conn.brand.name) { "KIA" -> "KIA"; "GENESIS" -> "GENESIS"; else -> "HYUNDAI" }) }
-    var model by remember { mutableStateOf("") }
-    var year by remember { mutableStateOf((conn.modelYear ?: AppGraph.currentVehicle.value?.year)?.toString() ?: "") }
-    var kw by remember { mutableStateOf(AppGraph.lastReport.value?.obdDtcs?.map { it.code }?.distinct()?.joinToString(" ") ?: "") }
+    var make by rememberSaveable { mutableStateOf(when (conn.brand.name) { "KIA" -> "KIA"; "GENESIS" -> "GENESIS"; else -> "HYUNDAI" }) }
+    var model by rememberSaveable { mutableStateOf("") }
+    var year by rememberSaveable { mutableStateOf((conn.modelYear ?: AppGraph.currentVehicle.value?.year)?.toString() ?: "") }
+    var kw by rememberSaveable { mutableStateOf(AppGraph.lastReport.value?.obdDtcs?.map { it.code }?.distinct()?.joinToString(" ") ?: "") }
     var busy by remember { mutableStateOf<String?>(null) }
     var res by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
@@ -173,9 +175,9 @@ fun RecallScreen(activity: MainActivity) {
         Block {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("HYUNDAI", "KIA", "GENESIS").forEach { m -> PickChip(selected = make == m, onClick = { make = m }, label = { Text(m) }) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = 180.dp))
-                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = 100.dp, max = 140.dp))
-                OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = 220.dp))
+                OutlinedTextField(model, { model = it }, label = { Text("모델 (미국 이름)") }, placeholder = { Text("Sonata · Tucson · Optima") }, singleLine = true, modifier = Modifier.widthIn(min = col(180)))
+                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("연식") }, singleLine = true, modifier = Modifier.widthIn(min = col(100), max = col(140)))
+                OutlinedTextField(kw, { kw = it }, label = { Text("거를 말 (고장코드·부품)") }, singleLine = true, modifier = Modifier.widthIn(min = col(220)))
             }
         }
         StatusLine(busy, err)
@@ -200,7 +202,7 @@ fun RecallScreen(activity: MainActivity) {
 fun VehicleRecordsScreen() {
     val list by AppGraph.vehicles.collectAsStateWithLifecycle()
     val current by AppGraph.currentVehicle.collectAsStateWithLifecycle()
-    var q by remember { mutableStateOf("") }
+    var q by rememberSaveable { mutableStateOf("") }
     var sel by remember { mutableStateOf<String?>(null) }
     var edit by remember { mutableStateOf<VehicleRecord?>(null) }
     val df = remember { SimpleDateFormat("yy.MM.dd HH:mm", Locale.KOREA) }
@@ -219,7 +221,7 @@ fun VehicleRecordsScreen() {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(v.title + if (current?.id == v.id) "  (지금 차)" else "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     listOfNotNull(v.plate.ifBlank { null }, v.engine.ifBlank { null }, v.mileageKm?.let { "%,dkm".format(it) }).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    if (v.vin.isNotBlank()) Text(v.vin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (v.vin.isNotBlank()) LongText(v.vin, MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(Modifier.weight(1f)) { Text(v.lastSummary.ifBlank { "아직 없음" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2); Text(df.format(Date(v.updatedAt)) + if (v.memo.isNotBlank()) " · ${v.memo}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
             }

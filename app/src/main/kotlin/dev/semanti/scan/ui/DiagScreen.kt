@@ -1,11 +1,13 @@
 package dev.semanti.scan.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -64,6 +66,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,11 +111,11 @@ fun DiagScreen(activity: MainActivity) {
     val st by DiagRunner.state.collectAsStateWithLifecycle()
     val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (st.phase) {
-                DiagRunner.Phase.IDLE -> StartPane(st)
-                DiagRunner.Phase.READING -> ReadingPane(st)
-                DiagRunner.Phase.RESULT -> if (st.view == null) NothingPane(st) else ResultPane(activity, st)
+        Swap(st, if (st.phase == DiagRunner.Phase.RESULT && st.view == null) "없음" else st.phase.name, Modifier.weight(1f).fillMaxWidth(), Motion.fade()) { s ->
+            when (s.phase) {
+                DiagRunner.Phase.IDLE -> StartPane(s)
+                DiagRunner.Phase.READING -> ReadingPane(s)
+                DiagRunner.Phase.RESULT -> if (s.view == null) NothingPane(s) else ResultPane(activity, s)
             }
         }
         val ctx = LocalContext.current
@@ -141,7 +144,7 @@ fun DiagScreen(activity: MainActivity) {
 private fun StartPane(st: DiagRunner.State) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val fresh = remember(report) { DiagRunner.freshReport() }
-    var note by remember { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
     val found = remember(note) { if (note.isBlank()) null else dev.semanti.scan.core.diag.Router.symptomOf(note) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,7 +191,7 @@ private fun ReadingPane(st: DiagRunner.State) {
         st.steps.forEachIndexed { i, s ->
             val run = s.state == Collector.State.RUN
             TableRow(i, selected = run, minHeight = 56.dp) {
-                Box(Modifier.width(40.dp)) { when (s.state) {
+                Box(Modifier.width(col(40))) { when (s.state) {
                     Collector.State.RUN -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     Collector.State.DONE -> Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.ok)
                     Collector.State.FAIL -> Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error)
@@ -197,14 +200,14 @@ private fun ReadingPane(st: DiagRunner.State) {
                 Text(s.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (run) FontWeight.Medium else null)
                 Text(if (run && s.id == "codes" && scan.running) scan.step else s.result, Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
             }
-            if (run && s.id == "codes" && scan.running) LinearProgressIndicator(progress = { scan.frac }, modifier = Modifier.fillMaxWidth().padding(horizontal = sidePad, vertical = 8.dp))
+            Reveal(run && s.id == "codes" && scan.running) { Progress(scan.frac, Modifier.padding(horizontal = sidePad, vertical = 8.dp)) }
         }
         // 고장코드가 나오는 대로 보여 줘요(기다리는 동안 볼 것)
         val live = scan.live.filter { it.dtcs.isNotEmpty() }
         if (live.isNotEmpty()) {
             PaneTitle("지금까지 찾은 고장코드")
             live.flatMap { s -> s.dtcs.map { s to it } }.forEachIndexed { i, (s, d) -> TableRow(i) {
-                Text(d.full, Modifier.width(96.dp), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(s.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(d.full, Modifier.width(col(96)), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(s.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
         }
         Text("시동을 걸어 둔 채 기다리면 센서 근거까지 같이 봐요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -227,8 +230,8 @@ private fun NothingPane(st: DiagRunner.State) {
                 }
             }
             if (f != null && f.findings.isNotEmpty()) {
-                TableHead { HeadCell("점검한 값", Modifier.weight(0.8f)); HeadCell("값", Modifier.weight(1f)); HeadCell("판정", Modifier.width(56.dp)) }
-                f.findings.filter { it.item != "진단 기준" }.forEachIndexed { i, x -> TableRow(i) { Text(x.item, Modifier.weight(0.8f)); Text(x.evidence, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); LevelText(x.level, Modifier.width(56.dp)) } }
+                TableHead { HeadCell("점검한 값", Modifier.weight(0.8f)); HeadCell("값", Modifier.weight(1f)); HeadCell("판정", Modifier.width(col(56))) }
+                f.findings.filter { it.item != "진단 기준" }.forEachIndexed { i, x -> TableRow(i) { Text(x.item, Modifier.weight(0.8f)); Text(x.evidence, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); LevelText(x.level, Modifier.width(col(56))) } }
             }
             if (st.chat.isNotEmpty()) Panel(Modifier.fillMaxWidth().padding(EDGE)) { Column(Modifier.padding(16.dp)) { ChatLines(st) } }
         }
@@ -247,15 +250,15 @@ private fun ResultPane(activity: MainActivity, st: DiagRunner.State) {
         }
         st.error?.let { Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) { Warn(it) } }
         // 다른 문제를 고르면 맨 위부터 보여요
-        androidx.compose.runtime.key(v.problem.id) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxWidth > 840.dp) Row(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { Head(st, v); Causes(v); Evidence(v) }
-                Column(Modifier.weight(0.92f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = EDGE, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { Check(activity, st, v); Judge(st, v); Talk(st) }
+        Swap(st, v.problem.id, Modifier.weight(1f).fillMaxWidth(), Motion.fade()) { x -> val w = x.view ?: return@Swap
+            if (twoPane) Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { Head(x, w); Causes(w); Evidence(w) }
+                Column(Modifier.weight(0.92f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = EDGE, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { Check(activity, x, w); Judge(x, w); Talk(x) }
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 val m = Modifier.padding(horizontal = EDGE)
-                Head(st, v); Box(m) { Check(activity, st, v) }; Causes(v); Box(m.padding(top = 16.dp)) { Judge(st, v) }; Evidence(v); Box(m.padding(vertical = 16.dp)) { Talk(st) }
+                Head(x, w); Box(m) { Check(activity, x, w) }; Causes(w); Box(m.padding(top = 16.dp)) { Judge(x, w) }; Evidence(w); Box(m.padding(vertical = 16.dp)) { Talk(x) }
             }
-        } }
+        }
         AskBar(st)
     }
 }
@@ -291,30 +294,33 @@ private fun Head(st: DiagRunner.State, v: ProblemView) {
 private fun Causes(v: ProblemView) {
     var open by remember(v.problem.id, v.top.key) { mutableStateOf<String?>(v.top.key) }   // 1번이 바뀌면 새 1번을 펼쳐요
     val max = v.top.p.coerceAtLeast(0.01)
-    TableHead { HeadCell("", Modifier.width(28.dp)); HeadCell("의심 원인", Modifier.weight(1f)); HeadCell("의심 정도", Modifier.width(128.dp)) }
-    v.shown.forEachIndexed { i, c ->
-        Column(Modifier.fillMaxWidth()) {
+    // 아주 좁은 폰이나 큰 글씨에서는 의심 정도를 이름 아래로 내려서 부품 이름이 낱말 가운데서 끊기지 않게 해요
+    val stack = stackRows || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
+    if (!stack) TableHead { HeadCell("", Modifier.width(28.dp)); HeadCell("의심 원인", Modifier.weight(1f)); HeadCell("의심 정도", Modifier.width(col(128))) }
+    v.shown.forEachIndexed { i, c -> androidx.compose.runtime.key(c.key) {
+        Column(Modifier.slideToPlace(i).fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         Row(Modifier.fillMaxWidth().clickable { open = if (open == c.key) null else c.key }.heightIn(min = 64.dp).padding(horizontal = sidePad, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", Modifier.width(28.dp), style = MaterialTheme.typography.titleMedium, color = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(term(c.name), style = MaterialTheme.typography.bodyLarge, fontWeight = if (i == 0) FontWeight.Medium else null); Text("${c.part} · ${c.kind}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Meter(c, max)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(term(c.name), style = MaterialTheme.typography.bodyLarge, fontWeight = if (i == 0) FontWeight.Medium else null); Text("${c.part} · ${c.kind}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); if (stack) Meter(c, max, Modifier.fillMaxWidth().padding(top = 8.dp)) }
+            if (!stack) Meter(c, max, Modifier.width(col(128)))
         }
-        AnimatedVisibility(open == c.key) { Why(c) }
+        Reveal(open == c.key) { Why(c) }
         HorizontalDivider(Modifier.padding(horizontal = sidePad))
         }
-    }
+    } }
     val rest = v.candidates.drop(v.shown.size)
     if (rest.isNotEmpty()) Text("가능성 낮음: " + rest.take(8).joinToString(" · ") { it.name.substringBefore('(').trim() } + if (rest.size > 8) " 외 ${rest.size - 8}" else "", Modifier.padding(horizontal = sidePad, vertical = 12.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Meter(c: Candidate, max: Double) {
+private fun Meter(c: Candidate, max: Double, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val col = when { c.confirmed -> cs.primary; c.ruledOut -> cs.outline; c.p >= 0.18 -> cs.primary; else -> cs.outline }
-    Column(Modifier.width(128.dp)) {
+    Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(c.level, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = col, fontWeight = FontWeight.Medium); Text("${c.pct}%", style = MaterialTheme.typography.labelLarge) }
-        LinearProgressIndicator(progress = { (c.p / max).toFloat().coerceIn(0.04f, 1f) }, Modifier.fillMaxWidth().padding(top = 4.dp), color = col, trackColor = cs.surfaceContainerHighest, drawStopIndicator = {})
+        val p by androidx.compose.animation.core.animateFloatAsState((c.p / max).toFloat().coerceIn(0.04f, 1f), androidx.compose.animation.core.tween(350, easing = Motion.Standard), label = "meter")
+        LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth().padding(top = 4.dp), color = col, trackColor = cs.surfaceContainerHighest, drawStopIndicator = {})
     }
 }
 
@@ -353,36 +359,41 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
     // 다른 확인을 고르거나 답하면 내용이 바뀌는 자리가 화면 밖일 수 있어서 그쪽으로 옮겨 줘요
     val here = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val seen = remember { booleanArrayOf(false) }
-    androidx.compose.runtime.LaunchedEffect(v.done.size, pick, m == null) { if (seen[0]) here.bringIntoView() else seen[0] = true }
+    // 제목만이 아니라 질문과 첫 답까지(320dp) 보이게요. 창이 그보다 낮으면 제목을 맨 위에 맞춰요
+    val part = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.geometry.Rect(0f, 0f, 1f, 320.dp.toPx()) }
+    LaunchedEffect(v.done.size, pick, m == null) { if (seen[0]) here.bringIntoView(part) else seen[0] = true }
+    val cur = v.tests.firstOrNull { it.test.id == pick } ?: v.tests.firstOrNull()
     Panel(Modifier.fillMaxWidth()) {
-    Box(Modifier.bringIntoViewRequester(here)) { PaneTitle(if (m != null) "재는 중" else if (v.settled) "결론" else "다음 확인") }
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (m != null) { Measuring(m, st); return@Column }
-        val cur = v.tests.firstOrNull { it.test.id == pick } ?: v.tests.firstOrNull()
-        if (v.settled) {
-            Text(v.top.name + (if (v.top.confirmed) " — 원인으로 확인됐어요" else " — 거의 확실해요"), style = MaterialTheme.typography.titleMedium)
-            if (!v.top.confirmed) Labeled("확인", v.top.how)
-            Labeled("조치", v.top.fix); Labeled("고친 뒤", v.top.after)
-            Text("소거하고 다시 검색해서 코드가 안 돌아오는지도 보세요. '정비 기록'을 누르면 지금 내용이 채워져요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = { Ui.openScan() }) { Text("고장코드 화면") }
+        Box(Modifier.bringIntoViewRequester(here)) { PaneTitle(if (m != null) "재는 중" else if (v.settled) "결론" else "다음 확인") }
+        // 답하면 카드가 다음 확인으로 바뀌어요. 이전 질문이 사라진 다음 새 질문이 나타나서 다른 질문인 줄 알 수 있어요
+        Swap(Triple(st, v, cur), if (m != null) "재기 ${m.test.id}" else if (v.settled && pick == null) "결론" else "확인 ${cur?.test?.id}") { (x, w, t) ->
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                x.measuring?.let { Measuring(it, x); return@Column }
+                if (w.settled) {
+                    Text(w.top.name + (if (w.top.confirmed) " — 원인으로 확인됐어요" else " — 거의 확실해요"), style = MaterialTheme.typography.titleMedium)
+                    if (!w.top.confirmed) Labeled("확인", w.top.how)
+                    Labeled("조치", w.top.fix); Labeled("고친 뒤", w.top.after)
+                    Text("소거하고 다시 검색해서 코드가 안 돌아오는지도 보세요. '정비 기록'을 누르면 지금 내용이 채워져요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { Ui.openScan() }) { Text("고장코드 화면") }
+                }
+                if (t == null) { if (!w.settled) Text("앱이 아는 확인은 다 했어요. 순위 위에서부터 부품을 확인하고, 정비지침서의 코드별 점검 절차를 따라가세요.", style = MaterialTheme.typography.bodyLarge); return@Column }
+                if (w.settled && pick == null) { TextButton(onClick = { pick = t.test.id }) { Text("더 확인하기") }; Done(w); return@Column }
+                TestCard(activity, t)
+                if (w.tests.size > 1) Column {
+                    TextButton(onClick = { others = !others }) { Icon(if (others) Icons.Outlined.UnfoldLess else Icons.Outlined.UnfoldMore, null); Spacer(Modifier.width(8.dp)); Text("다른 확인 ${w.tests.size - 1}가지") }
+                    Reveal(others) { Column { w.tests.filter { it.test.id != t.test.id }.take(8).forEachIndexed { i, o -> TableRow(i, onClick = { pick = o.test.id; others = false }) {
+                        Text(o.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(if (o.test.auto) "앱이 재요" else cost(o.test.cost), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } } }
+                }
+                Done(w)
+            }
         }
-        if (cur == null) { if (!v.settled) Text("앱이 아는 확인은 다 했어요. 순위 위에서부터 부품을 확인하고, 정비지침서의 코드별 점검 절차를 따라가세요.", style = MaterialTheme.typography.bodyLarge); return@Column }
-        if (v.settled && pick == null) { TextButton(onClick = { pick = cur.test.id }) { Text("더 확인하기") }; Done(v); return@Column }
-        TestCard(activity, cur)
-        if (v.tests.size > 1) {
-            TextButton(onClick = { others = !others }) { Icon(if (others) Icons.Outlined.UnfoldLess else Icons.Outlined.UnfoldMore, null); Spacer(Modifier.width(8.dp)); Text("다른 확인 ${v.tests.size - 1}가지") }
-            if (others) v.tests.filter { it.test.id != cur.test.id }.take(8).forEachIndexed { i, t -> TableRow(i, onClick = { pick = t.test.id; others = false }) {
-                Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(if (t.test.auto) "앱이 재요" else cost(t.test.cost), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-        }
-        Done(v)
-    }
     }
 }
 
 /** 짧은 이름표와 한 문단 */
 @Composable
 private fun Labeled(name: String, text: String, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) = Row {
-    Text(name, Modifier.width(60.dp).padding(top = 1.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(name, Modifier.width(col(60)).padding(top = 1.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(term(text), Modifier.weight(1f), style = style)
 }
 
@@ -418,7 +429,7 @@ private fun Measuring(m: DiagRunner.Measuring, st: DiagRunner.State) {
     Text(l?.message ?: m.test.how, style = MaterialTheme.typography.headlineSmall, color = if (l?.phase == Measure.Phase.WAIT) cs.tertiary else cs.primary)
     l?.rpm?.let { r -> Row(verticalAlignment = Alignment.Bottom) { Text("$r", style = MaterialTheme.typography.displaySmall); Text(" rpm" + (l.band?.let { "  ·  ${it.first}~${it.last} 유지" } ?: ""), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyLarge) } }
     if (!l?.value.isNullOrBlank()) Text(l!!.value, style = MaterialTheme.typography.bodyLarge)
-    LinearProgressIndicator(progress = { (l?.progress ?: 0.0).toFloat() }, modifier = Modifier.fillMaxWidth())
+    Progress((l?.progress ?: 0.0).toFloat())
     OutlinedButton(onClick = { DiagRunner.stopMeasure() }) { Text("멈추기") }
 }
 
@@ -435,7 +446,7 @@ private fun Done(v: ProblemView) {
 private fun Judge(st: DiagRunner.State, v: ProblemView) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
     val op = st.opinions[v.problem.id]; val ai = remember(st.phase, st.aiBusy) { AiEngine.current(ctx) }
-    Panel(Modifier.fillMaxWidth()) {
+    Panel(Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.tween(250, easing = Motion.Standard))) {
     PaneTitle(op?.let { "AI 소견 · ${it.model}" } ?: "판단") {
         if (st.aiBusy == null && ai != null && ai.smart >= 3) TextButton(onClick = { DiagRunner.opinion() }) { Text(if (op == null) "AI 소견 받기" else "다시 판단") }
     }
@@ -482,9 +493,9 @@ private fun ColumnScope.ChatLine(l: DiagRunner.Line) {
     if (l.mine) Surface(color = cs.secondaryContainer, contentColor = cs.onSecondaryContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.align(Alignment.End)) { Text(l.text, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         l.read?.let { r -> if (r.rows.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
-            TableHead { HeadCell(r.title, Modifier.weight(0.8f)); HeadCell("방금 읽은 값", Modifier.weight(1.1f)); HeadCell("판정", Modifier.width(48.dp)) }
+            TableHead { HeadCell(r.title, Modifier.weight(0.8f)); HeadCell("방금 읽은 값", Modifier.weight(1.1f)); HeadCell("판정", Modifier.width(col(48))) }
             r.rows.take(12).forEachIndexed { i, x -> TableRow(i, minHeight = 38.dp) { Text(x.name, Modifier.weight(0.8f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Column(Modifier.weight(1.1f)) { if (x.value.isNotBlank()) Text(x.value, style = MaterialTheme.typography.bodyMedium)
-                if (x.note.isNotBlank()) Text(x.note, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }; LevelText(x.level.takeIf { it != Level.INFO }, Modifier.width(48.dp)) } }
+                if (x.note.isNotBlank()) Text(x.note, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }; LevelText(x.level.takeIf { it != Level.INFO }, Modifier.width(col(48))) } }
         } }
         Markdown(l.text)
         NoteLinks(l.notes)
@@ -497,12 +508,12 @@ private fun ColumnScope.ChatLine(l: DiagRunner.Line) {
 
 @Composable
 private fun AskBar(st: DiagRunner.State) {
-    var input by remember { mutableStateOf("") }
+    var input by rememberSaveable { mutableStateOf("") }
     fun send() { val q = input.trim(); if (q.isNotEmpty()) { input = ""; DiagRunner.ask(q) } }
     Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val cs = MaterialTheme.colorScheme
         // 머티리얼 3 검색 바와 같은 모양(둥근 끝, surfaceContainerHigh)
-        TextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (st.view != null) "이 차에 대해 묻기 (왜 3번만 그래?)" else "배터리 괜찮아? · P0171 뭐야?", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, enabled = st.aiBusy == null, shape = CircleShape,
+        TextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (st.view != null) "이 차에 대해 묻기" else "배터리 괜찮아? · P0171 뭐야?", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, enabled = st.aiBusy == null, shape = CircleShape,
             colors = TextFieldDefaults.colors(focusedContainerColor = cs.surfaceContainerHigh, unfocusedContainerColor = cs.surfaceContainerHigh, disabledContainerColor = cs.surfaceContainerHigh, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
             trailingIcon = { IconButton(onClick = { send() }, enabled = st.aiBusy == null && input.isNotBlank()) { Icon(Icons.AutoMirrored.Outlined.Send, "보내기") } },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }))
@@ -512,7 +523,7 @@ private fun AskBar(st: DiagRunner.State) {
 @Composable
 private fun CustomerDialog(activity: MainActivity, text: String) {
     var t by remember(text) { mutableStateOf(text) }
-    AlertDialog(onDismissRequest = { DiagRunner.closeCustomer() }, title = { Text("손님에게 보낼 설명") },
+    AlertDialog(onDismissRequest = { DiagRunner.closeCustomer() }, properties = STAY, title = { Text("손님에게 보낼 설명") },
         text = { OutlinedTextField(t, { t = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)) },
         confirmButton = { Button(onClick = { activity.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, t), "보내기")); DiagRunner.closeCustomer() }) { Text("보내기") } },
         dismissButton = { TextButton(onClick = { activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("설명", t)); DiagRunner.closeCustomer() }) { Text("복사") } })

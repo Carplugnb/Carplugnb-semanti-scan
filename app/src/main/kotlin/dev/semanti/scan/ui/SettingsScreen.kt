@@ -109,13 +109,10 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
     Box(Modifier.fillMaxSize()) {
         val wide = Ui.wide
         val id = pane ?: if (wide) "link" else null
-        if (id == null) PaneList() else {
-            val tabs = if (wide) PANES.map { it.title } else emptyList(); val tab = PANES.indexOfFirst { it.id == id }; val on: (Int) -> Unit = { Ui.setPane(PANES[it].id) }
-            when (id) {
-                "link" -> LinkPane(activity, tabs, tab, on); "car" -> CarPane(tabs, tab, on); "ai" -> AiPane(activity, tabs, tab, on); "view" -> ViewPane(tabs, tab, on)
-                "update" -> UpdatePane(activity, tabs, tab, on); "log" -> LogPane(activity, tabs, tab, on); else -> AboutPane(activity, tabs, tab, on)
-            }
-        }
+        val pick: @Composable (String) -> Unit = { p -> when (p) {
+            "link" -> LinkPane(activity); "car" -> CarPane(); "ai" -> AiPane(activity); "view" -> ViewPane(); "update" -> UpdatePane(activity); "log" -> LogPane(activity); else -> AboutPane(activity)
+        } }
+        if (id == null) PaneList() else if (wide) Tabbed(PANES.map { it.title }, PANES.indexOfFirst { it.id == id }.coerceAtLeast(0), { Ui.setPane(PANES[it].id) }) { pick(PANES[it].id) } else pick(id)
     }
 }
 
@@ -135,7 +132,7 @@ private val OBD_NAME = Regex("obd|elm|v-?link|vgate|icar|carista|veepeak|konnwei
 @OptIn(ExperimentalLayoutApi::class)
 @SuppressLint("MissingPermission")
 @Composable
-private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun LinkPane(activity: MainActivity) {
     val s = AppGraph.settings; val c by AppGraph.conn.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
     var type by remember { mutableStateOf(s.adapterType) }; var tick by remember { mutableIntStateOf(0) }
     val allowed = remember(tick) { Build.VERSION.SDK_INT < 31 || ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED }
@@ -147,7 +144,7 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
     fun ble() { val sc = adapter?.bluetoothLeScanner ?: return; found.clear(); scanning = true
         val cb = object : ScanCallback() { override fun onScanResult(callbackType: Int, result: ScanResult) { val n = result.device.name ?: return; if (found.none { it.second == result.device.address }) found += n to result.device.address } }
         runCatching { sc.startScan(cb) }; scope.launch { delay(8000); runCatching { sc.stopScan(cb) }; scanning = false } }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOfNotNull(
+    ToolPage(keys = listOfNotNull(
         FKey(if (c.busy != null) "연결 중" else if (c.connected) "다시 연결" else "통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null, main = true) { link(false) },
         if (type == AdapterType.BLE) FKey(if (scanning) "찾는 중" else "진단기 찾기", Icons.Outlined.BluetoothSearching, enabled = !scanning && allowed) { ble() } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("블루투스 설정", Icons.Outlined.Settings) { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }; tick++ } else null,
@@ -177,17 +174,17 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
-                Line { SaveField("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; SaveField("포트", s.wifiPort, Modifier.width(120.dp), number = true) { s.wifiPort = it } } }
+                Line { SaveField("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; SaveField("포트", s.wifiPort, Modifier.width(col(120)), number = true) { s.wifiPort = it } } }
             AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); SaveField("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
             AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요(기아 · 고장 P0300 · P0171 · C1611). 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
         }
         if (c.connected) { TableHead { HeadCell("연결 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
             KvRow(0, "진단기", listOfNotNull(c.adapterLabel, AppGraph.elm?.version).filter { it.isNotBlank() }.joinToString(" · ")); KvRow(1, "통신 방식", c.protocol); KvRow(2, "차량 전압", c.voltage?.let { "%.1f V".format(it) } ?: "–")
             c.grade?.let { KvRow(3, "어댑터 등급", it.toString() + if (c.clone) " · 복제품 같아요" else "", if (it <= 'B') Level.OK else Level.WARN) } }
-        if (c.steps.isNotEmpty()) { TableHead { HeadCell("어댑터 맞춤", Modifier.weight(1f)); HeadCell("결과", Modifier.width(56.dp)) }
+        if (c.steps.isNotEmpty()) { TableHead { HeadCell("어댑터 맞춤", Modifier.weight(1f)); HeadCell("결과", Modifier.width(col(56))) }
             c.steps.forEachIndexed { i, st -> TableRow(i) { Column(Modifier.weight(1f)) { Text("${st.index}. ${st.title}"); if (st.detail.isNotBlank()) Text(st.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (st.chips.isNotEmpty()) Text(st.chips.joinToString("  ") { (n, ok) -> (if (ok) "O " else "X ") + n }, style = MaterialTheme.typography.bodySmall) }
-                Text(when (st.state) { CalibrationStep.State.OK -> "정상"; CalibrationStep.State.WARN -> "주의"; CalibrationStep.State.FAIL -> "실패"; else -> "…" }, Modifier.width(56.dp), style = MaterialTheme.typography.labelLarge, color = when (st.state) { CalibrationStep.State.OK -> MaterialTheme.colorScheme.ok; CalibrationStep.State.WARN -> MaterialTheme.colorScheme.tertiary; CalibrationStep.State.FAIL -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant }) } }
+                Text(when (st.state) { CalibrationStep.State.OK -> "정상"; CalibrationStep.State.WARN -> "주의"; CalibrationStep.State.FAIL -> "실패"; else -> "…" }, Modifier.width(col(56)), style = MaterialTheme.typography.labelLarge, color = when (st.state) { CalibrationStep.State.OK -> MaterialTheme.colorScheme.ok; CalibrationStep.State.WARN -> MaterialTheme.colorScheme.tertiary; CalibrationStep.State.FAIL -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant }) } }
             c.calibration?.let { Note("등급 ${it.profile.grade} · ${it.summary}") } }
     }
 }
@@ -196,14 +193,14 @@ private fun LinkPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CarPane(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun CarPane() {
     val s = AppGraph.settings; val c by AppGraph.conn.collectAsStateWithLifecycle(); val v by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     var mv by remember { mutableStateOf(s.manualVin) }; val ok = mv.isBlank() || VinReader.valid(mv); var brand by remember { mutableStateOf(s.brandOverride) }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true }, FKey("차량 기록", Icons.Outlined.History) { Ui.openTool("vehicles") })) {
+    ToolPage(keys = listOf(FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true }, FKey("차량 기록", Icons.Outlined.History) { Ui.openTool("vehicles") })) {
         TableHead { HeadCell("지금 차", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "차종", v?.title?.ifBlank { null } ?: "아직 안 골랐어요"); KvRow(1, "차대번호", c.vin ?: "읽지 못했어요", note = c.vinSource ?: "")
         PaneTitle("차대번호 직접 입력")
-        Block { OutlinedTextField(mv, { mv = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(17); if (mv.isBlank() || VinReader.valid(mv)) AppGraph.setManualVin(mv) }, label = { Text("차에서 저절로 안 읽힐 때만") }, singleLine = true, isError = !ok, modifier = Modifier.fillMaxWidth(),
+        Block { OutlinedTextField(mv, { mv = it.uppercase().filter { ch -> ch in 'A'..'Z' || ch.isDigit() }.take(17); if (mv.isBlank() || VinReader.valid(mv)) AppGraph.setManualVin(mv) }, label = { Text("차에서 저절로 안 읽힐 때만") }, singleLine = true, keyboardOptions = CODE_KEYS, isError = !ok, modifier = Modifier.fillMaxWidth(),
             supportingText = { Text(if (!ok) "17자리, 영문 I·O·Q 는 안 들어가요 (${mv.length}/17)" else "앞유리 아래 · 운전석 문 기둥 · 자동차등록증에 있어요") }) }
         PaneTitle("제조사")
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PickChip(selected = brand.isEmpty(), onClick = { brand = ""; AppGraph.setBrand(null) }, label = { Text("자동 (차대번호)") }); Brand.entries.forEach { b -> PickChip(selected = brand == b.name, onClick = { brand = b.name; AppGraph.setBrand(b) }, label = { Text(b.label) }) } } }
@@ -218,9 +215,9 @@ private fun CarPane(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
 // ─────────── 화면 · 용어 ───────────
 
 @Composable
-private fun ViewPane(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun ViewPane() {
     val s = AppGraph.settings; val dark by Ui.dark.collectAsStateWithLifecycle(); val shop by Ui.shopTerms.collectAsStateWithLifecycle()
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = emptyList()) {
+    ToolPage(keys = emptyList()) {
         TableHead { HeadCell("화면 밝기", Modifier.weight(1f)) }
         listOf("system" to "기기 설정 따라가기", "light" to "밝게", "dark" to "어둡게 (야간 작업)").forEachIndexed { i, (k, l) -> TableRow(i, selected = dark == k, onClick = { s.darkMode = k; Ui.dark.value = k }) { RadioButton(dark == k, null); Text(l, Modifier.padding(start = 8.dp)) } }
         TableHead { HeadCell("용어", Modifier.weight(1f)) }
@@ -239,13 +236,13 @@ private fun SaveField(label: String, initial: String, modifier: Modifier = Modif
 
 /** 새 빌드 확인 → 받기(진행률) → 시스템 설치 창 */
 @Composable
-private fun UpdatePane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun UpdatePane(activity: MainActivity) {
     val s = AppGraph.settings; val st by AppUpdater.state.collectAsStateWithLifecycle(); val conn by AppGraph.conn.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
     var auto by remember { mutableStateOf(s.autoUpdate != "0") }; var askPerm by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf<File?>(null) }
     fun install(f: File) { if (!AppUpdater.canInstall(activity)) askPerm = true else if (conn.connected && AppGraph.demoCar == null) confirm = f else AppUpdater.install(activity, f) }
     fun download(i: UpdateInfo) = scope.launch { withContext(Dispatchers.IO) { AppUpdater.download(activity, i) } }
     val x = st; val working = x is AppUpdater.State.Checking || x is AppUpdater.State.Downloading
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOfNotNull(
+    ToolPage(keys = listOfNotNull(
         when (x) { is AppUpdater.State.Available -> FKey("받기 ${x.info.size / 1048576}MB", Icons.Outlined.Download) { download(x.info) }; is AppUpdater.State.Ready -> FKey("설치", Icons.Outlined.InstallMobile) { install(x.file) }
             is AppUpdater.State.Failed -> x.info?.let { i -> FKey("다시 받기", Icons.Outlined.Download) { download(i) } }; else -> null },
         FKey("업데이트 확인", Icons.Outlined.Refresh, enabled = !working, main = true) { scope.launch { withContext(Dispatchers.IO) { AppUpdater.check() } } })) {
@@ -269,7 +266,7 @@ private fun UpdatePane(activity: MainActivity, tabs: List<String>, tab: Int, onT
 
 /** PC 없이 차에서 생긴 문제를 그대로 보내기 */
 @Composable
-private fun LogPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun LogPane(activity: MainActivity) {
     val s = AppGraph.settings; val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(s.fieldLog != "0") }; var size by remember { mutableStateOf(runCatching { FieldLog.flush() }.let { FieldLog.sizeBytes() }) }
     var busy by remember { mutableStateOf<String?>(null) }; var msg by remember { mutableStateOf<String?>(null) }; var err by remember { mutableStateOf<String?>(null) }
@@ -285,7 +282,7 @@ private fun LogPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab:
                 activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(if (zip) "application/zip" else "text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "현장 기록 보내기"))
                 msg = "${f.name} (${f.length() / 1024}KB)" }.onFailure { err = "기록을 만들지 못했어요: ${it.message}" }
         } }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("기록 보내기", Icons.Outlined.Share, enabled = busy == null, main = true) { share(false) }, FKey("원본 전체", Icons.Outlined.FolderZip, enabled = busy == null) { share(true) },
+    ToolPage(keys = listOf(FKey("기록 보내기", Icons.Outlined.Share, enabled = busy == null, main = true) { share(false) }, FKey("원본 전체", Icons.Outlined.FolderZip, enabled = busy == null) { share(true) },
         FKey("지우기", Icons.Outlined.DeleteOutline, hold = true, danger = true) { FieldLog.clear(); size = FieldLog.sizeBytes(); msg = "기록을 지웠어요" })) {
         if (remember { FieldLog.unseenCrash() }) Note("지난번에 앱이 갑자기 꺼졌어요. '기록 보내기'를 누르고 Claude 앱 채팅에 붙여 주면 원인을 찾을 수 있어요.", error = true)
         StatusLine(busy, err, msg)
@@ -299,10 +296,10 @@ private fun LogPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab:
 // ─────────── 앱 정보 ───────────
 
 @Composable
-private fun AboutPane(activity: MainActivity, tabs: List<String>, tab: Int, onTab: (Int) -> Unit) {
+private fun AboutPane(activity: MainActivity) {
     fun open(u: String) { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
     var licenses by remember { mutableStateOf(false) }
-    ToolPage(tabs = tabs, tab = tab, onTab = onTab, keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
+    ToolPage(keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
         FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
         if (licenses) { Note("이 앱은 아래 프로그램과 자료를 써요. 누르면 라이선스 전문이 열려요."); LicenseList(); return@ToolPage }
         TableHead { HeadCell("앱", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }

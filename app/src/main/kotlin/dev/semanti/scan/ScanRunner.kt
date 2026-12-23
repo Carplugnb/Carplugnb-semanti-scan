@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 object ScanRunner {
     /** 무엇을 검색할지. only = 고른 제어기만, focus = 한 시스템 안에서 하는 검색(지난 결과에 끼워 넣어요) */
     data class Request(val quick: Boolean = false, val deep: Boolean = false, val only: Set<Int>? = null, val focus: Pair<Int, String>? = null)
-    data class State(val running: Boolean = false, val step: String = "", val frac: Float = 0f, val live: List<SystemResult> = emptyList(), val message: String? = null, val error: String? = null, val clearing: Boolean = false) {
+    data class State(val running: Boolean = false, val step: String = "", val frac: Float = 0f, val live: List<SystemResult> = emptyList(),
+        /** 이번에 볼 시스템(요청 주소, 이름). 화면이 칸을 미리 늘어놓고 끝나는 대로 채워요 */ val plan: List<Pair<String, String>> = emptyList(), val message: String? = null, val error: String? = null, val clearing: Boolean = false) {
         val busy get() = running || clearing
     }
 
@@ -48,6 +49,7 @@ object ScanRunner {
             // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
             val skip = if (r.deep || r.only != null) emptySet() else Fit.skipOnScan(FullScan.candidates(brand), AppGraph.currentVehicle.value)
             if (skip.isNotEmpty()) FieldLog.event("스캔", "이 차에 없는 시스템 건너뜀: " + skip.joinToString(",") { "%03X".format(it) })
+            if (!r.quick && e.protocol.isCan && !e.protocol.is29bit) state.update { s -> s.copy(plan = FullScan.candidates(brand).filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
             val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
             val out = merge(r, fresh)

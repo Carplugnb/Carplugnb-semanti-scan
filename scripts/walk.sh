@@ -16,7 +16,8 @@ walk() { # 이름
   adb shell pm clear $PKG
   adb shell rm -rf /sdcard/Android/data/$PKG/files/walk
   adb logcat -c
-  adb shell am instrument -w -r $PKG.test/androidx.test.runner.AndroidJUnitRunner > "walk/$1.txt" 2>&1
+  # 움직임 녹화(MotionTest)는 scripts/motion.sh 가 따로 해요
+  adb shell am instrument -w -r -e notClass $PKG.MotionTest $PKG.test/androidx.test.runner.AndroidJUnitRunner > "walk/$1.txt" 2>&1
   adb logcat -d -v time '*:E' > "walk/$1-logcat.txt" 2>/dev/null
   mkdir -p "walk/$1"; adb pull /sdcard/Android/data/$PKG/files/walk "walk/$1" >/dev/null 2>&1
 }

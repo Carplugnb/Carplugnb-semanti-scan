@@ -41,17 +41,21 @@ private fun glue(s: AnnotatedString): AnnotatedString {
     return if (b.length == s.length) s else AnnotatedString(b.toString(), s.spanStyles.map { it.copy(start = at[it.start], end = at[it.end]) }, s.paragraphStyles.map { it.copy(start = at[it.start], end = at[it.end]) })
 }
 
+/** 화면 검사(AuditTest)가 잘린 글과 낱말 가운데서 끊긴 줄을 찾을 때만 꽂아요. 앱에서는 늘 null */
+internal var textProbe: ((String, androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null
+private fun probe(raw: String): ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = textProbe?.let { p -> { r -> p(raw, r) } }
+
 @Composable
 fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, fontFamily: FontFamily? = null, textAlign: TextAlign? = null,
          overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE, style: TextStyle = LocalTextStyle.current) {
     val s = remember(text, maxLines) { if (maxLines == 1) text else glue(text) }; val same = s === text
     androidx.compose.material3.Text(s, if (same) modifier else modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, color, fontWeight = fontWeight, fontFamily = fontFamily, textAlign = textAlign,
-        overflow = overflow, maxLines = maxLines, style = style)
+        overflow = overflow, maxLines = maxLines, onTextLayout = probe(text), style = style)
 }
 
 @Composable
 fun Text(text: AnnotatedString, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, textAlign: TextAlign? = null, overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE,
          style: TextStyle = LocalTextStyle.current) {
     val s = remember(text, maxLines) { if (maxLines == 1) text else glue(text) }; val same = s === text
-    androidx.compose.material3.Text(s, if (same) modifier else modifier.clearAndSetSemantics { this.text = text }, color, fontWeight = fontWeight, textAlign = textAlign, overflow = overflow, maxLines = maxLines, style = style)
+    androidx.compose.material3.Text(s, if (same) modifier else modifier.clearAndSetSemantics { this.text = text }, color, fontWeight = fontWeight, textAlign = textAlign, overflow = overflow, maxLines = maxLines, onTextLayout = { r -> textProbe?.invoke(text.text, r) }, style = style)
 }

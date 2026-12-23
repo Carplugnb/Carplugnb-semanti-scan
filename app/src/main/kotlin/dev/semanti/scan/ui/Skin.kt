@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /*
@@ -43,7 +44,7 @@ fun PickChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
 
 /** 누르면 목록이 펼쳐지는 칩(지금 고른 것 + 아래 화살표) */
 @Composable
-fun DropButton(text: String, onClick: () -> Unit) = FilterChip(true, onClick, { Text(text, maxLines = 1) }, trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) })
+fun DropButton(text: String, onClick: () -> Unit) = FilterChip(true, onClick, { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) })
 
 /** 상태 이름표 */
 @Composable

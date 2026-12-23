@@ -1,6 +1,7 @@
 package dev.semanti.scan.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -78,25 +79,28 @@ fun HomeScreen(activity: MainActivity) {
         M("진단 리포트", Icons.Outlined.Description, tool("history:2")),
         M("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
     )
+    val demo = AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO
+    val notices: @Composable () -> Unit = {
+        if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
+        val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
+        Reveal((upd as? dev.semanti.scan.AppUpdater.State.Available)?.info) { a -> Notice("새 버전 #${a.build}" + (a.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
+        Reveal(c.error.takeIf { !c.connected && c.busy == null }) { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
+        Reveal(dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)) { Notice(it, "", true) {} }
+        // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
+        if (demo) Notice(if (c.connected || c.busy != null) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
+    }
+    // 세로가 짧거나 글씨를 키운 화면은 알림까지 한꺼번에 밀어 봐요. 그 밖에는 알림 아래 남는 높이를 칸이 나눠 가져서 아래가 비거나 잘리지 않아요
+    val tight = shortWindow || narrowWindow && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     Column(Modifier.fillMaxSize()) {
-        // 알림은 칸 위에 따로 둬요. 칸은 남는 높이에 맞춰져서 알림이 있어도 아래가 잘리지 않아요
-        Column(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
-            if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
-            val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
-            (upd as? dev.semanti.scan.AppUpdater.State.Available)?.let { a -> Notice("새 버전 #${a.info.build}" + (a.info.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
-            if (!c.connected && c.busy == null) c.error?.let { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
-            dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)?.let { Notice(it, "", true) {} }
-            // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
-            if (AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO && c.busy == null) Notice(if (c.connected) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
-        }
+        if (!tight) Column(Modifier.fillMaxWidth().padding(horizontal = EDGE)) { notices() }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val cols = if (maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3
-            // 남는 높이를 칸에 나눠 줘서 태블릿에서 아래가 비지 않게 해요
-            val rows = (menu.size + cols - 1) / cols
-            val unit = ((maxHeight - 32.dp - 8.dp * rows) / (rows + 1f)).coerceIn(if (maxWidth < 400.dp) 88.dp else 84.dp, 184.dp)   // 좁은 폰은 이름이 두 줄이 돼서 88dp 는 있어야 해요
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val cols = tileCols(if (maxWidth > 700.dp && shortWindow || maxWidth > 900.dp) 6 else if (maxWidth > 560.dp) 4 else 3); val top = tileCols(3)
+            val rows = (menu.size + cols - 1) / cols + (main.size + top - 1) / top
+            val unit = if (tight) 88.dp else ((maxHeight - 32.dp - 8.dp * (rows - 1)) / rows.toFloat()).coerceIn(88.dp, 184.dp)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = if (shortWindow) 8.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tight) Column { notices() }
                 // 제일 많이 누르는 고장코드 검색만 브랜드색으로
-                TileGrid(main, 3) { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
+                TileGrid(main, top) { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
                 TileGrid(menu, cols) { m, mod -> IconTile(m.title, m.icon, mod, height = unit, onClick = m.go) }
             }
         }
@@ -114,10 +118,10 @@ fun HomeScreen(activity: MainActivity) {
 @Composable
 private fun Notice(text: String, action: String, warn: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Card(Modifier.padding(top = 16.dp), colors = CardDefaults.cardColors(containerColor = if (warn) cs.errorContainer else cs.surfaceContainer, contentColor = if (warn) cs.onErrorContainer else cs.onSurface)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 3)
-            if (action.isNotBlank()) TextButton(onClick = onClick, colors = if (warn) ButtonDefaults.textButtonColors(contentColor = cs.onErrorContainer) else ButtonDefaults.textButtonColors()) { Text(action) }
-        }
+    Card(Modifier.padding(top = if (shortWindow) 8.dp else 16.dp), colors = CardDefaults.cardColors(containerColor = if (warn) cs.errorContainer else cs.surfaceContainer, contentColor = if (warn) cs.onErrorContainer else cs.onSurface)) {
+        val button: @Composable () -> Unit = { if (action.isNotBlank()) TextButton(onClick = onClick, colors = if (warn) ButtonDefaults.textButtonColors(contentColor = cs.onErrorContainer) else ButtonDefaults.textButtonColors()) { Text(action) } }
+        // 글씨를 키운 폰에서는 단추를 글 아래로 내려서 글이 좁은 기둥이 되지 않게 해요
+        if (stackRows) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = if (action.isBlank()) 12.dp else 4.dp)) { Text(text, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium); Box(Modifier.align(Alignment.End)) { button() } }
+        else Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(text, Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium); button() }
     }
 }
