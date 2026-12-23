@@ -44,7 +44,9 @@ import java.util.Locale
 /** 시운전 감시: 켜 두고 달리면 이상한 순간을 앱이 잡아 앞뒤 몇 초를 남겨요. 잡은 것은 AI 진단의 근거가 돼요 */
 @Composable
 fun TripScreen() {
-    val st by TripRunner.state.collectAsStateWithLifecycle(); val past by TripRunner.past.collectAsStateWithLifecycle()
+    val last by TripRunner.state.collectAsStateWithLifecycle(); val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle(); val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val here = remember(veh, conn.vin, conn.brand, conn.modelYear) { TripRunner.carName() }; val st = if (last.running || last.car == here || last.car.isBlank()) last else TripRunner.State()
+    val past by TripRunner.past.collectAsStateWithLifecycle()
     var voice by remember { mutableStateOf(AppGraph.settings.tripVoice == "1") }
     val shown = if (st.running || st.ended) st.events else emptyList()
     ToolPage(keys = listOf(

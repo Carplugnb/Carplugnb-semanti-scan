@@ -23,7 +23,9 @@ import java.io.File
 /** 시운전 감시: 달리는 동안 값을 계속 읽어 [TripWatch] 에 넘기고, 잡은 이상을 알리고, 끝나면 남겨 둬요. 화면을 떠나도 이어져요 */
 object TripRunner {
     data class State(val running: Boolean = false, val waiting: String? = null, val seconds: Double = 0.0, val km: Double = 0.0, val speed: Int? = null, val rpm: Int? = null, val events: List<TripEvent> = emptyList(),
-                     val covered: List<Pair<String, Boolean>> = emptyList(), val error: String? = null, val ended: Boolean = false)
+                     val covered: List<Pair<String, Boolean>> = emptyList(), val error: String? = null, val ended: Boolean = false,
+                     /** 끝났을 때의 차. 다른 차로 바꾸면 화면에서 치워요 */
+                     val car: String = "")
     data class Saved(val at: Long, val car: String, val vin: String?, val seconds: Double, val km: Double, val covered: List<Pair<String, Boolean>>, val events: List<TripEvent>) {
         fun toMap() = linkedMapOf("at" to at, "car" to car, "vin" to vin, "seconds" to seconds, "km" to km, "covered" to covered.map { mapOf("name" to it.first, "done" to it.second) }, "events" to events.map { it.toMap() })
         companion object {
@@ -47,7 +49,7 @@ object TripRunner {
         stop = false; state.value = State(running = true, waiting = "차와 연결하는 중이에요")
         FieldLog.event("시운전", "시작"); TripService.start(AppGraph.app)
         scope.launch { val r = runCatching { drive() }; r.exceptionOrNull()?.let { x -> state.update { it.copy(error = x.message ?: "읽지 못했어요") }; FieldLog.event("오류", "시운전: ${x.message}") }
-            AppGraph.demoCar?.demoDrive = false; state.update { it.copy(running = false, waiting = null, ended = it.seconds > 0) } }
+            AppGraph.demoCar?.demoDrive = false; state.update { it.copy(running = false, waiting = null, ended = it.seconds > 0, car = carName()) } }
     }
     fun finish() { stop = true }
 

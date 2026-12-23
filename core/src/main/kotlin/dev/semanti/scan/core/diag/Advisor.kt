@@ -116,6 +116,8 @@ object Advisor {
         return t.replace(Regex("\\^\\{?°\\}?"), "°").replace(Regex("\\\\[A-Za-z]+"), "").replace(Regex("\\$+"), "").replace(Regex("[ \\t]{2,}"), " ").replace("° C", "°C")
     }
 
+    /** 제일 작은 모델은 한 줄로 끝내는 일이 잦아요. 짧게 끝났으면 수첩에 적힌 현장 요령을 그대로 덧붙여요 */
+    fun fill(text: String, notes: List<CraftNote>, smart: Int): String = notes.firstOrNull()?.takeIf { smart < 2 && text.isNotBlank() && text.length < 60 }?.let { "$text\n\n${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: text
     /** 글 다듬기: 후보 글자(A·B)를 말로 쓴 것, 마크다운, 문장 가운데서 끊긴 꼬리를 정리해요 */
     fun tidy(s: String, max: Int): String {
         var t = unmath(s).replace("**", "").replace(Regex("\\s+"), " ").trim().trim('"')

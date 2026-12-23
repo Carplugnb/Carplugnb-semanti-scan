@@ -90,14 +90,18 @@ object Cluster {
 
         val fams = byFam.keys.toList(); val parent = IntArray(fams.size) { it }
         fun root(i: Int): Int { var x = i; while (parent[x] != x) x = parent[x]; return x }
-        for (i in fams.indices) for (j in 0 until i) if (overlap(fams[i], fams[j]) >= (if (fams[i].symptom || fams[j].symptom) 0.22 else 0.15) || vrefPair(fams[i], fams[j], sensorCkt)) parent[root(i)] = root(j)
+        val alone = sym?.takeIf { it.id in ENGINE_OFF && oneCylinder(f) }
+        for (i in fams.indices) for (j in 0 until i) if (fams[i] != alone && fams[j] != alone) if (overlap(fams[i], fams[j]) >= (if (fams[i].symptom || fams[j].symptom) 0.22 else 0.15) || vrefPair(fams[i], fams[j], sensorCkt)) parent[root(i)] = root(j)
         return fams.indices.groupBy { root(it) }.values.map { idx ->
             val fs = idx.map { fams[it] }.sortedWith(compareBy({ it.symptom }, { it.order }))
             val codes = fs.flatMap { byFam.getValue(it) }.distinct()
             val head = fs.first()
-            Problem(fs.joinToString("+") { it.id }, title(fs), fs, codes, orderOf(fs, codes, f), head.desc, sym?.takeIf { it in fs }?.id)
+            Problem(fs.joinToString("+") { it.id }, title(fs), fs, codes, if (alone in fs) 0 else orderOf(fs, codes, f), head.desc, sym?.takeIf { it in fs }?.id)
         }.sortedWith(compareBy({ it.order }, { -it.codes.count { c -> c.live } }))
     }
+    /** 한 실린더만 실화해서는 시동이 안 걸리거나 꺼지지 않아요. 그럴 때는 손님이 말한 증상을 코드와 묶지 않고 맨 앞에 따로 세워요 */
+    internal val ENGINE_OFF = setOf("s_nocrank", "s_nostart", "s_stall")
+    internal fun oneCylinder(f: Facts) = f.misfireCyl != null || f.codes.map { it.code }.toSet().let { c -> "P0300" !in c && c.count { it.matches(Regex("P03(0[1-9]|1[0-2])")) } == 1 }
     private fun signs(f: Facts): List<String> = buildList {
         val rt = f.idle["runtime"]?.avg ?: 0.0; val t = f.worstTrim(); val c = f.coolant; val v = f.voltage
         if (f.running && f.kind.spark && f.warm && t != null) { if (t > 15) add("lean") else if (t < -15) add("rich") }

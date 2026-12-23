@@ -44,7 +44,9 @@ object Rules {
 
         // 실화 분포
         val sum = f.misfire.values.sum(); val cyl = f.misfireCyl
-        if (f.misfire.isNotEmpty()) when {
+        val apart = has.any { it in Cluster.ENGINE_OFF } && has.none { it == "misfire" || it == "misfired" } && Cluster.oneCylinder(f)
+        if (apart) out += Ev("실화가 ${cyl ?: f.codes.first { it.code.startsWith("P03") }.code.takeLast(2).trimStart('0')}번 실린더에만 있어요 — 한 실린더 때문에 시동이 안 걸리거나 꺼지지는 않아요", w("coil" to -1.4, "plug" to -1.3, "inj" to -1.0, "comp" to -0.8, "coilw" to -0.8, "injw" to -0.6))
+        else if (f.misfire.isNotEmpty()) when {
             cyl != null -> Ev("실화가 ${cyl}번 실린더에 몰려 있어요(${cyl}번 ${f.misfire[cyl]}회, 나머지 합 ${sum - f.misfire.getValue(cyl)}회)",
                 w("coil" to 0.9, "plug" to 0.7, "inj" to 0.7, "comp" to 0.5, "coilw" to 0.4, "injw" to 0.3, "retflow" to 0.5, "plugoil" to 0.3,
                     "vleak" to -0.9, "lpump" to -1.3, "ffilter" to -0.9, "fair" to -0.6, "fquality" to -1.1, "egro" to -0.8, "purge" to -0.7, "chain" to -0.7, "thr" to -0.7, "railreg" to -0.8, "pcv" to -0.6, "mount" to -0.8, "ground" to -1.0, "catclog" to -0.9, "ckplearn" to -0.5))

@@ -291,7 +291,7 @@ object DiagRunner {
             state.update { it.copy(aiBusy = "정비 수첩 찾는 중") }
             val notes = Advisor.notesFor(q, vw, read, ai.smart, ses, before = before.lastOrNull()?.first)
             val ask = Advisor.question(ses, vw, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man, notes = notes)
-            val txt = Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900)
+            val txt = Advisor.fill(Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900), notes, ai.smart)
             reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0, notes = notes.map { it.title }, go = next))
         }
     }

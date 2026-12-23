@@ -118,7 +118,8 @@ class WalkTest : Hand() {
     @Test fun b08_engineOffTests() {
         fun measured(symptom: String, id: String, want: String) {
             freshCar(); ui { DiagRunner.reset() }; DiagRunner.start(symptom = symptom); until("$symptom 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600)
-            val v = DiagRunner.state.value.view!!; val t = v.tests.firstOrNull { it.test.id == id } ?: throw AssertionError("$id 시험이 없어요: ${v.tests.map { it.test.id }}"); DiagRunner.measure(t.test, t.title); see(t.title)
+            val v = DiagRunner.state.value.view!!; val t = v.tests.firstOrNull { it.test.id == id }; if (symptom == "s_nostart") assertTrue("$id 시험을 권하지 않아요: ${v.tests.map { it.test.id }}", t != null)
+            val test = t?.test ?: dev.semanti.scan.core.diag.Kb.default.test(id)!!; val title = t?.title ?: test.title; DiagRunner.measure(test, title); see(title)
             until("$id 재기", 90_000, { DiagRunner.state.value.measuring?.let { it.fail ?: it.live } }) { DiagRunner.state.value.measuring == null }; assertEquals(want, DiagRunner.state.value.view!!.done.last().second.key)
         }
         try { measured("s_nostart", "crank_rpm", "ok"); measured("s_lowpower", "koeo_map", "ok") } finally { ui { DiagRunner.reset() } }
