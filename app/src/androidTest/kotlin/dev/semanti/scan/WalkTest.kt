@@ -33,67 +33,7 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class WalkTest {
-    private val inst = InstrumentationRegistry.getInstrumentation()
-    private val d: UiDevice = UiDevice.getInstance(inst)
-    private val pkg = inst.targetContext.packageName
-    private val out = File(inst.targetContext.getExternalFilesDir(null), "walk").apply { mkdirs() }
-
-    @get:Rule val onFail = object : TestWatcher() {
-        override fun failed(e: Throwable, desc: Description) { d.takeScreenshot(File(out, "FAIL_${desc.methodName}.png")); File(out, "FAIL_${desc.methodName}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
-        override fun succeeded(desc: Description) { d.takeScreenshot(File(out, "ok_${desc.methodName}.png")) }
-    }
-
-    // ── 손 ── (화면이 계속 새로 그려져서, 찾은 물건이 아니라 '자리'만 받아 바로 눌러요. 접근성 정보는 매번 새로 읽어요)
-
-    private fun ui(f: () -> Unit) = inst.runOnMainSync(f)
-    private fun until(what: String, ms: Long = 15_000, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!ok()) { if (System.currentTimeMillis() - t > ms) throw AssertionError("$what — ${ms / 1000}초를 기다려도 안 돼요"); Thread.sleep(120) } }
-    private fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.uiAutomation.clearCache(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
-    private fun spots(s: BySelector): List<Point> = fresh(1500) { d.findObjects(s).map { it.visibleCenter }.ifEmpty { null } }.orEmpty()
-    private fun spot(s: BySelector, ms: Long): Point? = fresh(ms) { d.findObject(s)?.visibleCenter }
-    private fun hit(p: Point) { d.click(p.x, p.y); Thread.sleep(400) }
-    private fun has(text: String): Boolean = fresh(0) { if (d.hasObject(By.pkg(pkg).textContains(text))) true else null } == true
-    private fun see(text: String, ms: Long = 15_000) { spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어요") }
-    private fun desc(label: String) = hit(spot(By.pkg(pkg).desc(label), 10_000) ?: throw AssertionError("'$label' 단추가 없어요"))
-    /** 글자 그대로인 것을 눌러요. 화면 아래에 있으면 밀어 올려서 찾아요 */
-    private fun tap(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).text(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어서 누르지 못했어요"))
-    private fun tapHas(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 들어간 것이 화면에 없어요"))
-    /** 넓은 화면은 왼쪽·오른쪽 칸이 따로 밀려서 둘 다 밀어 봐요 */
-    private fun scrollTo(text: String): Point? {
-        val w = d.displayWidth; val h = d.displayHeight
-        for (x in listOf(w / 3, w * 3 / 4)) { repeat(6) { spot(By.pkg(pkg).textContains(text), 0)?.takeIf { it.y < h * 0.88 }?.let { return it }; d.swipe(x, h * 3 / 5, x, h * 3 / 10, 24); Thread.sleep(400) } }
-        return spot(By.pkg(pkg).textContains(text), 0)
-    }
-    /** 바닥 기능키: 자리가 모자라 '기능' 안에 들어갔으면 열어서 눌러요 */
-    private fun key(label: String) {
-        fun bottom(t: String) = spots(By.pkg(pkg).text(t)).filter { it.y > d.displayHeight * 0.72 }.maxByOrNull { it.y }
-        val b = bottom(label) ?: run { Thread.sleep(600); bottom(label) }
-        if (b != null) { hit(b); return }
-        // 메뉴가 펼쳐지는 동안에는 자리가 움직이고, 뒤 화면의 긴 알림 글도 같은 말로 시작할 수 있어요
-        fun item() = fresh(6000) { d.findObjects(By.pkg(pkg).textStartsWith(label)).filter { it.text.length <= label.length + 12 }.map { it.visibleCenter }.maxByOrNull { it.y } }
-        hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); item(); Thread.sleep(400); hit(item() ?: throw AssertionError("'기능' 안에 '$label' 가 없어요"))
-    }
-    private fun hold(label: String) { val c = fresh(8000) { d.findObjects(By.pkg(pkg).text(label)).map { it.visibleCenter }.maxByOrNull { it.y } } ?: throw AssertionError("길게 누를 '$label' 가 없어요"); d.swipe(c.x, c.y, c.x, c.y, 360); Thread.sleep(400) }
-    private fun type(text: String, nth: Int = 0) { fresh(10_000) { d.findObjects(By.pkg(pkg).clazz("android.widget.EditText")).getOrNull(nth)?.let { it.text = text; true } } ?: throw AssertionError("글 넣는 칸이 없어요"); Thread.sleep(500) }
-    private fun back() { d.pressBack(); Thread.sleep(700) }
-    private fun home() { ui { Ui.selectVehicle.value = false; Ui.goHome() }; Thread.sleep(500) }
-    private fun tool(id: String) { ui { Ui.goHome(); Ui.openTool(id) }; Thread.sleep(700) }
-    /** 다른 앱(보내기 창 등)이 떴다가 돌아오기 */
-    private fun outside(what: String) { until("$what 창이 안 떠요", 10_000) { d.currentPackageName != pkg || d.hasObject(By.pkg("com.android.intentresolver")) || d.hasObject(By.pkg("android")) }; Thread.sleep(700); d.pressBack(); Thread.sleep(900); if (d.currentPackageName != pkg) { d.pressBack(); Thread.sleep(900) } }
-
-    /** 지운 적 없는 새 데모 차량에 붙기 */
-    private fun freshCar() { AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
-    private fun scanned() { if (AppGraph.lastReport.value?.obdDtcs.isNullOrEmpty()) { freshCar(); ScanRunner.start(ScanRunner.Request()); until("고장코드 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null } } }
-
-    @Before fun open() {
-        Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0
-        listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { runCatching { inst.uiAutomation.grantRuntimePermission(pkg, "android.permission.$it") } }
-        inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
-        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.currentPackageName == pkg }; home()
-        see("고장코드 검색", 30_000)
-    }
-
+class WalkTest : Hand() {
     // ── 연결 · 고장코드 ──
 
     @Test fun a01_connect() {
@@ -231,9 +171,9 @@ class WalkTest {
     @Test fun f04_vehicles() {
         home(); key("차종 선택"); see("차종 선택"); tap("현대"); tapHas("쏘나타"); back(); home(); tool("vehicles"); see("지난 진단")
         // 제조사를 몰라도 영어 이름으로 찾아 고르고, 안 되는 차는 고를 때 알려 줘요
-        home(); key("차종 선택"); see("차종 선택"); type("corolla"); tapHas("코롤라"); see("E210"); home()
-        key("차종 선택"); see("차종 선택"); type("model 3"); tapHas("모델 3"); see("표준 OBD-II 에 답하지"); home()
-        ui { Ui.goHome(); Ui.jump(Place(tab = Tab.SETTINGS, tool = "car")) }; tapHas("자동 (차대번호)"); see("제조사 고르기"); type("sko", 0); tap("스코다"); until("제조사 고르기") { AppGraph.conn.value.brand == dev.semanti.scan.core.vehicle.Brand.SKODA }
+        home(); key("차종 선택"); see("차종 선택"); tap("제조사나 차종 찾기"); type("corolla"); tapHas("코롤라"); see("E210"); home()
+        key("차종 선택"); see("차종 선택"); tap("제조사나 차종 찾기"); type("model 3"); tapHas("모델 3"); see("표준 OBD-II 에 답하지"); home()
+        ui { Ui.goHome(); Ui.jump(Place(tab = Tab.SETTINGS, tool = "car")) }; tapHas("자동 (차대번호)"); see("제조사 찾기"); type("sko", 0); tap("스코다"); until("제조사 고르기") { AppGraph.conn.value.brand == dev.semanti.scan.core.vehicle.Brand.SKODA }
         ui { AppGraph.setBrand(null) }; until("자동으로 되돌리기") { AppGraph.conn.value.brand != dev.semanti.scan.core.vehicle.Brand.SKODA }
     }
 
