@@ -153,9 +153,14 @@ object Rules {
             var tag = ""
             if (r != null && s != null && s < 3 && r < 1100) { tag = " — 공회전에서 떴어요"; add("vleak" to 0.4, "thr" to 0.3, "egro" to 0.3, "purge" to 0.2, "pcv" to 0.2) }
             else if ((l ?: 0.0) > 70 || (r ?: 0.0) > 3000) { tag = " — 힘을 쓸 때 떴어요"; add("coil" to 0.4, "plug" to 0.5, "lpump" to 0.6, "ffilter" to 0.5, "boostleak" to 0.3, "hpump" to 0.4, "catclog" to 0.2, "vleak" to -0.6) }
-            if (c != null && c < 45) { tag += if (tag.isEmpty()) " — 식어 있을 때 떴어요" else " (식은 상태)"; add("injleak" to 0.3, "comp" to 0.2, "glow" to 0.4, "ect" to 0.2) }
+            if (c != null && c < 45) { tag += if (tag.isEmpty()) " — 식어 있을 때 떴어요" else " (식은 상태)"; add("injleak" to 0.3, "comp" to 0.2, "glow" to 0.4, "ect" to 0.2, "ivcarbon" to 0.5, "lifter" to 0.2) }
             if (where.isNotEmpty() && eff.isNotEmpty()) out += Ev("고장 순간: $where$tag", eff)
+            freezeTrim(f, spark, l)?.let { out += it }
         }
+        air(f, idleNow, out)
+        // 지운 지 얼마 안 돼서 다시 뜬 코드는 우연히 한 번 뜬 게 아니에요
+        val since = f.idle["clr_distance"]?.avg; val warm = f.idle["warmups"]?.avg
+        if (p.codes.any { it.live } && since != null && since < 60 && (warm ?: 0.0) <= 4) out += Ev("지운 뒤 ${f0(since)}km 만에 다시 떴어요 — 지금도 있는 고장이에요", w("lowv" to -1.3, "_wire" to 0.1, "follow" to -0.2))
 
         // 코드 모양(회로 낮음·높음·단선 / 성능)
         p.families.filter { !it.symptom }.forEach { fam ->
@@ -192,6 +197,34 @@ object Rules {
         }
         f.idle["fuel_level"]?.avg?.let { l -> if (l < 8 && p.families.any { it.causes.containsKey("fquality") || it.causes.containsKey("lpump") }) out += Ev("연료가 ${f0(l)}% 밖에 없어요", w("fquality" to 1.0, "lpump" to 0.3)) }
         return out
+    }
+
+    /** 고장이 난 순간의 연료 보정. 지금은 정상이어도 그때 무엇이 모자랐는지 남아 있어요 */
+    private fun freezeTrim(f: Facts, spark: Boolean, load: Double?): Ev? {
+        if (!spark) return null
+        val t = listOf(1, 2).mapNotNull { b -> val s = f.freeze["stft$b"]; val l = f.freeze["ltft$b"]; if (s == null && l == null) null else (s ?: 0.0) + (l ?: 0.0) }.maxByOrNull { abs(it) } ?: return null
+        val now = f.worstTrim(); val s = "고장 순간 연료 보정 합 ${pct(t)}"; val high = (load ?: 0.0) > 55
+        return when {
+            t > 13 && high && now != null && now < 9 -> Ev("$s, 지금 공회전은 ${pct(now)} — 힘을 쓸 때만 연료가 모자라요", w("lpump" to 1.1, "ffilter" to 0.9, "fprelay" to 0.3, "maf" to 0.5, "hpump" to 0.4, "vleak" to -1.0, "pcv" to -0.7))
+            t > 13 -> Ev("$s — 희박했어요", w("vleak" to 0.5, "pcv" to 0.2, "lpump" to 0.6, "ffilter" to 0.4, "maf" to 0.5, "exleak" to 0.2, "coil" to -0.5, "plug" to -0.4, "purge" to -0.5, "injleak" to -0.8))
+            t < -13 -> Ev("$s — 농후했어요", w("injleak" to 0.8, "purge" to 0.8, "maf" to 0.4, "railreg" to 0.4, "vleak" to -0.8, "lpump" to -0.7))
+            abs(t) < 8 -> Ev("$s — 그때도 연료는 맞았어요", w("vleak" to -0.6, "pcv" to -0.4, "lpump" to -0.5, "ffilter" to -0.4, "maf" to -0.4, "injleak" to -0.4, "purge" to -0.4, "coil" to 0.3, "plug" to 0.3))
+            else -> null
+        }
+    }
+
+    /** 흡기압·회전수·온도로 계산한 공기량과 센서가 잰 공기량 견주기. 두 센서가 서로를 검산해요 */
+    fun airModel(rpm: Double, mapKpa: Double, iatC: Double, liters: Double): Double = rpm / 120 * liters * mapKpa * 28.97 / (8.314 * (iatC + 273.15))
+    private fun air(f: Facts, idleNow: Boolean, out: MutableList<Ev>) {
+        if (!f.kind.spark || f.kind == EngineKind.HYBRID || !f.warm) return
+        val d = f.displacementL?.takeIf { it > 0.5 } ?: return; val iat = f.idle["iat"]?.avg?.takeIf { it in -20.0..90.0 } ?: 30.0
+        fun ratio(m: Map<String, Stat>): Double? { val g = m["maf"]?.avg ?: return null; val p = m["map"]?.avg ?: return null; val r = m["rpm"]?.avg ?: return null; return if (r < 500 || p < 15 || g <= 0) null else g / airModel(r, p, iat, d) }
+        val hi = ratio(f.rev)
+        // 회전수를 올린 구간이 있으면 그쪽이 더 믿을 만해요(흡기 누설의 영향이 작아요)
+        if (hi != null) { val s = "2500rpm 에서 공기량 센서 값이 계산값의 ${f0(hi * 100)}%"
+            if (hi < 0.55) out += Ev("$s — 적게 재요", w("maf" to 1.3, "vleak" to -0.4, "maps" to 0.4)) else if (hi > 1.15) out += Ev("$s — 많게 재요", w("maf" to 1.4, "maps" to 0.6, "injleak" to -0.5, "purge" to -0.5)) else out += Ev("$s — 두 센서가 서로 맞아요", w("maf" to -1.1, "maps" to -0.9)) }
+        else if (idleNow) f.idle["map"]?.avg?.takeIf { it < 50 }?.let { ratio(f.idle) }?.let { x -> val s = "공회전 공기량이 흡기압으로 계산한 값의 ${f0(x * 100)}%"
+            if (x < 0.42) out += Ev("$s — 센서를 안 거친 공기가 있거나 적게 재요", w("vleak" to 0.5, "maf" to 0.7, "maps" to 0.3)) else if (x > 1.08) out += Ev("$s — 많게 재요", w("maf" to 1.2, "maps" to 0.5, "injleak" to -0.4, "purge" to -0.4)) }
     }
 
     /** 디젤 전용 값: 목표와 실제를 나란히 보내는 차에서는 '못 따라가는 것'이 바로 보여요 */

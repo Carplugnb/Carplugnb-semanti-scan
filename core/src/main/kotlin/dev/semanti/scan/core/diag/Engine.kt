@@ -83,6 +83,8 @@ object Cluster {
         if (sensorCkt.size >= 3 && byFam.keys.none { it.id == "vref" }) kb.byId["vref"]?.let { v -> byFam[v] = sensorCkt.flatMap { byFam.getValue(it) }.toMutableList() }
         // 코드가 없어도 값이 뚜렷하게 벗어났으면 그 문제로 세워요
         signs(f).filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) }.forEach { byFam[it] = mutableListOf() }
+        // 시운전에서 잡은 이상도 그 고장으로 세워요(고른 증상이 따로 없을 때 달리다 꺼진 것 포함)
+        f.trip.mapNotNull { it.family }.distinct().filter { id -> byFam.keys.none { it.id == id } }.mapNotNull { kb.byId[it] }.filter { it.fuel.ok(f.kind) && !(it.symptom && f.symptom != null) }.take(3).forEach { byFam[it] = mutableListOf() }
         val sym = f.symptom?.let { kb.byId[it] }
         sym?.let { byFam[it] = mutableListOf() }
 
@@ -162,6 +164,8 @@ object Cluster {
 
 object Ranker {
     private const val NORMAL = 0.75
+    /** 한 결과가 원인 하나를 확인해 주려면 다른 원인보다 이만큼은 더 뚜렷해야 해요 */
+    private const val SURE_GAP = 1.4
     private val AI_VOTE = listOf(0.47, 0.26, 0.14)
 
     fun view(s: DiagSession, p: Problem): ProblemView {
@@ -179,25 +183,29 @@ object Ranker {
                 explains.getOrPut(key) { mutableSetOf() } += f.id
             }
         }
-        // 연료에 안 맞는 원인은 빼요
-        val drop = when { s.facts.kind == EngineKind.DIESEL -> SPARK_ONLY; s.facts.kind.spark -> DIESEL_ONLY; s.facts.kind == EngineKind.EV -> SPARK_ONLY + DIESEL_ONLY; else -> emptySet() }
-        prior.keys.removeAll { it in drop && prior.size > 3 }
+        // 이 차에 없는 부품은 빼요(경유차의 점화플러그, 휘발유차의 고전압 배터리)
+        val drop = absent(s.facts.kind)
+        if (prior.keys.count { it !in drop } >= 2) prior.keys.removeAll { it in drop }
+        // 하이브리드는 발전기·스타터 대신 모터(HSG)와 전력 변환기(LDC)를 써요
+        if (s.facts.kind == EngineKind.HYBRID) listOf("alt", "starter").forEach { k -> prior[k]?.let { prior[k] = it * 0.12 } }
         val follow = Cluster.followNote(p, s.problems)
         if (follow != null) prior["follow"] = prior.values.sum() * 0.8
         // 이 문제의 후보와 상관있는 근거만 남겨요
-        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + Rules.of(s.facts, p) + extra(p, s, cyls)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
-        val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.tests.firstOrNull { it.id == a.testId }?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
+        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.test(a.testId)?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
 
         val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()
+        // 직접 확인한 결과(바꿔 끼우기·눈으로 보기)만 '확인됨'이에요. 앱이 잰 값은 원인을 좁힐 뿐이라 훨씬 뚜렷할 때만 쳐 줘요.
+        // 같은 결과를 낼 수 있는 원인이 또 있으면 아직 확인된 게 아니에요(다음 시험으로 갈라요)
+        answered.forEach { (t, o, _) -> val w = prior.keys.associateWith { weightOf(o.effects, it) }
+            w.filterValues { it >= (if (t.auto) 3.0 else 2.4) }.forEach { (k, x) -> if (w.all { (j, y) -> j == k || x - y >= SURE_GAP }) confirm += k } }
         prior.forEach { (k, v) ->
             val n = explains[k]?.size ?: 1
             var x = ln(v * (1 + 0.6 * (n - 1)))
             val rs = why.getOrPut(k) { mutableListOf() }
             if (n > 1) rs += Reason("코드·증상 ${n}가지를 한꺼번에 설명해요", 0.3 * n)
             ev.forEach { e -> val w = weightOf(e.w, k); if (w != 0.0) { x += w; if (abs(w) >= 0.25) rs += Reason(e.text, w) } }
-            answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason("${t.title}: ${o.label}" + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w)
-                // 직접 확인한 결과(바꿔 끼우기·눈으로 보기)만 '확인됨'이에요. 앱이 잰 값은 원인을 좁힐 뿐이라 훨씬 뚜렷할 때만 쳐 줘요
-                if (w >= (if (t.auto) 3.0 else 2.4)) confirm += k; if (w <= -2.0) out += k } }
+            answered.forEach { (t, o, a) -> val w = weightOf(o.effects, k); if (w != 0.0) { x += w; rs += Reason("${t.title}: ${o.label}" + (a.detail.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""), w); if (w <= -2.0) out += k } }
             s.aiVotes[p.id]?.indexOf(k)?.takeIf { it in 0..2 }?.let { x += AI_VOTE[it] * s.aiWeight }
             score[k] = x
         }
@@ -214,7 +222,17 @@ object Ranker {
     private fun hasSymOnly(p: Problem) = p.codes.isEmpty() && p.families.all { it.symptom && it.id !in setOf("s_idleshake", "s_startshake", "s_lowpower") }
 
     val SPARK_ONLY = setOf("plug", "coil", "coilw", "plugoil", "purge", "evhose", "ccv", "ftps", "cap", "cat", "o2f", "o2r", "knocks", "knockreal")
-    val DIESEL_ONLY = setOf("glow", "glowr", "fair", "retflow", "dpfclog", "dpfash", "dpfs", "shorttrip", "def", "defpump", "nox", "scr")
+    val DIESEL_ONLY = setOf("glow", "glowr", "fair", "retflow", "dpfclog", "dpfash", "dpfs", "shorttrip", "def", "defpump", "nox", "scr", "vgt")
+    /** 흡기에 진공이 걸리는 엔진(휘발유·LPG)에서만 뜻이 있는 원인 */
+    val VACUUM = setOf("vleak", "thr", "ivcarbon")
+    /** 하이브리드·전기차에만 있는 것 */
+    val HV_ONLY = setOf("hvsupply", "hvcell", "hviso", "hvcool")
+    /** 전기차에 없는 것 */
+    val ENGINE_ONLY = setOf("alt", "starter", "belt", "vleak", "pcv", "thr", "egro", "egrv", "egrc", "inj", "injw", "injleak", "lpump", "ffilter", "hpump", "railreg", "railsens", "fprelay", "fquality", "comp", "hgasket", "chain", "phaser", "ocv", "turbo", "wgate", "boostleak", "boosts", "catclog", "exleak",
+        "maf", "maps", "afilter", "oil", "oilpump", "oilburn", "bearing", "lifter", "camsens", "cranksens", "tonering", "ivcarbon", "acv", "exhang")
+    /** 이 종류의 차에는 없는 원인 */
+    fun absent(k: EngineKind): Set<String> = when (k) {
+        EngineKind.DIESEL -> SPARK_ONLY + HV_ONLY + VACUUM; EngineKind.GASOLINE, EngineKind.LPG -> DIESEL_ONLY + HV_ONLY; EngineKind.HYBRID, EngineKind.UNKNOWN -> DIESEL_ONLY; EngineKind.EV -> SPARK_ONLY + DIESEL_ONLY + ENGINE_ONLY }
 
     /** 묶음 바깥 사정에서 오는 근거 */
     private fun extra(p: Problem, s: DiagSession, cyls: List<Int>): List<Ev> = buildList {
@@ -237,12 +255,14 @@ object Ranker {
     private fun nextTests(s: DiagSession, p: Problem, score: Map<String, Double>, done: Set<String>, cyls: List<Int>, hasSym: Boolean): List<NextTest> {
         val prob = softmax(score); val h = entropy(prob.values).coerceAtLeast(1e-6); val f = s.facts
         val ids = p.families.map { it.id }.toSet()
-        val scopedFam = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.maxByOrNull { it.value }
-        return s.kb.tests.filter { t -> t.id !in done && Measure.possible(t, f) && t.fuel.ok(f.kind).let { ok -> ok || f.kind == EngineKind.UNKNOWN } && (t.families.any { it in ids } || (t.anyScoped && (scopedFam?.value ?: 0.0) >= 0.12)) && (t.outcomes.size >= 2 || t.special == "resample") }.mapNotNull { t ->
-            if (t.special == "resample") return@mapNotNull null   // 다시 재기는 화면의 버튼으로 늘 할 수 있어요
+        // 배선·센서처럼 묶음마다 따로 있는 부품은 시험도 묶음마다 따로 해요(의심이 큰 묶음 둘까지)
+        val scopedFams = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.filterValues { it >= 0.10 }.entries.sortedByDescending { it.value }.take(2).map { it.key }
+        return s.kb.tests.filter { t -> t.special != "resample" /* 다시 재기는 화면의 버튼으로 늘 할 수 있어요 */ && t.outcomes.size >= 2 && t.id !in done && Measure.possible(t, f) && (t.fuel.ok(f.kind) || f.kind == EngineKind.UNKNOWN) }.flatMap { t ->
+            if (t.anyScoped && scopedFams.isNotEmpty()) scopedFams.map { t.scoped(it) to it } else if (t.families.any { it in ids }) listOf(t to null) else emptyList()
+        }.filter { (t, _) -> t.id !in done }.mapNotNull { (t, fam) ->
             val post = expected(t, score, prob)
             val gain = (h - post) / ln(prob.size.toDouble().coerceAtLeast(2.0))
-            val target = if (t.anyScoped) p.families.firstOrNull { it.id == scopedFam?.key }?.target else null
+            val target = fam?.let { x -> p.families.firstOrNull { it.id == x }?.target }
             val perCyl = t.id in setOf("coil_swap", "plug_look", "inj_sound")
             val title = when { target != null -> "$target · ${t.title}"; perCyl && cyls.isNotEmpty() -> "${cyls.take(2).joinToString("·")}번 실린더 · ${t.title}"; else -> t.title }
             // 이 시험으로 의심이 가장 크게 바뀌는 후보 둘

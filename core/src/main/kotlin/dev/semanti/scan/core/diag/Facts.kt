@@ -38,6 +38,8 @@ data class Facts(
     val misfire: Map<Int, Int> = emptyMap(), val mode06: List<Mode06Result> = emptyList(),
     val adapterV: Double? = null, val answered: Set<String> = emptySet(), val silent: Set<String> = emptySet(),
     val findings: List<SensorDiagnosis.Finding> = emptyList(), val symptom: String? = null, val note: String = "", val seconds: Double = 0.0,
+    /** 내 정비 기록에서 배운 것, 시운전에서 잡은 이상 */
+    val past: List<Past> = emptyList(), val trip: List<TripEvent> = emptyList(),
 ) {
     val kind get() = engine.kind
     /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */

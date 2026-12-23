@@ -250,12 +250,12 @@ object DiagRunner {
             var route = Router.route(q)
             // 방법을 묻는 말이면 진단을 새로 시작하거나 화면만 열어 주지 않고 수첩으로 답한 뒤, 그 일은 단추로 붙여요
             val next = Router.next(route)?.takeIf { Router.how(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty() }
-            if (next != null) route = null
+            if (next != null || Router.care(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty()) route = null
             val going = go(route, q)
             if (going != null) { reply(going); return@withAi }
             if (ai != null && ai.backend != null) { reply(cloud(ai, q, t0)); return@withAi }
             // 낱말로 못 갈랐고 진단 중도 아니면, 무엇을 읽어야 하는지 AI 에게 고르게 해요(정해진 말 가운데서만)
-            if (route == null && next == null && st.session == null && ai != null && ai.smart >= 2 && !Router.how(q)) {
+            if (route == null && next == null && st.session == null && ai != null && ai.smart >= 2 && !Router.how(q) && !Advisor.knows(q)) {
                 val pick = runCatching { Json.parse(ai.complete(Router.classify(q))).obj()["need"]?.toString() }.getOrNull()
                 Router.CHOICES[pick]?.takeIf { it != Need.NONE && it != Need.DIAGNOSE }?.let { route = Route(it) }
             }
@@ -275,7 +275,7 @@ object DiagRunner {
             val man = if (read == null || r?.need == Need.CODE) AppGraph.manual.passages(q).map { "${it.doc} ${it.page}쪽" to it.text } else emptyList()
             val ses = st.session.takeIf { read == null || r?.need == Need.CODE }; val vw = st.view.takeIf { read == null || r?.need == Need.CODE }
             state.update { it.copy(aiBusy = "정비 수첩 찾는 중") }
-            val notes = Advisor.notesFor(q, vw, read, ai.smart, ses)
+            val notes = Advisor.notesFor(q, vw, read, ai.smart, ses, before = before.lastOrNull()?.first)
             val ask = Advisor.question(ses, vw, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man, notes = notes)
             val txt = Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900)
             reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0, notes = notes.map { it.title }, go = next))
@@ -324,7 +324,7 @@ object DiagRunner {
             if (listOf("뭐부터", "먼저", "다음", "어떻게확인", "확인").any { it in t }) v.tests.firstOrNull()?.let { return Line(false, "'${it.title}' 부터 하세요. ${it.test.how}") }
         }
         // 수첩에 맞는 장이 있으면 그 장을 그대로 보여 줘요
-        Advisor.notesFor(q, v, null, 1, s).firstOrNull()?.let { n -> return Line(false, "**${n.key}**\n\n${n.shop}\n\n**헛교환·주의** ${n.trap}\n\n**기준** ${n.spec}", notes = listOf(n.title)) }
+        Advisor.notesFor(q, v, null, 1, s, before = st.chat.dropLast(1).lastOrNull { it.mine }?.text).firstOrNull()?.let { n -> return Line(false, "**${n.key}**\n\n${n.shop}\n\n**헛교환·주의** ${n.trap}\n\n**기준** ${n.spec}", notes = listOf(n.title)) }
         val k = Kb.default.search(q, 2, s?.facts?.kind ?: EngineKind.current)
         if (k.isNotEmpty()) return Line(false, k.joinToString("\n") { "${it.name}: " + if (Advisor.asksRepair(q)) "${it.fix}. 고친 뒤 ${it.after}" else "${it.why}. ${it.how}" })
         return Line(false, (if (v != null) Advisor.plain(s!!, v) + "\n" else "") + "자유롭게 묻고 답하려면 아래 'AI 바꾸기'에서 AI 를 골라 주세요. 코드(P0171)·증상·센서 이름은 AI 없이도 물어볼 수 있어요.")

@@ -370,10 +370,10 @@ object DiagnosticTools {
                         val f = dev.semanti.scan.core.diag.Collector.collect(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), null, "", host.displacementL, null,
                             note.takeIf { it.isNotBlank() }?.let { dev.semanti.scan.core.diag.Router.symptomOf(it, kb)?.id }, note, seconds = 5.0)
                         desk = dev.semanti.scan.core.diag.DiagSession(f) }
-                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] } ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
+                    "answer" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.test(a["test"].toString()) ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
                         val o = t.outcomes.firstOrNull { it.key == a["outcome"] || it.label == a["outcome"] } ?: throw IllegalArgumentException("결과는 ${t.outcomes.joinToString { it.key + "=" + it.label }} 가운데 하나예요")
                         desk = need().answer(dev.semanti.scan.core.diag.Answer(pid, t.id, o.key)) }
-                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.tests.firstOrNull { it.id == a["test"] && it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
+                    "measure" -> { val pid = a["problem"] as? String ?: need().problems.first().id; val t = kb.test(a["test"].toString())?.takeIf { it.auto } ?: throw IllegalArgumentException("앱이 재는 시험이 아니에요: ${a["test"]}")
                         val r = dev.semanti.scan.core.diag.Measure.run(host.elm ?: throw IllegalStateException("진단기가 연결되지 않았어요"), t, need().facts, timeoutS = 30)
                         if (r.outcome == null) return@run mapOf("measured" to false, "reason" to r.detail)
                         desk = need().copy(facts = r.facts ?: need().facts).answer(dev.semanti.scan.core.diag.Answer(pid, t.id, r.outcome, r.detail)) }

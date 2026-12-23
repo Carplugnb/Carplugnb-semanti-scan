@@ -14,6 +14,9 @@ interface DemoCar {
     fun demoCrank()
     /** 시동을 꺼 둔 것처럼 배터리 전압만 보여요 */
     fun demoRest() {}
+    /** 엔진 상태. OFF 는 시동을 끄고 키만 켠 것, CRANK 는 스타터만 도는 것 */
+    enum class Engine { RUN, OFF, CRANK }
+    var demoEngine: Engine
     /** 키를 켜 뒀는지. 끄면 전압만 재지고 제어기는 아무 답도 안 해요 */
     var ignition: Boolean
 }
@@ -58,6 +61,7 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
     @Volatile private var crankAt = 0L; @Volatile private var restAt = 0L
     override fun demoCrank() { crankAt = System.currentTimeMillis() }
     override fun demoRest() { restAt = System.currentTimeMillis(); crankAt = 0 }
+    @Volatile override var demoEngine = DemoCar.Engine.RUN
     private fun volts(): Double {
         val now = System.currentTimeMillis(); val t = now - crankAt
         return if (!ignition || restAt != 0L && crankAt == 0L && now - restAt < 30_000) 25.2 + rnd.nextDouble() * 0.1 else if (crankAt != 0L && t < 900) 20.6 + rnd.nextDouble() * 0.4 else 27.5 + rnd.nextDouble() * 0.3

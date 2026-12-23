@@ -991,6 +991,8 @@ object SelfTest {
             check("Claude API 요청에 저장 표시(지시문 + 마지막 메시지만)", bodies.size == 2 && bodies.all { "cache_control" in it["system"].arr().last().obj() } && marks(bodies[0]) == listOf(1) && marks(bodies[1]) == listOf(0, 0, 1), bodies.map(::marks))
         }
 
+        SmartTest.run(::check)
+
         println("\n결과: 통과 $pass, 실패 $fail")
         if (fail > 0) kotlin.system.exitProcess(1)
     }

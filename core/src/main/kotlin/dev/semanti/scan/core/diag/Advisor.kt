@@ -158,7 +158,9 @@ object Advisor {
     private fun asksWhy(q: String): Boolean { val t = q.replace(" ", ""); return listOf("어떻게돼", "어떻게되", "어떻게알", "왜", "원리", "이유", "역할", "차이", "증상", "으면", "나가면", "지면", "나갔는지", "아니야?", "뭐부터").any { it in t } || Router.how(q) }
 
     /** 이 질문에 읽힐 정비 수첩. 값만 물은 질문(전압 얼마야)에는 붙이지 않아요 */
-    fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default): List<CraftNote> {
+    fun notesFor(q: String, v: ProblemView?, reading: ReadOut?, smart: Int, s: DiagSession? = null, craft: Craft = Craft.default, before: String? = null): List<CraftNote> {
+        // "그걸 안 갈면 어떻게 돼?" 처럼 앞 질문을 이어 묻는 말은 앞 질문까지 붙여서 찾아요
+        if (before != null && follows(q) && craft.search(q, 1, kindOf(q, s)).none { it.named }) return notesFor("$before $q", v, reading, smart, s, craft)
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }; val kind = kindOf(q, s)
         // 코드 질문은 그 코드의 장(첫 확인과 함정)을 꼭 넣어요
         (CODE.find(q)?.value?.uppercase() ?: dev.semanti.scan.core.j1939.SpnText.findIn(q).firstOrNull())?.let { code -> return (craft.forCode(code, kind = kind, n = 1) + craft.search(q.replace(CODE, " "), 1, kind).filter { it.named }.map { it.note }).distinct().take(if (smart >= 2) 2 else 1) }
@@ -168,10 +170,17 @@ object Advisor {
         return if (room == 0) emptyList() else craft.pick(q, room, kind, v?.shown?.take(2)?.map { it.id }.orEmpty())
     }
 
+    /** 수첩에 제목이나 찾는 말이 그대로 있는 질문인지. 이런 질문은 차를 읽을 필요 없이 수첩으로 답해요 */
+    fun knows(q: String, craft: Craft = Craft.default): Boolean = craft.search(q, 1, kindOf(q, null)).any { it.named }
+
+    private val FOLLOW = Regex("그걸|그거|그게|그건|그럼|그러면|그렇게|그 ?다음|그래도|이걸|이거|이건|이게|저거|아까|방금|거기|그 ?부품|그 ?코드|그 ?센서|그 ?값|안 하면|하면 ?돼|왜 ?그래|왜요|얼마나|언제")
+    /** 무엇인지 말하지 않고 앞 이야기를 이어 묻는 말인지 */
+    fun follows(q: String): Boolean = q.replace(" ", "").length <= 6 || FOLLOW.containsMatchIn(q)
+
     private val CODE = Regex("(?<![A-Za-z0-9])[PCBU][0-3][0-9A-F]{3}(?![0-9A-Za-z])", RegexOption.IGNORE_CASE)
 
     /** "코일 갈았는데 그대로야" 의 코일 */
-    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|갈아도|바꿨는데|바꿔도|교환했는데|교환해도|교체했는데|교체해도)")
+    private val DONE = Regex("([0-9A-Za-z가-힣]{2,12}?)(?:을|를|만|도|은|는|이랑)?\\s?(?:새\\s?거로 |새것으로 )?(?:갈았는데|갈았더니|바꿨는데|교환했는데|교체했는데|(?:갈아도|바꿔도|교환해도|교체해도)(?!\\s?(?:돼|되|될|괜찮|좋|상관|문제)))")
     private val CYL = Regex("(?<!\\d)[1-8]번(?!\\s?(정도|넘게|이상|쯤|씩))")
 
     /** 현장에서 차를 앞에 두고 말하는 순서로 답하게 해요. 경력담을 지어내지는 않게 해요 */

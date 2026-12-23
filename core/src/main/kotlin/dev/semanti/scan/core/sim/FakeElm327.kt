@@ -34,6 +34,9 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         val deafOn: String? = null,           // 이 ECU 는 3E·19·18 을 전부 11 로 거절(두 차의 7D2)
         val slowSearch: Long = 0,             // 키가 꺼져 있을 때 통신 방식을 이만큼(ms) 찾다가 포기함. 그동안 글자를 받으면 멈춰요
         val noObd: Boolean = false,           // 표준 OBD(7DF)에 아무도 답하지 않음(일부 전기차). 어댑터의 자동 찾기도 실패해요
+        val mapOff: Int = 0,                  // 시동을 끄면 드러나는 흡기압·과급압 센서의 틀어짐(kPa)
+        val railStuck: Boolean = false,       // 시동을 꺼도 레일 압력 값이 안 떨어짐(센서 고장)
+        val dpfOff: Double = 0.0,             // 시동을 꺼도 남는 DPF 차압(kPa)
     ) {
         companion object {
             /** 2026-12-21 현장 기록의 어댑터 + 디젤 차를 한데 모은 것 — 기능 전체를 이 차로 돌려 봐요 */
@@ -50,6 +53,20 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private fun searched() { if (searchEnd != 0L && System.currentTimeMillis() >= searchEnd) { searchEnd = 0; out.write("UNABLE TO CONNECT\r\r>".toByteArray(Charsets.US_ASCII)) } }
     /** 데모에서 측정 시험을 보여 줄 때: 가속 페달(0~100) 흉내. 40 이면 약 2500rpm */
     @Volatile override var demoPedal = 0.0
+    /** 시동을 끄고 키만 켠 상태·크랭킹 흉내. 멈추면 흡기압은 대기압이 되고 레일 압력은 몇 초 만에 빠져요 */
+    override var demoEngine = DemoCar.Engine.RUN
+        set(v) { if (v != DemoCar.Engine.RUN && field == DemoCar.Engine.RUN) stoppedAt = System.currentTimeMillis(); field = v }
+    @Volatile private var stoppedAt = 0L
+    private fun still(pid: Int): List<Int>? { val sec = (System.currentTimeMillis() - stoppedAt) / 1000.0
+        fun w(v: Int) = listOf(v shr 8 and 0xFF, v and 0xFF)
+        return when (pid) {
+            0x0C -> w(if (demoEngine == DemoCar.Engine.CRANK) (230 + rnd.nextInt(-25, 26)) * 4 else 0)
+            0x04, 0x11 -> if (pid == 0x04) listOf(0) else null; 0x0B -> listOf(101 + quirks.mapOff); 0x10 -> listOf(0, 0); 0x06 -> listOf(128); 0x15 -> listOf(90, 0x80); 0x1F -> listOf(0, 0); 0x42 -> w(12_400)
+            0x23 -> w(if (quirks.railStuck) 1400 else (quirks.railMpa * 100 * Math.exp(-sec / 4)).toInt()); 0x6D -> { val act = if (quirks.railStuck) 1400 else (quirks.railMpa * 100 * Math.exp(-sec / 4)).toInt(); listOf(0x07, 0, 0) + w(act) + listOf(82, 0, 0, 0, 0, 0) }
+            0x70 -> listOf(0x03) + w(101 * 32) + w((101 + quirks.mapOff) * 32) + listOf(0, 0, 0, 0, 0); 0x7A -> listOf(0x01) + w((quirks.dpfOff * 100).toInt()) + listOf(0, 0, 0, 0)
+            else -> null
+        }
+    }
     @Volatile private var crankAt = 0L
     private val born = System.currentTimeMillis()
     /** 데모: 지금 시동을 거는 것처럼 전압을 떨어뜨렸다가 충전 전압으로 올려요 */
@@ -218,6 +235,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private val dieselMore = setOf(0x23, 0x69, 0x6D, 0x70, 0x71, 0x78, 0x7A, 0x7C, 0x8B)
     private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + dieselMore else ecmPids
     private fun pv(pid: Int): List<Int>? {
+        if (demoEngine != DemoCar.Engine.RUN && !(quirks.diesel && pid in notOnDiesel)) still(pid)?.let { return it }
         if (!quirks.diesel) return pidValue(pid)
         return when (pid) {
             in notOnDiesel -> null

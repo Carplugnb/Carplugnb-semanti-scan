@@ -30,12 +30,13 @@ data class RepairCase(
     val verified: Boolean = false,
     val uploaded: Boolean = false,
     val diagnoses: List<AiDiagnosis> = emptyList(),   // 이 고장에 대한 AI 진단과 채점(리뷰)
+    val cause: String = "",                           // 진단에서 확인한 원인의 이름표(앱이 다음 진단에 써요)
 ) {
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "id" to id, "createdAt" to createdAt, "vin11" to vin11, "brand" to brand, "model" to model, "year" to year,
         "mileageKm" to mileageKm, "codes" to codes, "symptoms" to symptoms, "checks" to checks, "parts" to parts,
         "rootCause" to rootCause, "beforeScanId" to beforeScanId, "afterScanId" to afterScanId, "afterWarmups" to afterWarmups,
-        "verified" to verified, "uploaded" to uploaded, "diagnoses" to diagnoses.map { it.toMap() },
+        "verified" to verified, "uploaded" to uploaded, "diagnoses" to diagnoses.map { it.toMap() }, "cause" to cause,
     )
 
     /** 서버에 올리는 공개용(내 기기의 스캔 파일 id 같은 건 빼요) */
@@ -55,7 +56,7 @@ data class RepairCase(
             m["codes"].arr().map { it.toString() }, m.str("symptoms") ?: "", m.str("checks") ?: "", m.str("parts") ?: "",
             m.str("rootCause") ?: "", m.str("beforeScanId"), m.str("afterScanId"), m.int("afterWarmups"),
             m.bool("verified") ?: false, m.bool("uploaded") ?: false,
-            m["diagnoses"].arr().map { AiDiagnosis.fromMap(it.obj()) },
+            m["diagnoses"].arr().map { AiDiagnosis.fromMap(it.obj()) }, m.str("cause") ?: "",
         )
 
         /**

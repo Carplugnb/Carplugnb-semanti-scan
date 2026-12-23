@@ -26,11 +26,16 @@ data class DiagTest(val id: String, val title: String, val cost: Int, val famili
                     val auto: Boolean = false, val rpm: IntRange? = null, val holdS: Int = 0, val special: String? = null,
                     /** 정상 결과가 따로 없이 고르는 질문 */ val even: Boolean = false) {
     val anyScoped get() = "*" in families
+    /** 이 묶음의 부품만 보는 시험으로("wiggle" → "wiggle@cam"). 묶음이 둘이면 시험도 따로 해야 하고, 결과도 그 부품에만 붙어요 */
+    fun scoped(family: String) = copy(id = "$id@$family", outcomes = outcomes.map { o -> o.copy(effects = buildMap {
+        o.effects.forEach { (k, w) -> val at = k.substringAfter('@', "")
+            when { at.isNotEmpty() && at != family -> {}; k.startsWith("_") -> put(k.substringBefore('@') + "@" + family, w); else -> put(k.substringBefore('@'), w) } }
+    }) })
     /** 대형 디젤에 맞춘 시험: 최고 회전수가 낮고 P 단이 없어요 */
     internal fun heavy() = copy(title = heavyWords(title), how = heavyWords(how), rpm = rpm?.let { if (it.first >= 1800) 1400..2100 else it })
 }
 /** 승용차 기준으로 적은 글을 대형 상용차에 맞게 */
-internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", "중립에 두고 주차 브레이크를 채운 뒤 가속").replace("기어를 P 에 두고", "중립에 두고 주차 브레이크를 채운 뒤").replace("P 단에서", "중립에서")
+internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", "중립에 두고 주차 브레이크를 채운 뒤 가속").replace("기어를 P 에 두고", "중립에 두고 주차 브레이크를 채운 뒤").replace("P 단이나", "중립이나").replace("P 단에서", "중립에서")
     .replace("2000~2500rpm", "1500~2000rpm").replace("2500~3000rpm", "1800rpm 안팎").replace("2500rpm", "1800rpm")
 
 /** 손님 말 → 근거 */
@@ -49,6 +54,8 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     /** 계속 타도 되는지: 묶음 가운데 가장 급한 것 */
     fun drive(ids: Collection<String>): Drive? = ids.mapNotNull { driveOf[it] }.minByOrNull { listOf("stop", "soon", "ok").indexOf(it.level) }
     val byId = families.associateBy { it.id }
+    /** 이름으로 시험 찾기. "wiggle@cam" 처럼 묶음이 붙어 있으면 그 부품만 보는 시험이에요 */
+    fun test(id: String): DiagTest? = tests.firstOrNull { it.id == id.substringBefore('@') }?.let { t -> id.substringAfter('@', "").let { f -> if (f.isEmpty()) t else t.scoped(f) } }
     val symptoms get() = families.filter { it.symptom }
 
     /** 고장코드 → 묶음(엔진 종류에 맞는 것만) */
@@ -93,7 +100,8 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
         val used = HashSet<String>()
         tests.forEach { t ->
             t.families.filter { it != "*" && it !in byId }.forEach { add("${t.id}: 없는 묶음 $it") }
-            t.outcomes.forEach { o -> o.effects.keys.filter { it !in causes }.forEach { add("${t.id}: 없는 원인 $it") }; used += o.effects.keys }
+            t.outcomes.forEach { o -> o.effects.keys.forEach { k -> val c = k.substringBefore('@'); val at = k.substringAfter('@', "")
+                if (c !in causes) add("${t.id}: 없는 원인 $k"); if (at.isNotEmpty() && at !in byId) add("${t.id}: 없는 묶음 $k"); if (at.isNotEmpty() && !c.startsWith("_") && !t.anyScoped) add("${t.id}: 묶음을 적을 수 없는 시험 $k"); used += c } }
             if (t.outcomes.size < 2 && t.special != "resample") add("${t.id}: 결과가 ${t.outcomes.size}개")
         }
         families.forEach { used += it.causes.keys }
