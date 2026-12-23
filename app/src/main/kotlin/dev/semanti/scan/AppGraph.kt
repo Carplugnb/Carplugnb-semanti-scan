@@ -333,7 +333,7 @@ object AppGraph {
         }
         // 상용차를 골라 둔 채 승용차에 꽂은 경우: 차대번호가 다른 차고, 통신도 전압도 승용차 같으면 12V 기준으로 돌아가요
         if (e.truck?.likeCar == true && vin != null && !Catalog.isTruck(currentVehicle.value) && volt != null && !Volts.is24(volt)) {
-            e.truck = null; Volts.truck = false; conn.update { it.copy(truck = null, protocol = e.protocol.label) }
+            e.truck = null; Volts.truck = false; truckTried.value = emptyList(); conn.update { it.copy(truck = null, protocol = e.protocol.label) }
         }
         rememberLink(e.truck); knowUnits(e)
         conn.value.let { c -> FieldLog.event(if (silent) "연결됨(차는 답 없음)" else "연결됨", "${c.adapterLabel} · ${c.protocol} · 등급 ${c.grade} · 클론 의심 ${c.clone} · ${c.voltage}V · VIN ${c.vin ?: "없음"}(${c.vinSource ?: "-"}) · ${c.brand.label} ${c.modelYear ?: ""}") }
@@ -584,7 +584,7 @@ object AppGraph {
         if (!keepConnection && truck && settings.truckSeen != r.id) { settings.truckSeen = r.id; if (settings.truckQuiet != "1" || Catalog.needsPinAdapter(r)) truckNotice.value = r }
         if (!keepConnection && truck != Volts.truck) {
             // 승용차 ↔ 24V 상용차로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
-            Volts.truck = truck; lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true)
+            Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true)
             if (elm != null) { disconnect(); kotlin.concurrent.thread(name = "reconnect") { connect(false) } }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
         if (r.model.isNotBlank()) settings.vehicleModel = r.model

@@ -330,6 +330,7 @@ class WalkTest : Hand() {
             tap("통신 찾기"); key("통신 찾기"); until("키를 켠 뒤 찾기", 120_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; see("WWH-OBD")
         } finally {
             AppGraph.lastReport.value = null; ui { AppGraph.applyVehicle(car) }; until("승용차로 돌아오기", 90_000) { AppGraph.conn.value.let { it.connected && it.truck == null && it.busy == null } }; assertFalse(dev.semanti.scan.core.heavy.Volts.truck)
+            tool("truck"); assertTrue("승용차인데 앞 트럭의 통신 실패가 남아 있어요", !has("못 찾았어요")); home()
         }
     }
 
