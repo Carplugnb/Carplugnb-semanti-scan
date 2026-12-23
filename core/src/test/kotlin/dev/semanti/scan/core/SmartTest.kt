@@ -90,6 +90,7 @@ object SmartTest {
         val again = RepairCase.fromMap(Json.parse(Json.stringify(rc("", "아반떼").copy(cause = "purge").toMap())).obj()); ok("확인한 원인이 기록에 남음", again.cause == "purge" && Learned.from(listOf(again), kb).single().cause == "purge", again)
 
         trip(ok)
+        speed(ok)
 
         println("== 묻고 답하기")
         val craft = Craft.default
@@ -99,6 +100,29 @@ object SmartTest {
         val miss = upkeep.filter { (q, want) -> Advisor.notesFor(q, null, null, 1).none { want in it.title } }; ok("관리 상식 질문이 맞는 장으로 감", miss.isEmpty(), miss.map { it.first to Advisor.notesFor(it.first, null, null, 1).map { n -> n.title } })
         ok("관리 상식은 차를 읽지 않고 답함", listOf("배터리 몇 년 써?", "플러그 몇 키로에 갈아?", "미션오일 언제 갈아?").all { Router.care(it) } && !Router.care("배터리 괜찮아?") && !Router.care("지금 몇 도야?") && Advisor.knows("엔진오일 점도는 뭘 보고 골라?"), null)
         ok("수첩 ${craft.notes.size}장", craft.notes.size >= 270, craft.notes.size)
+    }
+
+    /** 어댑터에게 몇 줄 올지 알려 주기: 값은 그대로, 읽기에만, 못 알아듣는 어댑터에서는 안 써요 */
+    private fun speed(ok: (String, Boolean, Any?) -> Unit) {
+        println("== 통신 속도")
+        val defs = listOf("rpm", "speed", "load", "coolant", "map", "maf", "stft1", "ltft1").mapNotNull { dev.semanti.scan.core.obd.Pids.find(it) }
+        fun link(q: FakeElm327.Quirks): Triple<FakeElm327, LinkBench.Count, ElmConnection> { val car = FakeElm327(quirks = q); val c = LinkBench.Count(car); val e = ElmConnection(c); AdapterCalibrator(e).run("시험") {}; c.sent.clear(); return Triple(car, c, e) }
+        val (car, c, e) = link(FakeElm327.Quirks()); val o = dev.semanti.scan.core.obd.ObdService(e)
+        val first = o.readPids(defs).map { it.def.key }; o.readPids(defs); c.sent.clear(); val third = o.readPids(defs).map { it.def.key }
+        ok("세 번째부터 줄 수를 붙여 묻고 값은 그대로", c.sent.size == 2 && c.sent.all { it.length % 2 == 1 } && third == first && e.profile.supportsCount == true, c.sent)
+        var saved: dev.semanti.scan.core.elm.AdapterProfile? = null; val (_, c2, e2) = link(FakeElm327.Quirks(noCount = true)); e2.onProfileChanged = { saved = it }; val o2 = dev.semanti.scan.core.obd.ObdService(e2)
+        repeat(4) { o2.readPids(defs) }; val odd = c2.sent.count { !it.startsWith("AT") && it.length % 2 == 1 }; val last = o2.readPids(defs).map { it.def.key }
+        ok("못 알아듣는 어댑터: 한 번 해 보고 안 써요", odd == 1 && last == first && saved?.supportsCount == false && dev.semanti.scan.core.elm.AdapterProfile.fromMap(saved!!.toMap()).supportsCount == false, "$odd ${saved?.supportsCount}")
+        val many = listOf("rpm", "speed", "load", "coolant", "map", "maf", "stft1", "ltft1", "timing", "throttle", "ecu_voltage", "iat", "baro", "fuel_level", "runtime", "ambient", "oil_temp", "odometer").mapNotNull { dev.semanti.scan.core.obd.Pids.find(it) }; val pace = dev.semanti.scan.core.obd.PidPace()
+        val rounds = List(12) { pace.next(many).map { it.key } }; val times = many.associate { d -> d.key to rounds.count { d.key in it } }
+        ok("항목이 많으면 빠른 값은 매번, 느린 값은 돌아가며", rounds.all { it.map { k -> dev.semanti.scan.core.obd.Pids.find(k)!!.pid }.distinct().size <= 12 } && times.getValue("rpm") == 12 && times.getValue("maf") == 12 && times.values.all { it >= 3 } && pace.next(defs.take(4)) == defs.take(4), times)
+        car.ignition = false; val off = o.readPids(defs); car.ignition = true; ok("키를 껐다 켜도 이어서 읽음", off.isEmpty() && o.readPids(defs).map { it.def.key } == first, off.size)
+        c.sent.clear(); val scan = dev.semanti.scan.core.obd.FullScan(e).run(car.vin); val n1 = c.sent.size; c.sent.clear(); val again = dev.semanti.scan.core.obd.FullScan(e).run(car.vin); val n2 = c.sent.size
+        fun sum(r: dev.semanti.scan.core.obd.ScanReport) = r.systems.map { Triple(it.tx, it.state, it.dtcs.map { d -> d.full }) }.sortedBy { it.first }
+        ok("다시 검색은 명령이 줄고 결과는 같음(${n1} → ${n2}줄)", sum(scan) == sum(again) && n2 < n1 - 15, "$n1 $n2")
+        ok("고장코드 읽기에는 줄 수를 안 붙임", c.sent.none { s -> !s.startsWith("AT") && s.length % 2 == 1 && listOf("03", "07", "0A", "19", "18", "14", "04", "2F", "31").any { s.startsWith(it) } }, c.sent.filter { it.length % 2 == 1 && !it.startsWith("AT") })
+        car.unpluggedUnits = setOf("7D1"); val lost = dev.semanti.scan.core.obd.FullScan(e).run(car.vin).systems.first { it.tx == "7D1" }; car.unpluggedUnits = emptySet(); val back = dev.semanti.scan.core.obd.FullScan(e).run(car.vin).systems.first { it.tx == "7D1" }
+        ok("앞서 만난 제어기의 커넥터를 빼면 응답 없음, 꽂으면 다시 나옴", lost.state == dev.semanti.scan.core.obd.SystemResult.State.NO_RESPONSE && back.state == scan.systems.first { it.tx == "7D1" }.state, "$lost / $back")
     }
 
     /** 정상으로 달리는 차 위에 이상을 하나씩 얹어 그것만 잡는지 봐요 */

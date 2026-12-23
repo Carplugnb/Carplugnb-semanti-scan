@@ -253,7 +253,7 @@ fun LiveScreen(activity: MainActivity) {
         // 화면은 1초에 약 12번만 새로 그려요 — 값은 읽는 대로 모아 두었다가 한 번에 넘겨요(태블릿 실측 끊김 줄이기)
         val pend = HashMap<String, MutableList<Pair<Long, Double>>>()
         var lastPub = 0L; var rowsPending = 0
-        var silentRounds = 0; var cut = false
+        var silentRounds = 0; var cut = false; val pace = dev.semanti.scan.core.obd.PidPace()
         while (isActive) {
             val e = AppGraph.elm
             if (e == null) {
@@ -272,7 +272,7 @@ fun LiveScreen(activity: MainActivity) {
             val t0 = System.currentTimeMillis()
             val vals = withContext(Dispatchers.IO) {
                 val m = HashMap<String, Double>()
-                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(defs) }.onSuccess { list -> val main = ObdService.engineOnly(list); main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
+                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(pace.next(defs)) }.onSuccess { list -> val main = ObdService.engineOnly(list); main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
                 cps.forEach { c -> runCatching { c.read(e) }.onSuccess { m[c.key] = it } }
                 if (makers.isNotEmpty()) runCatching { AppGraph.signalSet.value?.read(dev.semanti.scan.core.uds.UdsService(e), makers) }.getOrNull()?.let { rs ->
                     makers.forEach { (c, x) -> rs.firstOrNull { it.signal === x }?.value?.let { v -> m["s:${c.key}/${x.id}"] = v } } }
@@ -302,7 +302,7 @@ fun LiveScreen(activity: MainActivity) {
                 pend.clear(); if (rowsPending > 0) { recRows += rowsPending; rowsPending = 0 }
                 now = t; rate = if (vals.isEmpty()) 0.0 else 1000.0 / (t - t0).coerceAtLeast(1); lastPub = t
             }
-            delay(30)
+            delay(8)
         }
     }
 

@@ -34,6 +34,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         val deafOn: String? = null,           // 이 ECU 는 3E·19·18 을 전부 11 로 거절(두 차의 7D2)
         val slowSearch: Long = 0,             // 키가 꺼져 있을 때 통신 방식을 이만큼(ms) 찾다가 포기함. 그동안 글자를 받으면 멈춰요
         val noObd: Boolean = false,           // 표준 OBD(7DF)에 아무도 답하지 않음(일부 전기차). 어댑터의 자동 찾기도 실패해요
+        val noCount: Boolean = false,         // 물음 끝에 붙인 줄 수(010C1)를 못 알아들음
         val mapOff: Int = 0,                  // 시동을 끄면 드러나는 흡기압·과급압 센서의 틀어짐(kPa)
         val railStuck: Boolean = false,       // 시동을 꺼도 레일 압력 값이 안 떨어짐(센서 고장)
         val dpfOff: Double = 0.0,             // 시동을 꺼도 남는 DPF 차압(kPa)
@@ -45,6 +46,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         }
     }
     @Volatile override var ignition = true
+    /** 커넥터를 뺀 제어기(요청 주소). 물어도 답이 없어요 */
+    @Volatile var unpluggedUnits: Set<String> = emptySet()
     /** 진단기를 뽑은 것처럼: 보내기도 받기도 실패해요 */
     @Volatile var unplugged = false
     /** 어댑터가 이 차의 통신 방식을 이미 찾았는지. 키를 끈 채로는 못 찾아요 */
@@ -148,8 +151,9 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); monitoring = true; return }
         if (c.startsWith("AT")) { emit(listOf(at(c.substring(2), raw)), raw); return }
         if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
-        if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
-        val req = c.chunked(2).map { it.toInt(16) }
+        if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0 && (quirks.noCount || c.length < 3)) { emit(listOf("?"), raw); return }
+        val expect = if (c.length % 2 != 0) c.last().digitToInt(16) else 99
+        val req = c.chunked(2).filter { it.length == 2 }.map { it.toInt(16) }
         if (!ignition && !found && !fixed && quirks.slowSearch > 0) { out.write("SEARCHING...\r".toByteArray(Charsets.US_ASCII)); searchEnd = System.currentTimeMillis() + quirks.slowSearch; return }
         if (!ignition || quirks.noObd && !fixed) { emit(if (found || fixed) listOf("NO DATA") else listOf("SEARCHING...", "UNABLE TO CONNECT"), raw); return }
         found = true
@@ -158,7 +162,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
             if (!quirks.noObd) obd(req, "7E8", true)?.let { replies += "7E8" to it }
             if (!quirks.noObd) obd(req, "7E9", false)?.let { replies += "7E9" to it }
         } else {
-            val rx = ecus[header]
+            val rx = ecus[header].takeIf { header !in unpluggedUnits }
             if (rx != null) {
                 when (header) {
                     quirks.deafOn -> replies += rx to listOf(0x7F, req[0], 0x11)
@@ -176,7 +180,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         val over = quirks.bufferFrames > 0 && all.size > quirks.bufferFrames
         if (over && quirks.staleAfterOverflow) staleLine = all.last()
         val lines = listOfNotNull(stale?.takeIf { all.isNotEmpty() }) + (if (over) all.take(quirks.bufferFrames) + "BUFFER FULL" else all)
-        emit(lines.ifEmpty { listOf("NO DATA") }, raw)
+        emit(lines.take(expect).ifEmpty { listOf("NO DATA") }, raw)
     }
 
     private fun at(a: String, raw: String): String {

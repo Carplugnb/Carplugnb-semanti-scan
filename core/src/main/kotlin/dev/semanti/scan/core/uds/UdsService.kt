@@ -176,10 +176,7 @@ class UdsService(private val elm: ElmConnection) {
         when (Route.of(tx)) { Route.EXT -> return@exclusive viaExt(tx, rx, payload); Route.TP20 -> return@exclusive viaTp20(tx, payload); else -> ready(tx) }
         setHeader(tx)
         setRxFilter(rx)
-        if (profile.supportsFlowControl && flowControlHeader != tx) {
-            command("ATFCSH $tx"); command("ATFCSD 300000"); command("ATFCSM1")
-            flowControlHeader = tx
-        }
+        if (profile.supportsFlowControl) flowTo(tx)
         val hex = payload.toHex()
         val sid = payload[0].toInt() and 0xFF
         val slowKey = "$tx:%02X".format(sid)
@@ -414,6 +411,8 @@ class UdsService(private val elm: ElmConnection) {
     }
 
     data class ScanHit(val tx: String, val rx: String, val response: String)
+    /** 방금 답한 게 아니라 이 연결에서 앞서 만난 제어기 */
+    val SEEN = "seen"
 
     /** 검색에서 만난 제어기. [silent] 는 물었는데 답이 없던 흔한 제어기(화면에 '응답 없음'으로 적을 것) */
     class Found(val hits: List<ScanHit>, val silent: List<EcuHints.Hint>)
@@ -470,7 +469,7 @@ class UdsService(private val elm: ElmConnection) {
                     else GAPS.firstNotNullOfOrNull { d -> (rx.toInt(16) - d).takeIf { it in 0x600..0x7FF && it != 0x7DF }?.let { ping("%03X".format(it), rx) } }.let { add(it) }
                 }
             }
-            known.forEach { (tx, rx) -> step(); if (tx !in hits && (only == null || tx.toInt(16) in only) && tx.toInt(16) !in exclude) add(ping(tx, rx)) }
+            known.forEach { (tx, rx) -> step(); if (tx !in hits && (only == null || tx.toInt(16) in only) && tx.toInt(16) !in exclude) add(if (tx in elm.dtcWays) ScanHit(tx, elm.rxMap[tx] ?: rx, SEEN) else ping(tx, rx)) }
             for ((fi, f) in fams.withIndex()) {
                 val list = f.hints.filter { (only == null || it.tx in only) && it.tx !in exclude }
                 val bmwAll = only == null && f.hints.firstOrNull()?.hex?.startsWith("6F1") == true
@@ -478,6 +477,8 @@ class UdsService(private val elm: ElmConnection) {
                 val quiet = mutableListOf<EcuHints.Hint>(); var tried = 0
                 for (h in list) {
                     step(); if (h.hex in hits) continue
+                    // 이 연결에서 고장코드를 읽어 본 제어기는 있는지 묻지 않고 바로 읽으러 가요
+                    if (h.hex in elm.dtcWays && h.hex in elm.rxMap) { add(ScanHit(h.hex, elm.rxMap.getValue(h.hex), SEEN)); continue }
                     if (only == null && f.tryFirst > 0 && tried >= f.tryFirst && list.none { it.hex in hits }) break     // 이 차가 안 쓰는 방식
                     tried++
                     ping(h.hex, "%03X".format(h.rxId), first = tried <= 4)?.let { add(it) } ?: run { quiet += h }

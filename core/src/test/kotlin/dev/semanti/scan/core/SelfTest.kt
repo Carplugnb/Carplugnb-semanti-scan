@@ -831,7 +831,7 @@ object SelfTest {
             val craft = dev.semanti.scan.core.diag.Craft.default; val kb = dev.semanti.scan.core.diag.Kb.default; val adv = dev.semanti.scan.core.diag.Advisor
             val was = EngineKind.current; EngineKind.current = EngineKind.GASOLINE   // 앞 시험에서 디젤 차를 봤어도 휘발유 차로 봐요
             check("수첩에 빈 칸·없는 원인·대표 장 없는 원인 없음", craft.problems(kb).isEmpty(), craft.problems(kb).take(5))
-            check("수첩 장수와 분야", craft.notes.size >= 250 && craft.areas.size == 11, craft.notes.size to craft.areas)
+            check("수첩 장수와 분야", craft.notes.size >= 250 && craft.areas.size == 12, craft.notes.size to craft.areas)
             // 말투가 다른 질문으로 찾기: 첫 장, 두 장 안, 상관없는 말
             var pos = 0; var one = 0; var two = 0; val miss = mutableListOf<String>(); val noise = mutableListOf<String>()
             SelfTest::class.java.getResourceAsStream("/craft_questions.tsv")!!.bufferedReader(Charsets.UTF_8).readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { l ->

@@ -109,6 +109,15 @@ class ElmConnection(
     var flowControlHeader: String? = null
     /** 어댑터가 지금 우리가 정한 주소로 흐름 제어를 보내는지(ATFCSM1). 주소를 잊어도(프로토콜 바꾸기 등) 이 설정은 어댑터에 남아 있어요 */
     private var fcUser = false
+    /** 흐름 제어 내용(ATFCSD 300000)을 이미 넣어 뒀는지. 제어기를 바꿀 때마다 다시 넣지 않아요 */
+    private var fcData = false
+    /** 이 제어기로 흐름 제어를 보내게 맞춰요. 처음에는 세 줄, 다음 제어기부터는 주소 한 줄 */
+    fun flowTo(tx: String) {
+        if (flowControlHeader == tx) return
+        val data = fcData; val on = fcUser
+        command("ATFCSH $tx"); if (!data) command("ATFCSD 300000"); if (!on) command("ATFCSM1")
+        flowControlHeader = tx
+    }
     private var currentRxFilter: String? = null
     private var currentTimeoutHex: String? = null
     private var currentAdaptive: Boolean? = null
@@ -200,10 +209,11 @@ class ElmConnection(
         when {
             c == "ATZ" || c == "ATD" || c == "ATWS" -> {
                 currentHeader = null; currentPriority = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
-                rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0; raw = false; fcUser = false
+                rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0; raw = false; fcUser = false; fcData = false
             }
             c.startsWith("ATCRA") && c.length > 5 || c.startsWith("ATCF") || c.startsWith("ATCM") -> { rxPristine = false; rxCleared = false; rxProofPending = false }
             c.startsWith("ATFCSM") -> fcUser = !c.endsWith("0")
+            c.startsWith("ATFCSD") -> fcData = c == "ATFCSD300000"
             c == "ATAT1" -> currentAdaptive = true
             c.startsWith("ATAT") -> currentAdaptive = if (c == "ATAT0") false else null
         }
@@ -578,12 +588,46 @@ class ElmConnection(
         // 통신 방식을 모르면 이 요청으로 어댑터가 찾기 시작해요. 찾는 동안 기다렸다가, 답이 온 순간 방식을 알아 둬야 응답을 풀 수 있어요
         val late = busUnknown
         if (late && justMissed) return ElmReply(hex, listOf("NO DATA"), "", 0) to emptyList()
-        // K라인은 쉬었다 물으면 통신을 다시 여느라 몇 초 걸려요
-        val r = if (late) search(hex) else command(hex, if (protocol.isCan) timeoutMs else maxOf(timeoutMs, 8_000))
+        if (!late && protocol.isCan && !raw) return counted(hex, timeoutMs)
+        val r = if (late) search(hex) else command(hex, if (protocol.isCan) timeoutMs else maxOf(timeoutMs, 8_000))   // K라인은 쉬었다 물으면 통신을 다시 여느라 몇 초 걸려요
         if (!r.ok) { if (late) missedAt = System.currentTimeMillis(); return r to emptyList() }
         if (late) { refreshProtocol(); guessBus(r.lines) }
         return r to ResponseParser.parse(r.lines, protocol)
     }
+
+    /** 같은 물음에 지난번 온 모양: 줄 수와 제어기별 길이. seen 은 잇달아 같았던 횟수 */
+    private class Shape(val lines: Int, val sizes: Map<String, Int>, val seen: Int)
+    private val shapes = HashMap<String, Shape>()
+    private fun sizesOf(l: List<EcuMessage>) = l.associate { it.source to it.data.size }
+    /** 답의 줄 수가 늘 같은 읽기만. 고장코드처럼 그때그때 달라지는 것과, 차의 상태를 바꾸는 요청에는 쓰지 않아요 */
+    private fun steady(hex: String): Boolean = hex.length >= 4 && hex.length % 2 == 0 && (hex.startsWith("01") || hex.startsWith("22") || hex.startsWith("21") || hex == "3E00")
+
+    /**
+     * 어댑터는 답이 더 올까 봐 마지막 줄 뒤에도 수십 ms 를 더 기다려요. 물음 끝에 줄 수를 한 자리로 붙이면(010C1) 그만큼 받자마자 끝나요.
+     * 같은 물음에 두 번 잇달아 같은 모양으로 답했을 때만 붙이고, 모양이 달라지면 바로 떼고 다시 물어요. 못 알아듣는 어댑터는 기억해 두고 안 써요.
+     */
+    private fun counted(hex: String, timeoutMs: Long): Pair<ElmReply, List<EcuMessage>> {
+        val key = (currentHeader ?: "") + ":" + hex; val ok = profile.supportsCount != false && steady(hex); val old = if (ok) shapes[key] else null
+        // 제어기 하나에 묻는 연결 유지(3E 00)는 답이 늘 한 줄이에요. 되는 어댑터인 걸 확인한 뒤로는 처음부터 붙여요
+        val one = hex == "3E00" && profile.supportsCount == true && currentRxFilter?.startsWith("mask") == false
+        val n = if (one) 1 else old?.takeIf { it.seen >= 2 && it.lines in 1..15 }?.lines
+        var tried = false
+        if (n != null) {
+            val r = command(hex + "%X".format(n), timeoutMs); val m = if (r.ok) ResponseParser.parse(r.lines, protocol) else emptyList()
+            if (r.lines.any { it.trim() == "?" }) countWorks(false)
+            else if (one && (m.isNotEmpty() || r.error != null)) return r to m
+            else if (old != null && m.isNotEmpty() && sizesOf(m) == old.sizes) { countWorks(true); return r to m }
+            // 모양이 달라졌거나(차 상태가 바뀜) 처음부터 안 통해요. 떼고 다시 물어서 그때는 답하면 안 되는 어댑터예요
+            tried = true; shapes.remove(key)
+        }
+        val r = command(hex, timeoutMs)
+        if (!r.ok) { shapes.remove(key); return r to emptyList() }
+        val m = ResponseParser.parse(r.lines, protocol)
+        if (tried && profile.supportsCount == null && m.isNotEmpty()) countWorks(false)
+        if (ok && m.isNotEmpty()) { val s = sizesOf(m); val p = shapes[key]; if (shapes.size > 400) shapes.clear(); shapes[key] = Shape(r.lines.size, s, if (p != null && p.lines == r.lines.size && p.sizes == s) p.seen + 1 else 1) }
+        return r to m
+    }
+    private fun countWorks(yes: Boolean) { if (profile.supportsCount == yes) return; profile = profile.copy(supportsCount = yes); trafficLog.add("== [속도] 줄 수 붙이기 " + if (yes) "됨" else "안 됨"); onProfileChanged?.let { cb -> runCatching { cb(profile) } } }
 
     /** 오류로 끝난 응답(BUFFER FULL 등)에서도 받은 데까지는 풀어 봐요 */
     fun parsePartial(r: ElmReply): List<EcuMessage> = ResponseParser.parse(r.lines, protocol)

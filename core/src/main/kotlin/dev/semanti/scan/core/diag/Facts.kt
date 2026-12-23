@@ -86,9 +86,9 @@ object Collector {
     }
 
     fun sample(o: ObdService, defs: List<PidDef>, seconds: Double, stop: () -> Boolean = { false }, onTick: (Double) -> Unit = {}): Pair<Map<String, List<Double>>, Double> {
-        val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0
+        val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0; val pace = dev.semanti.scan.core.obd.PidPace()
         while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
-            val v = o.readPids(defs); val main = ObdService.engineOnly(v)
+            val v = o.readPids(pace.next(defs)); val main = ObdService.engineOnly(v)
             main.forEach { s.getOrPut(it.def.key) { mutableListOf() } += it.value }
             if (main.isEmpty()) { if (++empty >= 4) break; Thread.sleep(150) }
             onTick((System.currentTimeMillis() - t0) / 1000.0 / seconds)
