@@ -22,7 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.semanti.scan.core.obd.FullScan
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.heavy.HeavyEcus
 import dev.semanti.scan.core.obd.SystemGroup
 import dev.semanti.scan.core.vehicle.Brand
 
@@ -34,7 +37,8 @@ import dev.semanti.scan.core.vehicle.Brand
 @Composable
 fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.scan.core.vehicle.VehicleRecord? = null, onDone: (Set<Int>?) -> Unit) {
     val F = dev.semanti.scan.core.vehicle.Fit
-    val every = remember(brand) { FullScan.candidates(brand) }
+    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val every = remember(brand, vehicle, conn.truck) { AppGraph.systems(brand, vehicle) }
     val verdict = remember(every, vehicle) { every.associate { (tx, n) -> tx to F.system(tx, n, vehicle) } }
     // 이 차에 구조상 없는 시스템은 아래로 접어 두고, 지난 스캔에서 응답한 것부터 보여요
     val all = remember(verdict) { every.filter { verdict[it.first]?.level != dev.semanti.scan.core.vehicle.Fit.Level.NO }.sortedBy { if (verdict[it.first]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES) 0 else 1 } }
@@ -73,7 +77,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                                 Text(name, style = MaterialTheme.typography.bodyLarge)
                                 verdict[tx]?.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (verdict[tx]?.level == dev.semanti.scan.core.vehicle.Fit.Level.YES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
-                            Text("%03X".format(tx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(HeavyEcus.shown("%03X".format(tx)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -86,7 +90,7 @@ fun SystemPickerDialog(brand: Brand, initial: Set<Int>, vehicle: dev.semanti.sca
                                 Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(verdict[tx]?.reason ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("%03X".format(tx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(HeavyEcus.shown("%03X".format(tx)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

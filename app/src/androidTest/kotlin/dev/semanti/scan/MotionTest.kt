@@ -72,7 +72,8 @@ class MotionTest {
     @After fun natural() { runCatching { d.setOrientationNatural() } }
 
     @Test fun m1_scanSheet() = film("m1_scan") { AppGraph.demoCar?.latencyMs = 60   // 진짜 블루투스 진단기만큼 느리게
-        tap("고장코드 검색", 6000); tap("고장코드"); tap("P0300"); desc("크게"); desc("작게"); back(); tap("시스템"); key("재검색", 250); inst.uiAutomation.clearCache(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
+        tap("고장코드 검색", 6000); tap("고장코드"); tap("P0300"); desc("크게"); desc("작게"); if (inst.targetContext.resources.configuration.screenWidthDp < 840) back()   // 넓은 화면은 상세가 옆 칸이라 닫을 게 없어요
+        tap("시스템"); key("재검색", 250); inst.uiAutomation.clearCache(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
     }
 
     @Test fun m2_live() = film("m2_live") { tap("센서데이터 진단", 2500); desc("바 그래프", 1500); desc("그래프", 1500); desc("겹침", 1500); desc("텍스트"); tap("냉각수 온도"); back() }

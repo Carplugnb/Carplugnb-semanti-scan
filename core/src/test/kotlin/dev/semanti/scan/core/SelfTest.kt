@@ -281,17 +281,8 @@ object SelfTest {
         val html = dev.semanti.scan.core.report.ReportHtml.render(report.toMap(), "기아 K5")
         check("HTML 리포트", html.startsWith("<!DOCTYPE html>") && html.contains("P0300") && html.contains("기아 K5") && !html.contains("<script"), html.length)
 
-        println("== 대형 상용차 J1939")
-        check("29비트 ID 풀이", dev.semanti.scan.core.j1939.J1939.parse("18FECA0004FFB30C1003FFFF")!!.let { it.pgn == 0xFECA && it.sa == 0 && it.priority == 6 })
-        val js = reg2.call("j1939_scan", mapOf("seconds" to 1))
-        check("J1939 스캔: DM1 (DPF 차압 SPN 3251)", !js.isError && js.text.contains("\"spn\": 3251") && js.text.contains("DPF 차압"), js.text.take(500))
-        check("J1939 스캔: DM2 여러 패킷 모으기", js.text.contains("\"spn\": 110") && js.text.contains("\"spn\": 1761"), js.text.take(800))
-        check("J1939 스캔: VIN·부품 정보", js.text.contains("KMFXKS7BP1U123456") && js.text.contains("D6CC"))
-        check("J1939 값: 회전수·냉각수·배터리", js.text.contains("엔진 회전수") && js.text.contains("\"value\": 85") && js.text.contains("27.6"), js.text.take(800))
-        check("J1939 뒤 일반 OBD 로 돌아옴", elm.protocol != dev.semanti.scan.core.elm.ObdProtocol.J1939 && obd.readPids(listOf(Pids.find("coolant")!!)).isNotEmpty(), elm.protocol)
-        val jc = reg2.call("j1939_clear", emptyMap())
-        val js2 = reg2.call("j1939_scan", mapOf("seconds" to 1))
-        check("J1939 지우기(승인 후)", !jc.isError && !js2.text.contains("\"spn\": 3251"), jc.text)
+        println("== 24V 상용차")
+        truckTests { n, c, d -> check(n, c, d) }
 
         println("== 다리 인사")
         run {
@@ -743,7 +734,7 @@ object SelfTest {
             fun st(tx: String) = scan.systems.first { it.tx == tx }
             check("엔진: '처리 중' + 긴 응답 + 찌꺼기 프레임을 넘어 고장코드를 읽음", st("7E0").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT && st("7E0").dtcs.map { it.code } == listOf("P0301"), st("7E0"))
             check("ABS(KWP2000): 18 02 가 안 되면 18 00 으로 읽음", st("7D1").protocol == "KWP2000" && st("7D1").dtcs.map { it.code } == listOf("C1611") && st("7D1").state == dev.semanti.scan.core.obd.SystemResult.State.FAULT, st("7D1"))
-            check("KWP 상태 '지금 있음'(60·E0)을 현재 고장으로 봄", UdsService(e).kwpStatus(0x60) == 0x09 && UdsService(e).kwpStatus(0xE0) == 0x89 && UdsService(e).kwpStatus(0x20) == 0x08 && UdsService(e).kwpStatus(0x00) == 0 &&
+            check("KWP 상태 '지금 있음'(60·E0)을 현재 고장으로 봄", UdsService.kwpStatus(0x60) == 0x09 && UdsService.kwpStatus(0xE0) == 0x89 && UdsService.kwpStatus(0x20) == 0x08 && UdsService.kwpStatus(0x00) == 0 &&
                 st("7D1").dtcs.first().state() == "현재")
             check("읽기를 거절하는 제어기는 '읽기 실패'로(정상으로 두지 않음)", st("7D2").state == dev.semanti.scan.core.obd.SystemResult.State.ERROR && st("7D2").note?.contains("지원 안 하는 서비스") == true, st("7D2"))
             check("스캔 뒤 센서데이터가 옴", ObdService(e).readPids(Pids.preset("공회전 점검", EngineKind.DIESEL).mapNotNull { Pids.find(it) }).size >= 5)

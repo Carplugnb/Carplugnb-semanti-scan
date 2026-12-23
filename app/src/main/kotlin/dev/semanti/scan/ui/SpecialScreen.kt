@@ -165,7 +165,7 @@ fun SpecialScreen() {
             FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, selected = live) { live = !live },
             FKey("AI에게 묻기", Icons.Outlined.SmartToy, enabled = c != null) {
                 val v = AppGraph.currentVehicle.value
-                val car = listOfNotNull(v?.brand?.label, v?.model, v?.generation, v?.year?.toString(), v?.engineLabel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "내 차" }
+                val car = listOfNotNull(v?.brand?.label, v?.model, v?.gen, v?.year?.toString(), v?.engineLabel).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "내 차" }
                 val q = "$car 의 '${c?.name}' 작업을 진단기 없이 할 수 있는지, 있으면 정확한 순서와 조건을 정비지침서에서 찾아 알려 줘. 확실하지 않은 건 그렇다고 말해 줘."
                 (ctx as? MainActivity)?.let { askBigAi(it, q) }
             },

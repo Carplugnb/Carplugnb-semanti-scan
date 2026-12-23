@@ -23,15 +23,25 @@ object VinReader {
     }
 
     fun read(elm: ElmConnection): Result? {
-        runCatching { ObdService(elm).readVin() }.getOrNull()?.takeIf { valid(it) }?.let { return Result(it, "OBD Mode 09") }
-        if (!elm.protocol.isCan) return null
+        val std = when (elm.dialect) { dev.semanti.scan.core.elm.Dialect.OBD -> "OBD Mode 09"; dev.semanti.scan.core.elm.Dialect.WWH -> "WWH-OBD 22 F802"; else -> "J1939" }
+        runCatching { ObdService(elm).readVin() }.getOrNull()?.takeIf { valid(it) }?.let { return Result(it, std) }
+        // 방송도 하는 대형차는 J1939 로 한 번 더(차대번호 PGN FEEC)
+        if (elm.truck?.j1939 != null && elm.dialect != dev.semanti.scan.core.elm.Dialect.J1939) runCatching { dev.semanti.scan.core.j1939.J1939.readVin(elm) }.getOrNull()?.takeIf { valid(it) }?.let { return Result(it, "J1939") }
+        if (elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939) return null
+        if (!elm.protocol.isCan) {
+            if (elm.truck == null) return null
+            val k = dev.semanti.scan.core.heavy.KLine(elm)
+            for (a in listOf(0x10, 0x11)) runCatching { k.request(dev.semanti.scan.core.heavy.KLine.tx(a), "1A90") }.getOrNull()?.data?.map { it.toInt() and 0xFF }?.takeIf { it.size > 2 }?.let { d -> fromBytes(d.drop(2))?.let { return Result(it, "KWP 1A 90") } }
+            return null
+        }
         val uds = UdsService(elm)
-        for (tx in listOf("7E0", "7E1", "7C6", "7A0")) {
+        val x29 = elm.protocol.is29bit
+        for (tx in if (x29) listOf("18DA00F1", "18DA10F1", "18DA17F1", "18DA21F1") else listOf("7E0", "7E1", "7C6", "7A0")) {
             val r = runCatching { uds.request(tx, "22F190") }.getOrNull() ?: continue
             val d = r.data?.map { it.toInt() and 0xFF } ?: continue
             if (d.size > 3 && d[0] == 0x62) fromBytes(d.drop(3))?.let { return Result(it, "UDS 22 F190 ($tx)") }
         }
-        runCatching { uds.request("7E0", "1A90") }.getOrNull()?.data?.map { it.toInt() and 0xFF }?.let { d ->
+        if (!x29) runCatching { uds.request("7E0", "1A90") }.getOrNull()?.data?.map { it.toInt() and 0xFF }?.let { d ->
             if (d.size > 2 && d[0] == 0x5A) fromBytes(d.drop(2))?.let { return Result(it, "KWP 1A 90 (7E0)") }
         }
         runCatching { elm.useFunctionalAddressing() }

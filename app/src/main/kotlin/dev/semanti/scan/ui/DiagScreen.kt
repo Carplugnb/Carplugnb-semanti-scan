@@ -207,7 +207,7 @@ private fun ReadingPane(st: DiagRunner.State) {
         if (live.isNotEmpty()) {
             PaneTitle("지금까지 찾은 고장코드")
             live.flatMap { s -> s.dtcs.map { s to it } }.forEachIndexed { i, (s, d) -> TableRow(i) {
-                Text(d.full, Modifier.width(col(96)), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(s.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(d.cell, Modifier.width(col(96)), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(s.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
         }
         Text("시동을 걸어 둔 채 기다리면 센서 근거까지 같이 봐요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

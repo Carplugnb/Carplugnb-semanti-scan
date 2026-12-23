@@ -5,7 +5,6 @@ import dev.semanti.scan.core.obd.FullScan
 import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.ScanReport
 import dev.semanti.scan.core.obd.SystemResult
-import dev.semanti.scan.core.uds.UdsService
 import dev.semanti.scan.core.vehicle.Brand
 import dev.semanti.scan.core.vehicle.Fit
 import dev.semanti.scan.core.vehicle.VehicleRecord
@@ -48,11 +47,16 @@ object ScanRunner {
         try {
             if (AppGraph.elm == null) AppGraph.connect(false)
             val e = AppGraph.elm ?: error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요")
+            AppGraph.ensureTruck(e)
             val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
             // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
-            val skip = if (r.deep || r.only != null) emptySet() else Fit.skipOnScan(FullScan.candidates(brand), AppGraph.currentVehicle.value)
+            val cands = AppGraph.systems(brand ?: Brand.OTHER)
+            val skip = if (r.deep || r.only != null || e.truck != null && e.protocol.is29bit) emptySet() else Fit.skipOnScan(cands, AppGraph.currentVehicle.value)
             if (skip.isNotEmpty()) FieldLog.event("스캔", "이 차에 없는 시스템 건너뜀: " + skip.joinToString(",") { "%03X".format(it) })
-            if (!r.quick && e.protocol.isCan && !e.protocol.is29bit) state.update { s -> s.copy(plan = FullScan.candidates(brand).filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
+            // 칸을 미리 늘어놓는 건 주소를 아는 차만. 상용차는 지난 검색에서 만난 제어기를 알 때만 그렇게 해요(없는 제어기 칸을 만들지 않게)
+            val known = AppGraph.currentVehicle.value?.ecus.orEmpty()
+            if (!r.quick && e.truck != null && (e.protocol.is29bit || !e.protocol.isCan)) { if (known.isNotEmpty() || r.only != null) state.update { s -> s.copy(plan = cands.map { (tx, n) -> "%03X".format(tx) to n }.filter { (h, _) -> if (r.only != null) h.toInt(16) in r.only else h in known }) } }
+            else if (!r.quick && e.protocol.isCan && !e.protocol.is29bit) state.update { s -> s.copy(plan = cands.filter { (tx, _) -> if (r.only != null) tx in r.only else tx !in skip }.map { (tx, n) -> "%03X".format(tx) to n }) }
             val fresh = FullScan(e).run(AppGraph.conn.value.vin, r.quick, r.deep, r.only, brand, skip, stop = { stop },
                 onSystem = { s -> state.update { it.copy(live = it.live.filterNot { x -> x.tx == s.tx } + s) } }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }
             val out = merge(r, fresh)
@@ -70,7 +74,7 @@ object ScanRunner {
         val prev = AppGraph.lastReport.value; val only = r.only
         if (only == null || r.focus == null || prev == null || prev.vin != fresh.vin) return fresh
         return prev.copy(startedAt = fresh.startedAt, seconds = fresh.seconds, stopped = fresh.stopped,
-            obdDtcs = if (0x7E0 in only) fresh.obdDtcs else prev.obdDtcs, readiness = if (0x7E0 in only) fresh.readiness else prev.readiness,
+            obdDtcs = if (only.any { AppGraph.isEngine("%03X".format(it)) }) fresh.obdDtcs else prev.obdDtcs, readiness = if (only.any { AppGraph.isEngine("%03X".format(it)) }) fresh.readiness else prev.readiness,
             systems = prev.systems.map { o -> fresh.systems.firstOrNull { n -> n.tx == o.tx } ?: o } + fresh.systems.filter { n -> prev.systems.none { o -> o.tx == n.tx } })
     }
 
@@ -82,7 +86,7 @@ object ScanRunner {
             val codes = it.systems.flatMap { s -> s.dtcs.map { d -> d.full } } + it.obdDtcs.map { d -> d.full }
             // 끝까지 한 전체 스캔이면 실제로 응답한 제어기를 기억해요(다음부터 이 차에 있는 시스템만 골라 보여 줌)
             val full = !r.quick && r.only == null && !it.stopped && it.systems.isNotEmpty()
-            val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && s.tx.length == 3 }.map { s -> s.tx.uppercase() }
+            val seen = it.systems.filter { s -> s.state != SystemResult.State.NO_RESPONSE && s.state != SystemResult.State.SKIPPED && (s.tx.length == 3 || AppGraph.conn.value.truck != null) }.map { s -> s.tx.uppercase() }
             val nv = v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "고장코드 없음" else "고장 ${codes.distinct().size}개 · " + codes.distinct().take(5).joinToString())
                 .let { x -> if (full && seen.isNotEmpty()) x.copy(ecus = seen, ecusCheckedAt = System.currentTimeMillis()) else x }
             AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, nv))
@@ -123,9 +127,9 @@ object ScanRunner {
                 val todo = targets.filter { it.dtcs.isNotEmpty() && !it.tx.startsWith("BMW") && (hex != null || !isAirbag(it)) }
                 val bad = mutableListOf<String>()
                 todo.forEachIndexed { i, s -> state.update { it.copy(step = "${s.name} 소거", frac = 0.1f + 0.4f * i / todo.size) }
-                    if (!runCatching { UdsService(e).clearDtcs(s.tx).positive }.getOrDefault(false)) bad += s.name }
+                    if (!runCatching { FullScan(e).clearOne(s.tx) }.getOrDefault(false)) bad += s.name }
                 var obd = ""
-                if (before.obdDtcs.isNotEmpty() && (hex == null || hex == "7E0")) {
+                if (before.obdDtcs.isNotEmpty() && (hex == null || AppGraph.isEngine(hex))) {
                     val ok = runCatching { ObdService(e).clearDtcs().values.any { it } }.getOrDefault(false)
                     obd = if (ok) " · 표준 OBD 소거됨" else " · 표준 OBD 는 못 지움"
                 }
@@ -134,8 +138,8 @@ object ScanRunner {
                 state.update { it.copy(step = "다시 읽어 확인하는 중", frac = 0.6f) }
                 Thread.sleep(600)
                 val fs = FullScan(e)
-                val after = todo.associate { s -> s.tx to fs.scanOne(s.tx, s.name) }
-                val obdNow = if (before.obdDtcs.isNotEmpty() && (hex == null || hex == "7E0")) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
+                val after = fs.scanMany(todo.map { it.tx to it.name })
+                val obdNow = if (before.obdDtcs.isNotEmpty() && (hex == null || AppGraph.isEngine(hex))) fs.scanOne("OBD", "표준 OBD").dtcs else before.obdDtcs
                 val now = before.copy(startedAt = System.currentTimeMillis(), systems = before.systems.map { after[it.tx] ?: it }, obdDtcs = obdNow)
                 AppGraph.lastReport.value = now; runCatching { AppGraph.history.save(now.toMap()) }
                 val back = after.values.filter { it.dtcs.isNotEmpty() }

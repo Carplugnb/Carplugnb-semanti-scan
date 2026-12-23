@@ -68,7 +68,7 @@ object Collector {
         r.systems.forEach { s -> s.dtcs.forEach { d -> out.putIfAbsent(s.tx + d.full, CodeFact(d.code, d.full, d.state(), s.tx, s.name, d.description)) } }
         val rank = listOf("영구", "확정", "대기")
         r.obdDtcs.sortedBy { rank.indexOf(it.state()) }.forEach { d ->
-            val dup = out.values.any { it.code == d.code && it.tx in setOf("7E0", "7E1", "7E8", "7E9") }
+            val dup = out.values.any { it.code == d.code && (d.isSpn || it.tx in setOf("7E0", "7E1", "7E8", "7E9")) }
             if (!dup) out.putIfAbsent("OBD" + d.code, CodeFact(d.code, d.full, d.state(), "7E0", "엔진(표준 OBD)", d.description))
         }
         return out.values.toList()
@@ -83,7 +83,7 @@ object Collector {
     fun sample(o: ObdService, defs: List<PidDef>, seconds: Double, stop: () -> Boolean = { false }, onTick: (Double) -> Unit = {}): Pair<Map<String, List<Double>>, Double> {
         val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis(); var empty = 0
         while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
-            val v = o.readPids(defs); val main = v.filter { x -> x.ecu == "7E8" || x.ecu.endsWith("10") || v.none { it.ecu == "7E8" } }
+            val v = o.readPids(defs); val main = ObdService.engineOnly(v)
             main.forEach { s.getOrPut(it.def.key) { mutableListOf() } += it.value }
             if (main.isEmpty()) { if (++empty >= 4) break; Thread.sleep(150) }
             onTick((System.currentTimeMillis() - t0) / 1000.0 / seconds)

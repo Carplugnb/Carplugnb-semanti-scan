@@ -25,20 +25,24 @@ data class VehicleRecord(
     val transmission: String = "",
     /** 마지막 전체 스캔에서 응답한 제어기 요청 주소(16진)와 그 시각 — 이 차에 실제로 있는 시스템 */
     val ecus: List<String> = emptyList(), val ecusCheckedAt: Long = 0,
+    /** 24V 상용차: 지난번에 말이 통한 통신 방법(TruckLink.code) */
+    val link: String = "",
 ) {
-    val title get() = listOf(brand.label.takeIf { brand != Brand.OTHER }, model.ifBlank { null }, generation.ifBlank { null }, year?.toString()).filterNotNull().joinToString(" ").ifBlank { "차종 미지정" }
+    /** 세대 이름. 세대가 하나뿐이라 차종과 같은 이름이면 두 번 적지 않게 비워요 */
+    val gen get() = generation.takeIf { it != model }.orEmpty()
+    val title get() = listOf(brand.label.takeIf { brand != Brand.OTHER }, model.ifBlank { null }, gen.ifBlank { null }, year?.toString()).filterNotNull().joinToString(" ").ifBlank { "차종 미지정" }
     val engine get() = engineLabel.ifBlank { null } ?: listOfNotNull(fuel.ifBlank { null }, displacementL?.let { "%.1fL".format(it) }, cylinders?.let { "${it}기통" }).joinToString(" · ")
     fun toMap(): Map<String, Any?> = mapOf("id" to id, "plate" to plate, "vin" to vin, "brand" to brand.name, "model" to model, "year" to year, "fuel" to fuel,
         "displacementL" to displacementL, "cylinders" to cylinders, "mileageKm" to mileageKm, "memo" to memo, "updatedAt" to updatedAt, "lastSummary" to lastSummary,
         "generation" to generation, "engineLabel" to engineLabel, "vinSource" to vinSource, "transmission" to transmission,
-        "ecus" to ecus, "ecusCheckedAt" to ecusCheckedAt)
+        "ecus" to ecus, "ecusCheckedAt" to ecusCheckedAt, "link" to link)
     companion object {
         fun fromMap(m: Map<String, Any?>) = VehicleRecord(m.str("id") ?: "v${System.nanoTime()}", m.str("plate") ?: "", m.str("vin") ?: "",
             runCatching { Brand.valueOf(m.str("brand") ?: "OTHER") }.getOrDefault(Brand.OTHER), m.str("model") ?: "", (m["year"] as? Number)?.toInt(),
             m.str("fuel") ?: "", (m["displacementL"] as? Number)?.toDouble(), (m["cylinders"] as? Number)?.toInt(), (m["mileageKm"] as? Number)?.toInt(),
             m.str("memo") ?: "", (m["updatedAt"] as? Number)?.toLong() ?: 0, m.str("lastSummary") ?: "",
             m.str("generation") ?: "", m.str("engineLabel") ?: "", m.str("vinSource") ?: "", m.str("transmission") ?: "",
-            (m["ecus"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(), (m["ecusCheckedAt"] as? Number)?.toLong() ?: 0)
+            (m["ecus"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(), (m["ecusCheckedAt"] as? Number)?.toLong() ?: 0, m.str("link") ?: "")
         /** VIN 이 같으면 같은 차, 아니면 차량번호로 */
         fun upsert(list: List<VehicleRecord>, r: VehicleRecord): List<VehicleRecord> {
             val i = list.indexOfFirst { (r.vin.isNotBlank() && it.vin == r.vin) || (r.plate.isNotBlank() && it.plate == r.plate) || it.id == r.id }
@@ -47,7 +51,7 @@ data class VehicleRecord(
                 displacementL = r.displacementL ?: o.displacementL, cylinders = r.cylinders ?: o.cylinders, mileageKm = r.mileageKm ?: o.mileageKm,
                 memo = r.memo.ifBlank { o.memo }, lastSummary = r.lastSummary.ifBlank { o.lastSummary },
                 generation = r.generation.ifBlank { o.generation }, engineLabel = r.engineLabel.ifBlank { o.engineLabel }, vinSource = r.vinSource.ifBlank { o.vinSource },
-                transmission = r.transmission.ifBlank { o.transmission }, ecus = r.ecus.ifEmpty { o.ecus }, ecusCheckedAt = maxOf(r.ecusCheckedAt, o.ecusCheckedAt)) }
+                transmission = r.transmission.ifBlank { o.transmission }, ecus = r.ecus.ifEmpty { o.ecus }, ecusCheckedAt = maxOf(r.ecusCheckedAt, o.ecusCheckedAt), link = r.link.ifBlank { o.link }) }
             return (listOf(merged) + list.filterIndexed { j, _ -> j != i }).sortedByDescending { it.updatedAt }.take(300)
         }
     }

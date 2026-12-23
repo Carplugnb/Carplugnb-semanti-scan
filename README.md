@@ -52,7 +52,7 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 - **Extended sensors** — manufacturer items from the community [OBDb](https://github.com/OBDb) definitions, a finder that searches for items that answer and guesses their meaning, and your own items with a formula. Read requests only; any of them can go into the live graph.
 - **Actuator tests and special functions** — OBD Mode 08, public lamp/defogger definitions for four EV models, and definitions you load yourself; otherwise the built-in guide explains how to do the job without a scan tool, where that is possible.
 - **Battery and charging** (rest, cranking and charging voltage), **sound and vibration** (peaks matched to engine and wheel orders with live rpm and speed, before/after and spot A/B comparison, Bluetooth earbuds as a probe mic), **system information** (part numbers, software, Mode 09).
-- **Trucks, buses and machines (SAE J1939)** — active/previous faults as SPN + FMI, VIN, broadcast values and DM11. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; 12 V-only clones can be destroyed.**
+- **24 V trucks and buses** — pick a Hyundai or Kia truck or bus (Mighty, Mega Truck, Pavise, Xcient, County, Universe, Granbird and others) and the app finds what the vehicle speaks (OBD-II, WWH-OBD for Euro VI, SAE J1939 broadcasts or K-line), then code scan, clearing, live data and guided diagnosis work as on a car. SPN + FMI codes are explained; air pressure, AdBlue and gearbox values are included. Tested on simulated trucks only, **not yet on a real one**. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; a 12 V-only adapter burns out.**
 
 ### Reference and records
 

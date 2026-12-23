@@ -110,7 +110,7 @@ object DiagnosticTools {
             val series = HashMap<String, MutableList<Double>>()
             val t0 = System.currentTimeMillis()
             while (System.currentTimeMillis() - t0 < secs * 1000L) {
-                o.readPids(defs).filter { it.ecu == "7E8" || it.ecu.endsWith("10") || defs.size < 3 }.forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                ObdService.engineOnly(o.readPids(defs)).forEach { series.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
             }
             val real = (System.currentTimeMillis() - t0) / 1000.0
             mapOf("seconds" to real, "engine" to guess.kind.label, "samples" to series.mapValues { it.value.size },
@@ -176,7 +176,7 @@ object DiagnosticTools {
                 "Read it before you explain how to check or repair something. The numbers are typical figures, so a service manual value wins.",
             Schema.obj("query" to Schema.str("Symptom, part or test in Korean, e.g. '연료 보정 공회전에서만 높음' or a fault code"), "k" to Schema.int("Max notes", 1, 6), required = listOf("query"))) { a ->
             val q = a.str("query")!!; val craft = dev.semanti.scan.core.diag.Craft.default; val kind = dev.semanti.scan.core.obd.EngineKind.current; val k = a.int("k") ?: 3
-            val code = Regex("[PCBU][0-9A-F]{4}", RegexOption.IGNORE_CASE).find(q)?.value
+            val code = Regex("[PCBU][0-9A-F]{4}", RegexOption.IGNORE_CASE).find(q)?.value ?: dev.semanti.scan.core.j1939.SpnText.findIn(q).firstOrNull()
             (code?.let { craft.forCode(it, kind = kind) }.orEmpty() + craft.search(q, k, kind).map { it.note }).distinct().take(k)
                 .map { mapOf("title" to it.title, "area" to it.area, "bottomLine" to it.key, "why" to it.why, "steps" to it.shop, "trap" to it.trap, "values" to it.spec) }
                 .ifEmpty { throw ElmException("맞는 글이 없어요. 부품이나 증상 이름으로 다시 찾아 주세요") }
@@ -224,7 +224,7 @@ object DiagnosticTools {
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
 
         reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
-            "Heavy-duty trucks/buses/construction machines (SAE J1939, usually a 9-pin Deutsch connector via adapter cable). BEFORE calling, warn the user in Korean: most heavy vehicles are 24 V, and a 12 V-only ELM327 can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Switches the adapter to J1939, listens to broadcasts, and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
+            "Raw SAE J1939 view of a heavy truck/bus. NOT the first step: when a 24 V commercial vehicle is selected (or the adapter reads over 16 V) the app already finds its protocol by itself, and full_scan, sensor_diagnose, data_capture, clear tools and diagnose all work on it like on a car (codes look like 'SPN 3251 FMI 0'). Use this for lamps, component IDs or every broadcasting module. If the user has not connected yet, warn in Korean: heavy vehicles are 24 V and a 12 V-only adapter can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Listens to broadcasts and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
             Schema.obj("seconds" to Schema.int("Listen time 1-10 s (default 3)", 1, 10))) { a ->
             dev.semanti.scan.core.j1939.J1939.scan(elm(), (a.int("seconds") ?: 3).toDouble()) })
 
@@ -317,10 +317,12 @@ object DiagnosticTools {
             Schema.obj("code" to Schema.str("DTC, e.g. P1326"), "description" to Schema.str("Korean one-liner in your own words"),
                 "source" to Schema.str("Where it came from, e.g. 기아 정비지침서 · 2021 K5"), required = listOf("code", "description"))) { a ->
             val code = (a.str("code") ?: "").uppercase().trim()
-            require(Regex("[PCBU][0-9A-F]{4}").matches(code.take(5)) && code.length in 5..8) { "고장코드 형식이 아니에요: $code" }
+            val spn = dev.semanti.scan.core.j1939.SpnText.of(code) != null
+            require(spn || Regex("[PCBU][0-9A-F]{4}").matches(code.take(5)) && code.length in 5..8) { "고장코드 형식이 아니에요: $code" }
             val text = (a.str("description") ?: "").trim().take(80)
             require(text.length >= 4) { "설명이 너무 짧아요" }
-            mapOf("saved" to host.saveDtcNote(code.take(5), text, (a.str("source") ?: "AI").take(60)), "code" to code.take(5), "description" to text)
+            val key = dev.semanti.scan.core.obd.DtcText.key(code)
+            mapOf("saved" to host.saveDtcNote(key, text, (a.str("source") ?: "AI").take(60)), "code" to key, "description" to text)
         })
 
         reg.add(ToolSpec("recall_lookup", "리콜·결함 신고 조회",

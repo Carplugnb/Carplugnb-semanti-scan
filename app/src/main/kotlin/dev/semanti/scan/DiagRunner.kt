@@ -165,7 +165,7 @@ object DiagRunner {
             try {
                 Thread.sleep(1500)
                 when {
-                    t.special == "crank" -> { Thread.sleep(2000); car.demoCrank() }
+                    t.special == "crank" -> { car.demoRest(); Thread.sleep(2000); car.demoCrank() }
                     t.special == "sweep" -> { for (i in 0..20) { car.demoPedal = i * 5.0; Thread.sleep(150) }; for (i in 20 downTo 0) { car.demoPedal = i * 5.0; Thread.sleep(120) } }
                     (t.rpm?.first ?: 0) > 1500 -> { for (i in 1..8) { car.demoPedal = i * 5.0; Thread.sleep(120) }; Thread.sleep(60_000) }
                 }

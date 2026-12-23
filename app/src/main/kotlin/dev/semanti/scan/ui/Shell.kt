@@ -106,6 +106,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.heavy.Volts
 import dev.semanti.scan.core.vehicle.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,7 +146,7 @@ private fun VehicleInfo(system: String?, modifier: Modifier, fill: Boolean) {
     val cs = MaterialTheme.colorScheme; val ty = MaterialTheme.typography
     // 차 이름은 진하게, 세대·연식·엔진은 옅게
     val name = veh?.let { v -> listOf(v.brand.label.takeIf { v.brand != Brand.OTHER }, v.model) } ?: listOf(c.brand.label.takeIf { c.brand != Brand.OTHER })
-    val more = veh?.let { v -> listOf(v.generation, v.year?.toString(), v.engineLabel.ifBlank { v.engine }) } ?: listOf(c.modelYear?.toString())
+    val more = veh?.let { v -> listOf(v.gen, v.year?.toString(), v.engineLabel.ifBlank { v.engine }) } ?: listOf(c.modelYear?.toString())
     val head = name.filterNot { it.isNullOrBlank() }.joinToString(" "); val tail = (more + system.takeIf { !fill }).filterNot { it.isNullOrBlank() }.joinToString("  ")
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f, fill = fill).height(48.dp).clip(MaterialTheme.shapes.small).clickable { Ui.selectVehicle.value = true }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +160,7 @@ private fun VehicleInfo(system: String?, modifier: Modifier, fill: Boolean) {
         // 다른 화면에 가 있어도 도는 일: 누르면 그 화면으로
         hunt.job?.takeIf { place.tool?.startsWith("signals") != true }?.let { j -> TextButton(onClick = { Ui.openTool("signals:${j.tab}") }) { Text("${j.label} ${(hunt.frac * 100).toInt()}%", maxLines = 1) } }
         // 통신 칩: 이어져 있으면 전압까지 한 칸에 보여 줘서 좁은 폰에서도 차 이름이 잘리지 않아요
-        val lost = !c.connected; val demo = AppGraph.demoCar != null; val busy = c.busy != null; val volt = c.voltage.takeIf { !lost }; val weak = volt != null && (volt < 11.8 || volt > 16)
+        val lost = !c.connected; val demo = AppGraph.demoCar != null; val busy = c.busy != null; val volt = c.voltage.takeIf { !lost }; val weak = volt != null && if (!Volts.truck) volt < 11.8 || volt > 16 else if (Volts.converted(volt)) volt < 11.0 else volt < 23.6 || volt > 30
         val (bg, fg) = when { weak || lost && !busy -> cs.errorContainer to cs.onErrorContainer; !lost && demo -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> Color.Transparent to cs.onSurface }
         AssistChip(onClick = { if (lost) scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } else Ui.openSettings("link") }, enabled = !busy || !lost, modifier = Modifier.padding(start = 8.dp).animateContentSize(tween(200, easing = Motion.Standard)),
             label = { Text(if (!lost) listOfNotNull(if (demo) "데모" else if (volt == null) "연결됨" else null, volt?.let { "%.1fV".format(it) }).joinToString(" ") else if (busy) "연결 중…" else "통신 끊김 · 연결", maxLines = 1) },

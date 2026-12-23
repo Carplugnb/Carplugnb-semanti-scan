@@ -1,5 +1,7 @@
 package dev.semanti.scan.core.diag
 
+import dev.semanti.scan.core.heavy.Volts
+
 import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.obd.DtcText
@@ -52,10 +54,10 @@ object Reads {
     private fun fmt(d: PidDef, v: Double) = (if (d.unit in setOf("rpm", "km", "km/h", "s", "회", "°C", "kPa", "min")) "%.0f".format(v) else if (d.unit == "V") "%.2f".format(v) else "%.1f".format(v)) + d.unit
 
     private fun pids(o: ObdService, defs: List<PidDef>): ReadOut {
-        val kind = o.engineKind(); val ref = RefRanges.forKind(kind)
+        o.engineKind(); val ref = RefRanges.current
         val rpmDef = dev.semanti.scan.core.obd.Pids.find("rpm")!!
         val all = (defs + rpmDef).distinctBy { it.key }
-        val got = (0 until 4).flatMap { o.readPids(all) }.filter { it.ecu == "7E8" || it.ecu.endsWith("10") }.groupBy { it.def.key }.mapValues { e -> e.value.first().def to e.value.map { it.value }.average() }
+        val got = (0 until 4).flatMap { ObdService.engineOnly(o.readPids(all)) }.groupBy { it.def.key }.mapValues { e -> e.value.first().def to e.value.map { it.value }.average() }
         val running = (got["rpm"]?.second ?: 0.0) > 400
         val rows = defs.map { d -> val v = got[d.key]?.second
             if (v == null) Row(d.name, "안 나와요", Level.INFO, "이 차가 보내지 않는 항목이에요")
@@ -76,13 +78,15 @@ object Reads {
     private fun battery(elm: ElmConnection, o: ObdService): ReadOut {
         val v = o.readPids(listOfNotNull(dev.semanti.scan.core.obd.Pids.find("rpm"), dev.semanti.scan.core.obd.Pids.find("ecu_voltage")))
         val rpm = v.firstOrNull { it.def.key == "rpm" }?.value ?: 0.0; val ev = o.engineKind() == EngineKind.EV
-        val ecu = v.firstOrNull { it.def.key == "ecu_voltage" }?.value; val port = elm.batteryVoltage(); val x = ecu ?: port
+        val ecu = v.firstOrNull { it.def.key == "ecu_voltage" }?.value; val port = elm.batteryVoltage(); val real = ecu ?: port
         val run = rpm > 400
-        val (txt, lv) = when { x == null -> "전압을 읽지 못했어요" to Level.INFO
+        // 24V 상용차는 반으로 나눠 12V 기준과 견줘요
+        val made = Volts.converted(real); val x = real?.div(Volts.k(real)); fun ref(v: Double) = Volts.t(v, real)
+        val (txt, lv) = when { x == null -> "전압을 읽지 못했어요" to Level.INFO; made -> Volts.CONVERTED to Level.INFO
             run || ev -> when { x > 15 -> "과충전이에요. 발전기 레귤레이터를 봐야 해요" to Level.BAD; x >= 13.2 -> "충전은 정상이에요" to Level.OK; else -> "충전 전압이 낮아요. 전기를 많이 켜고 다시 재 보세요" to Level.WARN }
             else -> when { x >= 12.4 -> "시동 끈 전압은 충분해요" to Level.OK; x >= 12.1 -> "조금 모자라요. 충전한 뒤 다시 재 보세요" to Level.WARN; else -> "배터리가 약해요" to Level.BAD } }
-        return ReadOut("배터리·충전", txt, listOfNotNull(Row("상태", if (run) "시동 중(${rpm.toInt()}rpm)" else "시동 꺼짐"), x?.let { Row(if (run) "충전 전압" else "배터리 전압", "%.1fV".format(it), lv, if (run) "정상 13.5~14.8V" else "정상 12.4V 이상") },
-            Row("더 보려면", if (run) "시동을 끄고 1시간 뒤 다시 재면 배터리 힘을 봐요" else "시동을 걸 때 전압이 9.6V 아래로 떨어지는지 봐요", null)))
+        return ReadOut("배터리·충전", txt, listOfNotNull(Row("상태", if (run) "시동 중(${rpm.toInt()}rpm)" else "시동 꺼짐"), real?.let { Row(if (made) "단자 전압" else if (run) "충전 전압" else "배터리 전압", "%.1fV".format(it), lv, if (made) "" else if (run) "정상 ${ref(13.5)}~${ref(14.8)}V" else "정상 ${ref(12.4)}V 이상") },
+            Row("더 보려면", if (run) "시동을 끄고 1시간 뒤 다시 재면 배터리 힘을 봐요" else "시동을 걸 때 전압이 ${ref(9.6)}V 아래로 떨어지는지 봐요", null)))
     }
 
     private fun present(o: ObdService, report: ScanReport?, kb: Kb): ReadOut {

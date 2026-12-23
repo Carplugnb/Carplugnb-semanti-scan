@@ -161,7 +161,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
                 Step("변속기")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
-                    dev.semanti.scan.core.vehicle.Fit.TRANSMISSIONS.forEach { t ->
+                    dev.semanti.scan.core.vehicle.Fit.transmissions(r).forEach { t ->
                         PickChip(selected = (r.transmission.ifBlank { auto }) == t, onClick = { r = r.copy(transmission = if (r.transmission == t) "" else t) }, label = { Text(t) })
                     }
                 }

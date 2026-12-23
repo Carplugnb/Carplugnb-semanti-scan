@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.Http
+import dev.semanti.scan.core.heavy.HeavyEcus
 import dev.semanti.scan.core.data.HkDtc
 import dev.semanti.scan.core.data.KoreaRecall
 import dev.semanti.scan.core.data.Nhtsa
@@ -71,14 +72,14 @@ fun EcuInfoScreen() {
     val list = remember(report, place.system) {
         val live = report?.systems?.filter { it.state != SystemResult.State.NO_RESPONSE && it.state != SystemResult.State.SKIPPED }?.map { it.tx to it.name }.orEmpty()
         val cur = place.system?.let { "%03X".format(it.first) to it.second }
-        (listOfNotNull(cur) + live).distinctBy { it.first }.ifEmpty { listOf("7E0" to "엔진 ECM", "7E1" to "자동변속기 TCM") }
+        (listOfNotNull(cur) + live).distinctBy { it.first }.ifEmpty { if (dev.semanti.scan.core.heavy.Volts.truck) AppGraph.systems(AppGraph.conn.value.brand).take(4).map { (a, n) -> "%03X".format(a) to n } else listOf("7E0" to "엔진 ECM", "7E1" to "자동변속기 TCM") }
     }
     var tx by remember { mutableStateOf(list.first().first) }
     var busy by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     fun read(t: List<String>) {
         busy = "읽는 중…"; err = null
-        scope.readCar({ e -> val u = UdsService(e); t.forEachIndexed { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { UdsExtras.ident(u, x) }.getOrElse { emptyList() }; scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to r } } }) { r -> busy = null; err = r.exceptionOrNull()?.message }
+        scope.readCar({ e -> t.forEachIndexed { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { HeavyEcus.ident(e, x) }.getOrElse { emptyList() }; scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to r } } }) { r -> busy = null; err = r.exceptionOrNull()?.message }
     }
     LaunchedEffect(Unit) { if (AppGraph.elm != null && place.system != null) read(listOf(tx)) }
     ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
@@ -86,7 +87,7 @@ fun EcuInfoScreen() {
         TableHead { HeadCell("시스템", Modifier.weight(1f)); HeadCell("주소", Modifier.width(col(72))); HeadCell("읽은 항목", Modifier.width(col(72))) }
         list.forEachIndexed { i, (t, n) ->
             val r = got.firstOrNull { it.first == t }?.second
-            TableRow(i, selected = tx == t, onClick = { tx = t; if (r == null && busy == null) read(listOf(t)) }) { Text(n, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge); Text(t, Modifier.width(col(72)), style = MaterialTheme.typography.bodyMedium); Text(r?.let { "${it.size}" } ?: "–", Modifier.width(col(72))) }
+            TableRow(i, selected = tx == t, onClick = { tx = t; if (r == null && busy == null) read(listOf(t)) }) { Text(n, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge); Text(HeavyEcus.shown(t), Modifier.width(col(72)), style = MaterialTheme.typography.bodyMedium); Text(r?.let { "${it.size}" } ?: "–", Modifier.width(col(72))) }
             if (tx == t && r != null) { if (r.isEmpty()) Note("이 제어기는 사양을 답하지 않아요"); r.forEachIndexed { k, m -> KvRow(k, m.str("name") ?: "", m.str("value") ?: "") } }
         }
         if (report == null) Note("고장코드 검색을 한 번 하면 이 차에 있는 시스템이 모두 나와요.")
@@ -116,14 +117,14 @@ fun DtcLookupScreen(activity: MainActivity) {
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
-            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · 촉매 · 캠축 센서)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · SPN 3251 · 촉매)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS, Brand.CHEVROLET, Brand.RENAULT_KOREA, Brand.KGM, Brand.OTHER).forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == Brand.OTHER) "그 밖" else b.label) }) } }
         }
         if (busy) StatusLine("찾는 중…")
         LazyColumn(Modifier.weight(1f)) {
             if (q.isBlank()) item { EmptyBody("코드 앞자리만 넣어도 돼요", "앱 안 자료에서 찾아요(인터넷 필요 없음). 뜻을 모르는 제조사 코드는 '모름'이라고 나와요") }
             else if (hits.isEmpty() && !busy) item { val c = q.trim().uppercase()
-                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c)) { TableRow(0) { Text(c, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P·C·B·U 로 시작하는 5자리 코드나 부품 이름으로 찾아 보세요") }
+                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c) || dev.semanti.scan.core.j1939.SpnText.of(c) != null) { TableRow(0) { Text(c, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P0420 같은 코드, 상용차 SPN 번호, 부품 이름으로 찾을 수 있어요") }
             items(hits.size) { i -> val h = hits[i]
                 Column {
                     TableRow(i, selected = open == h.code, onClick = { open = if (open == h.code) null else h.code }) { Text(h.code, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(term(h.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }

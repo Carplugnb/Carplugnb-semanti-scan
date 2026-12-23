@@ -83,7 +83,8 @@ fun ActuatorScreen() {
     val lastState = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
 
     class Act(val id: String, val name: String, val sub: String, val cond: String, val max: Int, val blocked: String?, val go: (Int) -> Unit)
-    val acts = (if (focusHex == null || focusHex == "7E0" || allSystems) ActuatorSafety.MODE08.map { t -> Act("m08_${t.tid}", t.name, "표준 시험 · ${t.note}", "정차 · IG ON", 0, null) { run(t.name) { it.runMode08(t.tid) } } } else emptyList()) +
+    val truck = dev.semanti.scan.core.vehicle.Catalog.isTruck(vehicle)
+    val acts = (if (!truck && (focusHex == null || focusHex == "7E0" || allSystems)) ActuatorSafety.MODE08.map { t -> Act("m08_${t.tid}", t.name, "표준 시험 · ${t.note}", "정차 · IG ON", 0, null) { run(t.name) { it.runMode08(t.tid) } } } else emptyList()) +
         (builtIn + tests).filter { focusHex == null || allSystems || it.ecu.equals(focusHex, true) }.map { t ->
             val v = ActuatorSafety.check(t)
             Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n) } }
@@ -122,7 +123,7 @@ fun ActuatorScreen() {
                     }
                 }
                 item {
-                    if (builtIn.isEmpty() && tests.isEmpty()) Text("이 차종에 맞는 제조사 구동 정의가 아직 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 확인된 정의(JSON)는 '정의 넣기'로 추가할 수 있어요.",
+                    if (builtIn.isEmpty() && tests.isEmpty()) Text(if (truck) "상용차 제어기에 맞는 구동 정의가 아직 없어요. 승용차용 정의는 제어기 주소가 달라서 보내지 않아요." else "이 차종에 맞는 제조사 구동 정의가 아직 없어요. 앱에 든 공개 정의는 쏘울 EV · 니로 EV(DE) · 코나 일렉트릭(OS) · 아이오닉 일렉트릭(2019~)의 등화·열선뿐이에요. 확인된 정의(JSON)는 '정의 넣기'로 추가할 수 있어요.",
                         Modifier.padding(horizontal = sidePad, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     log.forEach { Text("· $it", Modifier.padding(horizontal = sidePad, vertical = 1.dp), style = MaterialTheme.typography.bodySmall) }
                 }

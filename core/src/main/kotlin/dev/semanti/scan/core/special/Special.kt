@@ -135,6 +135,7 @@ class SpecialRunner(private val elm: ElmConnection) {
     /** confirm: 사람 확인이 필요한 단계에서 불러요(false 면 중단). */
     fun run(f: SpecialFunction, confirm: (String) -> Boolean, onLog: (String) -> Unit = {}): Result {
         val v = Special.check(f); if (!v.ok) throw SecurityException(v.reason)
+        dev.semanti.scan.core.actuator.notForTruck(elm, f.ecu)
         val log = mutableListOf<String>()
         fun say(s: String) { log += s; onLog(s) }
         val (pre, msgs) = ActuatorRunner(elm).preconditions(f.engine)

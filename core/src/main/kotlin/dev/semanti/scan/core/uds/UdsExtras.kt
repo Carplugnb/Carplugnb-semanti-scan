@@ -36,6 +36,7 @@ object UdsExtras {
      * 안의 DID 길이는 제조사 자료가 있어야 정확히 나눠요. 하나짜리 레코드는 DID+값으로, 나머지는 원본으로 돌려줘요.
      */
     fun snapshot(uds: UdsService, tx: String, code: String, ftb: String?): Map<String, Any?> {
+        if (code.startsWith("SPN")) return mapOf("ok" to false, "reason" to "상용차(SPN) 코드는 이 방식으로 읽지 않아요")
         val r = uds.request(tx, "1904" + dtcHex(code, ftb) + "FF")
         val d = r.data?.map { it.toInt() and 0xFF } ?: return mapOf("ok" to false, "reason" to (r.nrc?.let { UdsResponse.nrcName(it) } ?: r.note))
         // 59 04 DTC(3) 상태 [레코드번호 식별자개수 DID(2) 데이터…]…
@@ -56,6 +57,7 @@ object UdsExtras {
      * 레코드 번호가 1,2,3… 순서로 1바이트씩이면 그렇게 나눠요. 레코드 뜻은 제조사마다 달라요.
      */
     fun extended(uds: UdsService, tx: String, code: String, ftb: String?): Map<String, Any?> {
+        if (code.startsWith("SPN")) return mapOf("ok" to false, "reason" to "상용차(SPN) 코드는 이 방식으로 읽지 않아요")
         val r = uds.request(tx, "1906" + dtcHex(code, ftb) + "FF")
         val d = r.data?.map { it.toInt() and 0xFF } ?: return mapOf("ok" to false, "reason" to (r.nrc?.let { UdsResponse.nrcName(it) } ?: r.note))
         val rest = d.drop(6)

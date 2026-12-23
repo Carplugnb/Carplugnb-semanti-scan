@@ -1,5 +1,7 @@
 package dev.semanti.scan.core.obd
 
+import dev.semanti.scan.core.heavy.Volts
+
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -58,24 +60,26 @@ object SensorDiagnosis {
         val engineOn = if (rpmS.isEmpty()) 0.0 else rpmS.count { it > 400 }.toDouble() / rpmS.size
 
         // 전압
-        avg("ecu_voltage")?.let { v ->
+        avg("ecu_voltage")?.let { real ->
+            // 24V 상용차는 반으로 나눠 12V 기준과 견주고, 보여 줄 때는 잰 값과 두 배 한 기준을 적어요
+            val v = real / Volts.k(real); fun ref(x: Double) = Volts.t(x, real)
             when {
                 ev || (hybrid && !running) -> when {
-                    v > 15.0 -> out += Finding("보조배터리 전압", Level.BAD, "과충전이에요. 저전압 컨버터(LDC) 점검", "${f1(v)} V")
-                    v >= 13.0 -> out += Finding("보조배터리 전압", Level.OK, "READY 상태에서 12V 충전(LDC) 정상", "${f1(v)} V")
-                    v < 12.2 -> out += Finding("보조배터리 전압", Level.WARN, "전압이 낮아요. READY 가 아니면 보조배터리 방전·노화, READY 인데 이러면 LDC 점검", "${f1(v)} V (READY 기준 13.0 이상)")
-                    else -> out += Finding("보조배터리 전압", Level.INFO, "READY 가 아닌 상태의 전압이에요(READY 에서는 13V 위로 올라야 해요)", "${f1(v)} V")
+                    v > 15.0 -> out += Finding("보조배터리 전압", Level.BAD, "과충전이에요. 저전압 컨버터(LDC) 점검", "${f1(real)} V")
+                    v >= 13.0 -> out += Finding("보조배터리 전압", Level.OK, "READY 상태에서 보조배터리 충전(LDC) 정상", "${f1(real)} V")
+                    v < 12.2 -> out += Finding("보조배터리 전압", Level.WARN, "전압이 낮아요. READY 가 아니면 보조배터리 방전·노화, READY 인데 이러면 LDC 점검", "${f1(real)} V (READY 기준 ${ref(13.0)} 이상)")
+                    else -> out += Finding("보조배터리 전압", Level.INFO, "READY 가 아닌 상태의 전압이에요(READY 에서는 13V 위로 올라야 해요)", "${f1(real)} V")
                 }
                 running -> when {
-                    v > 15.0 -> out += Finding("충전 전압", Level.BAD, "과충전이에요. 발전기 레귤레이터 점검", "${f1(v)} V")
-                    v >= 13.2 -> out += Finding("충전 전압", Level.OK, "충전 정상", "${f1(v)} V")
+                    v > 15.0 -> out += Finding("충전 전압", Level.BAD, "과충전이에요. 발전기 레귤레이터 점검", "${f1(real)} V")
+                    v >= 13.2 -> out += Finding("충전 전압", Level.OK, "충전 정상", "${f1(real)} V")
                     // 배터리 센서로 발전을 조절하는 차는 충전을 쉬는 동안 12V 대가 정상이라 바로 '이상'으로 보지 않아요
-                    v >= 12.3 -> out += Finding("충전 전압", Level.WARN, "시동 중인데 전압이 낮게 나와요. 발전 제어(배터리 센서) 차는 충전을 쉬는 동안 이럴 수 있어요 — 전조등·열선을 켜고 다시 재서 13.2V 위로 오르는지 보세요", "${f1(v)} V (기준 13.5~14.8)")
-                    else -> out += Finding("충전 전압", Level.BAD, "시동 중인데 전압이 낮아요. 발전기·배선·벨트 점검", "${f1(v)} V (기준 13.5~14.8)")
+                    v >= 12.3 -> out += Finding("충전 전압", Level.WARN, "시동 중인데 전압이 낮게 나와요. 발전 제어(배터리 센서) 차는 충전을 쉬는 동안 이럴 수 있어요 — 전조등·열선을 켜고 다시 재서 ${ref(13.2)}V 위로 오르는지 보세요", "${f1(real)} V (기준 ${ref(13.5)}~${ref(14.8)})")
+                    else -> out += Finding("충전 전압", Level.BAD, "시동 중인데 전압이 낮아요. 발전기·배선·벨트 점검", "${f1(real)} V (기준 ${ref(13.5)}~${ref(14.8)})")
                 }
                 else -> when {
-                    v < 12.2 -> out += Finding("배터리 전압", Level.WARN, "시동 꺼진 상태 전압이 낮아요(방전·노화 의심)", "${f1(v)} V (기준 12.4 이상)")
-                    else -> out += Finding("배터리 전압", Level.OK, "시동 전 전압 정상", "${f1(v)} V")
+                    v < 12.2 -> out += Finding("배터리 전압", Level.WARN, "시동 꺼진 상태 전압이 낮아요(방전·노화 의심)", "${f1(real)} V (기준 ${ref(12.4)} 이상)")
+                    else -> out += Finding("배터리 전압", Level.OK, "시동 전 전압 정상", "${f1(real)} V")
                 }
             }
         }

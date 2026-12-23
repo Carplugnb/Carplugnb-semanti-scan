@@ -93,7 +93,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
 
     val steps = narrowWindow || shortWindow   // 한 단계씩 고르는 배치(칸 이름은 탭에 있어요)
     val brandCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "제조사", Brand.entries.toList(), { it.label }, r.brand, m) { b -> if (b != r.brand) r = edited(r.copy(brand = b, model = "", generation = "", engineLabel = "", year = null)); step = 1 } }
-    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "차종", Models.BY_BRAND[r.brand].orEmpty(), { it }, r.model, m, "이 제조사는 목록이 없어요.\n'상세 입력'에서 직접 적어 주세요") { x ->
+    val modelCol: @Composable (Modifier) -> Unit = { m -> Zone(if (steps) "" else "차종", Models.BY_BRAND[r.brand].orEmpty(), { it }, r.model, m, "이 제조사는 목록이 없어요.\n'상세 입력'에서 직접 적어 주세요", { if (Catalog.isTruck(r.brand, it)) "24V" else "" }) { x ->
         if (x != r.model) r = edited(r.copy(model = x, generation = Catalog.generations(r.brand, x).singleOrNull()?.code ?: Catalog.generationFor(r.brand, x, r.year)?.code ?: "", engineLabel = "")); step = 2 } }
     val genCol: @Composable (Modifier) -> Unit = { m -> Zone("세대", gens.map { it.code }, { c -> gens.first { it.code == c }.label }, r.generation, m, if (r.model.isBlank()) "차종을 먼저 고르세요" else "세대 정보 없음") { c ->
         val g = gens.first { it.code == c }; r = r.copy(generation = c, year = r.year?.takeIf { g.covers(it) }, engineLabel = if (c == r.generation) r.engineLabel else "") } }
@@ -105,13 +105,13 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     }
     val txCol: @Composable (Modifier) -> Unit = { m ->
         val auto = dev.semanti.scan.core.vehicle.Fit.transmission(r.copy(transmission = ""))
-        Zone("변속기", dev.semanti.scan.core.vehicle.Fit.TRANSMISSIONS, { it }, r.transmission.ifBlank { auto }, m) { t -> r = r.copy(transmission = t) }
+        Zone("변속기", dev.semanti.scan.core.vehicle.Fit.transmissions(r), { it }, r.transmission.ifBlank { auto }, m) { t -> r = r.copy(transmission = t) }
     }
 
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogBars()
         val bar = MaterialTheme.colorScheme.surfaceContainer; val short = shortWindow; val rail = short && !narrowWindow; val slot = remember { KeySlot() }
-        val picked = listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.generation, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ")
+        val picked = listOf(r.brand.label.takeIf { r.brand != Brand.OTHER }, r.model, r.gen, r.year?.toString(), r.engineLabel.ifBlank { r.fuel }).filterNot { it.isNullOrBlank() }.joinToString("  ")
         // 두 칸씩 고르는 단계: 낮은 창에서는 옆으로, 폰을 세우면 위아래로 나눠요
         val pair: @Composable (Float, @Composable (Modifier) -> Unit, @Composable (Modifier) -> Unit) -> Unit = { part, one, two ->
             if (short) Row(Modifier.fillMaxSize()) { one(Modifier.weight(part)); VerticalDivider(); two(Modifier.weight(1 - part)) } else Column(Modifier.fillMaxSize()) { one(Modifier.weight(part)); HorizontalDivider(); two(Modifier.weight(1 - part)) }
@@ -163,7 +163,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
 
 /** 고르기 목록 하나: 머리글 + 목록. 열 때 고른 줄이 보이게 */
 @Composable
-private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selected: T?, modifier: Modifier, empty: String = "", onPick: (T) -> Unit) {
+private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selected: T?, modifier: Modifier, empty: String = "", mark: (T) -> String = { "" }, onPick: (T) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val state = rememberLazyListState()
     LaunchedEffect(list) { val i = list.indexOf(selected); if (i > 3) state.scrollToItem(i - 2) }
@@ -178,6 +178,7 @@ private fun <T> Zone(title: String, list: List<T>, label: (T) -> String, selecte
                     Row(Modifier.fillMaxWidth().background(if (on) cs.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent).clickable { onPick(x) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(label(x), Modifier.weight(1f), color = if (on) cs.onSecondaryContainer else cs.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        mark(x).takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium, color = if (on) cs.onSecondaryContainer else cs.onSurfaceVariant) }
                         if (on) Icon(Icons.Filled.Check, null, tint = cs.onSecondaryContainer)
                     }
                 }

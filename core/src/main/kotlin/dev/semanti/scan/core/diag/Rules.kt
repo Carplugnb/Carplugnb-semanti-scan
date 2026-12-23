@@ -1,5 +1,7 @@
 package dev.semanti.scan.core.diag
 
+import dev.semanti.scan.core.heavy.Volts
+
 import dev.semanti.scan.core.data.ObdEx
 import dev.semanti.scan.core.obd.EngineKind
 import kotlin.math.abs
@@ -116,13 +118,14 @@ object Rules {
         f.idle["iat"]?.avg?.let { t -> if (t <= -35) out += Ev("흡기 온도가 ${f0(t)}℃ 로 나와요 — 센서선이 끊긴 값이에요", w("_wire@iat" to 1.4, "_sensor@iat" to 0.6)) else if (t >= 125) out += Ev("흡기 온도가 ${f0(t)}℃ 로 나와요 — 센서선이 단락된 값이에요", w("_wire@iat" to 1.2, "_sensor@iat" to 0.8)) }
 
         // 전압
-        f.voltage?.let { v ->
-            val s = "${f1(v)}V"
+        // 24V 상용차는 반으로 나눠 12V 기준과 견줘요. 변환 젠더가 만든 전압은 배터리 상태를 말해 주지 않으니 근거로 쓰지 않아요
+        f.voltage?.takeUnless { Volts.converted(it) }?.let { real ->
+            val s = "${f1(real)}V"; val v = real / Volts.k(real); fun ref(x: Double) = Volts.t(x, real)
             when {
                 f.running && v > 15.0 -> out += Ev("시동 중 전압 $s — 과충전이에요", w("alt" to 2.4, "batt" to -0.5, "belt" to -1.5))
-                f.running && v < 12.8 -> out += Ev("시동 중 전압 $s — 충전이 모자라요(보통 13.5~14.8V)", w("alt" to 1.4, "belt" to 0.7, "ground" to 0.4, "ibs" to 0.5, "hvsupply" to 1.0, "parasit" to -0.8))
+                f.running && v < 12.8 -> out += Ev("시동 중 전압 $s — 충전이 모자라요(보통 ${ref(13.5)}~${ref(14.8)}V)", w("alt" to 1.4, "belt" to 0.7, "ground" to 0.4, "ibs" to 0.5, "hvsupply" to 1.0, "parasit" to -0.8))
                 f.running && v >= 13.2 -> out += Ev("시동 중 전압 $s — 충전은 정상이에요", w("alt" to -1.8, "belt" to -1.0, "hvsupply" to -1.6, "ibs" to -0.4, "batt" to 0.3, "parasit" to 0.3))
-                !f.running && v < 12.1 -> out += Ev("시동 끈 전압 $s — 배터리가 약해요(12.4V 이상이 좋아요)", w("batt" to 1.2, "parasit" to 0.5, "lowv" to 0.8, "starter" to -0.4))
+                !f.running && v < 12.1 -> out += Ev("시동 끈 전압 $s — 배터리가 약해요(${ref(12.4)}V 이상이 좋아요)", w("batt" to 1.2, "parasit" to 0.5, "lowv" to 0.8, "starter" to -0.4))
                 !f.running && v >= 12.4 -> out += Ev("시동 끈 전압 $s — 충분해요", w("batt" to -0.6))
             }
         }

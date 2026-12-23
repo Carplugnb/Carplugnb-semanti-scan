@@ -10,9 +10,9 @@ import kotlin.random.Random
  * 실제 차에 연결하지 않고도 앱 전체 흐름(맞춤·스캔·라이브·AI 도구)을 돌려 볼 수 있어요.
  */
 class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private val noMode09Vin: Boolean = false,
-                 private val quirks: Quirks = Quirks()) : ElmTransport {
+                 private val quirks: Quirks = Quirks()) : ElmTransport, DemoCar {
     /** 한 번 묻고 답하는 데 걸리는 시간. 느린 블루투스 진단기를 흉내 낼 때 늘려요 */
-    @Volatile var latencyMs = latencyMs
+    @Volatile override var latencyMs = latencyMs
     /**
      * 실차에서 본 어댑터·ECU 버릇(자체 검사용). 기본값은 전부 꺼짐이라 데모 차량은 그대로예요.
      * 현장 기록 2026-12-21 의 v1.5 클론 = noCraReset + maskOk(true), 스타리아 엔진 ECU = manyDtcsOn + bufferFrames, 현대 KMF 상용차 엔진 ECU = pendingOn
@@ -40,11 +40,11 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         }
     }
     /** 데모에서 측정 시험을 보여 줄 때: 가속 페달(0~100) 흉내. 40 이면 약 2500rpm */
-    @Volatile var demoPedal = 0.0
+    @Volatile override var demoPedal = 0.0
     @Volatile private var crankAt = 0L
     private val born = System.currentTimeMillis()
     /** 데모: 지금 시동을 거는 것처럼 전압을 떨어뜨렸다가 충전 전압으로 올려요 */
-    fun demoCrank() { crankAt = System.currentTimeMillis() }
+    override fun demoCrank() { crankAt = System.currentTimeMillis() }
     private fun rv(): Double {
         val t = System.currentTimeMillis() - crankAt
         return if (crankAt == 0L || t > 60_000) 12.4 + rnd.nextDouble() * 0.3 else if (t < 900) 10.4 + rnd.nextDouble() * 0.3 else 14.0 + rnd.nextDouble() * 0.2
@@ -64,10 +64,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private var header = "7DF"; private var rxFilter: String? = null
     private var maskF: Int? = null; private var maskM: Int? = null
     private var cleared = false
-    // J1939(대형 상용차) 모드: ATSP A 로 들어가요. 가상 트럭 엔진(SA 00)이 값과 DM1 을 방송해요.
-    private var lastBroadcast = 0L
+    private var fcUser = false; private var fcHeader = ""
     private var routinePolls = 0
-    private var j1939 = false; private var j1939Pgn: Int? = null; private var j1939Cleared = false
     @Volatile private var monitoring = false
     private var monTick = 0
     private val rnd = Random(7)
@@ -90,44 +88,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         }
     }
 
-    private fun j1939Broadcast(): List<String> {
-        val rpm = (1200 + rnd.nextInt(-20, 20)) * 8
-        val all = listOf(
-            0xF004 to "0CF00400F07D9B%02X%02XFFFFFF".format(rpm and 0xFF, rpm shr 8),
-            0xFEF1 to "18FEF100FF0000FFFFFFFFFF", 0xFEEE to "18FEEE007D46602DFFFFFFFF",
-            0xFEF7 to "18FEF700FFFFFFFF2802FFFF", 0xFEEF to "18FEEF00FFFFFF64FFFFFFFF",
-            0xFECA to (if (j1939Cleared) "18FECA000000000000000000" else "18FECA0004FFB30C1003FFFF"),
-        )
-        return all.filter { j1939Pgn == null || it.first == j1939Pgn }.map { it.second }
-    }
-
-    private fun spaced(l: String, hl: Int) = if (spaces) l.substring(0, hl) + " " + l.substring(hl).chunked(2).joinToString(" ") else l
-
-    /** 여러 패킷(BAM) 응답 */
-    private fun bam(pgn: Int, data: List<Int>): List<String> {
-        val n = (data.size + 6) / 7
-        val cm = "18ECFF00" + listOf(0x20, data.size and 0xFF, data.size shr 8, n, 0xFF, pgn and 0xFF, (pgn shr 8) and 0xFF, pgn shr 16).joinToString("") { "%02X".format(it) }
-        val dts = (0 until n).map { i -> "18EBFF00" + "%02X".format(i + 1) + data.drop(i * 7).take(7).let { it + List(7 - it.size) { 0xFF } }.joinToString("") { "%02X".format(it) } }
-        return listOf(cm) + dts
-    }
-
-    private fun j1939Request(pgn: Int): List<String> = when (pgn) {
-        0xFECA -> j1939Broadcast().filter { it.startsWith("18FECA") }.ifEmpty { listOf("18FECA0004FFB30C1003FFFF") }
-        0xFECB -> bam(0xFECB, listOf(0x00, 0xFF, 0x6E, 0x00, 0x00, 0x02, 0xE1, 0x06, 0x12, 0x01))
-        0xFEEC -> bam(0xFEEC, ("KMFXKS7BP1U123456" + "*").map { it.code })
-        0xFEEB -> bam(0xFEEB, "HYUNDAI*D6CC*E12345*ECU*".map { it.code })
-        0xFED3 -> { j1939Cleared = true; emptyList() }
-        else -> emptyList()
-    }
-
     @Synchronized override fun read(buffer: ByteArray, timeoutMs: Long): Int {
-        if (monitoring && j1939) {
-            val now = System.currentTimeMillis()
-            if (now - lastBroadcast >= 20) {   // 실제 버스처럼 50회/초 정도
-                lastBroadcast = now
-                out.write(j1939Broadcast().joinToString("\r", postfix = "\r") { spaced(it, 8) }.toByteArray(Charsets.US_ASCII))
-            }
-        } else if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
+        if (monitoring) {   // 버스에 도는 가상 프레임(엔진 회전수·휠속도 등)
             monTick++
             val rpm = 3248 + rnd.nextInt(-40, 40)
             val lines = listOf("316" + "%02X%02X%02X00000000".format(0x05, rpm shr 8, rpm and 0xFF), "4B0" + "%04X%04X%04X%04X".format(0, 0, 0, 0))
@@ -154,11 +116,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
 
     private fun respond(raw: String) {
         val c = raw.uppercase().replace(" ", "")
-        if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); j1939Pgn = null; monitoring = true; return }
-        if (c.startsWith("ATMP") && j1939) { if (echo) out.write((raw + "\r").toByteArray(Charsets.US_ASCII)); j1939Pgn = c.substring(4).toIntOrNull(16); monitoring = true; return }
-        if (j1939 && !c.startsWith("AT") && c.length == 6 && c.all { it.isDigit() || it in 'A'..'F' }) {
-            emit(j1939Request(c.toInt(16)).map { spaced(it, 8) }.ifEmpty { listOf("NO DATA") }, raw); return
-        }
+        if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); monitoring = true; return }
         if (c.startsWith("AT")) { emit(listOf(at(c.substring(2), raw)), raw); return }
         if (c.startsWith("ST")) { emit(listOf("?"), raw); return }
         if (c.isEmpty() || !c.all { it.isDigit() || it in 'A'..'F' } || c.length % 2 != 0) { emit(listOf("?"), raw); return }
@@ -181,7 +139,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         // 수신 필터: 마지막에 건 쪽이 이겨요(ATCRA xxx ↔ ATCF/ATCM)
         val all = replies.filter { (src, _) ->
             if (rxFilter != null) src == rxFilter
-            else if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else true }.flatMap { (src, d) -> frames(src, d) }
+            else if (maskF != null && maskM != null) (src.toInt(16) and maskM!!) == (maskF!! and maskM!!) else true }.flatMap { (src, d) -> frames(src, d).let { f -> if (f.size > 1 && fcUser && ecus[fcHeader] != src) f.take(1) else f } }
         val stale = staleLine?.also { staleLine = null }
         val over = quirks.bufferFrames > 0 && all.size > quirks.bufferFrames
         if (over && quirks.staleAfterOverflow) staleLine = all.last()
@@ -192,14 +150,12 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private fun at(a: String, raw: String): String {
         when {
             a == "Z" -> { echo = true; spaces = true; headers = false; header = "7DF"; rxFilter = null; maskF = null; maskM = null; adaptive = true; stHex = 0x32
-                return "\r\rELM327 v1.5" }
+                fcUser = false; return "\r\rELM327 v1.5" }
             a == "I" -> return "ELM327 v1.5"
             a == "E0" -> echo = false; a == "E1" -> echo = true
             a == "S0" -> spaces = false; a == "S1" -> spaces = true
             a == "H0" -> headers = false; a == "H1" -> headers = true
-            a == "DPN" -> return if (j1939) "A" else "A6"
-            a == "SPA" -> { j1939 = true; return "OK" }
-            a.startsWith("SP") -> { j1939 = false }
+            a == "DPN" -> return "A6"
             a == "DP" -> return "AUTO, ISO 15765-4 (CAN 11/500)"
             a == "RV" -> return "%.1fV".format(rv())
             a.startsWith("SH") -> header = a.substring(2).trim()
@@ -211,7 +167,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
             a == "AT0" -> adaptive = false
             a == "AT1" || a == "AT2" -> adaptive = true
             a.startsWith("ST") -> stHex = a.substring(2).trim().toIntOrNull(16) ?: stHex
-            a.startsWith("FCSH") || a.startsWith("FCSD") || a.startsWith("FCSM") -> {}
+            a.startsWith("FCSH") -> fcHeader = a.substring(4); a.startsWith("FCSM") -> fcUser = a.endsWith("1"); a.startsWith("FCSD") -> {}
             else -> {}
         }
         return "OK"

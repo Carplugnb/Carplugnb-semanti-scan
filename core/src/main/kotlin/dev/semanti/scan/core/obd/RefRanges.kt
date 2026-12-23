@@ -24,8 +24,14 @@ object RefRanges {
     fun forKind(kind: EngineKind): Map<String, Range> = when (kind) {
         EngineKind.DIESEL -> DIESEL; EngineKind.HYBRID -> HYBRID; EngineKind.EV -> EV; else -> DEFAULT
     }
-    /** 지금 연결된 차의 엔진 종류에 맞는 기준값 */
-    val current: Map<String, Range> get() = forKind(EngineKind.current)
+    /** 24V 상용차에서 달라지는 것: 전압은 두 배, 대형 디젤은 공회전이 낮고 공기 브레이크·오일 압력을 봐요. 공기압은 차마다 달라 넓게 잡았어요 */
+    private val TRUCK = mapOf(
+        "rpm" to Range(480.0, 850.0), "ecu_voltage" to Range(26.4, 29.6, "시동 중 · 24V 차"), "charge_v" to Range(26.4, 29.6, "시동 중 · 24V 차"),
+        "air_supply" to Range(600.0, 1050.0, "공기를 다 채운 뒤"), "air_brake1" to Range(600.0, 1050.0, "공기를 다 채운 뒤"), "air_brake2" to Range(600.0, 1050.0, "공기를 다 채운 뒤"),
+        "oil_press" to Range(100.0, 600.0, "온간 공회전"), "def_level" to Range(10.0, 100.0, "10% 아래면 보충"), "dpf_soot" to Range(0.0, 100.0, "100% 를 넘으면 재생 필요"),
+    )
+    /** 지금 연결된 차의 엔진 종류(와 24V 차인지)에 맞는 기준값 */
+    val current: Map<String, Range> get() = forKind(EngineKind.current).let { if (dev.semanti.scan.core.heavy.Volts.truck) it - "frp" + TRUCK else it }
 
     fun status(v: Double, r: Range?): Int = when { r == null -> 0; v < r.min -> -1; v > r.max -> 1; else -> 0 }
 

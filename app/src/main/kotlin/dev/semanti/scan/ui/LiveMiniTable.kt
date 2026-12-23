@@ -54,7 +54,7 @@ fun LiveMiniTable(modifier: Modifier) {
         while (isActive) {
             val e = AppGraph.elm
             if (e != null) withContext(Dispatchers.IO) { runCatching { ObdService(e).readPids(defs) }.getOrNull() }
-                ?.filter { it.ecu == "7E8" || defs.size < 2 }?.forEach { v -> val o = vals[v.def.key]; vals[v.def.key] = Triple(v.value, minOf(o?.second ?: v.value, v.value), maxOf(o?.third ?: v.value, v.value)) }
+                ?.let { ObdService.engineOnly(it) }?.forEach { v -> val o = vals[v.def.key]; vals[v.def.key] = Triple(v.value, minOf(o?.second ?: v.value, v.value), maxOf(o?.third ?: v.value, v.value)) }
             delay(if (e == null) 1000 else 150)
         }
     }

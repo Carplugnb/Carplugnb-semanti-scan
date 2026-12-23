@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.heavy.Volts
 import dev.semanti.scan.DiagRunner
 import dev.semanti.scan.core.obd.BatteryTest
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +41,8 @@ fun BatteryScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     fun start() {
         samples.clear(); result = null; err = null; running = true; stop = false
-        AppGraph.demoCar?.let { car -> scope.launch(Dispatchers.IO) { Thread.sleep(3500); car.demoCrank() } }   // 데모 차량은 시동을 흉내 내요
-        scope.readCar({ e -> BatteryTest.record(e, secs.toDouble(), { stop }) { t, v -> scope.launch(Dispatchers.Main) { samples += t to v } } }) { r ->
+        AppGraph.demoCar?.let { car -> car.demoRest(); scope.launch(Dispatchers.IO) { Thread.sleep(3500); car.demoCrank() } }   // 데모 차량은 시동을 흉내 내요
+        scope.readCar(needCar = false, block = { e -> BatteryTest.record(e, secs.toDouble(), { stop }) { t, v -> scope.launch(Dispatchers.Main) { samples += t to v } } }) { r ->
             r.onSuccess { result = BatteryTest.analyze(it) }.onFailure { err = it.message }; running = false
         }
     }
@@ -53,7 +54,8 @@ fun BatteryScreen() {
     )) {
         if (!running && result == null) conn.voltage?.let { v ->
             TableHead { HeadCell("지금 전압", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
-            KvRow(0, "진단 단자 전압", "%.1f V".format(v), note = when { v >= 13.2 -> "시동 중이면 충전 정상이에요"; v >= 12.4 -> "시동을 끈 상태면 충분해요"; v >= 12.1 -> "시동을 끈 상태면 조금 모자라요"; else -> "배터리가 약해요. 시동 시험을 해 보세요" })
+            val w = v / Volts.k(v)   // 24V 차는 반으로 나눠 같은 기준으로 봐요
+            KvRow(0, "진단 단자 전압", "%.1f V".format(v), note = when { Volts.converted(v) -> Volts.CONVERTED; w >= 13.2 -> "시동 중이면 충전 정상이에요"; w >= 12.4 -> "시동을 끈 상태면 충분해요"; w >= 12.1 -> "시동을 끈 상태면 조금 모자라요"; else -> "배터리가 약해요. 시동 시험을 해 보세요" })
         }
         if (samples.isEmpty() && result == null && err == null) EmptyBody("시동을 끈 상태에서 '측정 시작'을 누르세요", "화면이 말할 때 시동을 걸면 정지 전압 · 크랭킹 최저 전압 · 충전 전압을 재요. 차에는 아무것도 보내지 않아요")
         if (running) Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) { Column(Modifier.padding(16.dp)) {

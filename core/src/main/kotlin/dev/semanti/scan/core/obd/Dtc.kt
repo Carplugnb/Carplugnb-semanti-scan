@@ -10,7 +10,12 @@ data class Dtc(
 ) {
     enum class Kind(val label: String) { STORED("확정"), PENDING("임시"), PERMANENT("영구"), UDS("ECU") }
 
+    /** 대형 상용차 코드("SPN 3251 FMI 0")인지. 승용차 코드(P0300)와 생김새가 달라요 */
+    val isSpn: Boolean get() = code.startsWith("SPN")
+
     val full: String get() = if (ftb != null && ftb != "00") "$code-$ftb" else code
+    /** 표의 좁은 칸에 적을 코드. 상용차 코드는 길어서 두 줄로 나눠요 */
+    val cell: String get() = if (isSpn) full.replace(" FMI ", "\nFMI ") else full
 
     /** UDS 상태 바이트 풀이 (ISO 14229 DTCStatusMask) */
     fun statusFlags(): List<String> {
@@ -58,3 +63,6 @@ data class Dtc(
         }
     }
 }
+
+/** 화면에 늘어놓을 때: 이미 확정된 코드가 대기로 한 번 더 온 것은 빼요(영구는 뜻이 달라서 남겨요) */
+fun List<Dtc>.tidy(): List<Dtc> = filter { d -> d.kind != Dtc.Kind.PENDING || none { it.kind == Dtc.Kind.STORED && it.full == d.full && it.ecu == d.ecu } }.distinctBy { listOf(it.full, it.kind, it.ecu) }

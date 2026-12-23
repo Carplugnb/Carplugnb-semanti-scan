@@ -115,10 +115,12 @@ private object Maker {
     @Synchronized fun name(k: String): String = names.getOrPut(k) { all()[k]?.second?.name?.let { DtcKo.translate(it) } ?: k }
 }
 
+/** 이 값이 어디서 오는지: 상용차 방송에만 있는 항목은 J1939, 나머지는 엔진에 물어서 */
+private fun from(d: PidDef) = if (d.pid >= dev.semanti.scan.core.j1939.J1939.PID_BASE) "J1939 방송" else "엔진(OBD)"
 private fun itemOf(key: String): Item? = when {
     key.startsWith("c:") -> AppGraph.customPids.value.firstOrNull { it.key == key }?.let { Item(key, it.name, it.unit, it.header.ifBlank { "OBD" }) }
     key.startsWith("s:") -> Maker.all()[key]?.let { (c, x) -> Item(key, Maker.name(key), SignalSet.unitLabel(x.fmt.unit), c.hdr) }
-    else -> Pids.find(key)?.let { Item(key, it.name, it.unit, "엔진(OBD)") }
+    else -> Pids.find(key)?.let { Item(key, it.name, it.unit, from(it)) }
 }
 
 /** 다른 화면에 다녀와도 고른 항목·보기·고정·기준·그래프가 그대로 남게 화면 밖에 둬요 */
@@ -226,7 +228,7 @@ fun LiveScreen(activity: MainActivity) {
         // 오래 떠나 있었으면 그래프를 새로 그려요(빈 시간이 긴 직선으로 이어지지 않게)
         if (!paused && System.currentTimeMillis() - L.lastValue > 5_000) data.clear()
         if (L.checkedFor === e) return@LaunchedEffect
-        val live = withContext(Dispatchers.IO) { runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
+        val live = withContext(Dispatchers.IO) { runCatching { AppGraph.ensureTruck(e) }; runCatching { ObdService(e).liveDefs() }.getOrElse { emptyList() } }
         if (live.isNotEmpty()) supported = live
         engine = withContext(Dispatchers.IO) { runCatching { ObdService(e).engineGuess() }.getOrDefault(dev.semanti.scan.core.obd.EngineGuess.UNKNOWN) }
         // 기본 묶음을 보고 있으면 이 차에 있는 항목으로 바꿔요(디젤에 연료 보정처럼 없는 항목이 빈 줄로 남지 않게)
@@ -253,7 +255,7 @@ fun LiveScreen(activity: MainActivity) {
             val t0 = System.currentTimeMillis()
             val vals = withContext(Dispatchers.IO) {
                 val m = HashMap<String, Double>()
-                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(defs) }.onSuccess { list -> val main = list.filter { v -> v.ecu == "7E8" || list.none { it.ecu == "7E8" } }; main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
+                if (defs.isNotEmpty()) runCatching { ObdService(e).readPids(defs) }.onSuccess { list -> val main = ObdService.engineOnly(list); main.forEach { m[it.def.key] = it.value } }.onFailure { err = it.message }
                 cps.forEach { c -> runCatching { c.read(e) }.onSuccess { m[c.key] = it } }
                 if (makers.isNotEmpty()) runCatching { AppGraph.signalSet.value?.read(dev.semanti.scan.core.uds.UdsService(e), makers) }.getOrNull()?.let { rs ->
                     makers.forEach { (c, x) -> rs.firstOrNull { it.signal === x }?.value?.let { v -> m["s:${c.key}/${x.id}"] = v } } }
@@ -331,7 +333,7 @@ fun LiveScreen(activity: MainActivity) {
                     val guess = runCatching { ObdService(e).engineGuess() }.getOrDefault(engine)
                     val keys = SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { d -> supported.any { it.pid == d.pid } }
                     val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis()
-                    while (System.currentTimeMillis() - t0 < 10_000) ObdService(e).readPids(keys).filter { it.ecu == "7E8" || keys.size < 3 }.forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                    while (System.currentTimeMillis() - t0 < 10_000) ObdService.engineOnly(ObdService(e).readPids(keys)).forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
                     SensorDiagnosis.analyze(s, (System.currentTimeMillis() - t0) / 1000.0, AppGraph.settings.displacementL.toDoubleOrNull(), guess)
                 }.getOrElse { listOf(SensorDiagnosis.Finding("진단", SensorDiagnosis.Level.BAD, it.message ?: "실패", "")) }
             }
@@ -496,8 +498,7 @@ fun LiveScreen(activity: MainActivity) {
                 FKey("위글 테스트", null, selected = wiggle) { wiggleDlg = true },
                 FKey("그래프 시간 30초", null, selected = windowS == 30) { windowS = 30 }, FKey("그래프 시간 1분", null, selected = windowS == 60) { windowS = 60 }, FKey("그래프 시간 5분", null, selected = windowS == 300) { windowS = 300 },
                 FKey(if (multi) "엔진 데이터만 보기" else "멀티 데이터(다른 제어기 같이)", null, selected = multi) { Ui.setMulti(!multi) },
-                FKey("강제구동", Icons.Outlined.PowerSettingsNew) { jump("actuator") }, FKey("부가기능", Icons.Outlined.Build) { jump("special") },
-            ),
+            ) + if (dev.semanti.scan.core.heavy.Volts.truck) emptyList() else listOf(FKey("강제구동", Icons.Outlined.PowerSettingsNew) { jump("actuator") }, FKey("부가기능", Icons.Outlined.Build) { jump("special") }),
         )
     }
 
@@ -512,7 +513,7 @@ fun LiveScreen(activity: MainActivity) {
                     OutlinedTextField(q, { q = it }, placeholder = { Text("검색 (예: 온도, 산소). 제조사 항목은 검색하면 나와요") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyColumn(Modifier.heightIn(max = 440.dp)) {
                         val alive = AppGraph.signalAlive.value
-                        val all = supported.map { Item(it.key, it.name, it.unit, "엔진(OBD)") } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) } +
+                        val all = supported.map { Item(it.key, it.name, it.unit, from(it)) } + customs.map { Item(it.key, it.name, it.unit, it.header.ifBlank { "OBD" }) } +
                             Maker.all().filter { (k, v) -> k in tmp || (q.isNotBlank() && (alive == null || v.first.key in alive)) }.keys.mapNotNull { itemOf(it) }
                         items(all.filter { q.isBlank() || it.name.contains(q, true) || it.key.contains(q, true) || it.unit.contains(q, true) }, key = { it.key }) { d ->
                             Row(Modifier.fillMaxWidth().clickable { if (d.key in tmp) tmp.remove(d.key) else tmp.add(d.key) }, verticalAlignment = Alignment.CenterVertically) {

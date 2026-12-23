@@ -18,6 +18,8 @@ object DtcSearch {
 
     fun find(q: String, brand: Brand? = null, limit: Int = 60): List<Hit> {
         val t = q.trim(); if (t.isEmpty()) return emptyList()
+        // 상용차 코드: "SPN 3251", "3251", "SPN" 이라고 적으면 그쪽에서
+        if (t.startsWith("SPN", true) || t.all { it.isDigit() } && t.length >= 2) return dev.semanti.scan.core.j1939.SpnText.search(t.replace(Regex("^SPN\\s*", RegexOption.IGNORE_CASE), ""), limit).map { Hit(it.first, it.second) }
         val maker = HkDtc.codes(brand); val up = t.uppercase().replace(" ", "")
         if (CODE.matches(up)) {
             val all = java.util.TreeMap(index); maker.forEach { (k, v) -> all.putIfAbsent(k, v) }

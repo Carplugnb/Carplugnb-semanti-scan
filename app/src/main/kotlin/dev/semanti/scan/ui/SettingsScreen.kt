@@ -176,7 +176,7 @@ private fun LinkPane(activity: MainActivity) {
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
                 Line { SaveField("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; SaveField("포트", s.wifiPort, Modifier.width(col(120)), number = true) { s.wifiPort = it } } }
             AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); SaveField("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
-            AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요(기아 · 고장 P0300 · P0171 · C1611). 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
+            AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요. 차종 선택에서 24V 상용차를 고르면 가상 트럭으로 바뀌어요. 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
         }
         if (c.connected) { TableHead { HeadCell("연결 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
             KvRow(0, "진단기", listOfNotNull(c.adapterLabel, AppGraph.elm?.version).filter { it.isNotBlank() }.joinToString(" · ")); KvRow(1, "통신 방식", c.protocol); KvRow(2, "차량 전압", c.voltage?.let { "%.1f V".format(it) } ?: "–")

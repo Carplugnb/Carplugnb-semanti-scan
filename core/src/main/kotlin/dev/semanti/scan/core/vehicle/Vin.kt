@@ -22,8 +22,8 @@ object Vin {
     /** 대표적인 WMI(제조사 코드) 앞부분 → 브랜드. 앞에서부터 긴 것부터 맞춰요. */
     private val WMI: List<Pair<String, Brand>> = listOf(
         "KMT" to Brand.GENESIS, "KMU" to Brand.GENESIS,
-        "KNA" to Brand.KIA, "KNC" to Brand.KIA, "KND" to Brand.KIA, "KNE" to Brand.KIA, "U5Y" to Brand.KIA, "5XY" to Brand.KIA, "5XX" to Brand.KIA, "3KP" to Brand.KIA,
-        "KMH" to Brand.HYUNDAI, "KMF" to Brand.HYUNDAI, "KMJ" to Brand.HYUNDAI, "TMA" to Brand.HYUNDAI, "5NP" to Brand.HYUNDAI, "5NM" to Brand.HYUNDAI, "MAL" to Brand.HYUNDAI,
+        "KNA" to Brand.KIA, "KNC" to Brand.KIA, "KNG" to Brand.KIA, "KND" to Brand.KIA, "KNE" to Brand.KIA, "U5Y" to Brand.KIA, "5XY" to Brand.KIA, "5XX" to Brand.KIA, "3KP" to Brand.KIA,
+        "KMH" to Brand.HYUNDAI, "KMF" to Brand.HYUNDAI, "KMJ" to Brand.HYUNDAI, "KMC" to Brand.HYUNDAI, "TMA" to Brand.HYUNDAI, "5NP" to Brand.HYUNDAI, "5NM" to Brand.HYUNDAI, "MAL" to Brand.HYUNDAI,
         "KL" to Brand.CHEVROLET, "1G1" to Brand.CHEVROLET, "1GC" to Brand.CHEVROLET,
         "KNM" to Brand.RENAULT_KOREA, "KPT" to Brand.KGM, "KPA" to Brand.KGM,
         "WBA" to Brand.BMW, "WBS" to Brand.BMW, "WBY" to Brand.BMW, "5UX" to Brand.BMW,
@@ -43,7 +43,7 @@ object Vin {
      * 5XY(조지아 공장)처럼 현대·기아가 같이 쓰는 앞자리는 넣지 않아요 — 그런 차는 손으로 고른 브랜드가 맞을 수 있어요.
      */
     private val SURE: List<Pair<String, Set<Brand>>> = listOf(
-        "KMH" to setOf(Brand.HYUNDAI, Brand.GENESIS), "KMF" to setOf(Brand.HYUNDAI), "KMJ" to setOf(Brand.HYUNDAI),
+        "KMH" to setOf(Brand.HYUNDAI, Brand.GENESIS), "KMF" to setOf(Brand.HYUNDAI), "KMJ" to setOf(Brand.HYUNDAI), "KMC" to setOf(Brand.HYUNDAI), "KNG" to setOf(Brand.KIA),
         "KMT" to setOf(Brand.GENESIS, Brand.HYUNDAI), "KMU" to setOf(Brand.GENESIS, Brand.HYUNDAI),
         "KNA" to setOf(Brand.KIA), "KNC" to setOf(Brand.KIA), "KND" to setOf(Brand.KIA), "KNE" to setOf(Brand.KIA),
         "KPT" to setOf(Brand.KGM), "KPA" to setOf(Brand.KGM),
@@ -64,7 +64,7 @@ object Vin {
     private val MAKER: List<Pair<String, String>> = listOf(
         "KMH" to "현대자동차 (승용·SUV)", "KMF" to "현대자동차 (승합·소형 상용)", "KMJ" to "현대자동차 (승합·버스)", "KMC" to "현대자동차 (상용)",
         "KMT" to "제네시스", "KMU" to "제네시스",
-        "KNA" to "기아 (승용)", "KNC" to "기아 (상용)", "KND" to "기아 (SUV·RV)", "KNE" to "기아 (수출형)", "KNM" to "르노코리아 (구 르노삼성)",
+        "KNA" to "기아 (승용)", "KNC" to "기아 (상용)", "KND" to "기아 (SUV·RV)", "KNE" to "기아 (수출형)", "KNG" to "기아 (버스)", "KNM" to "르노코리아 (구 르노삼성)",
         "KPT" to "KGM (구 쌍용, 승용)", "KPA" to "KGM (구 쌍용, 상용)", "KPB" to "KGM (구 쌍용)",
         "KL" to "한국GM (구 대우)",
         "5NP" to "현대 미국 앨라배마", "5NM" to "현대 미국 앨라배마 (SUV)", "5XY" to "기아·현대 미국 조지아", "5XX" to "기아 미국 조지아", "3KP" to "기아 멕시코", "3KM" to "현대 멕시코",

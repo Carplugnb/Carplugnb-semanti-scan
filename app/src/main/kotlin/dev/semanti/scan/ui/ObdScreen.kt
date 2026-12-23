@@ -25,6 +25,7 @@ import dev.semanti.scan.AppGraph
 import dev.semanti.scan.ScanRunner
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.str
+import dev.semanti.scan.core.obd.tidy
 import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.obd.DtcText
 import dev.semanti.scan.core.obd.Emission
@@ -102,7 +103,7 @@ private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>) {
         v.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
     CodeHead(false, "내용", "종류")
-    val list = dtcs.distinctBy { it.code + it.kind }
+    val list = dtcs.tidy()
     if (list.isEmpty()) TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
     list.forEachIndexed { i, d -> CodeRow(i, d, null) }
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")

@@ -14,6 +14,7 @@ import dev.semanti.scan.ui.MainActivity
 import dev.semanti.scan.ui.Place
 import dev.semanti.scan.ui.Ui
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -299,6 +300,32 @@ class WalkTest {
     @Test fun i04_unsavedRepairNote() {
         freshCar(); AppGraph.lastReport.value = null; tool("repair"); val n = AppGraph.cases.value.size; key("새 기록"); see("결국 진짜 원인"); hit(spot(By.pkg(pkg).clazz("android.widget.EditText"), 5000)!!); Thread.sleep(800); d.executeShellCommand("input text P0420"); Thread.sleep(1200); assertTrue("친 글이 사라져요", has("P0420"))
         back(); if (!has("저장하지 않은 내용")) back(); see("저장하지 않은 내용"); tap("저장"); until("저장") { AppGraph.cases.value.size == n + 1 }; assertEquals(listOf("P0420"), AppGraph.cases.value.maxByOrNull { it.createdAt }!!.codes); tapHas("P0420"); hold("삭제"); until("지우기") { AppGraph.cases.value.size == n }
+    }
+
+    // ── 24V 상용차 ──
+
+    /** 차종에서 상용차를 고르면 24V 안내가 뜨고, 가상 트럭에 다시 붙어서 일반 차와 같은 순서로 검색 · 상세 · 소거 · 센서데이터가 이어져요 */
+    @Test fun t01_truck() {
+        freshCar(); AppGraph.lastReport.value = null; AppGraph.settings.truckQuiet = ""; AppGraph.settings.truckSeen = ""
+        val car = AppGraph.currentVehicle.value!!
+        try {
+            home(); key("차종 선택"); see("제조사"); tap("현대"); tapHas("엑시언트"); key("확인"); see("24V 차예요"); see("변환 젠더"); tap("확인")
+            until("가상 트럭 연결", 90_000) { AppGraph.conn.value.let { it.connected && it.truck != null && it.busy == null } }; see("상용차 통신"); see("해당 없음")
+            tap("고장코드 검색"); until("전체 검색", 120_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }
+            see("브레이크 ABS"); see("변속기"); tap("고장코드"); tapHas("SPN 1087"); see("브레이크 공기압"); see("SAE J1939"); back()
+            hold("전체 소거"); until("전체 소거", 90_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value!!.faultCount == 0 }; see("고장코드가 없어요")
+            ui { Ui.openLive() }; see("엔진 회전수", 40_000); tapHas("전체 항목"); tap("공기 브레이크"); see("공기"); until("공기압 값", 30_000) { has("848") }
+            tool("truck"); see("통신 방식"); see("WWH-OBD"); key("다시 찾기"); until("다시 찾기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; key("방송 듣기"); see("방송하는 장치", 60_000)
+            tool("battery"); see("진단 단자 전압"); key("측정 시작"); see("크랭킹", 25_000); see("판정")
+            listOf("obd", "nvh", "actuator", "special", "signals:0", "ecuinfo", "lookup", "history:0", "history:2", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+            // 키를 끈 차: 까닭을 말해 주고, 키를 켜면 다시 찾아요
+            (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeTruck).ignition = false
+            tool("truck"); key("다시 찾기"); see("못 찾았어요", 120_000); see("배터리 차단 스위치"); home(); see("차가 답하지 않아요")
+            (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeTruck).ignition = true
+            tap("통신 찾기"); key("통신 찾기"); until("키를 켠 뒤 찾기", 120_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; see("WWH-OBD")
+        } finally {
+            AppGraph.lastReport.value = null; ui { AppGraph.applyVehicle(car) }; until("승용차로 돌아오기", 90_000) { AppGraph.conn.value.let { it.connected && it.truck == null && it.busy == null } }; assertFalse(dev.semanti.scan.core.heavy.Volts.truck)
+        }
     }
 
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */

@@ -15,7 +15,8 @@ enum class ObdProtocol(val code: Char, val label: String, val isCan: Boolean, va
     CAN_29_500('7', "ISO 15765-4 CAN 29bit 500k", true, true),
     CAN_11_250('8', "ISO 15765-4 CAN 11bit 250k", true, false),
     CAN_29_250('9', "ISO 15765-4 CAN 29bit 250k", true, true),
-    J1939('A', "SAE J1939 CAN", true, true),
+    J1939('A', "SAE J1939 CAN 250k", true, true),
+    USER_B('B', "SAE J1939 CAN 500k", true, true),      // ATPB 42 01 로 맞춰 쓰는 사용자 프로토콜
     UNKNOWN('?', "알 수 없음", false, false);
 
     companion object {
@@ -44,6 +45,13 @@ enum class RxReset(val label: String) {
     }
 }
 
+/** 표준 진단(고장코드·센서값·소거)을 주고받는 말 */
+enum class Dialect(val label: String) {
+    OBD("표준 OBD-II"),             // SAE J1979: 01·03·04·07·09
+    WWH("WWH-OBD"),                 // ISO 27145: 유로6 대형차. 22 F4xx · 19 42 · 14
+    J1939("J1939")                  // SAE J1939: 묻지 않아도 방송하는 값과 DM1
+}
+
 /** 한 번의 명령 결과 */
 data class ElmReply(val command: String, val lines: List<String>, val raw: String, val elapsedMs: Long) {
     val error: String? get() = lines.firstOrNull { l -> ERRORS.any { l.uppercase().contains(it) } }
@@ -68,10 +76,22 @@ class ElmConnection(
     var version: String = ""
         private set
     var profile: AdapterProfile = AdapterProfile.DEFAULT
+    /** 표준 진단을 어떤 말로 주고받는지. 승용차는 OBD, 유로6 대형차는 WWH-OBD, 방송만 하는 대형차는 J1939 */
+    @Volatile var dialect: Dialect = Dialect.OBD
+    /** J1939 를 듣는 중이면 그 방식. 듣기와 묻기를 다른 화면이 번갈아 쓸 때 제 방식으로 돌아오는 데 써요 */
+    @Volatile var listening: ObdProtocol? = null
+    /** 대형 상용차로 붙었으면 그때 알아낸 통신 방법. 승용차면 null */
+    @Volatile var truck: dev.semanti.scan.core.heavy.TruckLink? = null
+    val header: String? get() = currentHeader
     /** 지금 설정돼 있는 송신 헤더(ATSH)와 수신 필터(ATCRA) — 같은 걸 또 보내지 않으려고 기억해요 */
     private var currentHeader: String? = null
+    private var currentPriority: String? = null    // 29비트 ID 의 맨 앞 바이트(ATCP)
+    /** CAN 프레임을 다듬지 않고 그대로 주고받는 상태(ATCAF0). J1939 를 들을 때만 켜요 */
+    var raw = false; private set
     /** 흐름 제어(ATFCSH…)를 맞춰 둔 요청 주소 — 같은 제어기에 연달아 물을 때 다시 보내지 않아요 */
     var flowControlHeader: String? = null
+    /** 어댑터가 지금 우리가 정한 주소로 흐름 제어를 보내는지(ATFCSM1). 주소를 잊어도(프로토콜 바꾸기 등) 이 설정은 어댑터에 남아 있어요 */
+    private var fcUser = false
     private var currentRxFilter: String? = null
     private var currentTimeoutHex: String? = null
     private var currentAdaptive: Boolean? = null
@@ -135,10 +155,11 @@ class ElmConnection(
     private fun track(c: String) {
         when {
             c == "ATZ" || c == "ATD" || c == "ATWS" -> {
-                currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
-                rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0
+                currentHeader = null; currentPriority = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
+                rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0; raw = false; fcUser = false
             }
             c.startsWith("ATCRA") && c.length > 5 || c.startsWith("ATCF") || c.startsWith("ATCM") -> { rxPristine = false; rxCleared = false; rxProofPending = false }
+            c.startsWith("ATFCSM") -> fcUser = !c.endsWith("0")
             c == "ATAT1" -> currentAdaptive = true
             c.startsWith("ATAT") -> currentAdaptive = if (c == "ATAT0") false else null
         }
@@ -158,11 +179,55 @@ class ElmConnection(
             .filter { it.isNotEmpty() }
     }
 
-    /** 리셋부터 기본 설정, 프로토콜 찾기까지. */
-    fun initialize(): ElmReply = lock.withLock {
+    /** 리셋과 기본 설정만. 차에는 아직 아무것도 보내지 않아요 */
+    fun reset(): Unit = lock.withLock {
         val z = command("ATZ", 4000)
         version = z.lines.firstOrNull { it.uppercase().contains("ELM") } ?: z.lines.lastOrNull().orEmpty()
         listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
+        currentAdaptive = true
+    }
+
+    /** 통신 방식을 직접 고르기(ATSP). 기억해 둔 헤더·필터는 잊어요 */
+    fun select(p: ObdProtocol): Boolean = lock.withLock {
+        leaveRaw()
+        if (!accepted(command("ATSP${p.code}"))) return@withLock false
+        forgetState(); protocol = p; true
+    }
+
+    /**
+     * J1939 처럼 진단용이 아닌 CAN 프레임을 그대로 주고받게 바꿔요. 29비트 CAN(250k·500k)에서만 써요.
+     * 어댑터가 ISO-TP 로 풀려고 들면 방송 프레임이 "<DATA ERROR" 로 깨져 나와서 ATCAF0 이 필요해요.
+     */
+    fun enterRaw(p: ObdProtocol): Boolean = lock.withLock {
+        if (protocol != p && !select(p)) return@withLock false
+        if (!raw) {
+            if (!accepted(command("ATCAF0"))) return@withLock false
+            runCatching { command("ATCFC0") }; raw = true
+        }
+        true
+    }
+
+    /** 다시 진단(ISO-TP) 모드로 */
+    fun leaveRaw(): Unit = lock.withLock {
+        if (!raw) return@withLock
+        command("ATCAF1"); runCatching { command("ATCFC1"); command("ATV0") }
+        raw = false; forgetState()
+    }
+
+    /** 29비트 ID 로 듣는 범위(ATCF/ATCM). 어댑터가 못 하면 false */
+    fun rawFilter(filter: String, mask: String): Boolean {
+        val key = "raw:$filter/$mask"
+        if (currentRxFilter == key) return true
+        val ok = accepted(command("ATCF $filter")) && accepted(command("ATCM $mask"))
+        currentRxFilter = if (ok) key else null
+        return ok
+    }
+
+    /** 리셋부터 기본 설정, 프로토콜 찾기까지. */
+    fun initialize(): ElmReply = lock.withLock { reset(); probe() }
+
+    /** 통신 방식을 어댑터가 알아서 찾게 하기(승용차) */
+    fun probe(): ElmReply = lock.withLock {
         command("ATSP0")
         currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = true; flowControlHeader = null
         rxPristine = true   // ATSP 는 필터를 건드리지 않아요
@@ -183,6 +248,12 @@ class ElmConnection(
     /** CAN 송신 헤더 설정(같으면 생략) */
     fun setHeader(header: String) {
         if (currentHeader == header) return
+        // 29비트 ID 8자리를 ATSH 한 번에 받는 건 v2 부터예요. 클론(v1.5)은 "?" 를 돌려주니 맨 앞 바이트(ATCP)와 나머지(ATSH)로 나눠 보내요
+        if (header.length == 8) {
+            val cp = header.substring(0, 2)
+            val ok = (currentPriority == cp || accepted(command("ATCP $cp"))) && accepted(command("ATSH ${header.substring(2)}"))
+            if (ok) { currentPriority = cp; currentHeader = header; return }
+        }
         val r = command("ATSH $header")
         if (!r.lines.any { it.uppercase() == "OK" }) throw ElmException("헤더 설정 실패: $header (${r.lines})")
         currentHeader = header
@@ -192,6 +263,8 @@ class ElmConnection(
     val rxMap: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     /** 여러 PID 한 번에 묻기가 되는 차인지(처음엔 모름) */
     @Volatile var multiPidOk: Boolean? = null
+    /** 물어서는 안 나오고 J1939 방송에서만 나오는 항목(상용차) */
+    @Volatile var busKeys: Set<String> = emptySet()
     /** 이 차가 실제로 값을 주는 표준 항목(연결당 한 번 확인) */
     @Volatile var liveDefs: List<dev.semanti.scan.core.obd.PidDef>? = null
     /** 엔진 ECU 에 물어본 엔진 형식(연결당 한 번): PID 51 연료 종류, PID 01 의 압축착화(디젤) 표시 */
@@ -287,8 +360,9 @@ class ElmConnection(
     }
 
     private fun probe0100(): Boolean {
-        val r = runCatching { command("0100") }.getOrNull() ?: return false
-        return r.ok && ResponseParser.parse(r.lines, protocol).any { it.data.size >= 2 && (it.data[0].toInt() and 0xFF) == 0x41 }
+        val wwh = dialect == Dialect.WWH
+        val r = runCatching { command(if (wwh) "22F400" else "0100") }.getOrNull() ?: return false
+        return r.ok && ResponseParser.parse(r.lines, protocol).any { it.data.size >= 2 && (it.data[0].toInt() and 0xFF) == (if (wwh) 0x62 else 0x41) }
     }
 
     private fun repairFunctional(reinit: Boolean): Boolean {
@@ -364,9 +438,17 @@ class ElmConnection(
 
     /** 일반 OBD 요청(기능 주소 7DF / 18DB33F1)로 되돌리기 */
     fun useFunctionalAddressing() {
+        leaveRaw()
+        // 제어기 하나에 맞춰 둔 흐름 제어(ATFCSM1)가 남아 있으면, 엔진이 길게 답할 때 엉뚱한 제어기로 '계속 보내'가 나가서 뒷부분이 안 와요
+        if (fcUser) command("ATFCSM0")
         if (protocol.isCan) {
             setHeader(if (protocol.is29bit) "18DB33F1" else "7DF")
             setRxFilter(null)
+        }
+        // K라인: 제어기 하나에 맞춰 둔 주소로 남아 있으면 엔진에 물어도 답이 없어요. 통신을 닫고 단체 주소(33)로 다시 열어요
+        else if (currentHeader != null) {
+            val h = if (protocol == ObdProtocol.ISO9141) "686AF1" else "C033F1"
+            if (currentHeader != h) { command("ATPC"); setHeader(h); if (protocol != ObdProtocol.ISO9141) runCatching { command("ATWM C133F13E") } }
         }
         setAdaptiveTiming(true)
         setTimeout(profile.obdTimeoutMs)
@@ -402,33 +484,48 @@ class ElmConnection(
     /**
      * 듣기 명령(ATMA, ATMP xxxx 등)을 seconds 동안 돌리고, 아무 글자를 보내 멈춘 뒤
      * 16진수 줄만 (띄어쓰기 없이) 돌려줘요. 두 번째 값은 버퍼가 넘쳤는지.
+     * 바쁜 버스에서는 어댑터가 "BUFFER FULL" 을 내고 혼자 멈춰요 — 시간이 남았으면 다시 듣기 시작해요.
      */
-    fun listenRaw(startCmd: String, seconds: Double): Pair<List<String>, Boolean> = lock.withLock {
+    fun listenRaw(startCmd: String, seconds: Double, enough: (String) -> Boolean = { false }): Pair<List<String>, Boolean> = lock.withLock {
         trafficLog.add(">> $startCmd (${seconds}s)")
-        transport.write((startCmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder(); val buf = ByteArray(1024)
         val end = System.currentTimeMillis() + (seconds * 1000).toLong()
+        var full = false; var running = false; var from = 0; var starts = 0
+        fun begin() { from = sb.length; transport.write((startCmd + "\r").toByteArray(Charsets.US_ASCII)); running = true; starts++ }
+        begin()
         while (System.currentTimeMillis() < end) {
-            val n = transport.read(buf, 100)
+            val n = transport.read(buf, minOf(100, maxOf(1, end - System.currentTimeMillis())))
             if (n < 0) throw ElmException("어댑터 연결이 끊겼어요")
             for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
+            if (n > 0 && sb.indexOf(">", from) >= 0) {   // 어댑터가 혼자 멈췄어요
+                running = false
+                val overflow = sb.indexOf("BUFFER FULL", from) >= 0
+                full = full || overflow
+                if (!overflow || starts > 60 || end - System.currentTimeMillis() < 60) break
+                begin()
+            } else if (enough(sb.toString())) break
         }
-        transport.write("\r".toByteArray(Charsets.US_ASCII))   // 아무 글자나 보내면 멈춰요
-        val tail = StringBuilder(); val stopEnd = System.currentTimeMillis() + 3000
-        while (System.currentTimeMillis() < stopEnd) {
-            val n = transport.read(buf, 100)
-            if (n > 0) for (k in 0 until n) tail.append((buf[k].toInt() and 0xFF).toChar())
-            if (tail.contains(">")) break
+        if (running) {
+            transport.write("\r".toByteArray(Charsets.US_ASCII))   // 아무 글자나 보내면 멈춰요
+            val at = sb.length; val stopEnd = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < stopEnd) {
+                val n = transport.read(buf, 100)
+                if (n > 0) for (k in 0 until n) sb.append((buf[k].toInt() and 0xFF).toChar())
+                if (sb.indexOf(">", at) >= 0) break
+            }
         }
-        val all = sb.toString() + tail.toString()
-        val lines = all.split('\r', '\n').map { it.trim().replace(" ", "") }
-            .filter { l -> l.length > 3 && l.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' } }
-        trafficLog.add("<< ${lines.size}줄")
-        lines to all.contains("BUFFER FULL")
+        // 형식이 안 맞는다고 붙이는 "<DATA ERROR" 는 떼고 받은 바이트를 살려요
+        val lines = sb.split('\r', '\n').map { it.substringBefore('<').replace(">", "").trim().replace(" ", "") }
+            .filter { l -> l.length >= 3 && l.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' } }
+        trafficLog.add("<< ${lines.size}줄" + (if (full) " (버퍼 넘침 · 다시 듣기 ${starts - 1}번)" else "") + (lines.take(3).joinToString(" | ").let { if (it.isEmpty()) " " + sb.toString().filter { c -> c >= ' ' }.take(40) else " $it" }))
+        lines to full
     }
 
+    /** 어댑터가 스스로 끝낼 때까지 기다리되, 시간이 다 되면 멈춰요. 버스가 바빠 응답이 끝없이 이어질 수 있는 명령에 써요 */
+    fun ask(cmd: String, seconds: Double): List<String> = listenRaw(cmd, seconds).first
+
     /** 프로토콜을 직접 바꾼 뒤(예: J1939) 기억해 둔 헤더·필터·대기 시간을 잊어요 */
-    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false; flowControlHeader = null }
+    fun forgetState() { currentHeader = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null; rxPristine = false; rxCleared = false; rxProofPending = false; flowControlHeader = null; currentPriority = null }
 
     fun close() { runCatching { transport.close() } }
 }

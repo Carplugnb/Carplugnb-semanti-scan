@@ -1,15 +1,21 @@
 package dev.semanti.scan.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ElectricBolt
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,67 +23,91 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.heavy.HeavySearch
+import dev.semanti.scan.core.heavy.Volts
 import dev.semanti.scan.core.j1939.J1939
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.json.str
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
+import dev.semanti.scan.core.obd.SensorDiagnosis.Level
+import dev.semanti.scan.core.vehicle.Catalog
 
-/** 대형 상용차(트럭 · 버스 · 건설기계) SAE J1939 */
+/** 24V 차에 무엇을 꽂아야 하는지 */
+private const val PLUG = "쓸 수 있는 것은 둘 중 하나예요.\n· 입력 전압이 24V까지라고 적힌 진단기\n· 24V→12V 변환 젠더를 끼운 일반 진단기"
+private const val PIN = "2004~2007년 마이티·카운티(D4DD 엔진)는 단자 배선이 달라서 전용 핀 젠더도 있어야 해요."
+
+/** 24V 상용차를 고르면 꽂기 전에 한 번 알려 줘요 */
+@Composable
+fun TruckNotice() {
+    val r by AppGraph.truckNotice.collectAsStateWithLifecycle(); val car = r ?: return
+    fun close() { AppGraph.truckNotice.value = null }
+    AlertDialog(onDismissRequest = ::close, icon = { Icon(Icons.Outlined.ElectricBolt, null) }, title = { Text("${car.model.ifBlank { "이 차" }}: 24V 차예요") },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("12V 전용 진단기를 그대로 꽂으면 타 버려요. 흔한 ELM327 미니는 대부분 12V 전용이에요.", color = MaterialTheme.colorScheme.error)
+            Text(PLUG)
+            if (Catalog.needsPinAdapter(car)) Text(PIN)
+        } },
+        confirmButton = { TextButton(onClick = ::close) { Text("확인") } },
+        dismissButton = { TextButton(onClick = { AppGraph.settings.truckQuiet = "1"; close() }) { Text("다시 안 보기") } })
+}
+
+/**
+ * 상용차 통신: 24V 트럭·버스와 어떻게 말이 통했는지 보고 다시 찾는 화면. 고장코드·센서데이터는 승용차와 같은 화면에서 봐요.
+ * '방송 듣기'는 차에 도는 J1939 방송을 그대로 받아서 어떤 장치가 있는지, 무슨 등이 켜졌는지 보여 줘요.
+ */
 @Composable
 fun TruckScreen() {
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope(); val cs = MaterialTheme.colorScheme
+    val conn by AppGraph.conn.collectAsStateWithLifecycle(); val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle(); val tried by AppGraph.truckTried.collectAsStateWithLifecycle()
     var res by remember { mutableStateOf<Map<String, Any?>?>(null) }
-    var values by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
-    var live by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf<String?>(null) }
-    var err by remember { mutableStateOf<String?>(null) }; var msg by remember { mutableStateOf<String?>(null) }
-    var agreed by remember { mutableStateOf(false) }
-    val conn by AppGraph.conn.collectAsStateWithLifecycle()
-    LaunchedEffect(live) {
-        if (!live) return@LaunchedEffect
-        val e = AppGraph.elm ?: run { err = "진단기가 연결되지 않았어요"; live = false; return@LaunchedEffect }
-        withContext(Dispatchers.IO) { runCatching { J1939.enter(e) }.onFailure { err = it.message; live = false } }
-        try { while (isActive && live) { withContext(Dispatchers.IO) { runCatching { J1939.decodeParams(J1939.listen(e, 1.0)) } }.onSuccess { values = it }.onFailure { err = it.message }; delay(200) } }
-        finally { withContext(Dispatchers.IO + NonCancellable) { J1939.exit(e) } }
-    }
-    fun scan() { busy = "버스를 듣는 중…"; err = null; msg = null; scope.readCar({ e -> J1939.scan(e, 3.0) }) { r -> busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } }
-    val faults = res?.let { r -> listOf("activeFaults", "previousFaults").sumOf { k -> r[k].arr().sumOf { it.obj()["dtcs"].arr().size } } } ?: 0
-    ToolPage(keys = listOf(
-        FKey("고장코드 검색", Icons.Outlined.Search, enabled = agreed && busy == null && !live, main = true) { scan() },
-        if (live) FKey("멈추기", Icons.Outlined.Stop, danger = true) { live = false } else FKey("센서데이터", Icons.Outlined.PlayArrow, enabled = agreed && busy == null) { err = null; live = true },
-        FKey("소거", Icons.Outlined.DeleteOutline, enabled = agreed && busy == null && !live && faults > 0, hold = true, danger = true) { busy = "고장코드 소거 중…"; scope.readCar({ e -> J1939.clear(e) }) { r -> busy = null; r.onSuccess { msg = it; scan() }.onFailure { err = it.message } } },
+    var busy by remember { mutableStateOf<String?>(null) }; var err by remember { mutableStateOf<String?>(null) }
+    val picked = Catalog.isTruck(veh); val lost = conn.connected && conn.truck == null && tried.isNotEmpty()
+    fun search() { val had = AppGraph.elm != null; busy = "통신 방식 찾는 중"; err = null; res = null; scope.readCar(needCar = false, block = { e -> Volts.truck = true; AppGraph.ensureTruck(e, again = had) }) { busy = null; err = it.exceptionOrNull()?.message } }
+    fun listen() { busy = "방송 듣는 중"; err = null; scope.readCar({ e -> J1939.scan(e, 3.0) }) { r -> busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } }
+    val shot by Ui.shotOpt.collectAsStateWithLifecycle(); LaunchedEffect(shot) { if (shot == "bus") listen() }
+    ToolPage(keys = listOfNotNull(
+        if (!picked) FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true } else null,
+        FKey(if (conn.truck == null) "통신 찾기" else "다시 찾기", Icons.Outlined.TravelExplore, enabled = busy == null && conn.busy == null, main = conn.truck == null) { search() },
+        FKey("고장코드", Icons.Outlined.Search, enabled = busy == null && conn.busy == null, main = conn.truck != null) { Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) },
+        FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, enabled = busy == null) { Ui.openLive() },
+        FKey("방송 듣기", Icons.Outlined.Hearing, enabled = busy == null && conn.busy == null) { listen() },
     )) {
-        Callout(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) {
-            Text("24V 차에 12V 전용 어댑터를 꽂으면 타 버려요", style = MaterialTheme.typography.titleMedium)
-            Text("대형 트럭·버스는 대부분 24V 예요. 24V 지원이라고 적힌 어댑터나 24V→12V 변환 어댑터를 쓰세요. 포터·봉고·스타리아 같은 소형 상용차는 첫 화면의 차량 진단으로 하면 돼요.", style = MaterialTheme.typography.bodyMedium)
-            conn.voltage?.let { v -> Text("지금 전압 %.1fV".format(v) + if (v > 16) " — 24V 계통이에요" else "", fontWeight = FontWeight.Medium) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(agreed, { agreed = it }); Text("24V 지원 어댑터(또는 변환 어댑터)를 쓰고 있어요") }
+        StatusLine(conn.busy ?: busy, err.takeIf { !lost })
+        TableHead { HeadCell("통신 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
+        KvRow(0, "차종", if (picked) veh!!.title else "상용차를 고르지 않았어요", note = if (picked) "" else "고르면 24V 기준과 제어기 이름이 맞춰져요")
+        KvRow(1, "통신 방식", conn.truck?.label ?: if (lost) "못 찾았어요" else if (conn.connected) "아직 찾지 않았어요" else "연결 안 됨", if (lost) Level.BAD else null)
+        val v = conn.voltage.takeIf { conn.connected }
+        KvRow(2, "진단 단자 전압", v?.let { "%.1f V".format(it) } ?: "–", note = if (Volts.converted(v)) "변환 젠더가 만든 전압이라 배터리 상태는 알 수 없어요" else "")
+        if (lost) Block { Text(HeavySearch.HELP, style = MaterialTheme.typography.bodyMedium) }
+        Callout(cs.errorContainer, cs.onErrorContainer) {
+            Text("12V 전용 진단기를 꽂으면 타 버려요", style = MaterialTheme.typography.titleMedium)
+            Text(PLUG, style = MaterialTheme.typography.bodyMedium)
+            if (!lost) Text(PIN, style = MaterialTheme.typography.bodyMedium)
         }
-        StatusLine(busy, err, msg)
-        res?.str("voltageWarning")?.let { Note(it, error = true) }; res?.str("note")?.let { Note(it, error = true) }
-        res?.let { r -> listOf("activeFaults" to "현재 고장 (DM1)", "previousFaults" to "과거 고장 (DM2)").forEach { (k, title) ->
-            val groups = r[k].arr().map { it.obj() }; val all = groups.flatMap { g -> g["dtcs"].arr().map { it.obj() } }
-            TableHead { HeadCell("SPN · FMI", Modifier.width(col(110))); HeadCell("$title ${all.size}", Modifier.weight(1f)); HeadCell("횟수", Modifier.width(col(48))) }
-            val lamps = groups.flatMap { g -> g["lamps"].obj().let { l -> listOfNotNull("배출 경고등".takeIf { l["mil"] == true }, "빨간 정지등".takeIf { l["redStop"] == true }, "노란 경고등".takeIf { l["amberWarning"] == true }, "보호등".takeIf { l["protect"] == true }) } }.distinct()
-            if (lamps.isNotEmpty()) Note("켜진 표시등: " + lamps.joinToString(" · "), error = "빨간 정지등" in lamps)
-            if (all.isEmpty()) TableRow(0) { Text("없음") }
-            all.forEachIndexed { i, d -> TableRow(i) { Text("${d["spn"]} · ${d["fmi"]}", Modifier.width(col(110)), fontWeight = FontWeight.Medium); Column(Modifier.weight(1f)) { Text("${d.str("name")} — ${d.str("failure")}", style = MaterialTheme.typography.bodyMedium); Text("${d.str("sourceName")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Text("${d["count"]}", Modifier.width(col(48))) } }
-        } }
-        val shown = if (live) values else res?.get("values").arr().map { it.obj() }
-        if (shown.isNotEmpty()) { TableHead { HeadCell(if (live) "센서데이터 (실시간)" else "검색할 때 값", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }; shown.forEachIndexed { i, v -> KvRow(i, v.str("name") ?: "", "${v["value"]} ${v.str("unit") ?: ""}") } }
-        res?.let { r -> TableHead { HeadCell("차량 정보", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }; KvRow(0, "차대번호", r.str("vin") ?: "응답 없음")
-            r["components"].arr().map { it.obj() }.forEachIndexed { i, c -> KvRow(i + 1, c.str("source") ?: "", c["id"].arr().joinToString(" · ")) }
-            Note("응답한 장치: " + r["modules"].arr().joinToString { it.obj().str("name") ?: "" }) }
-        if (faults > 0) Note("소거(DM11)하면 현재 고장(DM1)이 사라져요. 원인이 남아 있으면 다시 떠요. 시동을 끄고(키 ON) 세운 채로 하세요.")
+        res?.let { r ->
+            r.str("note")?.let { Note(it, error = true) }
+            val now = r["activeFaults"].arr().map { it.obj() }
+            val lamps = now.flatMap { g -> g["lamps"].obj().let { l -> listOfNotNull("배출가스 경고등".takeIf { l["mil"] == true }, "빨간 정지등".takeIf { l["redStop"] == true }, "노란 경고등".takeIf { l["amberWarning"] == true }, "보호등".takeIf { l["protect"] == true }) } }.distinct()
+            if (now.isNotEmpty()) Note(if (lamps.isEmpty()) "켜진 표시등이 없어요" else "켜진 표시등: " + lamps.joinToString(" · "), error = "빨간 정지등" in lamps)
+            val dtcs = (now + r["previousFaults"].arr().map { it.obj() }).flatMap { g -> g["dtcs"].arr().map { (g.str("source") ?: "") to it.obj() } }.distinctBy { (s, d) -> "$s ${d["spn"]} ${d["fmi"]}" }
+            if (dtcs.isNotEmpty()) { TableHead { HeadCell("고장 SPN · FMI", Modifier.width(col(120))); HeadCell("뜻", Modifier.weight(1f)); HeadCell("횟수", Modifier.width(col(48))) }
+                dtcs.forEachIndexed { i, (src, d) -> TableRow(i) { Text("${d["spn"]} · ${d["fmi"]}", Modifier.width(col(120)), fontWeight = FontWeight.Medium)
+                    Column(Modifier.weight(1f)) { Text("${d.str("name")}: ${d.str("failure")}", style = MaterialTheme.typography.bodyMedium); Text(src, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
+                    Text("${d["count"]}", Modifier.width(col(48))) } } }
+            val parts = r["components"].arr().map { it.obj() }.associate { (it.str("source") ?: "") to it["id"].arr().joinToString(" · ") }
+            TableHead { HeadCell("방송하는 장치", Modifier.weight(1f)); HeadCell("부품 정보", Modifier.weight(1f)) }
+            r["modules"].arr().map { it.obj() }.forEachIndexed { i, m -> KvRow(i, m.str("name") ?: "", parts[m.str("name")] ?: "–", note = "주소 ${m.str("address")}") }
+            val vals = r["values"].arr().map { it.obj() }
+            if (vals.isNotEmpty()) { TableHead { HeadCell("방송 값", Modifier.weight(1f)); HeadCell("들은 순간의 값", Modifier.weight(1f)) }
+                vals.forEachIndexed { i, x -> KvRow(i, x.str("name") ?: "", "${x.str("text") ?: num(x["value"])} ${if (x.str("text") == null) x.str("unit") ?: "" else ""}".trim()) } }
+        }
+        if (tried.isNotEmpty()) { TableHead { HeadCell("해 본 통신 방식", Modifier.weight(1f)); HeadCell("결과", Modifier.weight(1f)) }; tried.forEachIndexed { i, (a, b) -> KvRow(i, a, b) } }
     }
 }
+
+private fun num(v: Any?): String = (v as? Number)?.toDouble()?.let { if (it % 1.0 == 0.0) "%,d".format(it.toLong()) else "%,.1f".format(it) } ?: ""

@@ -68,18 +68,25 @@ class MainActivity : ComponentActivity() {
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
         lifecycleScope.launch(Dispatchers.IO) {
+            // "truck:화면" 은 데모 24V 상용차로
+            if (shot.contains("truck:") && !dev.semanti.scan.core.vehicle.Catalog.isTruck(AppGraph.currentVehicle.value)) {
+                AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.settings.truckQuiet = "1"; AppGraph.disconnect(); AppGraph.lastReport.value = null
+                saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("shot24", plate = "81가3921", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "엑시언트", generation = "엑시언트", year = 2022, fuel = "디젤", engineLabel = "디젤 12.7", displacementL = 12.7, cylinders = 6))
+            }
             if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
             val e = AppGraph.elm
+            // "#off" 는 키를 끈 상용차: 차가 답하지 않을 때의 화면
+            if (shot.endsWith("#off")) { (AppGraph.demoCar as? dev.semanti.scan.core.sim.FakeTruck)?.ignition = false; e?.let { runCatching { AppGraph.ensureTruck(it, again = true) } } }
             if (e != null && AppGraph.lastReport.value == null) runCatching {
                 val r = dev.semanti.scan.core.obd.FullScan(e).run(AppGraph.conn.value.vin)
                 AppGraph.lastReport.value = r; AppGraph.history.save(r.toMap())
             }
             withContext(Dispatchers.Main) {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
-                val s = shot.removePrefix("dark:").substringBefore('#')
+                val s = shot.removePrefix("dark:").removePrefix("truck:").substringBefore('#')
                 val opt = shot.substringAfter('#', ""); Ui.shotOpt.value = opt
-                Ui.selectVehicle.value = opt == "select"
-                val sys = if (opt == "system") 0x7E0 to "엔진 ECM" else null
+                Ui.selectVehicle.value = opt == "select"; AppGraph.truckNotice.value = if (opt == "notice") AppGraph.currentVehicle.value else null
+                val sys = if (opt == "system") AppGraph.systems(AppGraph.conn.value.brand).first() else null
                 Ui.jump(when {
                     s == "scan" -> Place(step = Step.SCAN, system = sys)
                     s == "live" -> Place(tab = Tab.LIVE)
@@ -152,6 +159,7 @@ fun Root(activity: MainActivity) {
     val place by Ui.place.collectAsStateWithLifecycle()
     val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
+    TruckNotice()       // 24V 상용차를 골랐을 때 진단기 전압 안내
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
     androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
     val atRoot = place == Place()

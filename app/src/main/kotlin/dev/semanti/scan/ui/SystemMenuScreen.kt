@@ -51,7 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
-import dev.semanti.scan.core.obd.FullScan
+import dev.semanti.scan.core.heavy.HeavyEcus
+import dev.semanti.scan.core.heavy.Volts
 import dev.semanti.scan.core.obd.SystemGroup
 import dev.semanti.scan.core.obd.SystemResult
 import dev.semanti.scan.core.vehicle.Brand
@@ -68,7 +69,7 @@ fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boole
         Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, Modifier.weight(1f, fill = false), style = ty.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!hex.startsWith("OBD")) Text(hex, Modifier.padding(start = 8.dp), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant)
+                if (!hex.startsWith("OBD")) Text(HeavyEcus.shown(hex), Modifier.padding(start = 8.dp), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant)
             }
             if (result == null && wait == "읽는 중") Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Text("읽는 중", Modifier.padding(start = 8.dp), style = ty.bodyMedium, maxLines = 1) }
             else Text(when { fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> wait ?: "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
@@ -93,7 +94,7 @@ fun SystemSelectScreen() {
     var showSilent by remember { mutableStateOf(false) }
     LaunchedEffect(shotOpt) { picking = shotOpt == "pick" }
     // 구조상 이 차에 없는 시스템(전기차의 엔진 등)은 빼요
-    val all = remember(brand, veh) { FullScan.candidates(brand).filter { (tx, n) -> Fit.system(tx, n, veh).level != Fit.Level.NO } }
+    val all = remember(brand, veh, conn.truck, report) { AppGraph.systems(brand, veh).filter { (tx, n) -> Fit.system(tx, n, veh).level != Fit.Level.NO } }
     fun st(tx: Int) = report?.systems?.firstOrNull { it.tx.equals("%03X".format(tx), true) }
     val (live, silent) = all.partition { st(it.first)?.state != SystemResult.State.NO_RESPONSE }
     val groups = (if (showSilent) all else live).groupBy { (tx, n) -> SystemGroup.of(n, "%03X".format(tx)) }.toSortedMap(compareBy { it.ordinal })
@@ -141,14 +142,14 @@ fun SystemMenuScreen(sys: Pair<Int, String>?) {
     val items = listOf(
         F("고장코드 진단", state?.let { systemStateText(it) } ?: "", Icons.Outlined.Search) { Ui.openScan(dev.semanti.scan.ScanRunner.Request(only = setOf(tx), focus = cur)) },
         // 엔진 말고 다른 제어기 값은 제조사 항목(확장 센서)으로 읽어요
-        if (tx == 0x7E0) F("센서데이터 진단", "", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() }
+        if (tx == 0x7E0 || Volts.truck) F("센서데이터 진단", "", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() }
         else F("센서데이터 진단", "제조사 항목", Icons.AutoMirrored.Outlined.ShowChart, tool("signals")),
         F("강제구동", "", Icons.Outlined.PowerSettingsNew, tool("actuator")),
         F("부가기능", "", Icons.Outlined.Build, tool("special")),
         F("시스템 사양", "", Icons.Outlined.Memory, tool("ecuinfo")),
-    )
+    ).filter { !Volts.truck || it.title != "강제구동" && it.title != "부가기능" }   // 상용차용 정의는 아직 없어요
     Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
-        PaneTitle("$name  ·  $hex")
+        PaneTitle("$name  ·  ${HeavyEcus.shown(hex)}")
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             items.forEachIndexed { i, f ->
                 TableRow(i, minHeight = 56.dp, onClick = f.go) {
@@ -163,9 +164,6 @@ fun SystemMenuScreen(sys: Pair<Int, String>?) {
             }
             if (!conn.connected) Text("통신이 연결되지 않았어요. 위 차량 줄 오른쪽을 눌러 연결해 주세요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
-        FunctionKeys(listOf(
-            FKey("고장코드", Icons.Outlined.Search, main = true, onClick = items[0].go), FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart, onClick = items[1].go),
-            FKey("강제구동", Icons.Outlined.PowerSettingsNew, onClick = items[2].go), FKey("부가기능", Icons.Outlined.Build, onClick = items[3].go),
-        ))
+        FunctionKeys(items.take(4).map { FKey(it.title.removeSuffix(" 진단"), it.icon, main = it === items[0], onClick = it.go) })
     }
 }

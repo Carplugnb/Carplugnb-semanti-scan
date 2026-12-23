@@ -46,7 +46,7 @@ private val GROUPS = listOf(
         ToolEntry("special", "부가기능", Icons.Outlined.Build),
         ToolEntry("signals", "확장 센서", Icons.Outlined.ElectricCar),
         ToolEntry("ecuinfo", "시스템 사양", Icons.Outlined.Memory),
-        ToolEntry("truck", "대형 상용차", Icons.Outlined.LocalShipping),
+        ToolEntry("truck", "상용차 통신", Icons.Outlined.LocalShipping),
     ),
     "자료" to listOf(
         ToolEntry("lookup", "고장코드 찾기", Icons.Outlined.Search),

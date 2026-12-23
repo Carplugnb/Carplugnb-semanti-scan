@@ -4,6 +4,7 @@ import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.elm.ElmException
 import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.elm.toHex
+import dev.semanti.scan.core.heavy.HeavyEcus
 import dev.semanti.scan.core.obd.Dtc
 
 data class UdsResponse(val tx: String, val rx: String, val request: String, val data: ByteArray?, val nrc: Int?, val note: String? = null,
@@ -43,12 +44,52 @@ class UdsService(private val elm: ElmConnection) {
         const val PROTO_CUT = "UDS · 응답이 길어 앞부분만"
         /** '처리 중' 뒤에 다시 물어도 되는 읽기 전용 서비스(19·22·1A·21·18·12·17). 나머지는 다시 보내지 않아요 */
         internal val RESEND_OK = setOf(0x19, 0x22, 0x1A, 0x21, 0x18, 0x12, 0x17)
+        const val PROTO_WWH = "WWH-OBD"
         internal const val PENDING_WINDOW_MS = 1020     // ATST FF
         internal const val PENDING_STEP_MS = 5_500L     // ISO 14229 P2* 5초 + 여유
         internal const val PENDING_TOTAL_MS = 12_000L
+
+        /** KWP 58 응답(개수 + 코드 2바이트 + 상태) → 고장코드 */
+        internal fun parseKwp(data: ByteArray, tx: String): List<Dtc> {
+            val d = data.map { it.toInt() and 0xFF }
+            val out = mutableListOf<Dtc>()
+            var i = 2  // 58 개수
+            while (i + 2 < d.size) {
+                if (d[i] != 0 || d[i + 1] != 0) out += Dtc(Dtc.decode(d[i], d[i + 1]), null, kwpStatus(d[i + 2]), Dtc.Kind.UDS, tx)
+                i += 3
+            }
+            return out
+        }
+
+        /**
+         * KWP2000 상태 바이트(ISO 14230-3: bit7 경고등, bit6~5 저장 상태 — 11 지금 있음 · 01 저장됨(지금은 없음) · 10 간헐 · 00 없음)를
+         * 앱이 쓰는 UDS 상태 비트로 옮겨요. 그대로 UDS 로 읽으면 '지금 있음'(60)이 '기록만'으로 보여 정상 처리돼요.
+         */
+        internal fun kwpStatus(k: Int): Int {
+            val s = when ((k shr 5) and 0x03) { 0b11 -> 0x09; 0b01 -> 0x08; 0b10 -> 0x04; else -> 0x00 }
+            return s or (k and 0x80)
+        }
+
+        /** 고장코드 형식 번호(ISO 14229-1): 02 = J1939(SPN·FMI). 나머지는 P·C·B·U 코드 + 고장 종류 바이트 */
+        internal const val FORMAT_J1939 = 0x02
+        internal fun dtcOf(a: Int, b: Int, c: Int, status: Int, format: Int, tx: String): Dtc? = when {
+            a == 0 && b == 0 && c == 0 -> null
+            format == FORMAT_J1939 -> Dtc(dev.semanti.scan.core.j1939.SpnText.code(a or (b shl 8) or ((c and 0xE0) shl 11), c and 0x1F), null, status, Dtc.Kind.UDS, tx)
+            else -> Dtc(Dtc.decode(a, b), "%02X".format(c), status, Dtc.Kind.UDS, tx)
+        }
+        /** 19 42 응답: 59 42 묶음 상태마스크 심각도마스크 형식 (심각도 코드3 상태)… */
+        internal fun parseWwh(data: ByteArray, tx: String): List<Dtc> {
+            val d = data.map { it.toInt() and 0xFF }
+            if (d.size < 6) return emptyList()
+            return d.drop(6).chunked(5).filter { it.size == 5 }.mapNotNull { dtcOf(it[1], it[2], it[3], it[4], d[5], tx) }
+        }
     }
 
+    /** J1939 를 듣던 중이었으면 묻는 통신 방식으로 돌아와요 */
+    private fun ready() { elm.leaveRaw(); elm.truck?.ask?.let { if (elm.protocol != it) elm.select(it) } }
+
     private fun requireCan() {
+        ready()
         if (!elm.protocol.isCan) throw ElmException("확장 진단은 CAN 차만 지원해요 (지금: ${elm.protocol.label})")
         if (!elm.profile.extendedDiagnostics) throw ElmException("이 어댑터는 헤더·수신 필터를 지원하지 않아 확장 진단을 못 해요")
     }
@@ -88,6 +129,8 @@ class UdsService(private val elm: ElmConnection) {
      *  - 한 번 78 로 답한 ECU·서비스는 기억해 뒀다가 다음부터 처음부터 길게 기다려요.
      */
     internal fun send(tx: String, rx: String, payload: ByteArray): UdsResponse = elm.exclusive {
+        if (HeavyEcus.isJ1939(tx)) throw ElmException("이 장치는 J1939 방송만 해서 따로 물을 수 없어요")
+        ready()
         setHeader(tx)
         setRxFilter(rx)
         if (profile.supportsFlowControl && flowControlHeader != tx) {
@@ -138,23 +181,18 @@ class UdsService(private val elm: ElmConnection) {
         }
     }
 
-    /**
-     * KWP2000 상태 바이트(ISO 14230-3: bit7 경고등, bit6~5 저장 상태 — 11 지금 있음 · 01 저장됨(지금은 없음) · 10 간헐 · 00 없음)를
-     * 앱이 쓰는 UDS 상태 비트로 옮겨요. 그대로 UDS 로 읽으면 '지금 있음'(60)이 '기록만'으로 보여 정상 처리돼요.
-     */
-    internal fun kwpStatus(k: Int): Int {
-        val s = when ((k shr 5) and 0x03) { 0b11 -> 0x09; 0b01 -> 0x08; 0b10 -> 0x04; else -> 0x00 }
-        return s or (k and 0x80)
-    }
+    /** 대형차 제어기가 코드를 어떤 모양으로 주는지(19 01 의 형식 번호). 승용차는 묻지 않고 P·C·B·U 로 봐요 */
+    private val formats = HashMap<String, Int>()
+    private fun formatOf(tx: String): Int = if (elm.truck == null) 0 else formats.getOrPut(tx) { runCatching { request(tx, "1901FF") }.getOrNull()?.data?.getOrNull(3)?.toInt()?.and(0xFF) ?: 0 }
 
     private fun parseUdsDtcs(data: ByteArray, tx: String): List<Dtc> {
+        val format = formatOf(tx)
         val d = data.map { it.toInt() and 0xFF }
         val out = mutableListOf<Dtc>()
         var i = 3  // 59 02 availabilityMask
         while (i + 3 < d.size) {
             val hi = d[i]; val mid = d[i + 1]; val ftb = d[i + 2]; val st = d[i + 3]; i += 4
-            if (hi == 0 && mid == 0 && ftb == 0) continue
-            out += Dtc(Dtc.decode(hi, mid), "%02X".format(ftb), st, Dtc.Kind.UDS, tx)
+            dtcOf(hi, mid, ftb, st, format, tx)?.let { out += it }
         }
         return out
     }
@@ -176,25 +214,24 @@ class UdsService(private val elm: ElmConnection) {
             if (r2?.positive == true) return PROTO_ACTIVE_ONLY to parseUdsDtcs(r2.data!!, tx)
             (r2?.partial ?: r.partial)?.let { return PROTO_CUT to parseUdsDtcs(it, tx) }
         }
+        // 유로6 대형차 엔진은 배출가스 코드를 19 42(WWH-OBD)로만 주기도 해요. 상태는 임시+확정, 묶음 33 은 배출가스
+        if (elm.truck != null) for (q in listOf("1942330CFF", "194233081E")) {
+            val w = request(tx, q)
+            if (w.positive) return PROTO_WWH to parseWwh(w.data!!, tx)
+            if (w.nrc == 0x11 || w.nrc == null) break
+        }
         // KWP2000(ISO 14230-3) ReadDTCByStatus. ECU 마다 받는 요청 형식이 달라서, '하위 기능 없음'(12)이면 다른 형식으로 한 번 더 물어요
         // (실차: 현대 KMF 상용차 ABS 가 18 02 FF 00 에 12 로 답함, 현장 기록 2026-12-21)
         var k = request(tx, "1802FF00")
         if (k.nrc == 0x12) request(tx, "1800FF00").let { if (it.positive) k = it }
-        if (k.positive) {
-            val d = k.data!!.map { it.toInt() and 0xFF }
-            val out = mutableListOf<Dtc>()
-            var i = 2  // 58 개수
-            while (i + 2 < d.size) {
-                if (d[i] != 0 || d[i + 1] != 0) out += Dtc(Dtc.decode(d[i], d[i + 1]), null, kwpStatus(d[i + 2]), Dtc.Kind.UDS, tx)
-                i += 3
-            }
-            return "KWP2000" to out
-        }
+        if (k.positive) return "KWP2000" to parseKwp(k.data!!, tx)
         throw ElmException("$tx 고장코드를 못 읽었어요: UDS ${r.nrc?.let { UdsResponse.nrcName(it) } ?: r.note} / KWP ${k.nrc?.let { UdsResponse.nrcName(it) } ?: k.note}")
     }
 
     /** 고장코드 지우기(UDS 14 FFFFFF, 안 되면 KWP 14 FF00). 승인 게이트 뒤에서만 불러요. */
     fun clearDtcs(tx: String): UdsResponse {
+        if (dev.semanti.scan.core.heavy.KLine.isTx(tx)) return dev.semanti.scan.core.heavy.KLine(elm).clear(tx)
+        if (HeavyEcus.isJ1939(tx)) { dev.semanti.scan.core.j1939.J1939.clear(elm, HeavyEcus.addr(tx)!!); return UdsResponse(tx, "", "DM11", ByteArray(1) { 0x54 }, null) }
         requireCan()
         val rx = defaultRx(tx)
         val r = send(tx, rx, "14FFFFFF".hexToBytes())
@@ -207,7 +244,7 @@ class UdsService(private val elm: ElmConnection) {
     /** ECU 찾기: 후보 주소마다 연결 유지(3E 00)를 보내 대답하는 곳을 모아요. 아무것도 바꾸지 않아요. */
     fun scan(ids: List<Int>, rxOf: (Int) -> Int = { it + 8 }, onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
         requireCan()
-        if (elm.protocol.is29bit) return scan29(onProgress)
+        if (elm.protocol.is29bit) return scan29(onProgress = onProgress)
         val hits = mutableListOf<ScanHit>()
         @Suppress("NAME_SHADOWING") val ids = ids.distinct()
         elm.exclusive {
@@ -237,7 +274,7 @@ class UdsService(private val elm: ElmConnection) {
      */
     fun sweep(skip: Set<String> = emptySet(), onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
         requireCan()
-        if (elm.protocol.is29bit) return scan29(onProgress)
+        if (elm.protocol.is29bit) return scan29(onProgress = onProgress)
         if (!elm.profile.supportsMask) return scan(EcuHints.fullRange().filter { "%03X".format(it) !in skip }, onProgress = onProgress)
         val ids = EcuHints.fullRange().filter { "%03X".format(it) !in skip }
         val hits = mutableListOf<ScanHit>()
@@ -257,8 +294,11 @@ class UdsService(private val elm: ElmConnection) {
         return hits
     }
 
-    /** 29bit CAN: 기능 주소(18DB33F1)로 연결 유지를 보내 대답하는 ECU를 모아요. 마스크가 없으면 흔한 주소만 하나씩. */
-    fun scan29(onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
+    /**
+     * 29bit CAN: 기능 주소(18DB33F1)로 연결 유지를 보내 대답하는 ECU를 모아요. 마스크가 없으면 흔한 주소만 하나씩.
+     * @param each 한꺼번에 물었을 때 빠진 곳도 하나씩 더 물어볼 주소(대형차는 엔진만 단체 요청에 답하는 일이 많아요)
+     */
+    fun scan29(each: Collection<Int> = emptyList(), onProgress: (Int, Int) -> Unit = { _, _ -> }): List<ScanHit> {
         val hits = linkedMapOf<String, ScanHit>()
         elm.exclusive {
             setTimeout(150)
@@ -271,8 +311,10 @@ class UdsService(private val elm: ElmConnection) {
                     hits[tx] = ScanHit(tx, rx, m.hex); rxMap[tx] = rx
                 }
             }
-            if (hits.isEmpty()) EcuHints.ADDR29.keys.forEachIndexed { i, ta ->
-                onProgress(i + 1, EcuHints.ADDR29.size)
+            val rest = each.ifEmpty { if (hits.isEmpty()) EcuHints.ADDR29.keys else emptySet() }.filter { "18DA%02XF1".format(it) !in hits }
+            if (each.isNotEmpty()) setTimeout(110)
+            rest.forEachIndexed { i, ta ->
+                onProgress(i + 1, rest.size)
                 val t = "%02X".format(ta); val tx = "18DA${t}F1"; val rx = "18DAF1$t"
                 runCatching {
                     setHeader(tx); setRxFilter(rx)

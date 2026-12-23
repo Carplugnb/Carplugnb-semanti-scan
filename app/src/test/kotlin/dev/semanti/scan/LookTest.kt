@@ -73,7 +73,7 @@ class LookTest {
             val texts = LinkedHashMap<String, TextLayoutResult>(); textProbe = { s, r -> texts[s] = r }
             val c = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("shot", l[0][2])).setup(); spin(7000)
             l.forEach { a -> val name = a[0]; val shot = a[2]; val b0 = a.getOrNull(4)?.let { dev.semanti.scan.core.vehicle.Brand.valueOf(it) }
-                AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름")
+                if ("truck:" !in shot) { AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름") }   // "truck:화면" 은 데모 24V 상용차 그대로
                 c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
                 a.firstOrNull { it.startsWith("roll:") }?.split(":")?.let { q -> repeat(q[1].toInt()) { i -> val end = System.currentTimeMillis() + 60; while (System.currentTimeMillis() < end) Thread.sleep(5); repeat(q[2].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }; save(v, File(out, "%s-%02d.png".format(name, i))) } }   // 누르지 않고 화면을 연 순간부터 찍어요
                 a.firstOrNull { it.startsWith("turn:") }?.split(":")?.let { t -> spin(1200); turn(c, sz, t[1].toInt(), t[2].toLong())?.let { audit.append("$name\t$sz\t돌리면 꺼짐\t$it\n"); println("돌리면 꺼짐 $name $it") } }

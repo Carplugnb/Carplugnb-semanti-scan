@@ -23,7 +23,8 @@ data class CalibrationReport(
  */
 class AdapterCalibrator(private val conn: ElmConnection) {
 
-    fun run(linkLabel: String, onStep: (CalibrationStep) -> Unit = {}): CalibrationReport {
+    /** @param findCar false 면 진단기만 살펴보고 차에는 아무것도 보내지 않아요(24V 상용차는 통신 방식을 HeavySearch 가 따로 찾아요) */
+    fun run(linkLabel: String, findCar: Boolean = true, onStep: (CalibrationStep) -> Unit = {}): CalibrationReport {
         val steps = mutableListOf<CalibrationStep>()
         fun emit(s: CalibrationStep) { steps.removeAll { it.index == s.index }; steps += s; onStep(s) }
 
@@ -79,6 +80,8 @@ class AdapterCalibrator(private val conn: ElmConnection) {
             grade = when { isStn || (!clone && headers && cra && fc) -> 'A'; headers && cra -> 'B'; else -> 'C' },
         )
         conn.profile = profile
+        // 24V 대가 재지면 승용차 방식으로 묻지 않고 상용차 쪽(HeavySearch)에 맡겨요
+        if (!findCar || (conn.batteryVoltage() ?: 0.0) > 18.0) { conn.command("ATAT1"); return CalibrationReport(steps.sortedBy { it.index }, profile, ObdProtocol.UNKNOWN, null, summaryOf(profile.grade)) }
 
         // 6. 차량 통신 방식
         emit(CalibrationStep(6, "차량 통신 방식", "찾는 중… (시동 또는 IG ON 필요)", CalibrationStep.State.RUNNING))
@@ -107,11 +110,12 @@ class AdapterCalibrator(private val conn: ElmConnection) {
                 if (vin != null) CalibrationStep.State.OK else CalibrationStep.State.WARN))
         } else emit(CalibrationStep(7, "VIN 읽기", "통신 방식을 못 찾아서 건너뛰었어요", CalibrationStep.State.WARN))
 
-        val summary = when (profile.grade) {
-            'A' -> "확장 진단까지 문제없이 쓸 수 있어요"
-            'B' -> "확장 진단까지 쓸 수 있어요 · 긴 응답은 조금 느릴 수 있어요"
-            else -> "기본 OBD 진단만 돼요 · 제조사 확장 진단은 어려워요"
-        }
-        return CalibrationReport(steps.sortedBy { it.index }, profile, proto, vin, summary)
+        return CalibrationReport(steps.sortedBy { it.index }, profile, proto, vin, summaryOf(profile.grade))
+    }
+
+    private fun summaryOf(grade: Char) = when (grade) {
+        'A' -> "확장 진단까지 문제없이 쓸 수 있어요"
+        'B' -> "확장 진단까지 쓸 수 있어요 · 긴 응답은 조금 느릴 수 있어요"
+        else -> "기본 OBD 진단만 돼요 · 제조사 확장 진단은 어려워요"
     }
 }

@@ -76,6 +76,11 @@ object ActuatorSafety {
     )
 }
 
+/** 승용차 주소(7E0 같은 세 자리)로 만든 정의를 29비트·K라인 상용차에 보내지 않게 막아요. 엉뚱한 제어기가 받을 수 있어요 */
+internal fun notForTruck(elm: ElmConnection, ecu: String) {
+    if (elm.truck != null && ecu.length <= 3 && (elm.protocol.is29bit || !elm.protocol.isCan)) throw ElmException("이 정의는 승용차 제어기 주소용이라 이 상용차에는 보내지 않아요")
+}
+
 class ActuatorRunner(private val elm: ElmConnection) {
     data class Result(val ok: Boolean, val log: List<String>) { fun toMap() = mapOf("ok" to ok, "log" to log) }
 
@@ -96,6 +101,7 @@ class ActuatorRunner(private val elm: ElmConnection) {
     fun run(t: ActuatorTest, seconds: Int, onTick: (String) -> Unit = {}): Result {
         val v = ActuatorSafety.check(t)
         if (!v.ok) throw SecurityException(v.reason)
+        notForTruck(elm, t.ecu)
         val (pre, msgs) = preconditions(t.engine)
         val log = msgs.toMutableList()
         if (!pre) return Result(false, log)

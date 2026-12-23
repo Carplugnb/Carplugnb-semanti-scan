@@ -11,6 +11,9 @@ object Fit {
 
     enum class Power { ICE, HEV, PHEV, EV, FCEV, UNKNOWN }
     val TRANSMISSIONS = listOf("자동", "수동", "DCT", "CVT", "감속기")
+    /** 대형 상용차는 수동 뼈대에 자동 클러치를 단 AMT 가 많아요 */
+    private val TRUCK_TRANSMISSIONS = listOf("수동", "AMT(자동화 수동)", "자동", "감속기")
+    fun transmissions(r: VehicleRecord?) = if (Catalog.isTruck(r)) TRUCK_TRANSMISSIONS else TRANSMISSIONS
 
     fun power(r: VehicleRecord?): Power {
         if (r == null) return Power.UNKNOWN
@@ -32,11 +35,14 @@ object Fit {
     private val CHARGE = Regex("OBC|충전|Charger", RegexOption.IGNORE_CASE)
     private val GLOW = Regex("예열|Glow|DPF|SCR|요소수", RegexOption.IGNORE_CASE)
 
+    private val NOT_ON_TRUCK = Regex("MDPS|IGPM|스마트키")
+
     /** 시스템(제어기) 하나가 이 차에 있을지 */
     fun system(tx: Int, name: String, r: VehicleRecord?): Verdict {
         val hex = "%03X".format(tx)
         if (r != null && hex in r.ecus) return Verdict(Level.YES, "지난 스캔에서 응답")
         val p = power(r); val t = transmission(r)
+        if (Catalog.isTruck(r) && NOT_ON_TRUCK.containsMatchIn(name)) return Verdict(Level.NO, "대형 상용차엔 없어요")
         if (ENGINE.containsMatchIn(name) && !HYBRID.containsMatchIn(name) && (p == Power.EV || p == Power.FCEV)) return Verdict(Level.NO, "전기·수소차엔 엔진 제어기가 없어요")
         if (TRANS.containsMatchIn(name)) when {
             t == "수동" -> return Verdict(Level.NO, "수동 변속기엔 변속기 제어기(TCU)가 없어요")
@@ -53,11 +59,14 @@ object Fit {
     fun tool(id: String, r: VehicleRecord?): Verdict {
         val p = power(r)
         val ev = p == Power.EV || p == Power.FCEV
+        val truck = Catalog.isTruck(r)
         return when (id) {
+            // 승용차 제어기 주소로 만든 정의라 상용차에는 보내지 않아요
+            "actuator", "special" -> if (truck) Verdict(Level.NO, "상용차용 정의가 아직 없어요") else Verdict(Level.YES)
             "obd" -> if (ev) Verdict(Level.MAYBE, "전기·수소차는 배출가스·온보드 시험 항목이 없어요") else Verdict(Level.YES)
             "nvh" -> if (ev) Verdict(Level.MAYBE, "엔진 차수 분석 없이 모터·베어링 소리만") else Verdict(Level.YES)
-            "signals" -> if (r != null && r.model.isNotBlank() && ObdbMap.candidates(r).isEmpty()) Verdict(Level.MAYBE, "공개된 정의가 없어요 · '항목 찾기'로 직접 찾아보세요") else Verdict(Level.YES)
-            "truck" -> if (r != null && r.brand != Brand.OTHER) Verdict(Level.NO, "승용차엔 해당 없어요(24V 상용차 전용)") else Verdict(Level.MAYBE)
+            "signals" -> if (truck) Verdict(Level.NO, "상용차 값은 센서데이터 진단에 함께 나와요") else if (r != null && r.model.isNotBlank() && ObdbMap.candidates(r).isEmpty()) Verdict(Level.MAYBE, "공개된 정의가 없어요 · '항목 찾기'로 직접 찾아보세요") else Verdict(Level.YES)
+            "truck" -> if (truck) Verdict(Level.YES) else if (r != null && r.brand != Brand.OTHER && r.model.isNotBlank()) Verdict(Level.NO, "승용차엔 해당 없어요(24V 상용차 전용)") else Verdict(Level.MAYBE)
             else -> Verdict(Level.YES)
         }
     }

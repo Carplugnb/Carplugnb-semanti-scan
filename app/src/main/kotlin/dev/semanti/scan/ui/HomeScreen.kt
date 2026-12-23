@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.ElectricCar
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Search
@@ -46,11 +47,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
+import dev.semanti.scan.core.vehicle.Catalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class M(val title: String, val icon: ImageVector, val go: () -> Unit)
+private class M(val title: String, val icon: ImageVector, val go: () -> Unit, val id: String = "")
 
 /** 도구 화면 열기 */
 private fun tool(id: String): () -> Unit = { Ui.openTool(id) }
@@ -59,25 +61,26 @@ private fun tool(id: String): () -> Unit = { Ui.openTool(id) }
 @Composable
 fun HomeScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
-    val c by AppGraph.conn.collectAsStateWithLifecycle()
+    val c by AppGraph.conn.collectAsStateWithLifecycle(); val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    val truck = Catalog.isTruck(veh)
     val main = listOf(
-        M("차량 진단", Icons.Outlined.CarRepair) { Ui.openSystems() },
-        M("고장코드 검색", Icons.Outlined.Search) { Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) },
+        M("차량 진단", Icons.Outlined.CarRepair, { Ui.openSystems() }),
+        M("고장코드 검색", Icons.Outlined.Search, { Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }),
         M("OBD-II", Icons.Outlined.Checklist, tool("obd")),
     )
     val menu = listOf(
-        M("센서데이터 진단", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() },
-        M("강제구동", Icons.Outlined.PowerSettingsNew, tool("actuator")),
-        M("부가기능", Icons.Outlined.Build, tool("special")),
+        M("센서데이터 진단", Icons.AutoMirrored.Outlined.ShowChart, { Ui.openLive() }),
+        M("강제구동", Icons.Outlined.PowerSettingsNew, tool("actuator"), "actuator"),
+        M("부가기능", Icons.Outlined.Build, tool("special"), "special"),
         M("시스템 사양", Icons.Outlined.Memory, tool("ecuinfo")),
-        M("확장 센서", Icons.Outlined.ElectricCar, tool("signals")),
-        M("멀티 데이터", Icons.Outlined.StackedLineChart) { Ui.openLive(true) },
+        if (truck) M("상용차 통신", Icons.Outlined.LocalShipping, tool("truck")) else M("확장 센서", Icons.Outlined.ElectricCar, tool("signals")),
+        M("멀티 데이터", Icons.Outlined.StackedLineChart, { Ui.openLive(true) }),
         M("배터리·충전", Icons.Outlined.BatteryChargingFull, tool("battery")),
         M("소리·진동", Icons.Outlined.GraphicEq, tool("nvh")),
         M("정비지침서", Icons.AutoMirrored.Outlined.MenuBook, tool("manualweb")),
         M("진단 기록", Icons.Outlined.History, tool("history:0")),
         M("진단 리포트", Icons.Outlined.Description, tool("history:2")),
-        M("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
+        M("AI 진단", Icons.Outlined.SmartToy, { Ui.openAi() }),
     )
     val demo = AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO
     val notices: @Composable () -> Unit = {
@@ -85,7 +88,9 @@ fun HomeScreen(activity: MainActivity) {
         val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
         Reveal((upd as? dev.semanti.scan.AppUpdater.State.Available)?.info) { a -> Notice("새 버전 #${a.build}" + (a.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
         Reveal(c.error.takeIf { !c.connected && c.busy == null }) { Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
-        Reveal(dev.semanti.scan.core.j1939.J1939.voltageWarning(c.voltage)) { Notice(it, "", true) {} }
+        // 24V 상용차: 붙었는데 말이 안 통하면 다시 찾기로, 고른 차가 승용차인데 24V 가 재지면 바로 알려 줘요
+        Reveal(c.error.takeIf { c.connected && truck && c.busy == null }) { Notice(it, "통신 찾기", true) { Ui.openTool("truck") } }
+        Reveal("24V 차에 꽂혀 있어요. 12V 전용 진단기라면 바로 빼 주세요. 24V용이면 차종을 상용차로 골라 주세요.".takeIf { c.connected && !truck && (c.voltage ?: 0.0) > 18 }) { Notice(it, "차종 선택", true) { Ui.selectVehicle.value = true } }
         // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
         if (demo) Notice(if (c.connected || c.busy != null) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
     }
@@ -100,7 +105,7 @@ fun HomeScreen(activity: MainActivity) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = if (shortWindow) 8.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tight) Column { notices() }
                 // 제일 많이 누르는 고장코드 검색만 브랜드색으로
-                val tile: @Composable (M, Modifier) -> Unit = { m, mod -> IconTile(m.title, m.icon, mod, main = m === main[1], height = unit, onClick = m.go) }
+                val tile: @Composable (M, Modifier) -> Unit = { m, mod -> val no = truck && m.id.isNotEmpty(); IconTile(m.title, m.icon, mod, main = m === main[1], dim = no, note = if (no) "해당 없음" else "", height = unit, onClick = m.go) }
                 // 두 묶음의 줄 수가 같으면 이어서 놔요(큰 글씨 두 줄 배치에서 가운데 칸이 비지 않게)
                 if (top == cols) TileGrid(main + menu, cols, tile) else { TileGrid(main, top, tile); TileGrid(menu, cols, tile) }
             }
