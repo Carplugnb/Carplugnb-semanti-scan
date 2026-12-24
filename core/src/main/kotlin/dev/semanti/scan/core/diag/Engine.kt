@@ -74,9 +74,13 @@ object Cluster {
 
     fun build(kb: Kb, f: Facts): List<Problem> {
         val byFam = LinkedHashMap<Family, MutableList<CodeFact>>()
-        f.codes.forEach { c ->
-            val fams = kb.familiesOf(c.code, f.kind).ifEmpty { listOf(generic(c)) }
-            fams.forEach { byFam.getOrPut(byFam.keys.firstOrNull { k -> k.id == it.id } ?: it) { mutableListOf() }.add(c) }
+        run {
+            val at = LinkedHashMap<String, Pair<Family, MutableList<CodeFact>>>(); val loose = mutableListOf<CodeFact>()
+            f.codes.forEach { c -> kb.familiesOf(c.code, f.kind).also { if (it.isEmpty()) loose += c }.forEach { at.getOrPut(it.id) { (kb.byId[it.id] ?: it) to mutableListOf() }.second.add(c) } }
+            // 묶음이 없는 코드는 같은 부품끼리 모아서 공개 사전의 원인으로 묶음을 만들어요("회로 낮음"과 "회로 높음"이 따로 놀지 않게)
+            loose.map { generic(it) to it }.groupBy { it.first.target }.values.forEach { g -> val x = g.map { it.first }.reduce { a, b -> a.copy(codes = a.codes + b.codes, causes = (a.causes.keys + b.causes.keys).associateWith { k -> (a.causes[k] ?: 0.0) + (b.causes[k] ?: 0.0) }) }
+                at[x.id] = x to g.map { it.second }.toMutableList() }
+            at.values.forEach { (fam, cs) -> byFam[fam.with(cs.map { it.code })] = cs }
         }
         // 변속기 알림 코드(P0700)는 진짜 변속기 코드가 있으면 뺄 필요가 있어요
         if (byFam.keys.any { it.id in setOf("tslip", "tsol", "tcc", "tspd", "ttemp", "inhib", "eclutch", "eop") }) byFam.keys.removeAll { it.id == "tcmreq" }
@@ -94,7 +98,7 @@ object Cluster {
         val fams = byFam.keys.toList(); val parent = IntArray(fams.size) { it }
         fun root(i: Int): Int { var x = i; while (parent[x] != x) x = parent[x]; return x }
         val alone = sym?.takeIf { it.id in ENGINE_OFF && oneCylinder(f) }
-        for (i in fams.indices) for (j in 0 until i) if (fams[i] != alone && fams[j] != alone) if (overlap(fams[i], fams[j]) >= (if (fams[i].symptom || fams[j].symptom) 0.22 else 0.15) || vrefPair(fams[i], fams[j], sensorCkt)) parent[root(i)] = root(j)
+        for (i in fams.indices) for (j in 0 until i) if (fams[i] != alone && fams[j] != alone) if (overlap(fams[i], fams[j]) >= (if (fams[i].symptom || fams[j].symptom) 0.20 else 0.15) || vrefPair(fams[i], fams[j], sensorCkt)) parent[root(i)] = root(j)
         return fams.indices.groupBy { root(it) }.values.map { idx ->
             val fs = idx.map { fams[it] }.sortedWith(compareBy({ it.symptom }, { it.order }))
             val codes = fs.flatMap { byFam.getValue(it) }.distinct()
@@ -153,16 +157,23 @@ object Cluster {
         return if (before.isEmpty()) null else "'${before.first().title}' 문제를 먼저 고치고 다시 판단하세요. 그 고장 때문에 따라 뜬 코드일 수 있어요"
     }
 
-    /** 지식에 없는 코드: 공개 코드 사전의 제목으로 부품 이름을 만들고 배선·부품·제어기 순서로 봐요 */
+    /** 지식에 없는 코드: 공개 코드 사전의 제목으로 부품 이름을 만들고, 그 코드에 적힌 흔한 원인으로 봐요. 사전에도 없으면 배선·부품·제어기 순서예요 */
     fun generic(c: CodeFact): Family {
         val known = !DtcText.unsure(c.code)
         val desc = c.desc.ifBlank { DtcText.describe(c.code) }
         val t = desc.substringBefore(" — ").take(40)
         val net = dev.semanti.scan.core.obd.SystemGroup.ofCode(c.code, c.system) == dev.semanti.scan.core.obd.SystemGroup.NETWORK
+        val often = Common.causes(c.code.substringBefore('-')).filterKeys { it in Kb.default.causes }
+        if (known && often.size >= 2) return Family("g_" + c.code, t, listOf(c.code to c.code), FuelCond.ALL, if (often.keys.any { it in Ranker.HV_ONLY }) 3 else 6, partName(t),
+            "이 코드에 흔한 원인을 공개 고장코드 사전에서 가져왔어요. 정비지침서에 이 코드의 점검 절차가 있으면 그쪽이 먼저예요", often)
         return Family("g_" + c.code, if (known) t else "${c.code} (뜻을 모르는 코드)", listOf(c.code to c.code), FuelCond.ALL, 6, if (known) partName(t) else "${c.code} 관련 부품",
             if (known) "이 코드는 앱의 정비 규칙에 없어서 일반 순서로 봐요. 정비지침서의 코드별 점검 절차가 먼저예요" else "제조사 전용 코드일 수 있어요. 정비지침서에서 코드를 찾아보는 게 먼저예요",
             if (net) mapOf("modpow" to 2.0, "can" to 1.6, "lowv" to 1.6, "modecu" to 0.8) else mapOf("_wire" to 2.2, "_sensor" to 2.2, "_power" to 0.8, "lowv" to 0.5, "_ecu" to 0.4))
     }
+
+    /** 코드 하나를 찾아볼 때: 고장 묶음이 있으면 그것, 없으면 공개 사전에 적힌 흔한 원인. 둘 다 없으면 null */
+    fun about(kb: Kb, code: String, kind: dev.semanti.scan.core.obd.EngineKind): Family? = kb.familiesOf(code, kind).firstOrNull()
+        ?: code.substringBefore('-').takeIf { it.length == 5 && Common.causes(it).size >= 2 && !DtcText.unsure(it) }?.let { generic(CodeFact(it, code, "확정", "", "", DtcText.describe(it))) }
 
     /** "냉각수 온도 센서 6 회로 신호 높음" → "냉각수 온도 센서 6" */
     fun partName(desc: String): String {
@@ -172,8 +183,10 @@ object Cluster {
 
     /** 코드가 가리키는 실린더(P0303 → 3) */
     fun cylinderOf(code: String): Int? {
-        val n = code.drop(1).toIntOrNull() ?: return null
-        if (code[0] != 'P') return null
+        if (code.length < 5 || code[0] != 'P') return null
+        // 번호에 A~F 가 든 묶음: 공연비 차이(P219C~), 인젝터 회로(P02EE~), 예열 플러그(P06B9~, P06C5~), 인젝터 보정 학습(P02CC~, 실린더마다 둘)
+        code.substring(1, 5).toIntOrNull(16)?.let { h -> when (h) { in 0x219C..0x21A7 -> return h - 0x219C + 1; in 0x02EE..0x02F9 -> return h - 0x02EE + 1; in 0x06B9..0x06C4 -> return h - 0x06B9 + 1; in 0x06C5..0x06D0 -> return h - 0x06C5 + 1; in 0x02CC..0x02DB -> return (h - 0x02CC) / 2 + 1 } }
+        val n = code.substring(1, 5).toIntOrNull() ?: return null
         return when (n) { in 301..312 -> n - 300; in 201..212 -> n - 200; in 351..362 -> n - 350; in 261..296 -> (n - 261) / 3 + 1; in 2300..2335 -> (n - 2300) / 3 + 1; in 671..682 -> n - 670; else -> null }
     }
     fun cylinders(p: Problem, f: Facts): List<Int> {
@@ -195,7 +208,7 @@ object Ranker {
         val prior = LinkedHashMap<String, Double>(); val explains = HashMap<String, MutableSet<String>>()
         p.families.forEach { f ->
             val sum = f.causes.values.sum()
-            val codes = p.codes.filter { f.hits(it.code) || f.id == "g_" + it.code }
+            val codes = p.codes.filter { f.hits(it.code) }
             val imp = when { f.symptom -> 0.9; codes.isNotEmpty() && codes.none { it.live } -> 0.5; else -> 1.0 }
             f.causes.forEach { (id, w) ->
                 val key = if (id.startsWith("_")) "$id@${f.id}" else id
@@ -204,7 +217,8 @@ object Ranker {
             }
         }
         // 이 차에 없는 부품은 빼요(경유차의 점화플러그, 휘발유차의 고전압 배터리)
-        val drop = absent(s.facts.kind)
+        // 고전압 코드가 떴으면 엔진 종류를 잘못 짚었어도 고전압 부품이 있는 차예요
+        val drop = absent(s.facts.kind) - (if (p.families.any { f -> f.causes.keys.count { it in HV_ONLY } >= 1 && f.id !in LOOSE_HV }) HV_ONLY else emptySet())
         if (prior.keys.count { it !in drop } >= 2) prior.keys.removeAll { it in drop }
         // 하이브리드는 발전기·스타터 대신 모터(HSG)와 전력 변환기(LDC)를 써요
         if (s.facts.kind == EngineKind.HYBRID) listOf("alt", "starter").forEach { k -> prior[k]?.let { prior[k] = it * 0.12 } }
@@ -246,7 +260,9 @@ object Ranker {
     /** 흡기에 진공이 걸리는 엔진(휘발유·LPG)에서만 뜻이 있는 원인 */
     val VACUUM = setOf("vleak", "thr", "ivcarbon")
     /** 하이브리드·전기차에만 있는 것 */
-    val HV_ONLY = setOf("hvsupply", "hvcell", "hviso", "hvcool")
+    val HV_ONLY = setOf("hvsupply", "hvcell", "hviso", "hvcool", "hvil", "hvcont", "inverter", "drvmotor", "obc", "evse")
+    /** 일반 차에서도 뜨는 묶음(고전압 원인이 같이 적혀 있을 뿐) */
+    private val LOOSE_HV = setOf("s_battery", "volt", "ldc")
     /** 전기차에 없는 것 */
     val ENGINE_ONLY = setOf("alt", "starter", "belt", "vleak", "pcv", "thr", "egro", "egrv", "egrc", "inj", "injw", "injleak", "lpump", "ffilter", "hpump", "railreg", "railsens", "fprelay", "fquality", "comp", "hgasket", "chain", "phaser", "ocv", "turbo", "wgate", "boostleak", "boosts", "catclog", "exleak",
         "maf", "maps", "afilter", "oil", "oilpump", "oilburn", "bearing", "lifter", "camsens", "cranksens", "tonering", "ivcarbon", "acv", "exhang")
@@ -275,10 +291,13 @@ object Ranker {
     private fun nextTests(s: DiagSession, p: Problem, score: Map<String, Double>, done: Set<String>, cyls: List<Int>, hasSym: Boolean): List<NextTest> {
         val prob = softmax(score); val h = entropy(prob.values).coerceAtLeast(1e-6); val f = s.facts
         val ids = p.families.map { it.id }.toSet()
+        // 공개 사전으로 만든 묶음은 시험 목록에 이름이 없어요. 그 원인을 확인해 주는 시험을 찾아 써요
+        val loose = p.families.filter { it.id.startsWith("g_") }.flatMap { x -> val sum = x.causes.values.sum(); x.causes.filter { (k, w) -> !k.startsWith("_") && w >= 0.12 * sum }.keys }.filter { it in score }.toSet()
+        fun fits(t: DiagTest) = t.families.any { it in ids } || (loose.isNotEmpty() && !t.anyScoped && t.outcomes.any { o -> o.effects.any { (k, w) -> w >= 2.4 && k in loose } })
         // 배선·센서처럼 묶음마다 따로 있는 부품은 시험도 묶음마다 따로 해요(의심이 큰 묶음 둘까지)
         val scopedFams = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.filterValues { it >= 0.10 }.entries.sortedByDescending { it.value }.take(2).map { it.key }
         return s.kb.tests.filter { t -> t.special != "resample" /* 다시 재기는 화면의 버튼으로 늘 할 수 있어요 */ && t.outcomes.size >= 2 && t.id !in done && Measure.possible(t, f) && (t.fuel.ok(f.kind) || f.kind == EngineKind.UNKNOWN) }.flatMap { t ->
-            if (t.anyScoped && scopedFams.isNotEmpty()) scopedFams.map { t.scoped(it) to it } else if (t.families.any { it in ids }) listOf(t to null) else emptyList()
+            if (t.anyScoped && scopedFams.isNotEmpty()) scopedFams.map { t.scoped(it) to it } else if (fits(t)) listOf(t to null) else emptyList()
         }.filter { (t, _) -> t.id !in done }.mapNotNull { (t, fam) ->
             val post = expected(t, score, prob)
             val gain = (h - post) / ln(prob.size.toDouble().coerceAtLeast(2.0))

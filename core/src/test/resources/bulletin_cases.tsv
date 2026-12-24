@@ -1,0 +1,83 @@
+# 제조사가 원인을 밝힌 기술회보(미국 도로교통안전국 NHTSA 가 공개하는 자료)에서 무작위로 뽑은 사례. 고장코드와 제조사만 주고 앱이 진짜 원인을 몇 번째로 짚는지 봐요. 사실만 우리 말로 옮겼고, 마지막 칸은 NHTSA 문서 번호예요
+# 이름	제조사	연료	코드	진짜 원인	사실	문서
+엑스페디션 16	FORD	G	P025A	_wire@fpump|fprelay	시동 안 걸림. 연료펌프 배선 커넥터의 핀이 밀려남	10119665
+F150 21 링키지	FORD	G	P0299	wgate	웨이스트게이트 액추에이터 링키지가 빠짐	10199509
+라크로스 16	BUICK	G	P0641	_sensor@vref|railsens	연료 레일 압력센서가 5V 선을 끌어내림	10114838
+라크로스 14	BUICK	G	P0014,P0024	ocv	배기 캠 액추에이터 솔레노이드 밸브 고착	10126007
+F150 15 디젤	FORD	D	P2002	dpfash	DPF 담체가 깨짐	10172927
+E250 21	FORD	G	P0457	cap	연료 캡이 덜 잠김	10186623
+F150 19 머플러	FORD	G	P0300,P0306	catclog	머플러 안쪽이 잘못 조립돼 배기가 막힘	10165706
+F150 21 휠센서	FORD	G	C0036,C0037	wsdirt|wring	휠 센서와 톤 링에 쇳가루	10212125
+엔비전 16	BUICK	G	P0299,P0300,P2227	없음	인터쿨러 안에 물이 참	10154538
+앙코르 20	BUICK	G	P0521,P06DE,P06DD	oilpump	이물질로 오일펌프가 걸림	10177355
+어코드 08	HONDA	G	P0301,P0302,P0303,P0304	oilburn|comp	피스톤 링 틈이 한 줄로 서서 오일이 올라오고 플러그가 오염됨	10152430
+F150 17 하네스	FORD	G	P061A,U0037,U0074,U0101,U0140,U0401	can	변속기 하네스가 제대로 고정되지 않아 상함	10136608
+CX70 24	MAZDA	H	P0AB9,U0100,U0110,U0115	can|modpow	짐칸 커넥터 단자가 물에 부식	11037628
+F250 23 접지	FORD	G	U0137,U0199,U0252,U0438	modpow|ground	접지 볼트가 덜 조여짐	11020051
+피아트 500X	FIAT	G	P0113	_wire@iat	흡기온 센서 커넥터 배선이 당겨져 끊어짐	10119623
+트랜짓 15	FORD	D	P2459,P2463,P246C	shorttrip|dpfclog	제자리·저속 운행으로 매연이 쌓임	10144184
+익스플로러 16	FORD	G	P0073	_wire@amb	앞범퍼를 뗐다 붙인 뒤 커넥터를 안 끼움	10149766
+알레로 02	BUICK	G	P0645	_power@acrelay|acckt	컴프레서 릴레이 퓨즈가 끊어짐	10115123
+GX460 14	LEXUS	G	P006A	egro|egrv|egrc	EGR 에 이물질이 끼어 공회전이 거침	10131859
+캠리HV 07	TOYOTA	H	P0A7F,P0A80	hvcool	고전압 배터리 냉각팬에 먼지	10131907
+램1500 16	RAM	G	P2757	tcc	토크컨버터 안쪽 스냅링이 빠짐	10108543
+CX3 12	MAZDA	G	P0780,P0842,P0847,P0872,P0877	tsol|_sensor@tsol	밸브바디 오일 압력 스위치가 이물질로 고착	10160555
+CTS 14	CADILLAC	G	P0300	lifter	가변 기통 리프터가 주저앉음	10078567
+콜로라도 04	CHEVROLET	G	P0014,P0017,P0106	ocv	캠 액추에이터 솔레노이드의 거름망이 빠짐	10139336
+싼타페 11	HYUNDAI	G	P1326	bearing	커넥팅 로드 베어링 마모	10172220
+이스케이프 20 휠배선	FORD	G	C0031,C0034,C0051	_wire@wss	휠 센서 배선이 바퀴에 쓸림	10180337
+엣지 24	FORD	G	P0401,P2457	egrc	EGR 쿨러가 갈라짐	11006777
+아이오닉EV 19	HYUNDAI	E	U1116,U1118	modpow|modecu	전동 워터펌프 통신 커넥터 안으로 냉각수가 샘	10169373
+브롱코 22	FORD	G	P0230	_ecu@fpump|ecm	엔진 제어기 내부 고장	10237335
+디스커버리3 09	LAND_ROVER	G	P0420,P0430	cat	촉매 불량	10104801
+에스컬레이드 16	CADILLAC	G	P0601,P0604,P0606,P062F,P0630	ecm|_ecu@ecu	제어기 전원·접지·커넥터가 멀쩡하면 엔진 제어기 교환	10151817
+F250 20	FORD	G	P0339	cranksens	크랭크 위치센서 오염	10184653
+랭글러 20	JEEP	G	P062A	lpump	맞지 않는 연료펌프가 들어 있음	10198431
+F150 21 링키지2	FORD	G	P0299	wgate	웨이스트게이트 링키지 분리	10200760
+F250 16 디젤	FORD	D	P02CC,P02CE,P02D0,P02D2,P02D4,P02D6,P02D8,P02DA	belt	보기류 벨트 두께가 고르지 않아 공회전 때 텐셔너가 심하게 떨림	10109057
+트랜짓 15 온도	FORD	D	P041C,P041D	egts|_sensor@egrtemp	온도센서가 부러짐	11002694
+이스케이프HV 20	FORD	H	U3000,U3003	hvsupply|modpow|_power@volt	DC/DC 쪽 300A 퓨즈가 끊어짐	10249424
+벨로스터 터보 15	HYUNDAI	G	P0299	boosts|boostleak	인터쿨러의 압력 포트가 막힘	10057845
+F150 24 흡기	FORD	G	P0299	afilter	위쪽 공기 가이드가 변형돼 터보로 가는 공기를 막음	11006778
+EX35 07	INFINITI	G	P0442,P0455,P0456	cap	연료 캡이 느슨함	10192265
+타코마 12	TOYOTA	G	P2440,P2442	_act@secair	2차 공기 펌프에 물이 들어감	10140599
+기블리 04	MASERATI	G	P0327,P0332	knocks|_wire@knock	노크센서 쪽에 습기가 참	11021166
+익스플로러 20 릴레이	FORD	G	P0645	acckt|_wire@acrelay	하네스 단자가 벌어지고 밀려남	10201589
+CX30 23	MAZDA	G	P0524	oilvalve|oilpump	오일 압력 조절 밸브가 쇳가루로 걸림	11037006
+포르테 18	KIA	G	P0300,P0304	plug	점화플러그 절연체가 갈라짐	10136501
+캠리HV 15	TOYOTA	H	P0A7F,P0A80	hvcool	배터리 냉각팬과 필터에 먼지	10134413
+랭글러 16	JEEP	G	P0441	evhose|purge	흡기 매니폴드의 퍼지 호스 구멍이 막힘	10224690
+에스컬레이드 14	CADILLAC	G	P0300	lifter	밸브가 안 움직임. 리프터 교환	10139309
+카이엔 14	PORSCHE	G	P0607	ecm|_ecu@ecu	정전기로 제어기가 상함	10125193
+CX3 18	MAZDA	G	P0126	thermo	서모스탯 열림 고착	11011137
+그랜드체로키 26	JEEP	G	P0096,P2172,P2C90	pcv|vleak	진공 호스나 PCV 계통 누설	11041126
+재규어XF 15	JAGUAR	G	U0100	modecu	엔진 제어기 내부 고장	10096956
+아발론HV 12	TOYOTA	H	P0A7A	inverter	발전기 쪽 인버터 불량	10161538
+Q50 16	INFINITI	G	P0106	turbo	터보 베어링이 닳아 오일이 샘	11014069
+에스컬레이드 15	CADILLAC	G	U0075,U0265,U0268,U0269	can	앞범퍼 하네스 단락	10160661
+마쓰다6 16	MAZDA	G	P0137	aftm|_wire@o2rear	사제 경보기를 달다 뒤쪽 배선이 상함	10092342
+F250 23 진공	FORD	G	P0557	_sensor@bvac	브레이크 진공 센서 불량	10244874
+듀랑고 16	DODGE	G	P000A,P000C,P0300	phaser|chain	캠축 앞쪽 가공 불량으로 위상 조절기가 어긋남	10121703
+싼타크루즈 21	HYUNDAI	G	P0868,P1C2D,P193B	_act@eop	고압 전동 오일펌프 불량	10237182
+엣지 19	FORD	G	P0217,P0401,P2196	egrc|coolow	EGR 쿨러에서 냉각수가 샘	10168812
+C맥스 13	FORD	H	P0340,P0344	oil	짧은 거리 운행으로 오일에 수분이 참	10171962
+매버릭 22	FORD	G	P0036,P0138	_wire@o2heat|_wire@o2rear	커넥터에 물이 들어감	10216960
+브롱코 23	FORD	G	P04DB	pcv	PCV 계통 누설	10236026
+F250 23 접지2	FORD	G	U0100	modpow|ground	접지 볼트가 덜 조여짐	11022272
+엑스페디션 18	FORD	G	P07E4,P07E6	tsol|_act@parklock	밸브바디의 파킹 회로 누유	10214870
+엣지 15	FORD	G	P0217,P0300,P0301,P0304,P0316	hgasket|coolow	냉각수가 실린더로 들어감	10162062
+레이니어 06	BUICK	G	P0171	vleak	흡기 덕트로 재지 않은 공기가 들어옴	10127189
+F250 13 디젤	FORD	D	P229E,P22A7,P220F	nox	NOx 센서와 모듈 교환	10054354
+CX30 21	MAZDA	G	P250F	oil|oilburn	엔진오일이 모자람	11029240
+F150 21 흡기	FORD	G	P0299	afilter	공기 가이드가 에어클리너 흡입구를 막음	10214119
+매버릭HV 26	FORD	H	P097B,P272C,P2796	_wire@eop|_wire@tsol|tharn	변속기 커넥터에 물이 들어감	11039128
+엑스페디션 12	FORD	G	P0128	thermo	서모스탯 교환	10055060
+엣지 19 진공	FORD	G	P2282	vleak|booster	브레이크 진공 호스의 밸브가 열린 채 걸려 공기가 샘	10175886
+머스탱 18	FORD	G	P0757,P2701	tclutch	변속기 안쪽 일방향 클러치 손상	10143096
+ATS 16	CADILLAC	G	P0264,P0265,P0300	injw	2번 인젝터 배선	10113953
+컴패스 18	JEEP	G	C0031,C0034,C0037,C003A	wss|_sensor@wss	휠 센서 안으로 물이 들어가 산화	10183067
+프리우스 13	TOYOTA	H	P0A80	hvcool	배터리 냉각팬에 먼지	10111142
+이스케이프 17 접지	FORD	G	P0351,P0352,P0353,P0354	ground|_wire@coilckt|coilw|_power@coilckt	코일 쪽 접지 볼트 접촉 불량	10137104
+F150 21 전압	FORD	G	U3000,U3001	lowv	조향 제어기 전압이 낮았음	10228841
+W시리즈 07	CHEVROLET	D	P0707	_power@inhib|inhib	퓨즈가 끊어졌거나 변속 케이블이 늘어남	10083903
+라크로스 12	BUICK	H	P0A7E	hvcool|lowv	전압이 낮아 배터리 냉각팬이 안 돌았음	10113966

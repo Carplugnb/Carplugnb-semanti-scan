@@ -97,6 +97,8 @@ val stackRows: Boolean @Composable @ReadOnlyComposable get() = LocalTight.curren
 fun BarText(max: Float, content: @Composable () -> Unit) { val d = LocalDensity.current; CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, max)), content = content) }
 /** 카드나 대화창 안인지. 안에서는 목록과 글의 좌우 여백이 달라져요 */
 val LocalOnCell = compositionLocalOf { false }
+/** 글 사이에 낀 표: 옆 여백 없이 글과 줄을 맞춰요 */
+val LocalFlush = compositionLocalOf { false }
 
 /** 화면 검사가 다른 기기의 글꼴로 그려 볼 때만 꽂아요. 앱에서는 늘 null(기기 글꼴) */
 internal var fontProbe: androidx.compose.ui.text.font.FontFamily? = null

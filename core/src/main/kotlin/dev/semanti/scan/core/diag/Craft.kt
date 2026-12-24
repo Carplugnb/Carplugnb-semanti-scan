@@ -31,7 +31,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
     fun forCode(code: String, kb: Kb = Kb.default, kind: EngineKind = EngineKind.UNKNOWN, n: Int = 3): List<CraftNote> {
         val c = dev.semanti.scan.core.j1939.SpnMap.alias(code.trim().uppercase()).substringBefore('-')
         val byWord = notes.filter { x -> x.words.any { it.equals(c, true) } && (kind == EngineKind.UNKNOWN || x.fuel.ok(kind)) }
-        val byWhy = kb.familiesOf(c, kind).firstOrNull()?.causes?.entries?.sortedByDescending { it.value }?.take(4)?.flatMap { byCause(it.key, kind).take(1) }.orEmpty()
+        val byWhy = Cluster.about(kb, c, kind)?.causes?.entries?.sortedByDescending { it.value }?.take(4)?.flatMap { byCause(it.key, kind).take(1) }.orEmpty()
         return (byWord + byWhy).distinct().take(n)
     }
 
@@ -73,7 +73,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
     /** 디젤 이야기는 디젤 차이거나 질문에 디젤이 나올 때만. 연료를 모르면 다 보여 줘요 */
     private fun fits(n: CraftNote, q: String, kind: EngineKind): Boolean = n.fuel == FuelCond.ALL || kind == EngineKind.UNKNOWN || n.fuel.ok(kind) || when (n.fuel) {
         FuelCond.DIESEL -> DIESEL.any { q.contains(it, true) }
-        FuelCond.EV -> listOf("전기차", "하이브리드", "고전압", "LDC", "HSG", "레디", "절연").any { it in q }
+        FuelCond.EV -> EV.any { q.contains(it, true) }
         else -> false
     }
 
@@ -100,6 +100,7 @@ class Craft private constructor(val notes: List<CraftNote>) {
     }
 
     companion object {
+        private val EV = listOf("전기차", "하이브리드", "고전압", "LDC", "HSG", "레디", "절연", "완속", "급속 충전", "급속충전", "급속은", "급속만", "OBC", "ICCU", "인버터", "레졸버", "구동 모터", "회생제동", "충전구", "충전소", "PRA")
         private val DIESEL = listOf("디젤", "경유", "DPF", "요소수", "SCR", "커먼레일", "레일 압력", "레일압", "예열")
         /** 질문이 말하는 엔진 종류. 휘발유 차에 연결한 채 디젤을 물어도 디젤 글을 찾게 해요 */
         fun kindIn(question: String, now: EngineKind): EngineKind { val q = Jargon.hear(question)

@@ -22,7 +22,11 @@ object MakerDtc {
     }
     val size get() = db.values.sumOf { it.size }
 
-    /** 제조사 → 찾아볼 자료 묶음(앞의 것이 그 제조사 자료, 뒤는 같은 그룹 자료) */
+    /**
+     * 제조사 → 찾아볼 자료 묶음(앞의 것이 그 제조사 자료, 뒤는 같은 그룹 자료).
+     * 원본에 이름표가 잘못 붙은 묶음이 있어서 쓰지 않아요(묶음끼리 견주어 확인): INFINITI 는 혼다 자료와 100% 같고, PONTIAC·PLYMOUTH 는 닷지 자료와 100%, CHRYSLER 는 GM 자료와 93% 같아요.
+     * 그래서 인피니티는 닛산, 크라이슬러는 닷지·지프, 폰티악은 GM 자료를 봐요.
+     */
     private fun keys(b: Brand?): Pair<List<String>, List<String>> = when (b) {
         Brand.KIA -> listOf("KIA") to emptyList()
         Brand.HYUNDAI, Brand.GENESIS -> emptyList<String>() to listOf("KIA")
@@ -41,18 +45,16 @@ object MakerDtc {
         Brand.ACURA -> listOf("ACURA") to listOf("HONDA")
         Brand.FORD -> listOf("FORD") to listOf("LINCOLN")
         Brand.LINCOLN -> listOf("LINCOLN") to listOf("FORD")
-        Brand.JEEP -> listOf("JEEP") to listOf("CHRYSLER", "DODGE")
-        Brand.CHRYSLER -> listOf("CHRYSLER") to listOf("DODGE", "PLYMOUTH", "JEEP")
-        Brand.DODGE -> listOf("DODGE") to listOf("CHRYSLER", "JEEP")
-        Brand.RAM -> emptyList<String>() to listOf("DODGE", "CHRYSLER")
-        Brand.NISSAN -> listOf("NISSAN") to listOf("INFINITI")
-        Brand.INFINITI -> listOf("INFINITI") to listOf("NISSAN")
-        Brand.RENAULT_KOREA -> emptyList<String>() to listOf("NISSAN", "INFINITI")
+        Brand.JEEP -> listOf("JEEP") to listOf("DODGE")
+        Brand.CHRYSLER, Brand.RAM -> emptyList<String>() to listOf("DODGE", "JEEP")
+        Brand.DODGE -> listOf("DODGE") to listOf("JEEP")
+        Brand.NISSAN -> listOf("NISSAN") to emptyList()
+        Brand.INFINITI, Brand.RENAULT_KOREA -> emptyList<String>() to listOf("NISSAN")
         Brand.JAGUAR -> listOf("JAGUAR") to emptyList()
         Brand.LAND_ROVER -> emptyList<String>() to listOf("JAGUAR")
         Brand.GMC -> listOf("GMC", "GM") to emptyList()
         Brand.BUICK -> listOf("BUICK", "GM") to emptyList()
-        Brand.PONTIAC -> listOf("PONTIAC", "GM") to emptyList()
+        Brand.PONTIAC -> listOf("GM") to emptyList()
         Brand.SATURN -> listOf("SATURN", "GM") to emptyList()
         Brand.HUMMER -> listOf("GM") to emptyList()
         Brand.HOLDEN -> emptyList<String>() to listOf("GM")
@@ -66,6 +68,9 @@ object MakerDtc {
         else -> emptyList<String>() to emptyList()
     }
 
+    /** 제조사가 뜻을 정하는 번호인지(SAE J2012). 같은 번호라도 제조사마다 뜻이 달라요 */
+    fun own(code: String): Boolean = code.length >= 5 && (if (code[0] == 'P') code[1] == '1' || (code[1] == '3' && code[2] in '0'..'3') else code[1] == '1' || code[1] == '2')
+
     /** 이 제조사 이름으로 정리된 코드 → 우리말 제목(찾기용). 처음 부를 때 번역하느라 잠깐 걸려요 */
     fun codes(brand: Brand?): Map<String, String> = if (brand == null) emptyMap() else titles.getOrPut(brand) {
         keys(brand).first.asReversed().fold(HashMap<String, String>()) { m, k -> db[k].orEmpty().forEach { (c, t) -> m[c] = dev.semanti.scan.core.obd.DtcKo.translate(t.toString()) }; m }
@@ -76,12 +81,13 @@ object MakerDtc {
         val c = code.uppercase().substringBefore('-').trim()
         val (own, group) = keys(brand)
         own.forEach { k -> (db[k]?.get(c) as? String)?.let { return Hit(it, true, k) } }
-        (db["GENERIC"]?.get(c) as? String)?.let { return Hit(it, true, "GENERIC") }
+        // 제조사가 정하는 번호는 '공통 뜻'이라는 게 없어요. 원본의 GENERIC 가운데 그런 번호는 포드 뜻이에요
+        if (!own(c)) (db["GENERIC"]?.get(c) as? String)?.let { return Hit(it, true, "GENERIC") }
         group.forEach { k -> (db[k]?.get(c) as? String)?.let { return Hit(it, false, k) } }
-        // 제조사 표시가 없는 자료는 포드 계열 뜻이 많이 섞여 있어요 → 현대·기아·제네시스에는 틀린 설명이 붙어서 쓰지 않아요
-        // SCP(J1850)는 포드에만 있던 통신망이라, 그 말이 든 뜻은 포드 계열이 아니면 '제조사 전용 코드'로 두는 게 맞아요
+        // 제조사 표시가 없는 자료(OTHER)는 사실 포드 자료예요. 겹치는 번호를 견주면 포드와는 86% 가 같은 뜻인데 BMW·토요타·혼다·GM·폭스바겐과는 85~100% 가 다른 뜻이에요.
+        // 그래서 포드 계열에만 쓰고, 포드와 부품을 나눠 쓰던 마쓰다(52% 같음)에는 참고로만 보여 줘요. 나머지는 틀린 뜻을 보여 주느니 '제조사 전용 코드'로 두는 게 맞아요
         val ford = brand == Brand.FORD || brand == Brand.LINCOLN
-        if (!HkDtc.isHk(brand)) (db["OTHER"]?.get(c) as? String)?.takeIf { ford || !it.contains("SCP") }?.let { return Hit(it, false, "OTHER") }
+        if (ford || brand == Brand.MAZDA) (db["OTHER"]?.get(c) as? String)?.takeIf { ford || !it.contains("SCP") }?.let { return Hit(it, false, "OTHER") }
         return null
     }
 }

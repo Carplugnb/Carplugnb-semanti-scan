@@ -1,0 +1,197 @@
+# 공개 고장코드 사전(OBDex, CC0-1.0)이 코드마다 적어 둔 흔한 원인(영문 한 문장)을 진단 지식(diag_kb.txt)의 원인으로 바꾸는 표 (Apache-2.0, 직접 작성)
+# 한 줄에 하나: 원인 | 문장에 들어 있는 말(정규식, 소문자) | 코드 이름에 있어야 하는 말(없으면 모두)
+# 위에서부터 처음 맞는 줄을 써요. 칸은 ' | ' 로 나눠요. 원인 자리의 - 는 원인으로 치지 않는 문장이에요
+# 고친 뒤에는 CommonBench 로 안 맞는 문장이 늘지 않았는지, 바뀐 결과가 말이 되는지 보세요
+
+# ── 타이어 공기압 센서
+tpreg | learn|registr|\bids?\b|not (stored|taught)|replaced | tpms|tire pressure|tyre pressure
+tpbatt | battery|sensor|transmitter|valve | tpms|tire pressure|tyre pressure
+# ── 원인이 아닌 말(진단기 표 오류 등)
+- | scan tool|manufacturer-specific use|different meaning|meaning of the number|code table|duplicate (number|code)|obsolete|not used|reserved
+# ── 사람·작업
+twofoot | (foot|feet|both pedals).*(brake|pedal)|pedals? .*(same time|together|partly pressed)|two-foot
+learn | correction code|injector codes?|injector data|(not|never|without|no) .{0,25}(taught|learned|learnt|coded|programmed|calibrated|registered|initiali[sz]ed|relearn|adapted|matched to)|not re-?learned|re-?learn|teach-?in|(learning|calibration|initiali[sz]ation|zeroing|coding|programming|configuration|registration|reprogramming|adaptation|synchroni[sz]ation|basic setting)s? .{0,30}(missing|not |lost|wrong|aborted|incomplete|interrupted|failed|faulty|error|does not match|mismatch|procedure|run\b|required|needed)|(wrong|incorrect|missing|lost|incomplete|interrupted|invalid|faulty) (or .{0,12} )?(coding|configuration|programming|reprogramming|adaptation|basic setting|variant|vin|vehicle data|zero|calibration (value|data|after))|configured for|variant coding|adaptives? wrong|adaptations?\b.*(wrong|lost|reset)|learned (value|position|stop)|learning (faulty|value)|vin (mismatch|not|missing)|module (replaced|swapped|exchanged)|(replaced|replacement|used|swapped|exchanged|second-hand|new) .{0,30}(without|not) |not carried out|learn (not|values)|learn.{0,20}not (yet )?(finished|completed|done)|adjustment (lost|not done)|used (module|part|unit)|donor
+wrongpart | wrong (or|part|sensor|valve|injector|plug|actuator|pump|size|type|thermostat|filter|component|battery|bulb|unit|fan|motor|tyre|tire|wheel|cap|relay|replacement|spec|version|rating|heater|coil|resistor|lamp|led|key|blade|control|gear|ring|tone|pad|brake|spark|glow|hose|line|connector|plugs|module|installation|fitment)|(incorrect|unsuitable|incompatible|non-original|aftermarket|unmatched|mismatched|unapproved|unspecified) (part|sensor|injector|spec|component|size|version|unit|battery|bulb|plug|rating|replacement|pads?|module|tyre|tire|lamp|led|coil|exhaust|heater|valve)|of a (different|wrong) (type|side|kind)|(different|another|other) (part number|flow rating|flow|rating|size|specification|design|hardware|variant)|replacement .* (of another|of a different|not matched)|fitted (wrongly|incorrectly|the wrong|upside|backwards|reversed)|(installed|mounted|assembled|connected) (wrongly|incorrectly|the wrong way|upside|backwards)|swapped|mixed up|crossed over|crossed|interchanged|reversed|installation (error|fault)|not (fully |correctly |properly )?(seated|installed|fitted|reinstalled|mounted)|assembly error|retrofit|tuning|tuned|modified
+aftm | aftermarket|accessor(y|ies) (device|equipment|install|fitted|connected|wired)|retrofitted accessor|dongle|alarm system|retrofitted device|upfitter
+# ── 소프트웨어
+_soft | software|firmware|reflash|calibration (fault|issue|of the)|(update|bulletin)s? (available|exists|addresses|fix)|needs an update|too sensitiv|oversensitiv|false (set|report|detect)|sets the code (falsely|without)|judging too strictly|(module|ecm|pcm|tcm|engine) logic|threshold too|(fixed|cured|solved|corrected) by (an? )?update|warning logic|detection logic|by an update|calibration requiring|or calibration|calibration addressed
+# ── 통신(U 코드)
+can | (can|lin|bus|flexray|ethernet|data|network|communication|communications)[ -].{0,30}(wire|wiring|line|lines|open|short|connector|fault|interrupt|harness|damage|segment|pair|terminat|splice|down|cable|disturb|overload)|(wire|wiring|harness|connector|splice).{0,40}(can|lin|bus|network)\b|terminating resistor|gateway|high bus load|bus load|bus off | lost communication|communication|bus|invalid data|network|software incompat
+modpow | supply|fuse|power|ground|relay | lost communication
+can | wire|wiring|connector|harness|chafed|corro|water|moisture|unplugged|terminal|plug | lost communication
+lowv | battery|undervolt|low voltage|voltage (drop|dip|low)|crank | lost communication
+modecu | . | lost communication
+modecu | (sending|other|another|transmitting|source|partner) (module|unit|controller)|message .*(missing|implausible|invalid|late)|(missing|implausible|invalid|late) .{0,20}(message|data|signal from)|(from|of) another module|data (transmission|from)|missing on can
+# ── 분명한 배선 말(부품 이름이 같이 나와도 배선이 먼저예요)
+_ecu | transistor|\bfet\b|mosfet|balancing switch|solder joint|board (fault|defect|crack)
+_wire | (wire|wiring|harness|connector|\blead|\bcable|conductor|control line|signal line|sense line|supply line)s?\b.{0,45}(open|short|chaf|broken|break|loose|corro|damag|pinch|rubb|fault|interrupt|unplugged|disconnect|torn|melt|burnt|poor|spread|crush|cut\b|wet|water|moist|oil|bent|bad|not (latched|connected|seated|plugged)|stretched|pulled|fatigue|abra|fray|heat)|(open|shorted|chafed|broken|loose|corroded|corrosion|damaged|pinched|rubbed|faulty|interrupted|unplugged|disconnected|torn|melted|burnt|poor|spread|crushed|cut|wet|water|moisture|oil|oily|bent|bad|stretched|dirty|defective|brittle|frayed|severed|poorly \w+) .{0,45}(wire|wiring|harness|connector|\blead|\bcable|conductor|control line|signal line|sense line|terminals?|plug connector)s?\b|(corroded|bent|spread|loose|open|pushed|backed)[ -](\w+[ -]){0,2}pins?\b|\bpins? .{0,20}(corro|bent|spread|loose|pushed|back|open|contact)|contact resistance|chafed|chafing|short(ed)? to (ground|earth|battery|positive|supply|a (supply|voltage|positive|live|12)|the (5|supply|reference|heater supply)|5 ?v|12 ?v|voltage|plus)|harness or connector|rodent
+lpump | low[- ]pressure (fuel )?(supply|side)|fuel supply (press|too|weak)|supply pressure | fuel|rail|inject
+comp | ^compression|compression loss|low compression
+# ── 전원 전압
+lowv | undervolt|under-volt|(battery|system|supply|12 ?v|on-board|board) voltage (too )?(low|dip|drop|unstable|drops)|low (battery|system|supply|on-board|12 ?v) voltage|(weak|discharged|flat|low|drained|deeply discharged) (12 ?v |starter |low-voltage |vehicle )?battery|(weak|low|poor|unstable|reduced) (or unstable )?(supply|system) voltage|battery (weak|discharged|flat|disconnect(ed|ion)?\b(?! unit)|was|drained|replaced|low)|jump.?start|jumper|voltage (dip|drop)s? (during|when|at|while)|low supply|unstable supply|(low|unstable|insufficient) voltage (at|on|supply)|supply dropout|undervoltage
+alt | alternator|charging system (fault|weak|overvolt)|generator (regulator|output) .*(high|fault|weak)|overcharg|overvoltage
+# ── 고전압
+hvil | interlock|service (plug|disconnect)|safety plug|manual service|loop \w wire|hvil
+hviso | insulation|isolation|leakage (current|to chassis)|(moisture|coolant|water).{0,30}(high-voltage|hv)
+hvcont | (contactor|main relay|precharge|pre-charge).{0,40}(weld|stick|stuck|burn|worn|fault|fail|coil|defect|open|clos|contact|not)|(welded|stuck|burnt|worn).{0,20}(contactor|contacts|main relay)|contactor|precharge | hybrid|\bev\b|battery|\bcharg|high.?volt
+_ecu | (cell|monitoring|measuring).{0,20}(chip|board|unit)|monitoring (chip|circuit) | hybrid|\bev\b|battery|cell
+hvcell | (traction|hybrid|high-voltage) battery .{0,30}(fail|discharg|weak|aged|worn|defect|fault|empty|depleted)|internal (traction|hybrid) battery
+hvcell | (cell|battery module|cell module|pack|brick)s?\b.{0,40}(weak|imbalance|unbalance|aged|worn|deviat|drift|high resistance|self-discharge|lost capacity|defect|fault|fail|damage|deep|discharg|differ|low|spread|capacity|resistance)|(weak|aged|worn|defective|damaged|single|deeply discharged|unbalanced|imbalanced|failed|swollen) .{0,14}(cell|cells|pack|traction battery|hybrid battery|high-voltage battery)|cell (balanc|voltage|chemistry|spread)|battery (ageing|aging|aged|worn|capacity|degrad)|pack (aged|deep|worn)|high-voltage battery (weak|aged|worn|defect|discharged|deep|cold) | hybrid|\bev\b|battery|\bcell|drive motor|generator|inverter
+hvcool | (coolant|cooling|cooler|chiller|fan|blower|filter|duct|vent|airflow|air inlet|air path|pump).{0,50} | (hybrid|ev |battery pack|battery charger|electronics|inverter|drive motor|generator|converter).*(temperature|cool|fan|therm|over)
+obc | (on-?board|internal) charger|charger (power|electronics|module|internal|unit|input|output|control|board)|power factor|power stage in the charger|charger (faulty|defect|fail)
+evse | (charging )?station|charging cable|evse|wallbox|charge (cable|cord|plug|coupler|port|socket|inlet|connector)|coupler|control pilot|inlet (contact|latch|lock|temperature)|household|grid|mains|pilot signal|vehicle inlet|charging inlet | \bcharg|pilot|proximity|coupler|inductive|hybrid|\bev\b
+hvsupply | dc.?dc|converter|ldc | hybrid|\bev\b|14 volt|dc.?dc|dc/ac|12 volt|\bcharg
+inverter | igbt|inverter|power (switch|stage|transistor|electronics|module)|phase [uvw] (switch|leg)|half.?bridge|gate drive|motor (control|electronics) (module|unit|fault)|dc.?link|desaturation|semiconductor|switch .{0,20}not conducting | hybrid|ev |drive motor|generator|inverter|traction|boost converter
+drvmotor | winding|rotor|stator|demagnet|magnet|motor .{0,20}(fault|defect|bearing|worn|damage|phase|short|wind|internal)|resolver .*(eccentric|offset)|generator .{0,20}(fault|defect|bearing|damage|phase|internal|wind) | hybrid|ev |drive motor|generator|traction
+_wire | (high-voltage|hv|phase|three-phase) (cable|connection|connector|plug|lead)|cable .{0,30}(loose|torque|damage|open)|loose .{0,30}cable|bus ?bar | hybrid|ev |drive motor|generator|inverter|battery|charg|compressor
+_ecu | (driver|output|input|power|final|evaluation) stage|output driver|\b(high|low)-side driver|boost voltage in the engine
+# ── 배선·커넥터 (부품 안쪽 고장보다 먼저 볼 수 있는 분명한 말)
+plugoil | (oil|water|moisture).{0,25}(plug|coil) (well|wells|tube|hole)|plug wells?.{0,30}(oil|water|moist)
+_power | (blown|defective|burnt|open|faulty|missing) fuse|fuse|(relay|supply|\bfeed\b).{0,35}(fault|fail|missing|open|defect|stuck|weld|burn|worn|interrupt|lost|dropped|absent|not|contact|weak|broken|high-resist|drop|corro|loose)|(faulty|defective|missing|no|lost|interrupted|weak|poor|stuck|welded|burnt|sticking|unstable|broken|open|failed|low|loss of|worn) .{0,25}(relay|supply|\bfeed\b|reference|5 ?v|power)|reference (voltage|line|open|missing|short|low|unstable|disturb)|5 ?v (reference|supply|feed|line)|no (power|voltage)|relay
+_sensor | (sensor|probe|thermistor|element|transducer|sender|switch|encoder|resolver|potentiometer|measuring cell|track)\b.{0,40}(internal|inside|itself)|(internal|internally) .{0,35}(sensor|probe|thermistor|element|switch|sender)|(sensor|probe|thermistor|switch|sender) (shorted|open|electronics|element|heater)\b(?!.{0,20}(wire|line|to ground|to 5|to battery)) | sensor|switch|sender|position|speed|temperature|pressure|level|current|voltage|signal|sense|pid|resolver
+_act | (solenoid|coil|winding|actuator|motor|valve|pump|heater|injector|heating element|lamp|led|clutch coil|horn|squib|module)\b.{0,40}(internal|inside|winding|open|short|burnt|resistance|seized)(?!.{0,18}(to ground|to battery|wire|circuit|line))|(internal|internally|open|shorted|burnt|seized|short in|high-resistance) .{0,30}(coil|winding|solenoid|motor|actuator|heating element|heater element|squib)|shorted turns | control|circuit|actuator|solenoid|motor|valve|pump|heater|relay|lamp|deploy|injector|fan|coil|shutter|output|command|horn|lock
+_wire | wire|wiring|harness|connector|terminal|\bpins?\b|contact resistance|chaf|unplugged|\bplug (loose|corroded|disconnected|not|connection|contact|connector|off|damaged)|(loose|corroded|poor|unlatched|wet|damaged) (plug|contact|connection|joint)|\bconductor|splice|(line|lead|circuit|loop|path|ground|earth|return|screen|shield).{0,30}(open|short|broken|interrupt|break|chafe|pinch|rubbed|damag|corro|loose|poor|high|disturb)|(open|short|shorted|broken|interrupted|pinched|damaged|poor|bad|high-resistance|missing|corroded|loose) .{0,30}(line|lead|circuit|loop|path|ground|earth|return|cable)|short(ed)? to (ground|battery|positive|supply|a |the |5|12|voltage)|short between|cable|clock ?spring|interference|rodent|soldering|solder
+# ── 이름이 나온 부품: 후처리
+def | (\bdef\b|reductant|urea|adblue)\b.{0,40}(low|empty|diluted|quality|contamina|wrong|old|aged|concentration|crystal|frozen|freez|level|bad|poor|water)|(diluted|contaminated|wrong|aged|old|poor|frozen|low|empty|bad) .{0,20}(\bdef\b|reductant|urea|adblue)|reductant tank empty|air bubbles .*def
+defpump | (dosing|doser|reductant|\bdef\b|urea|adblue|metering).{0,40}(valve|injector|pump|nozzle|line|unit|module|filter)|(injector|nozzle|pump) .{0,30}(crystal|\bdef\b)|crystalli[sz]
+nox | nox sensor|nox probe|(protective tube|probe) .*(gas|cell)
+scr | scr (catalyst|cat|brick|system)|(catalyst|catalytic) .{0,30}(scr|nox)|nox catalyst|ammonia slip
+shorttrip | short(-distance)? (trips?|or cold|runs?|journeys?|drives?)|(city|low-speed|stop-and-go|idling|cold) (driving|trips?|operation|use)|(too few|no) (long |motorway)|(never|rarely|not) (reaches?|gets?) .*(temperature|warm|hot)|regeneration (interrupted|aborted|cut|not)|frequent(ly)? (interrupted|aborted)|long idling | exhaust|particulate|filter|soot|regener|reductant|nox|scr|cataly|aftertreat|oil|dilut
+dpfash | \bash\b|(filter|substrate|dpf|gpf) .{0,30}(cracked|melted|damaged|broken|missing|removed|age)|(cracked|melted|damaged|missing) .{0,20}(filter|substrate|dpf) | particulate|soot|dpf|exhaust|filter|regener
+dpfclog | (filter|dpf|gpf|particulate).{0,30}(clog|block|load|full|soot|restrict|overload)|(clogged|blocked|overloaded|loaded|full|soot).{0,20}(filter|dpf|gpf|particulate)|soot (load|level|mass|accumul) | particulate|soot|dpf|exhaust|filter|regener|egr|turbo
+dpfs | (differential|delta) pressure (sensor|hose|line|pipe)|pressure (hose|line|pipe)s? .{0,40}(swapped|clog|crack|block|kink|loose|water|soot|melt|leak) | particulate|dpf|filter|soot|exhaust|egr
+egts | (exhaust|egt).{0,12}(gas )?temperature (sensor|probe|signal|value)|\begt\b
+# ── 연료
+boostleak | boost leak
+injleak | injector.{0,45}(leak|dripp|drip|open too|stuck open|hang|over-?deliver|too much|flood)|(leak|dripp|flooding|stuck open).{0,20}injector
+inj | injector|injection (nozzle|quantity)|nozzle needle|spray pattern|weak spray|piezo
+retflow | return (flow|line|quantity)|back-?leak | fuel|inject|rail
+fair | air in (the )?fuel|fuel system .*air|drawing air|air ingress|bubbles | fuel|rail|inject|lift
+hpump | high-pressure (fuel )?pump|injection pump|high pressure pump|pump (cam|follower|lobe|plunger|drive)|cam follower|metering actuator or pumping|pumping element|hpfp|(cam|follower) (lobe )?worn | fuel|rail|inject|crank|start|pressure
+lpump | (lift|in-tank|low-pressure|fuel|tank|supply|feed|transfer|electric|presupply|pre-supply) pump|low(-pressure)? supply pressure|weak supply|low[- ]pressure (supply|side|circuit|system|fuel)|weak pump|supply pressure | fuel|rail|inject|lean|combust|start|pump|regulator|pressure
+railreg | (pressure|volume|quantity|flow|suction|metering|fuel) (control|regulat\w*|metering|adjust\w*) (valve|solenoid|unit)|pressure regulator|regulator .{0,20}(stick|stuck|worn|leak|fault|dirty)|metering (valve|unit)|control valve on the pump|relief valve|pressure relief | fuel|rail|inject|combust|lean|rich|start
+railsens | (rail|fuel) pressure sensor|rail sensor|pressure sensor .{0,20}(drift|read|off) | fuel|rail|inject|combust
+ffilter | fuel filter|(clogged|restricted|blocked|dirty) .{0,20}(filter|supply line|suction|strainer)|filter .{0,20}(clog|restrict|block|dirty)|water separator|separator full | fuel|rail|inject|combust|lean|pump|water|start
+fquality | (contaminated|poor|bad|dirty|old|stale|wrong|marginal|low-quality|low-grade|adulterated) fuel|fuel (quality|contamina|with|containing|of poor|grade|composition|type)|water in (the )?(fuel|tank)|e85|ethanol|biodiesel|misfuel|petrol in|diesel in|out of fuel|fuel (level|tank) (very |too |nearly )?(low|empty)|(very |nearly )?low fuel( level)?|empty tank|tank (nearly |almost )?empty|near-empty
+fprelay | pump (module|driver|controller|control module|electronics|relay) | fuel pump|fuel delivery|fuel system
+lpump | pump .{0,30}(worn|weak|seiz|fail|slow|noisy|wear|stuck|defect|fault) | fuel (pump|deliver|system|supply|press)|lift pump
+# ── 점화
+glow | glow (plug|rod|element)|pressure-sensing glow
+plug | spark plugs?|plugs? .{0,20}(worn|foul|soot|crack|gap|insulator|deposit)|plug insulator|wetted plug|plug in cylinder|fouled plug
+glowr | glow (module|relay|control|system)
+coil | ignition coil|coils? .{0,20}(weak|worn|arc|crack|damp)|coil (faulty|weak)|ignition (module|system|weak|fault)|weak (spark|ignition)|spark weak | misfire|ignition|combust|start|idle|cylinder|ion|knock|spark|emission
+knockreal | (low|poor|lower|marginal)[- ]octane|octane|knock(ing)?\b(?!.{0,12}sensor)|carbon .{0,20}(combustion|chamber|piston)|(combustion|chamber) .{0,20}(deposit|carbon)|pre-?ignition|high load|high intake temperature | knock|combust|ignition|pre-?ignition|timing|vibration|cylinder
+knocks | knock (sensor|control)
+exleak | exhaust (gas )?(leak|gasket|crack|joint|manifold (gasket|crack|leak))|exhaust.{0,25}leak|leak.{0,30}(exhaust|ahead of|sensor boss|upstream|before the (sensor|catalyst))|false air .*exhaust
+exleak | exhaust (gas )?(leak|gasket|crack|joint|manifold (gasket|crack|leak))|exhaust.{0,25}leak|leak.{0,30}(exhaust|ahead of|sensor boss|upstream|before the (sensor|catalyst))|false air .*exhaust|(cracked|leaking) (exhaust )?(manifold|gasket|flange)|(manifold|flange|gasket) .{0,14}(leak|crack) | exhaust|o2|oxygen|catalyst|a/f|lambda|ho2s|nox|egt|particulate
+# ── 과급
+boostleak | charge air path|(boost|charge[- ]?air|intercooler|charge pipe|charge hose|pressure pipe).{0,35}(leak|loose|split|crack|off|hose|pipe|clamp|coupling)|(leak|split|loose|cracked).{0,25}(boost|charge|intercooler)|boost leak|leaking charge
+vgt | (variable )?(vane|vanes|geometry|vgt|vnt|nozzle ring|unison) | turbo|boost|supercharg|charge
+wgate | wastegate|boost control|waste gate|(boost|charge pressure|n75).{0,20}(solenoid|control valve|regulat\w*|control)|(diverter|bypass|blow-off|recirculation|dump) valve | turbo|supercharg|wastegate|charge air|(under|over)boost|boost pressure
+boosts | (boost|charge[- ]?(air )?pressure).{0,12}(sensor|signal)
+turbo | turbo(charger)?\b.{0,40}(worn|damage|wear|bearing|fail|defect|shaft|leak|seiz|oil|weak|mechanic|fault)|(worn|damaged|failed|seized) .{0,20}turbo|compressor wheel|turbine (wheel|housing)
+ect | (coolant|engine) (temperature )?sensor
+coolow | (low|lost|leaking|missing) coolant|coolant (low|leak|loss|level) | cool|temperature|therm|heat|overheat
+thermc | thermostat .{0,24}(closed|not open)
+# ── 흡기
+vleak | (vacuum|false air|intake|manifold|unmetered|air|gasket).{0,25}leak|leak.{0,25}(intake|manifold|vacuum|gasket|throttle body|runner)|false air|unmetered|vacuum (hose|line|pipe|supply|loss|reservoir|connection)|(hose|line|pipe|duct).{0,40}(vacuum|slipped|split|off\b)|(cracked|split|loose|disconnected|porous) .{0,20}(duct|intake|hose between|vacuum|manifold)|intake .{0,25}(gasket|crack|loose) | air|idle|lean|rich|mix|throttle|manifold|cold start|engine|fuel|combust|imbalance|intake|vacuum|egr|brake|boost|torque|catalyst|o2|emission|purge|evap|turbo|rpm|cylinder|crankcase
+pcv | pcv|crankcase|(ventilation|breather|vent) (hose|valve|line|system)|oil separator|breather | crankcase|pcv|air|lean|rich|idle|oil|engine|fuel|cylinder
+maf | (air ?mass|maf|air ?flow|mass air).{0,14}(sensor|meter|signal|value|measure)|maf\b|contaminated air mass|air mass
+maps | (map|manifold (absolute )?pressure|intake (manifold )?pressure|barometric).{0,10}(sensor|signal|value|reading)
+afilter | restricted \((air )?filter
+afilter | air (filter|cleaner|box)|(intake|snorkel|air inlet|air duct|inlet) .{0,25}(block|restrict|clog|snow|collapsed|ice)|(blocked|restricted|clogged|collapsed) .{0,20}(air|intake|inlet|snorkel) | air|flow|maf|boost|turbo|throttle|filter|manifold|engine|lean|rich|combust
+thr | throttle .{0,30}(dirty|coked|carbon|deposit|sticky|gummed|contamin|bore|stick)|(dirty|coked|carbon|deposit|sticking|build-up).{0,30}(throttle|idle valve)|idle (valve|control valve|air)
+etc | throttle (body|valve|actuator|motor|flap|plate|position|unit|control|blade|gear)|electronic throttle
+acv | (swirl|tumble|runner|intake).{0,20}(flap|actuator|valve|shaft)|flap (shaft|mechanism)|(intake air|air intake) (valve|throttle) | intake|runner|swirl|tumble|manifold|diesel|air flow
+ivcarbon | (intake )?valves? .{0,25}(carbon|coked|deposit)|carbon.{0,25}(intake )?valves?\b | cold|idle|misfire|cylinder|combust|emission|imbalance|start
+# ── EGR·배기
+egrc | egr.{0,40}(clog|block|restrict|coked|cooler|passage|pipe|soot|carbon|deposit|dirty|foul)|(clogged|blocked|restricted|coked|sooted|cracked|leaking).{0,20}egr|egr cooler|cooler (cracked|leak|clog|soot|block|foul) | egr|exhaust|nox|cooler|air flow|map|combust|intake|coolant|soot
+egro | egr.{0,30}(stuck open|sticking open|open|leak|not clos|too much)|(open|leaking) egr
+egrv | egr (valve|actuator|flap|position|motor|system|flow|control)|egr\b
+o2r | (downstream|rear|post-cat\w*|second|monitor|after-cat\w*|behind the cat\w*) .{0,14}(o2|oxygen|lambda|sensor|probe)|(o2|oxygen|lambda|sensor|probe) .{0,10}(downstream|rear|after the cat|behind the cat|sensor 2) | o2|oxygen|catalyst|fuel trim|a/f|air-fuel|air/fuel|ho2s|lambda|nox|emission|exhaust|lean|rich|torque
+o2f | (upstream|front|pre-cat\w*|a/f|air[-/ ]?fuel|wide-?band|broadband|linear) .{0,14}(sensor|probe|o2|oxygen|lambda)|(o2|oxygen|lambda) (sensor|probe)|\ba/f\b
+catclog | (cataly\w+|exhaust|muffler|silencer|pipe) .{0,30}(clog|block|restrict|melt|collaps|broken up|crush)|(clogged|blocked|restricted|melted|collapsed|crushed) .{0,20}(cataly|exhaust|muffler|silencer|pipe)|back ?pressure | exhaust|cataly|back|pressure|power|turbo|temperature|egr|muffler|combust
+cat | cataly(st|tic)|converter (aged|worn|damaged) | cataly|o2|oxygen|emission|exhaust|a/f|fuel trim|temperature|hydrocarbon|adsor
+# ── 증발가스
+cap | (fuel|filler|gas|tank) cap|cap (loose|missing|not|seal|gasket)|filler (neck|seal|flap) | evap|fuel|tank|cap|vapo|refuel|leak|purge
+ftps | (tank|evap|vapou?r) .{0,12}pressure sensor|ftp sensor | evap|fuel|tank|vapo|purge|leak
+ccv | (vent|canister close|canister vent|shut-?off|cut-?off|canister|isolation|bypass|switching|changeover) (valve|solenoid) | evap|canister|vapo|purge|leak detection|fuel tank|fresh air
+purge | purge (valve|solenoid|control|flow)
+evhose | (evap|canister|vapou?r|purge|charcoal|vent|fresh air|tank).{0,35}(hose|line|pipe|leak|crack|block|clog|kink|saturat|loose|damage|seal|filter|canister|fuel|check valve)|(leak|crack|kinked|blocked|clogged|loose|split|saturated|porous).{0,30}(evap|canister|vapou?r|purge|vent|hose|line|tank)|canister|o-ring|check valve | evap|canister|vapo|purge|leak detect|fuel tank|refuel
+_act | leak (detection|diagnosis) pump|(pump|module) .{0,20}(leak detection|vane|reed) | evap|leak detect|canister
+# ── 엔진 기계
+oilpump | \boil pump|(oil )?(strainer|pickup|pick-up|suction) .{0,20}(clog|block|restrict)|pump (or drive )?(face|wear|gear)|mechanical pump | oil|cam|valve|deactiv|lubric|engine
+oil | \boil\b.{0,30}(low|level|wrong|visc|thick|thin|old|sludge|degrad|dirty|contamin|pressure|quality|aged|dilut|foam|aerat|supply|change|passage|screen|starv|grade)|(low|wrong|old|sludged|dirty|insufficient|contaminated|thick|thin|weak|poor|degraded|insufficient or degraded|diluted|incorrect|overfilled|too much|too little|aged) .{0,16}(engine )?\boil\b|sludge|viscosity|generally weak oil | (oil|cam|valve|cylinder|deactiv|lubric|engine|timing|rocker|crank|vvt|variable|lift|dilution|combust|piston|idle)
+ocv | oil control valve|(ocv|vvt|cam(shaft)?|phaser|lift|profile).{0,16}(solenoid|valve)\b|control valve .{0,20}(sluggish|stick|stuck|clog|screen)|screen .{0,30}(clog|block) | cam|valve timing|vvt|valve lift|variable valve|intake valve|exhaust valve|oil control|profile
+phaser | phaser|cam(shaft)? (adjuster|actuator|phas\w+|sprocket)|adjuster .{0,20}(worn|leak|lock|stick)|locking pin|lock(ing)? pin|vane (adjuster|cell) | cam|valve|timing|vvt|phas|start
+chain | (timing|cam) (chain|belt|drive|gear)|(chain|belt) .{0,20}(stretch|slack|jump|worn|elongat|skipped|off by|tension)|tensioner|valve timing (off|wrong|shifted) | cam|valve|timing|crank|oil|vvt|engine|phas|combust|compress|knock|vibration|start|balance
+oilburn | \boil (consumption|burn\w*|loss|leak)|burn\w* past|past (the )?(valve|stem|piston|ring)|(burning|leaking|consum\w+) .{0,8}oil|external leak|valve stem seal | oil|crankcase|soot|particul|blue|combust
+lifter | lifters?|rocker|tappet|deactivation (pin|mechanism|element)|switching (pin|element|cam)|valve (spring|stem|guide|lash|clearance|train|lift mechanism)|followers? | cylinder|valve|cam|deactiv|lift|engine|knock|vibration|compress|combust
+comp | compression|(burnt|leaking|bent|sticking) .{0,14}(valve|rings?)|valve,? .{0,8}rings?|piston rings?|blow-?by|cylinder (wear|leak)|mechanical (engine )?(damage|wear|fault|problem) | cylinder|combust|misfire|engine|crankcase|compress|torque|start|idle|fuel trim|inject|ion|knock|imbalance|pressure|deactiv|power
+hgasket | head ?gasket|coolant .{0,20}(cylinder|combustion|oil|chamber)
+bearing | (main|rod|conrod|crankshaft|engine|big-end) bearing|bearing(s)? (worn|damage|clearance|wear) | oil|engine|knock|crank|vibration
+tonering | (crank\w*|flywheel|flexplate|reluctor|trigger|tone|encoder|sensor|toothed|pulse|target) (wheel|ring|plate|disc|disk|teeth|tooth)|dual-mass|flywheel|tone (ring|wheel)|missing teeth|(missing|damaged|bent) .{0,14}(tooth|teeth) | crank|cam|engine speed|cylinder|timing|misfire|inject|ion|combust|rough|torsion|torque|engine position
+cranksens | crank(shaft)? .{0,20}(sensor|signal|position)|disturbed crank
+camsens | cam(shaft)? .{0,20}(sensor|signal|position)
+# ── 냉각
+thermo | thermostat .{0,30}(open|stuck|slow|fault|leak|fail|stick|worn|$)|thermostat
+coolow | coolant .{0,30}(low|level|leak|loss|lost|air|bubble|contamin|mixture|wrong|old|insufficient)|(low|lost|leaking|air (in|trapped|pocket)|insufficient|missing|too little) .{0,20}(coolant|cooling|loop|circuit|system)|air (pocket|trapped|lock|bubble)|bleed | cool|temperature|therm|heat|pump|engine|egr|radiator|overheat
+radclog | radiator .{0,25}(clog|block|dirt|foul|restrict|debris|core)|(clogged|blocked|fouled|dirty|restricted) .{0,25}(radiator|condenser|cooler|heat exchanger|fins)|heat exchanger|air ?flow (blocked|restricted)|poor airflow | cool|temperature|therm|overheat|radiator|oil|fluid|condenser|refriger|engine|transmission
+fan | (cooling|radiator|condenser|engine) fan|\bfan (motor|clutch|blade|speed|not|fault|fail|control|coupling|bearing)
+wpump | water pump|coolant pump|pump impeller|impeller|circulation pump | cool|temperature|therm|heat|overheat|engine|radiator|pump
+ect | (coolant|engine) temperature (sensor|signal|value|reading)|\bect\b
+_sensor | (intake|ambient|outside|fuel|oil|charge).{0,10}temperature sensor|iat
+# ── 충전·시동·벨트
+starter | starter (motor|relay|solenoid|worn|fault|generator|drive|contacts?|circuit|control)?|starting (motor|system) | start|crank|engine
+belt | (drive|accessory|serpentine|v-|ribbed|poly|generator|alternator|bsg|auxiliary) ?belt|belt .{0,20}(slip|worn|tension|loose|crack|glaz|contamin)|belt tension | charg|volt|generator|alternator|cool|fan|steer|engine|start|crank|inject|cylinder|torque|pump|misfire
+ibs | battery (current )?(sensor|monitor)|\bibs\b|current sensor .{0,20}battery | batter|charg|volt|generator|alternator|start
+batt | (12 ?v|starter|auxiliary|agm|efb|stop-start|vehicle|service|low-voltage|second|backup) .{0,12}batter|battery .{0,20}\b(weak|aged|old|worn|fault|defect\w*|discharg\w*|end of life|age|fail\w*|internal|condition)\b | batter|charg|volt|start|power|stabil|isolat|supply
+ground | (ground|earth) (strap|point|cable|bolt|connection|stud)|body ground|chassis ground|engine ground
+# ── 변속기
+tadapt | adapt|learn|calibrat|clutch (kiss|touch|bite)|kiss point | transmission|gear|shift|clutch|torque|tcm|ratio|friction|fork
+atf | (fluid|oil|transmission) cooler | transmission|gear|fluid
+atf | (transmission |trans |gearbox |gear |hydraulic |clutch |low |wrong |old |aged |dirty |contaminated |degraded |burnt |worn )?(fluid|atf|gear oil|gearbox oil)\b|filter .{0,20}(clog|block|restrict)|(clogged|blocked|restricted) .{0,14}(filter|strainer)|air in .{0,14}(fluid|hydraul|system)|fluid level|overheat | transmission|gear|shift|clutch|torque conv|tcm|friction|pressure control|fork|line pressure|hydraulic|differential|transfer|awd|4wd|axle|cvt|pulley
+tcc | torque converter|converter clutch|lock-?up
+tclutch | (clutch|clutches|plates?|friction|band|bands|sprag|one-way|freewheel|drum|hub|piston|seal|planetary|gear ?set|gears?|bushing|sun shell).{0,45}(worn|wear|burn|slip|damage|broken|fail|leak|glaz|crack|drag|seiz|weld|warp|torn|hard|stuck|not releas|not apply)|(worn|burnt|slipping|damaged|broken|leaking|torn|glazed|welded|warped|dragging) .{0,25}(clutch|plate|friction|band|seal|piston|drum|planetary|gear|sprag)|mechanical (damage|failure|wear|fault) | transmission|gear|shift|ratio|friction|torque|neutral|park|intermediate|input|turbine
+dctcl | clutch .{0,45}(worn|wear|slip|glaz|drag|seiz|stuck|heat|overheat|hot|adjust|clearance|plates?)|(worn|slipping|glazed|overheated|sticking|dragging) .{0,20}clutch | clutch
+tsol | (shift|pressure|solenoid|control|line pressure|apply|regulator|manual|clutch|main|hydraulic) (control )?(valve|solenoid|body|spool|circuit)|valve body|mechatronic|(sticking|stuck|worn) .{0,16}valve|solenoid|spool|hydraulic (leak|unit|control|pressure|block|fault)|(low|weak|insufficient|too little) .{0,14}(line |apply |hydraulic |main )?pressure | transmission|gear|shift|clutch|torque conv|friction|fork|line pressure|hydraulic|park|neutral|cvt|pulley|ratio
+tspd | (turbine|input|output|intermediate|transmission|shaft|speed) (shaft )?(speed )?sensor|speed sensor|speed signal | transmission|gear|shift|clutch|torque conv|ratio|friction|output shaft|tcm
+inhib | (range|selector|gear|lever|inhibitor|neutral|park\w*|position|prnd\w*|shifter).{0,16}(sensor|switch|cable|linkage|lever|adjust|assembly)|(selector|shift|gear) (cable|linkage|rod|mechanism)|cable (stretched|misadjust|adjust|off)|misadjusted | transmission|range (sensor|switch)|park|neutral|gear|shift|selector|lever|prnd
+# ── 제동·섀시
+pad | (brake )?(pads?|linings?|shoes?)\b.{0,20}(worn|wear|thin|low|glaz|contamin)?|pad wear | brake|park|caliper|booster|friction|pedal|wear
+bfluid | (brake )?fluid .{0,20}(low|level|leak|old|loss|contamin|air|water|wrong|reservoir)|(low|leaking|old|air in) .{0,14}(brake|fluid|hydraul)|air in (the )?(brake|hydraulic|line|system|circuit)|(brake|hydraulic) (line|hose|circuit) .{0,14}(leak|air|damag)|bleed | brake|abs|booster|pedal|master|hydraulic|wheel|stability|park|accumulator|pressure
+booster | booster|vacuum (pump|sensor)|diaphragm | brake|booster|vacuum|pedal
+mbc | master cylinder
+caliper | caliper|(brake|parking brake) (motor|actuator).{0,20}(seiz|corro|stuck|stick)|seized brake|brake drag | brake|park|caliper|wheel
+bsw | (brake|stop) ?(light|lamp|pedal)?\s?(switch)|pedal (switch|travel sensor|position sensor) | brake|pedal|cruise|stop|shift
+wsdirt | (metal|dirt|debris|rust|filings|particles|ice).{0,30}(sensor|tip|gap|ring)|air ?gap|gap (too|wrong|excess)|(contaminated|dirty) .{0,14}(sensor|tip)|sensor .{0,14}(dirty|loose|gap) | wheel|abs|traction
+wring | (tone|encoder|reluctor|magnetic|toothed|sensor|abs|pulse) (ring|wheel|rotor|track)|tone-?ring|(wheel|hub) bearing|bearing play|encoder|target wheel|teeth|tooth | wheel|speed|abs|traction|stability|axle
+wss | wheel(-| )?speed (sensor|signal)|abs sensor|failed wheel
+abspump | (abs|return|recirculat\w+|hydraulic|modulator|pump).{0,14}(pump|motor)|pump motor|motor (worn|seized|sticking) | brake|abs|traction|stability|hydraulic|pump motor
+absecu | modulator|hydraulic (unit|control unit|block)|hecu|hcu|abs (module|unit|control)|(inlet|outlet|isolation|solenoid|shuttle|switching) valve | brake|abs|traction|stability|wheel|hydraulic|pressure
+sas | steering[- ]angle|steering (wheel )?(position|sensor)|straight-ahead | steer|yaw|stability|lateral|wheel|parking|angle|adaptive|lane|camera
+align | alignment|(toe|thrust|camber) (angle|off|wrong)|axle geometry
+tire | \btyres?\b|\btires?\b|wheel size|rolling circumference|inflation|spare wheel | wheel|speed|abs|tpms|tyre|tire|awd|4wd|transfer|axle|stability|differential|power steering|pressure|ride|yaw|steer|vehicle
+hub | (wheel|hub) bearing|\bhub\b | wheel
+mdpsm | (steering|rack|column|gear|eps).{0,30}(stiff|binding|worn|motor|torque|joint|heavy|damag|play|friction|assist|seiz|leak)|(stiff|binding|worn|seized) .{0,20}(steering|rack|column|joint) | steer|eps|torque|assist
+strut | (shock|damper|strut|air spring|bellows|height).{0,25}(leak|worn|fail|damag|fault|valve|crack|sensor)|air spring|leaking damper | suspension|damper|shock|height|level|air|ride|strut
+# ── 공조·차체
+acgas | refrigerant|(low|over|under)-?charg\w*|ac (gas|charge)|system (under|over)charged | a/c|air condition|refriger|compressor|evaporator|climate|cool|condenser|hvac
+accomp | compressor | a/c|air condition|refriger|compressor|climate|hvac
+acpsen | (pressure|refrigerant) (sensor|switch|transducer) | a/c|air condition|refriger|compressor|climate|hvac
+cabf | (cabin|pollen|interior) (air )?filter
+acdoor | (blend|air|mode|recirc\w*|temperature|defrost|flap|damper).{0,14}(door|flap|actuator|motor|linkage) | temperature|climate|hvac|a/c|air|blend|mode|recirc|heater|defrost|flap
+# ── 제어기
+_ecu | (driver|output|input|evaluation|power|bridge|final|control|high-side|low-side|monitoring|measuring|sensing|receiver|processing|analog).{0,20}(stage|driver|circuit|electronics|channel|board|chip|input|transistor|output)|\bdriver\b|output driver|(engine|control|transmission|body|brake|abs|hybrid|battery|steering|airbag|restraint|glow|door|seat|climate|hvac|pump|fan|charger|suspension|evaluation|instrument|gateway|motor|triggering|master|charging|drive|lighting|sensor|powertrain|management|headlamp|cluster|shift|transfer case|4wd|awd|parking|camera|radar|heater|tank|fuel|def|throttle)?[ -]?(module|control unit|controller|control module|unit|ecm|pcm|tcm|ecu)\b|memory|processor|microcontroller|real defect|circuit board|cluster 
+# ── 그 코드가 가리키는 부품
+_sensor | sensor|sender|switch|thermistor|probe|transducer|button|potentiometer|encoder|resolver|detector|camera|radar|receiver|antenna|microphone|drift|offset|sluggish|plausib|hall|magnet|contacts?\b | sensor|switch|sender|position|speed|temperature|pressure|level|current|voltage|signal|sense|detect|input|camera|radar|button|quality|angle|correlation|request|status|receiver|antenna|flow|request|cap|door|latch|buckle|occup|torque|water in
+_act | valve|actuator|motor|solenoid|pump|heater|flap|gear|linkage|lever|shutter|louvre|louver|door|latch|lock|compressor|fan|blower|horn|coil|bulb|lamp|led\b|relay|airbag|squib|pretensioner|inflator|retractor|spring|diaphragm|bearing|bushing|shaft|rod|cable|vane|impeller|bellows|cylinder|piston|filter|screen|strainer|mechanism|unit|element|resistor|speaker|display|mirror|window|regulator|seat|guide|track|belt
+lowv | (low|fluctuating|unstable|insufficient) .{0,14}(system )?voltage|system voltage
+_act | debris|ice|snow|frozen|freez|jam|seiz|stuck|stick|bind|dirt|mud|obstruct|blocked|clogg|foreign|stiff|friction|broken|bent|worn|wear|fail|leak|damage|loose|soot|carbon|corro|contamin|deposit|kink|crack
+inj | rail pressure too high|heavy fuel | inject
+_act | (transistor|switch|charger|bypass|b throttle|throttle) .{0,40}(not|unable|late|stays|permanently)|tensioner|air dam|lip rubbing
+_soft | certificate|session
+fair | air in the fuel
+_wire | connection|termination|(spilled )?liquid (in|on|spill)|spill|corrosion|moisture|water (in|ingress|entry|intrusion|damage)|contacts? .{0,20}(pushed|corroded|dirty|burnt)
+absecu | internal hydraulic|modulator
+_sensor | reading|reads|value|signal|implausib|measure|drift|aged

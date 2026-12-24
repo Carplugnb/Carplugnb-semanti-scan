@@ -67,7 +67,10 @@ object Rules {
 
         // 휠 센서 여러 개가 한꺼번에: 센서가 동시에 나가는 일은 드물어요
         val wheels = f.codes.mapNotNull { wheel(it.code) }.distinct().size
-        if (wheels >= 2) out += Ev("바퀴 ${wheels}곳의 속도 신호 코드가 한꺼번에 떠 있어요 — 센서가 동시에 나가는 일은 드물어요", w("absecu" to if (wheels >= 3) 2.4 else 1.4, "wss" to -0.9, "wsdirt" to -0.3, "wring" to -0.9, "_wire@wss" to 0.2))
+        if (wheels >= 2) out += Ev("바퀴 ${wheels}곳의 속도 신호 코드가 한꺼번에 떠 있어요 — 모듈·접지 같은 공통 원인이나, 네 바퀴에 같이 붙은 쇳가루·녹을 봐요", w("absecu" to if (wheels >= 3) 1.9 else 1.2, "wss" to -0.7, "wsdirt" to 0.5, "wring" to -0.4, "_wire@wss" to 0.2))
+        // 두 뱅크의 캠이 모두 크랭크와 안 맞으면 캠 쪽 부품보다 공통인 크랭크 쪽을 봐요
+        val cc = p.codes.map { it.code }.toSet()
+        if (listOf("P0016", "P0017").any { it in cc } && listOf("P0018", "P0019").any { it in cc }) out += Ev("두 뱅크의 캠이 모두 크랭크와 어긋나요 — 캠 쪽보다 공통인 크랭크 톤 휠과 1차 체인을 먼저 봐요", w("tonering" to 1.5, "chain" to 0.5, "phaser" to -0.9, "ocv" to -0.9, "camsens" to -0.5))
 
         // 공회전 안정
         f.idle["rpm"]?.takeIf { idleNow && it.n >= 5 && f.kind != EngineKind.HYBRID }?.let { r ->
@@ -279,7 +282,7 @@ object Rules {
     /** 묶음마다 '기계 쪽' 원인(회로형 코드면 덜 의심) */
     /** 휠 속도 코드가 가리키는 바퀴(제조사마다 번호가 달라서 '서로 다른 바퀴인지'만 알면 돼요) */
     private fun wheel(code: String): Int? { val n = code.takeIf { it.length == 5 && it[0] == 'C' }?.drop(1)?.toIntOrNull(16) ?: return null
-        return when (n) { in 0x31..0x33 -> 0; in 0x34..0x36 -> 1; in 0x37..0x39 -> 2; in 0x3A..0x3F -> 3; in 0x40..0x44 -> 4; in 0x45..0x49 -> 5; in 0x50..0x52 -> 6; in 0x1200..0x120B -> 10 + (n - 0x1200) / 3; else -> null } }
+        return when (n) { in 0x30..0x32 -> 0; in 0x33..0x35 -> 1; in 0x36..0x38 -> 2; in 0x39..0x3B -> 3; in 0x3C..0x3E -> 7; 0x40 -> 4; 0x45 -> 5; 0x50 -> 6; in 0x500..0x505 -> 0; in 0x506..0x50B -> 1; in 0x50C..0x511 -> 2; in 0x512..0x517 -> 3; in 0x1200..0x120B -> 10 + (n - 0x1200) / 3; else -> null } }
 
     private val MECH = mapOf("maf" to listOf("afilter", "vleak", "boostleak", "egro"), "map" to listOf("vleak", "egro"), "ect" to listOf("coolow", "thermo"), "o2front" to listOf("exleak", "vleak"), "o2rear" to listOf("exleak", "cat"),
         "etc" to listOf("thr"), "evpress" to listOf("evhose", "ccv"), "evpurge" to listOf("evhose"), "evvent" to listOf("evhose"), "egrckt" to listOf("egro"), "cam" to listOf("chain"), "crank" to listOf("tonering"), "knock" to listOf("knockreal"),

@@ -1,9 +1,12 @@
 package dev.semanti.scan.core
 
 import dev.semanti.scan.core.community.RepairCase
+import dev.semanti.scan.core.data.ObdEx
 import dev.semanti.scan.core.diag.Advisor
 import dev.semanti.scan.core.diag.Answer
+import dev.semanti.scan.core.diag.Cluster
 import dev.semanti.scan.core.diag.CodeFact
+import dev.semanti.scan.core.diag.Common
 import dev.semanti.scan.core.diag.Craft
 import dev.semanti.scan.core.diag.DiagSession
 import dev.semanti.scan.core.diag.Facts
@@ -11,6 +14,7 @@ import dev.semanti.scan.core.diag.Kb
 import dev.semanti.scan.core.diag.Learned
 import dev.semanti.scan.core.diag.Measure
 import dev.semanti.scan.core.diag.Past
+import dev.semanti.scan.core.diag.ProblemView
 import dev.semanti.scan.core.diag.Replaced
 import dev.semanti.scan.core.diag.Router
 import dev.semanti.scan.core.diag.Rules
@@ -25,11 +29,13 @@ import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.obd.DtcText
 import dev.semanti.scan.core.obd.EngineGuess
 import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.SensorDiagnosis
 import dev.semanti.scan.core.sim.DemoCar
 import dev.semanti.scan.core.sim.FakeElm327
+import dev.semanti.scan.core.vehicle.Brand
 
 /** 똑똑한 진단: 갈라 주는 확인 시험, 시동 끄고 재는 시험, 내 기록에서 배우기, 시운전 감시 */
 object SmartTest {
@@ -73,8 +79,42 @@ object SmartTest {
         ok("평소 값에 쓰는 원인과 고장 이름이 지식에 다 있음", Usual.names().let { (c, fam) -> c.all { it in Kb.default.causes } && fam.all { it in Kb.default.byId } }, Usual.names())
     }
 
+    /** 코드 번호를 고장으로 잇는 길: 제조사마다 다른 뜻, 번호에 A~F 가 든 코드, 묶음이 없는 코드 */
+    private fun codes(ok: (String, Boolean, Any?) -> Unit) {
+        val kb = Kb.default; val g = EngineKind.GASOLINE
+        fun fam(c: String, b: Brand?, k: EngineKind = g): List<String> = try { DtcText.brand = { b }; kb.familiesOf(c, k).map { it.id } } finally { DtcText.brand = null }
+        ok("다른 제조사의 전용 코드에 현대·기아 뜻을 붙이지 않음", fam("C1201", Brand.TOYOTA).isEmpty() && fam("P1690", Brand.VOLKSWAGEN).isEmpty() && fam("P1326", Brand.NISSAN).isEmpty() && fam("C1201", Brand.HYUNDAI) == listOf("wss") && fam("P1326", Brand.KIA) == listOf("hkknock") && fam("P1326", null) == listOf("hkknock"),
+            listOf(fam("C1201", Brand.TOYOTA), fam("P1690", Brand.VOLKSWAGEN), fam("P1326", Brand.NISSAN), fam("C1201", Brand.HYUNDAI)))
+        val named = mapOf(("P1744" to Brand.FORD) to "tcc", ("P1299" to Brand.FORD) to "overheat", ("P1233" to Brand.FORD) to "fpump", ("P1415" to Brand.CHEVROLET) to "secair", ("P1494" to Brand.CHRYSLER) to "evpump", ("P1217" to Brand.INFINITI) to "overheat", ("P1354" to Brand.BMW) to "misfire", ("P1455" to Brand.MAZDA) to "flevel", ("P1713" to Brand.MAZDA) to "ttemp", ("P1120" to Brand.TOYOTA) to "pedal", ("P1217" to Brand.NISSAN) to "overheat")
+        val got = named.keys.associateWith { (c, b) -> fam(c, b).firstOrNull() }
+        ok("다른 제조사 전용 코드는 공개된 이름으로 고장을 찾음", got == named, got.filter { named[it.key] != it.value })
+        fun name(c: String, b: Brand?) = try { DtcText.brand = { b }; DtcText.describe(c) } finally { DtcText.brand = null }
+        ok("포드 뜻을 다른 제조사 코드의 뜻처럼 보여 주지 않음", listOf(Brand.TOYOTA, Brand.BMW, Brand.KIA, Brand.HONDA, null).all { "제조사 전용" in name("C1198", it) } && "제조사 전용" !in name("C1198", Brand.FORD), listOf(name("C1198", Brand.TOYOTA), name("C1198", Brand.FORD)))
+        val craft = dev.semanti.scan.core.diag.Craft.default; val volts = listOf("hvsupply", "hvcell", "hviso", "hvcool", "hvil", "hvcont", "inverter", "drvmotor", "obc", "evse")
+        ok("하이브리드 차에도 고전압 정비 수첩이 이어지고, 휘발유 차에는 안 섞임", listOf(EngineKind.HYBRID, EngineKind.EV).all { k -> volts.all { craft.byCause(it, k).isNotEmpty() } } && volts.flatMap { craft.byCause(it, g) }.none { it.fuel == dev.semanti.scan.core.diag.FuelCond.EV } && craft.search("하이브리드 12V 방전", 1, EngineKind.HYBRID).first().note.title == "하이브리드 12V 방전", volts.filter { craft.byCause(it, EngineKind.HYBRID).isEmpty() })
+        ok("디젤이면 디젤 묶음으로", fam("P1354", Brand.BMW, EngineKind.DIESEL) == listOf("misfired"), fam("P1354", Brand.BMW, EngineKind.DIESEL))
+        ok("C0040 은 GM 에서만 휠 센서, 다른 제조사는 브레이크 페달 스위치", fam("C0040", Brand.CHEVROLET) == listOf("wss") && fam("C0040", Brand.FORD) == listOf("bsw") && fam("C0040", null) == listOf("wss") && try { DtcText.brand = { Brand.FORD }; "휠" !in DtcText.describe("C0040") } finally { DtcText.brand = null }, fam("C0040", Brand.FORD))
+        val hex = mapOf("P030A" to "coilckt", "P262B" to "ecu", "P023F" to "fpump", "P0719" to "bsw", "P0B38" to "hvcoolf", "P0BE5" to "motorinv", "P0195" to "oiltemp", "P076F" to "tslip", "P214E" to null, "P007A" to null, "P0B4A" to "hvbat", "P068C" to "glow", "P020A" to null, "P275A" to "ttemp", "C0051" to "sas", "C0044" to "bpress")
+        val bad = hex.filter { (c, f) -> kb.familiesOf(c, if (f == "glow") EngineKind.DIESEL else g).map { it.id }.let { l -> if (f == null) l.isNotEmpty() else l != listOf(f) } }.keys
+        ok("번호에 A~F 가 든 코드가 엉뚱한 묶음에 안 들어감", bad.isEmpty(), bad.map { it to kb.familiesOf(it, g).map { f -> f.id } })
+        val loose = ObdEx.codes().filter { c -> EngineKind.entries.none { kb.familiesOf(c, it).isNotEmpty() } }; val rich = loose.count { Common.causes(it).size >= 2 }
+        ok("묶음이 없는 표준 코드 ${loose.size}개 가운데 95% 이상은 그 코드의 원인이 둘 넘게 나옴", loose.size in 3000..6000 && rich >= loose.size * 0.95, rich)
+        val p = DiagSession(facts("P05EB", "P05EC")).all()
+        ok("모르는 코드도 같은 부품이면 한 문제로", DiagSession(facts("P0E16", "P0E17", kind = EngineKind.EV)).all().size == 1 && p.isNotEmpty(), DiagSession(facts("P0E16", "P0E17", kind = EngineKind.EV)).problems.map { it.title })
+        val v = DiagSession(facts("P2A8E")).all().first()
+        ok("공개 사전으로 만든 문제에도 확인 시험이 나옴", v.problem.families.single().id == "g_P2A8E" && v.candidates.size >= 3 && v.tests.size >= 3 && v.candidates.none { "{t}" in it.name || it.name.any { c -> c in 'a'..'z' } }, v.candidates.map { it.name })
+        ok("번호에서 실린더를 읽음", listOf("P219D", "P02EF", "P06BA", "P02CE", "P0302", "P0202").all { Cluster.cylinderOf(it) == 2 } && Cluster.cylinderOf("P2101") == null && Cluster.cylinderOf("C0302") == null, listOf("P219D", "P02EF", "P06BA", "P02CE").map { Cluster.cylinderOf(it) })
+        val both = DiagSession(facts("P0016", "P0018")).all().first(); val single = DiagSession(facts("P0016")).all().first()
+        fun pct(v: ProblemView, id: String) = v.candidates.firstOrNull { it.id == id }?.p ?: 0.0
+        ok("두 뱅크가 함께 어긋나면 공통인 크랭크 톤 휠을 더 의심", pct(both, "tonering") > pct(single, "tonering") * 2 && pct(both, "phaser") < pct(single, "phaser"), both.candidates.take(4).map { "${it.id} ${it.pct}" })
+        val r = BulletinBench.sets.flatten().map { BulletinBench.rank(it) }
+        ok("제조사 회보 사례 ${r.size}건: 3순위 안 75% 이상, 후보에 없음 10% 이하", r.count { it in 1..3 } >= r.size * 0.75 && r.count { it == 0 } <= r.size * 0.10, BulletinBench.report(r))
+    }
+
     fun run(ok: (String, Boolean, Any?) -> Unit) {
         val kb = Kb.default
+        println("== 코드를 고장으로 잇기")
+        codes(ok)
         println("== 갈라 주는 확인")
         ok("지식 파일에 없는 이름·겹친 시험 없음", kb.problems().isEmpty(), kb.problems().take(5))
         ok("모든 원인에 끝까지 확인할 방법과 답이 있음", DiagBench.gaps().filter { "clear_back" !in it && "dpfclog" !in it }.isEmpty(), DiagBench.gaps().filter { "clear_back" !in it }.take(8))

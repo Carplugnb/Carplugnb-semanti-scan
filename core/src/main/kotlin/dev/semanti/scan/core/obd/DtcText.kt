@@ -11,6 +11,11 @@ import dev.semanti.scan.core.uds.MakerCode
 object DtcText {
     /** 우리말로 직접 정리한 코드 */
     fun exact(): Map<String, String> = EXACT
+    /** GM 이 휠 속도센서에 쓰는 번호. 다른 제조사에서는 표준(SAE J2012) 뜻이라 브레이크 페달 스위치 같은 다른 부품이에요 */
+    private val GM_WHEEL = setOf("C0035", "C0040", "C0045", "C0050")
+    private val GM = setOf("CHEVROLET", "GMC", "CADILLAC", "BUICK", "PONTIAC", "SATURN", "HUMMER", "HOLDEN")
+    fun gmWheel(code: String, b: dev.semanti.scan.core.vehicle.Brand?) = code in GM_WHEEL && (b == null || b.name in GM)
+    private fun exact(c: String): String? = EXACT[c]?.takeIf { c !in GM_WHEEL || gmWheel(c, now) }
     private val EXACT: Map<String, String> = mapOf(
         "P0010" to "흡기 캠 위상 제어(OCV) 회로 이상 · 뱅크1",
         "P0011" to "흡기 캠 타이밍이 목표보다 앞섬 · 뱅크1",
@@ -163,6 +168,11 @@ object DtcText {
     @Volatile var notes: ((String) -> String?)? = null
     /** 앱이 채워 줘요: 지금 차의 제조사(제조사 전용 코드는 제조사마다 뜻이 달라요) */
     @Volatile var brand: (() -> dev.semanti.scan.core.vehicle.Brand?)? = null
+    private val asked = ThreadLocal<Array<dev.semanti.scan.core.vehicle.Brand?>?>()
+    /** 코드 뜻을 풀 때 쓰는 제조사: 보통은 지금 차, 고장코드 찾기에서는 고른 제조사 */
+    val now: dev.semanti.scan.core.vehicle.Brand? get() = asked.get().let { if (it != null) it[0] else brand?.invoke() }
+    /** 지금 차와 상관없이 [b] 의 코드로 찾아봐요 */
+    fun <T> forBrand(b: dev.semanti.scan.core.vehicle.Brand?, run: () -> T): T { val was = asked.get(); asked.set(arrayOf(b)); try { return run() } finally { asked.set(was) } }
 
     /** 설명이 어디서 왔는지(화면 표시용) */
     fun source(code: String): String {
@@ -170,11 +180,11 @@ object DtcText {
         if (SpnText.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (SpnText.sure(c)) "상용차 표준(SAE J1939) 이름, 직접 쓴 설명" else "상용차 코드 · 제조사가 정한 번호"
         if (MakerCode.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (MakerCode.sure(c)) "직접 쓴 설명" else "제조사 고유 번호 · 정비 자료에서 확인"
         return when {
-            EXACT.containsKey(c) -> "직접 쓴 설명"
+            exact(c) != null -> "직접 쓴 설명"
             notes?.invoke(c) != null -> "이 기기에 저장한 설명"
             dev.semanti.scan.core.data.ObdEx.get(c) != null -> "OBDex 영문 제목 자동 번역"
-            dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke()) != null -> dev.semanti.scan.core.data.HkDtc.SOURCE
-            dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke()) != null -> dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())!!.let { h ->
+            dev.semanti.scan.core.data.HkDtc.title(c, now) != null -> dev.semanti.scan.core.data.HkDtc.SOURCE
+            dev.semanti.scan.core.data.MakerDtc.get(c, now) != null -> dev.semanti.scan.core.data.MakerDtc.get(c, now)!!.let { h ->
                 when { h.exact && h.from == "GENERIC" -> "공개 DB 자동 번역"; h.exact -> "제조사 공개 DB 자동 번역"; h.from == "OTHER" -> "공개 DB(제조사 표시 없음) · 이 차와 다를 수 있어요"
                     else -> "같은 계열 제조사(${h.from}) 자료 · 이 차와 다를 수 있어요" } }
             else -> "코드 구조로 추정"
@@ -184,19 +194,19 @@ object DtcText {
     /** 뜻을 확실히 모르는 코드인지(자료에 없거나, 다른 제조사 자료를 참고로만 보여 주는 경우) */
     fun unsure(code: String): Boolean {
         val c = code.trim().uppercase().substringBefore('-')
-        if (EXACT.containsKey(c) || notes?.invoke(c) != null) return false
+        if (exact(c) != null || notes?.invoke(c) != null) return false
         if (SpnText.of(c) != null) return !SpnText.sure(c)
         if (MakerCode.of(c) != null) return !MakerCode.sure(c)
         if (c.length == 5 && c[0] == 'P') c.substring(1).toIntOrNull()?.let { n -> if (n in 301..312 || n in 201..212 || n in 351..362 || n in 261..296) return false }
         if (dev.semanti.scan.core.data.ObdEx.get(c)?.title?.isNotBlank() == true) return false
-        if (dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke()) != null) return false
-        return dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.exact != true
+        if (dev.semanti.scan.core.data.HkDtc.title(c, now) != null) return false
+        return dev.semanti.scan.core.data.MakerDtc.get(c, now)?.exact != true
     }
 
     /** 고장코드 자료를 뒤에서 미리 열어 둬요. 첫 검색이 끝나는 순간 화면이 자료를 푸느라 멈추지 않게 */
     fun warm() {
         describe("P2539"); dev.semanti.scan.core.data.MakerDtc.size; dev.semanti.scan.core.data.HkDtc.size
-        dev.semanti.scan.core.data.HkDtc.bulletins("P0300", dev.semanti.scan.core.vehicle.Brand.KIA)
+        dev.semanti.scan.core.data.HkDtc.bulletins("P0300", dev.semanti.scan.core.vehicle.Brand.KIA); dev.semanti.scan.core.diag.Common.warm()
     }
 
     /** 메모를 적어 두는 열쇠: 승용차는 다섯 자리("P0300-1F" → P0300), 상용차와 제조사 고유 번호는 코드 전체 */
@@ -204,7 +214,7 @@ object DtcText {
 
     fun describe(code: String): String {
         val c = code.trim().uppercase().substringBefore('-')
-        EXACT[c]?.let { return it }
+        exact(c)?.let { return it }
         notes?.invoke(c)?.let { return it }
         SpnText.describe(c)?.let { return it }
         MakerCode.describe(c)?.let { return it }
@@ -224,8 +234,8 @@ object DtcText {
             }
         }
         dev.semanti.scan.core.data.ObdEx.get(c)?.title?.takeIf { it.isNotBlank() }?.let { return DtcKo.translate(it) }
-        dev.semanti.scan.core.data.HkDtc.title(c, brand?.invoke())?.let { return it }
-        dev.semanti.scan.core.data.MakerDtc.get(c, brand?.invoke())?.let { h -> return (if (h.exact) "" else "참고: ") + DtcKo.translate(h.title) }
+        dev.semanti.scan.core.data.HkDtc.title(c, now)?.let { return it }
+        dev.semanti.scan.core.data.MakerDtc.get(c, now)?.let { h -> return (if (h.exact) "" else "참고: ") + DtcKo.translate(h.title) }
         val sys = SYSTEM[c[0]] ?: "?"
         val second = c[1]
         // 두 번째 자리: 0 = 표준, 1 = 제조사, 2 = 표준(P)/제조사, 3 = 혼합

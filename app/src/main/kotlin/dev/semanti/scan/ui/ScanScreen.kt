@@ -453,25 +453,26 @@ private fun UnsureCode(activity: MainActivity, d: Dtc) {
     } }
 }
 
-/** 이 코드에 대한 정비 지식: 계속 타도 되는지, 흔한 원인과 그 까닭 */
+/** 이 코드에 대한 정비 지식: 계속 타도 되는지, 흔한 원인과 그 까닭. brand = 지금 차가 아니라 고른 제조사의 코드로 볼 때 */
 @Composable
-fun CodeKnowledge(code: String) {
+fun CodeKnowledge(code: String, brand: dev.semanti.scan.core.vehicle.Brand? = null) {
     val kb = dev.semanti.scan.core.diag.Kb.default
     val kind = dev.semanti.scan.core.obd.EngineKind.current
-    val fam = remember(code, kind) { kb.familiesOf(code, kind).firstOrNull() }
+    fun <T> look(run: () -> T): T = if (brand == null) run() else dev.semanti.scan.core.obd.DtcText.forBrand(brand, run)
+    val fam = remember(code, kind, brand) { look { dev.semanti.scan.core.diag.Cluster.about(kb, code, kind) } }
     val cs = MaterialTheme.colorScheme
     if (fam != null) {
         Text(fam.desc, style = MaterialTheme.typography.bodyLarge)
         kb.drive(listOf(fam.id))?.let { Text("${it.label} · ${it.text}", style = MaterialTheme.typography.bodyMedium, color = if (it.level == "stop") cs.error else cs.onSurfaceVariant) }
-        Column {
+        androidx.compose.runtime.CompositionLocalProvider(LocalFlush provides true) { Column {
             TableHead { HeadCell("흔한 원인", Modifier.weight(0.9f)); HeadCell("왜 이런 코드가 뜨나", Modifier.weight(1.4f)) }
             fam.causes.entries.sortedByDescending { it.value }.take(4).forEachIndexed { i, (id, _) ->
                 val c = kb.causes.getValue(id)
                 TableRow(i, minHeight = 40.dp) { Text(term(c.name.replace("{t}", fam.target)), Modifier.weight(0.9f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(c.why, Modifier.weight(1.4f), style = MaterialTheme.typography.bodySmall) }
             }
-        }
+        } }
     }
-    NoteLinks(remember(code, kind) { dev.semanti.scan.core.diag.Craft.default.forCode(code, kb, kind).map { it.title } })
+    NoteLinks(remember(code, kind, brand) { look { dev.semanti.scan.core.diag.Craft.default.forCode(code, kb, kind).map { it.title } } })
     dev.semanti.scan.core.data.ObdEx.get(code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
         var open by remember(code) { mutableStateOf(false) }
         AssistChip(onClick = { open = !open }, label = { Text(if (open) "영문 참고자료 접기" else "영문 참고자료 ${info.causes.size}개 (OBDex)") })

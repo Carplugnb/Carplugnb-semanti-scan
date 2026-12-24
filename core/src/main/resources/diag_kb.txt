@@ -16,6 +16,8 @@
 #         조건 칸의 even 은 '정상'이 따로 없이 고르는 질문이에요
 # [운행]  계속 타도 되는지. 단계(stop 멈춤 · soon 서둘러 · ok 괜찮음) | 묶음(쉼표) | 한 문장
 # [측정]  앱이 직접 재는 시험. 형식은 시험과 같고 결과 앞에 '키 =' 가 붙어요
+# [이름]  다른 제조사만의 코드를 영문 이름으로 잇는 표: 묶음 | 이름에 있어야 할 말(정규식) | 있으면 안 되는 말
+#         위에서부터 보고 먼저 맞는 줄을 써요. 묶음 자리에 - 를 쓰면 그 이름은 어디에도 잇지 않아요
 
 [원인]
 plug* | 점화 | 소모 | 점화플러그 마모·오염 | 빼서 간극·전극 색·젖음을 봐요. 이리듐은 10만 km, 니켈은 4만 km 안팎이 교환 시기예요. 하나만 나빠도 전부 같이 바꿔요
@@ -165,6 +167,18 @@ evapt | 공조 | 센서 | 증발기 온도센서 | 에어컨을 끈 채 센서�
 tharn | 변속기 | 배선 | 변속기 커넥터·안쪽 하네스(오일 스밈) | 변속기 커넥터를 빼서 핀에 오일이 배었는지 봐요
 ecupow | 전기 | 배선 | 엔진 제어기 전원·접지(메인 릴레이·접지 볼트) | 엔진 제어기 커넥터에서 전원과 접지를 전구로 부하를 걸어 재고, 접지 볼트의 녹을 봐요
 ecm | 전기 | 부품 | 엔진 제어기(ECM) 고장 | 전원·접지·통신선이 정상인데도 응답이 없는지 봐요
+_soft | {t} | 제어 | {t} 제어 소프트웨어(제조사 업데이트) | 차대번호로 이 코드에 해당하는 업데이트나 무상수리가 나와 있는지 조회해요. 부품을 바꾸기 전에 먼저 봐요
+learn | 제어 | 조건 | 교환·초기화 뒤 학습(등록) 안 됨 | 최근에 부품이나 제어기를 바꿨는지 묻고, 부가기능에서 학습·등록 상태를 봐요
+wrongpart | 정비 이력 | 조건 | 규격이 다른 부품·잘못 조립 | 바꾼 부품의 품번이 이 차와 맞는지, 방향과 호스·커넥터 자리가 바뀌지 않았는지 봐요
+twofoot | 운전 | 조건 | 브레이크와 가속 페달을 같이 밟음 | 왼발을 브레이크에 올려 두는지, 매트가 페달을 누르는지 봐요
+oilvalve | 엔진 | 부품 | 오일 압력 조절 솔레노이드(가변 오일펌프) | 커넥터를 빼고 저항을 재고, 떼어서 거름망과 스풀에 쇳가루·슬러지가 끼었는지 봐요
+vacpump | 제동 | 부품 | 브레이크 진공펌프 | 시동을 걸고 부스터 쪽 진공을 재요. 전동식이면 페달을 여러 번 밟을 때 도는 소리가 나는지 들어요
+hvil | 고전압 | 배선 | 고전압 인터록·안전 플러그 체결 | 안전 플러그와 주황색 커넥터가 끝까지 잠겼는지 눈으로만 봐요. 분리는 교육받은 정비사만 해요
+hvcont | 고전압 | 부품 | 고전압 릴레이(PRA) 고착·불량 | 센서데이터에서 배터리 전압과 인버터 전압을 견주어, 릴레이가 붙고 떨어지는지 봐요. 직접 만지지 마세요
+inverter | 고전압 | 부품 | 인버터(모터 제어기) 고장 | 냉각수와 12V 전원부터 보고, 세 상 전류와 전압 센서 값이 서로 맞는지 봐요
+drvmotor | 고전압 | 기계 | 구동 모터·발전 모터(권선·베어링) | 모터 소리와 떨림을 들어요. 권선 저항과 절연은 교육받은 정비사가 재요
+obc | 고전압 | 부품 | 탑재형 충전기(OBC) 고장 | 다른 충전기에서도 같은지 확인하고 냉각수와 고전압 퓨즈를 봐요
+evse | 고전압 | 조건 | 충전소·케이블·충전구 접촉 | 다른 충전소와 다른 케이블로 해 보고, 충전구 핀이 탔거나 물기·먼지가 있는지 봐요
 
 [조치]
 plug | 전 기통을 규정 열가와 간극으로 같이 바꾸고 토크를 지켜 조여요. 너무 세게 조이면 헤드 나사산이 상해요 | 공회전으로 5분쯤 둔 뒤 실화 수가 늘지 않는지 봐요
@@ -314,6 +328,18 @@ evapt | 커넥터 핀부터 보고 센서를 바꿔요. 증발기에 꽂힌 자�
 tharn | 커넥터와 안쪽 하네스(실링 포함)를 바꾸고 배어든 오일을 닦아요. 오일 양도 다시 맞춰요 | 변속기 코드를 지우고 시운전해서 다시 안 뜨는지 봐요
 ecupow | 접지 자리를 갈아 내고 다시 조여요. 메인 릴레이나 퓨즈 상자 단자가 탔으면 그것부터 바꿔요 | 크랭킹하는 동안 제어기 전원이 9.5V 아래로 안 떨어지고 접지 전압이 0.1V 안쪽인지 봐요
 ecm | 제어기를 바꾸고 차대번호와 스마트키를 등록해요. 새것도 탈 수 있으니 바꾸기 전에 전원·접지·단락을 꼭 다시 봐요 | 진단기가 엔진 제어기와 통신되고 시동이 걸리는지 봐요
+_soft | 제조사 진단기로 소프트웨어를 올려요. 부품은 업데이트한 뒤에도 코드가 뜰 때만 바꿔요 | 지우고 같은 조건으로 며칠 타면서 다시 뜨는지 봐요
+learn | 진단기로 학습이나 등록·코딩을 해요. 학습 조건(온도·전압·정차)을 맞춰야 끝까지 돼요 | 학습 상태가 완료로 바뀌고, 지운 뒤 다시 안 뜨는지 봐요
+wrongpart | 품번이 맞는 부품으로 바꾸고 방향과 자리를 바로잡아요. 학습이 필요한 부품이면 학습도 해요 | 지우고 다시 뜨는지 봐요
+twofoot | 페달을 한 발로만 밟고 매트를 고정해요. 부품은 바꾸지 않아요 | 지우고 며칠 타면서 다시 뜨는지 봐요
+oilvalve | 씻어도 걸리면 솔레노이드를 바꾸고 엔진오일과 필터도 같이 갈아요 | 게이지나 센서데이터로 유압이 명령대로 변하는지 봐요
+vacpump | 펌프를 바꾸고 체크밸브와 호스도 같이 봐요. 전동식이면 릴레이와 퓨즈부터 봐요 | 페달을 여러 번 밟아도 딱딱해지지 않는지 봐요
+hvil | 덜 잠긴 커넥터를 고전압 차단 절차에 따라 다시 체결하고 상한 인터록 핀을 고쳐요. 교육받은 정비사에게 맡겨요 | 지운 뒤 READY 가 정상으로 들어오는지 봐요
+hvcont | 릴레이 어셈블리를 바꿔요. 접점이 붙은 까닭이 인버터나 컴프레서 단락인지도 같이 봐요. 교육받은 정비사에게 맡겨요 | READY 를 여러 번 켜고 끄며 릴레이가 붙고 떨어지는지 봐요
+inverter | 냉각·전원·배선이 정상이면 인버터를 바꿔요. 보증과 리콜 대상인지 먼저 조회하고 교육받은 정비사에게 맡겨요 | 시운전에서 출력이 끝까지 나오는지 봐요
+drvmotor | 권선이나 베어링이 상했으면 모터를 바꾸고 위치센서(레졸버) 학습을 해요 | 시운전에서 떨림·소리와 코드가 없어졌는지 봐요
+obc | 충전구와 냉각이 정상이면 충전기를 바꿔요. 보증과 리콜 대상인지 먼저 조회해요 | 완속 충전이 끝까지 되는지 봐요
+evse | 충전구가 젖었으면 말리고, 핀이 탔으면 충전구를 바꿔요 | 다른 충전기 두 곳에서 끝까지 충전되는지 봐요
 
 [원리]
 plug | 간극이 넓어지면 불꽃이 약해져 혼합기가 제때 안 타요. 힘이 많이 걸릴 때 더 잘 건너뛰어요
@@ -463,45 +489,57 @@ evapt | 증발기가 얼 것 같으면 컴프레서를 꺼요. 센서가 영하�
 tharn | 변속기 오일이 배선 속을 타고 커넥터로 올라오면 신호가 새서 단이 틀어지고 코드가 여럿 떠요
 ecupow | 제어기 전원이나 접지가 모자라면 불꽃도 분사도 안 나가고 진단기에 답도 안 해요. 크랭킹처럼 전압이 떨어질 때만 꺼지기도 해요
 ecm | 드물어요. 대부분은 전원·접지나 단락된 부품이 원인이에요
+_soft | 부품은 멀쩡한데 제어기의 판정 기준이 너무 빡빡해서 뜨는 코드가 있어요. 제조사가 나중에 기준을 고쳐 업데이트로 내놔요
+learn | 새 부품이나 새 제어기는 기준 위치와 보정값을 몰라요. 학습을 안 하면 멀쩡한 부품도 어긋난 것으로 봐요
+wrongpart | 모양이 같아도 저항값·유량·위치 신호가 다르면 제어기가 고장으로 봐요. 수리한 뒤부터 뜬 코드는 조립부터 의심해요
+twofoot | 두 페달 신호가 같이 들어오면 제어기가 브레이크를 먼저 보고 출력을 줄여요. 그때 이 코드가 남아요
+oilvalve | 이 밸브가 오일펌프 유량을 조절해요. 걸리면 오일이 충분해도 압력이 낮거나 높은 쪽에 붙어요
+vacpump | 터보·직분사·디젤 엔진은 흡기 진공이 약해서 펌프가 따로 진공을 만들어요. 약해지면 페달이 딱딱해져요
+hvil | 고전압 커넥터가 하나라도 빠지면 감전을 막으려고 전원을 끊어요. 그래서 커넥터만 헐거워도 차가 안 움직여요
+hvcont | 고전압을 잇고 끊는 큰 스위치예요. 접점이 붙으면 꺼도 고전압이 남고, 안 붙으면 출발을 못 해요
+inverter | 배터리 직류를 모터가 쓰는 교류로 바꾸는 장치예요. 안쪽 반도체나 전류 센서가 상하면 보호하려고 출력을 끊어요
+drvmotor | 권선이 단락되거나 베어링이 닳으면 세 상 전류가 어긋나서 인버터가 먼저 알아채요
+obc | 완속 충전 교류를 배터리 직류로 바꾸는 장치예요. 상하면 완속은 안 되고 급속만 되는 일이 많아요
+evse | 충전기와 차가 신호를 주고받다가 하나라도 안 맞으면 충전을 멈춰요. 차가 멀쩡해도 충전소 쪽 문제로 코드가 남아요
 
 [고장]
-@volt | 전원 전압 이상 | P0560-P0562,P0620-P0622,P0625,P0626,P065B,P0A8D,C1102,C1126,B1102,U3003,U3006 | 모두 | 1 | 전원 | 전압이 낮으면 멀쩡한 제어기에서도 코드가 줄줄이 떠요. 전원부터 봐요
-alt 2.4 batt 2.2 ground 1.4 belt 0.9 ibs 0.6 parasit 0.5
-@overv | 과전압 | P0563,B1111,C1101 | 모두 | 1 | 전원 | 과충전은 제어기를 상하게 해요
-alt 3.4 ibs 0.8 ground 0.6
-@relay | 메인 릴레이·제어 전원 | P0685-P0690 | 모두 | 1 | 메인 릴레이 | 엔진 제어기 전원이 끊기거나 늦게 꺼져요
+@volt | 전원 전압 이상 | P0560-P0562,P0620-P0622,P0625,P0626,P065B,P0A8B-P0A8D,P0A8F,C1102,C1126,B1102,U3003,U3008,P2503,P2502,P065A,P057F,P00FD,U3006 | 모두 | 1 | 전원 | 전압이 낮으면 멀쩡한 제어기에서도 코드가 줄줄이 떠요. 전원부터 봐요
+alt 2.4 batt 2.2 ground 1.4 belt 0.9 ibs 0.6 parasit 0.5 hvsupply 2 _wire 0.9
+@overv | 과전압 | P0563,P2504,B1111,C1101,P0A8E | 모두 | 1 | 전원 | 과충전은 제어기를 상하게 해요
+alt 3.4 ibs 0.8 ground 0.6 _wire 0.6
+@relay | 메인 릴레이·제어 전원 | P0685-P0689,P068A,P068B,P0690,P0885-P0887,P0890-P0892 | 모두 | 1 | 메인 릴레이 | 엔진 제어기 전원이 끊기거나 늦게 꺼져요
 _act 2.4 _power 1.8 _wire 1.2 ground 0.8
 @vref | 센서 기준전압 이상 | P0641-P0643,P0651-P0653,P0697-P0699 | 모두 | 1 | 센서 5V 전원선 | 5V 를 같이 쓰는 센서 하나만 단락돼도 여러 센서 코드가 함께 떠요
 _wire 2.6 _sensor 2.2 _ecu 0.5
-@can | 제어기 사이 통신 끊김 | U0002-U0027,U0074-U0099,U0100-U0299,U1007,U1100-U1116,U1118-U1160,U1300-U1399,U151A,U151B,C1611-C1613,C1623,C1628,C1642,C1646,C164C,C164D,C166A,C1687,C1688,C1692,C1812,C1818,C1835,B2617,B2816,B1695,C1805 | 모두 | 2 | CAN 통신선 | 코드를 띄운 제어기가 아니라, 신호가 끊긴 상대 제어기 쪽을 봐요
+@can | 제어기 사이 통신 끊김 | U0002-U0027,U0074-U0099,U0100-U0299,U029F,U02A0,U02A2-U02C9,U0600-U0699,U00C0-U00CF,U1007,U1100-U1116,U1118-U1160,U1300-U1399,U151A,U151B,C1611-C1613,C1623,C1628,C1642,C1646,C164C,C164D,C166A,C1687,C1688,C1692,C1812,C1818,C1835,B2617,B2816,B1695,C1805 | 모두 | 2 | CAN 통신선 | 코드를 띄운 제어기가 아니라, 신호가 끊긴 상대 제어기 쪽을 봐요
 modpow 2.2 can 2 lowv 1.8 modecu 0.9 aftm 0.6
 @canbus | 통신 버스 꺼짐 | U0001,U0073,U0028-U0072,C1616,C160A,U1117,U1700,U1112 | 모두 | 2 | CAN 통신선 | 선 하나가 단락되면 여러 제어기가 한꺼번에 응답을 멈춰요
 can 3.2 modecu 1.2 aftm 0.9 lowv 0.7
-@caninv | 상대 제어기가 보낸 값 이상 | U0400-U0599 | 모두 | 6 | 상대 제어기 신호 | 이 코드는 결과예요. 이름이 나온 상대 제어기의 고장코드를 먼저 고쳐요
-modecu 1.6 can 0.8 lowv 0.8 modpow 0.6
-@ecu | 제어기 내부 이상 | P0601-P0607,P060A-P060F,P061A-P061F,P0634,C1604,C1606,B1620,C2413,C1705 | 모두 | 5 | 제어기 | 전원·접지와 소프트웨어 버전을 먼저 확인해요
-_ecu 2.4 batt 0.9 ground 1 lowv 0.8
-@misfire | 엔진 실화 | P0300-P0314 | 불꽃 | 4 | 점화·연소 | 불꽃·연료·압축 중 하나가 모자란 거예요. 어느 실린더인지가 제일 중요해요
-plug 3 coil 3.2 coilw 1 plugoil 0.6 inj 1.6 injw 0.5 comp 0.8 vleak 1.2 lpump 0.8 thr 0.4 egro 0.4 purge 0.3 chain 0.3 fquality 0.4 ivcarbon 0.5 ground 0.3 catclog 0.25 ckplearn 0.2
-@misfired | 실린더 폭발 불량 | P0300-P0314,P0263,P0266,P0269,P0272,P0275,P0278 | 디젤 | 4 | 연소 | 디젤은 연료 분사와 압축이 전부예요
-inj 3 injw 0.8 comp 1.5 retflow 1.2 ffilter 1 fair 0.8 railreg 0.5 egro 0.6 glow 0.4
+@caninv | 상대 제어기가 보낸 값 이상 | U0400-U0599,U059A-U059D,U05A0,U05A3-U05FF | 모두 | 6 | 상대 제어기 신호 | 이 코드는 결과예요. 이름이 나온 상대 제어기의 고장코드를 먼저 고쳐요
+modecu 1.6 can 0.8 lowv 0.8 modpow 0.6 _soft 0.8 learn 0.4
+@ecu | 제어기 내부 이상 | P0601-P0607,P060A-P060F,P061A-P061F,P0634,P0610,P062B-P062F,P06E4,P2610,P262B,P2505-P2509,P27B4,P27B5,U0300-U0399,U3000,U3001,U3012,U3017,U3033,U3035,U3036,C1604,C1606,B1620,C2413,C1705 | 모두 | 5 | 제어기 | 전원·접지와 소프트웨어 버전을 먼저 확인해요
+_ecu 2 batt 0.8 ground 1.1 lowv 1 _soft 1.6 learn 0.9
+@misfire | 엔진 실화 | P0300-P0309,P0310-P0314,P0316 | 불꽃 | 4 | 점화·연소 | 불꽃·연료·압축 중 하나가 모자란 거예요. 어느 실린더인지가 제일 중요해요
+plug 3 coil 3.2 coilw 1 plugoil 0.6 inj 1.6 injw 0.5 comp 0.8 vleak 1.2 lpump 0.8 thr 0.4 egro 0.4 purge 0.3 chain 0.3 fquality 0.4 ivcarbon 0.5 ground 0.3 catclog 0.25 ckplearn 0.2 lifter 0.4 oilburn 0.25 injleak 0.5
+@misfired | 실린더 폭발 불량 | P0300-P0309,P0310-P0314,P0263,P0266,P0269,P0272,P0275,P0278 | 디젤 | 4 | 연소 | 디젤은 연료 분사와 압축이 전부예요
+inj 3 injw 0.8 comp 1.5 retflow 1.2 ffilter 1 fair 0.8 railreg 0.5 egro 0.6 glow 0.4 injleak 0.8
 @lean | 혼합기 희박 | P0171,P0174,P2177,P2179,P2187,P2189,P2191,P2193,P2195,P2197,P2096,P2098,P2279,P1233 | 불꽃 | 3 | 혼합기 | 재지 않은 공기가 들어오거나 연료가 모자라요. 공회전에서만 그런지가 갈림길이에요
 vleak 3 pcv 1.2 maf 2 lpump 1.6 ffilter 0.8 inj 0.9 exleak 0.9 o2f 0.7 purge 0.4
 @rich | 혼합기 농후 | P0172,P0175,P2178,P2180,P2188,P2190,P2192,P2194,P2196,P2198,P2097,P2099 | 불꽃 | 3 | 혼합기 | 연료가 많거나 공기를 적게 재고 있어요
 injleak 2.2 purge 1.8 maf 1.4 railreg 1.2 o2f 1.2 afilter 0.6 ect 0.6 oil 0.4 pcv 0.4
 @cat | 촉매 효율 낮음 | P0420-P0424,P0430-P0434 | 불꽃 | 8 | 촉매 | 실화·희박·농후가 같이 있으면 그걸 먼저 고친 뒤 다시 판단해요
 cat 3 exleak 1.2 o2r 0.9
-@o2front | 앞 산소센서 | P0130-P0134,P0150-P0154,P0040,P2231,P2234,P2237-P2256,P2414,P2415,P2626-P2631 | 불꽃 | 4 | 앞 산소센서 | 센서를 바꾸기 전에 배기 누설과 배선을 먼저 봐요
+@o2front | 앞 산소센서 | P0130-P0134,P0150-P0154,P014C-P014F,P015A-P015D,P0040,P2231,P2234,P2237-P2239,P223C-P223F,P2240-P2249,P2250-P2256,P2414,P2415,P2626-P2629,P2630,P2631,P2A00,P2A03 | 불꽃 | 4 | 앞 산소센서 | 센서를 바꾸기 전에 배기 누설과 배선을 먼저 봐요
 o2f 3 _wire 1.6 exleak 0.8 vleak 0.4
-@o2rear | 뒤 산소센서 | P0136-P0140,P0142-P0144,P0156-P0160,P2232,P2235,P2270-P2273 | 불꽃 | 5 | 뒤 산소센서 | 센서를 바꾸기 전에 배기 누설과 배선을 먼저 봐요
+@o2rear | 뒤 산소센서 | P0136-P0140,P0142-P0144,P014A,P014B,P0156-P0159,P0160,P0162-P0166,P2A01,P2A04,P2232,P2235,P2270-P2273 | 불꽃 | 5 | 뒤 산소센서 | 센서를 바꾸기 전에 배기 누설과 배선을 먼저 봐요
 o2r 3 _wire 1.6 exleak 0.8 cat 0.5
-@o2heat | 산소센서 히터 | P0030-P0032,P0036-P0038,P0042-P0044,P0050-P0052,P0053,P0054,P0056-P0060,P0135,P0141,P0147,P0155,P0161 | 불꽃 | 4 | 산소센서 히터 | 센서 안 히터가 끊어졌거나 전원이 안 와요
+@o2heat | 산소센서 히터 | P0030-P0032,P0036-P0038,P0042-P0044,P0050-P0052,P0053,P0054,P0056-P0059,P0060-P0064,P0135,P0141,P0147,P0155,P0161,P0167,P00D1-P00D4 | 불꽃 | 4 | 산소센서 히터 | 센서 안 히터가 끊어졌거나 전원이 안 와요
 _sensor 3 _power 1.4 _wire 1.4 _ecu 0.3
-@evleak | 증발가스 누설 | P0440,P0442,P0455-P0457,P14EE | 불꽃 | 9 | 증발가스 | 달리는 데는 지장이 없어요. 연료 캡부터 봐요
+@evleak | 증발가스 누설 | P0440,P0442,P0455-P0457,P14EE,P04EB-P04EE | 불꽃 | 9 | 증발가스 | 달리는 데는 지장이 없어요. 연료 캡부터 봐요
 cap 3 evhose 2 ccv 1.2 purge 1.2 ftps 0.5
 @evpurge | 퍼지 밸브 | P0441,P0443-P0445,P0458,P0459,P0496,P0497,P1441,P1DFD | 불꽃 | 7 | 퍼지 밸브 | 열린 채 고착되면 주유 직후 시동이 힘들고 공회전이 흔들려요
 purge 3 _wire 1 evhose 0.8 _ecu 0.25
-@evvent | 증발가스 차단 밸브 | P0446-P0449,P0498,P0499 | 불꽃 | 9 | 캐니스터 클로즈 밸브 | 밸브 고착이나 캐니스터 막힘이에요
+@evvent | 증발가스 차단 밸브 | P0446-P0449,P0498,P0499,P2422 | 불꽃 | 9 | 캐니스터 클로즈 밸브 | 밸브 고착이나 캐니스터 막힘이에요
 ccv 3 _wire 1 evhose 0.8 _ecu 0.25
 @evpress | 연료탱크 압력센서 | P0450-P0454 | 불꽃 | 9 | 연료탱크 압력센서 | 캡을 열었을 때 0 근처가 나와야 해요
 ftps 3 _wire 1.5 evhose 0.6 ccv 0.5
@@ -509,7 +547,7 @@ ftps 3 _wire 1.5 evhose 0.6 ccv 0.5
 egrc 3 egrv 1.8 maf 0.6 _wire 0.4
 @egrhigh | EGR 흐름 과다 | P0402 | 모두 | 4 | EGR | 밸브가 덜 닫혀요. 공회전이 거칠고 매연이 나와요
 egro 3.2 egrv 1 maf 0.4
-@egrckt | EGR 밸브 회로·위치 | P0403-P0409,P0486-P0490,P2413,P1403-P1406,P042E,P042F | 모두 | 4 | EGR 밸브 | 밸브가 명령한 위치로 못 가거나 신호가 이상해요
+@egrckt | EGR 밸브 회로·위치 | P0403-P0409,P0486-P0489,P0490,P046C-P046F,P044A-P044E,P049D,P2413,P1403-P1406,P042E,P042F | 모두 | 4 | EGR 밸브 | 밸브가 명령한 위치로 못 가거나 신호가 이상해요
 egrv 2.6 _wire 1.8 egro 1.2 _ecu 0.2
 @etc | 전자 스로틀 | P0068,P0120-P0124,P0220-P0224,P0638,P0639,P2100-P2119,P2135,P2176,P1118,P1178 | 모두 | 3 | 전자 스로틀 | 출력 제한(림프)이 걸리는 코드예요. 배선·카본을 먼저 봐요
 etc 3 thr 1.5 _wire 1.6 lowv 0.4 _ecu 0.3
@@ -528,12 +566,12 @@ _sensor 2.4 _wire 2.4
 @ect | 냉각수온 센서 | P0115-P0119,P2183-P2186,P050C | 모두 | 4 | 냉각수온 센서 | 단선이면 -40℃, 단락이면 130℃ 넘게 나와요
 ect 2.4 _wire 2.2 coolow 0.7 thermo 0.6
 @thermo | 냉각수온이 안 오름 | P0125,P0126,P0128,P0597-P0599 | 모두 | 6 | 냉각 계통 | 거의 서모스탯이에요. 냉각수 양을 먼저 확인해요
-thermo 3.6 ect 0.8 coolow 0.8 fan 0.3
+thermo 3.6 ect 0.8 coolow 0.8 fan 0.3 _wire 0.4
 @overheat | 엔진 과열 | P0217,P0218,P1217 | 모두 | 1 | 냉각 계통 | 바로 세우고 식힌 뒤 냉각수부터 봐요
 coolow 2.4 fan 1.8 thermc 1.6 wpump 1.2 radclog 1 hgasket 0.9
 @fan | 냉각팬 | P0480-P0485,P0691-P0696,P0526-P0529 | 모두 | 4 | 냉각팬 | 정체 구간에서 과열될 수 있어요
 fan 2.6 _wire 1.6 _power 1.2 _ecu 0.3
-@knock | 노크센서 | P0324-P0334 | 불꽃 | 6 | 노크센서 | 체결 토크와 배선이 자주 문제예요
+@knock | 노크센서 | P0324-P0329,P032A-P032E,P0330-P0334 | 불꽃 | 6 | 노크센서 | 체결 토크와 배선이 자주 문제예요
 knocks 2.4 _wire 2 knockreal 1
 @hkknock | 엔진 이상 소음 감지 | P1326,P1327 | 불꽃 | 1 | 엔진 | 시동을 끄세요. 베어링이 상한 신호일 수 있어요. 제조사 무상수리·보증 연장 대상인지 차대번호로 확인해요
 bearing 3 oil 1.4 knocks 0.8 _wire 0.4 oilpump 0.3
@@ -542,88 +580,88 @@ cranksens 2.8 _wire 1.8 tonering 0.7 ckplearn 0.2
 @cam | 캠축 위치센서 | P0340-P0349,P0365-P0369,P0390-P0394 | 모두 | 3 | 캠축 위치센서 | 시동이 길어지거나 출력이 줄어요
 camsens 2.6 _wire 1.8 chain 0.8
 @timing | 크랭크·캠 위치 불일치 | P0008,P0009,P0016-P0019 | 모두 | 2 | 밸브 타이밍 | 체인이 늘어났거나 한 코 넘어갔을 수 있어요. 오래 돌리지 마세요
-chain 3 phaser 1.4 ocv 1.2 oil 0.8 camsens 0.6 tonering 0.5
-@cvvt | 밸브 타이밍 제어 성능 | P0011,P0012,P0014,P0015,P0021,P0022,P0024,P0025,P0026-P0029,P052A-P052D | 모두 | 4 | CVVT | 오일 상태가 거의 절반이에요. 오일부터 확인해요
+chain 3 phaser 1.4 ocv 1.2 oil 0.8 camsens 0.6 tonering 0.8 wrongpart 0.4
+@cvvt | 밸브 타이밍 제어 성능 | P0011,P0012,P0014,P0015,P0021,P0022,P0024,P0025,P0026-P0029,P052A-P052D,P000A-P000D | 모두 | 4 | CVVT | 오일 상태가 거의 절반이에요. 오일부터 확인해요
 ocv 2.6 oil 2.2 phaser 1.4 chain 1
-@cvvtckt | CVVT 밸브 회로 | P0010,P0013,P0020,P0023,P0075-P0086,P2088-P2091 | 모두 | 4 | CVVT 오일 컨트롤 밸브 | 밸브 코일 저항과 커넥터를 봐요
+@cvvtckt | CVVT 밸브 회로 | P0010,P0013,P0020,P0023,P0075-P0079,P0080-P0086,P2088,P2089,P2090,P2091 | 모두 | 4 | CVVT 오일 컨트롤 밸브 | 밸브 코일 저항과 커넥터를 봐요
 ocv 2.4 _wire 2 _ecu 0.3
-@injckt | 인젝터 회로 | P0200-P0212,P0261,P0262,P0264,P0265,P0267,P0268,P0270,P0271,P0273,P0274,P0276,P0277,P0279-P0296,P2146-P2157 | 모두 | 3 | 인젝터 | 커넥터 접촉과 인젝터 저항을 비교해요
+@injckt | 인젝터 회로 | P0200-P0209,P0210-P0212,P0261,P0262,P0264,P0265,P0267,P0268,P0270,P0271,P0273,P0274,P0276,P0277,P0279,P0280-P0289,P0290-P0296,P02EE-P02F9,P2146-P2149,P2150-P2157 | 모두 | 3 | 인젝터 | 커넥터 접촉과 인젝터 저항을 비교해요
 injw 2.4 inj 2.2 _ecu 0.4
-@raillowd | 레일 압력 낮음 | P0087,P0093,P0094,P1181,P2291 | 디젤 | 3 | 연료 압력 | 저압 쪽(필터·펌프·공기)부터 보고 고압 쪽으로 가요
-ffilter 2.4 lpump 1.6 railreg 2 retflow 1.6 hpump 1.6 fair 1 railsens 0.7
-@raillow | 레일 압력 낮음 | P0087,P0093,P0094,P2291 | 불꽃 | 3 | 연료 압력 | 저압 펌프가 정상인지부터 확인해요
-lpump 2.2 hpump 2 railreg 1.2 ffilter 0.8 railsens 0.8 fquality 0.5
-@railhigh | 레일 압력 높음 | P0088 | 모두 | 3 | 연료 압력 | 조절 밸브가 닫힌 채 걸렸을 수 있어요
+@raillowd | 레일 압력 낮음 | P0087,P0093,P00C6,P0094,P1181,P2291 | 디젤 | 3 | 연료 압력 | 저압 쪽(필터·펌프·공기)부터 보고 고압 쪽으로 가요
+ffilter 2.4 lpump 1.6 railreg 2 retflow 1.6 hpump 1.6 fair 1 railsens 0.7 injleak 0.5
+@raillow | 레일 압력 낮음 | P0087,P0093,P00C6,P053F,P016F,P0094,P2291 | 불꽃 | 3 | 연료 압력 | 저압 펌프가 정상인지부터 확인해요
+lpump 2.2 hpump 2 railreg 1.2 ffilter 0.8 railsens 0.8 fquality 0.5 injleak 0.4
+@railhigh | 레일 압력 높음 | P0088,P000F | 모두 | 3 | 연료 압력 | 조절 밸브가 닫힌 채 걸렸을 수 있어요
 railreg 3 railsens 1.4 _wire 0.8
-@railreg | 레일 압력 조절 | P0001-P0004,P0089-P0092,P1120,P2293-P2296,P0251-P0254 | 모두 | 3 | 레일 압력 조절 밸브 | 목표 압력을 못 따라가요
+@railreg | 레일 압력 조절 | P0001-P0004,P0089,P0090-P0092,P228A-P228F,P1120,P2293-P2296,P0251-P0254,P000E | 모두 | 3 | 레일 압력 조절 밸브 | 목표 압력을 못 따라가요
 railreg 3 _wire 1.6 hpump 0.8 ffilter 0.7 lpump 0.4
 @railsens | 레일 압력 센서 | P0190-P0194 | 모두 | 3 | 레일 압력 센서 | 엔진 정지에서 0 근처가 나와야 해요
 railsens 2.6 _wire 2 railreg 0.6
-@fpump | 연료펌프 회로 | P0230-P0233,P0627-P0629,P025A-P025D,P069E | 모두 | 3 | 연료펌프 | 릴레이·퓨즈·접지를 먼저 봐요
+@fpump | 연료펌프 회로 | P0230-P0233,P023F,P062A,P2632-P2636,P0627-P0629,P025A-P025D,P069E | 모두 | 3 | 연료펌프 | 릴레이·퓨즈·접지를 먼저 봐요
 fprelay 2.2 lpump 2 _wire 1.6 _ecu 0.25
-@flevel | 연료 잔량 센서 | P0460-P0464 | 모두 | 9 | 연료 잔량 센서 | 달리는 데는 지장이 없지만 연료가 떨어질 수 있어요
+@flevel | 연료 잔량 센서 | P0460-P0464,P2065-P2068 | 모두 | 9 | 연료 잔량 센서 | 달리는 데는 지장이 없지만 연료가 떨어질 수 있어요
 _sensor 2.6 _wire 1.6
-@coilckt | 점화코일 회로 | P0350-P0362,P2300-P2335 | 불꽃 | 3 | 점화코일 | 코일을 옆 실린더와 바꿔 코드가 따라가는지 봐요
+@coilckt | 점화코일 회로 | P0350-P0362,P2300-P2309,P2310-P2319,P2320-P2329,P2330-P2335,P030A-P030F | 불꽃 | 3 | 점화코일 | 코일을 옆 실린더와 바꿔 코드가 따라가는지 봐요
 coil 2.6 coilw 2.2 _ecu 0.4
-@glow | 예열 계통 | P0380-P0384,P0670-P0684 | 디젤 | 6 | 예열 플러그 | 추운 날 시동과 흰 연기에 영향을 줘요
+@glow | 예열 계통 | P0380-P0384,P0670-P0684,P068C-P068F,P069A-P069D,P06B9-P06D0,P263C,P263E,P263F | 디젤 | 6 | 예열 플러그 | 추운 날 시동과 흰 연기에 영향을 줘요
 glow 2.8 glowr 1.4 _wire 0.9
-@boostlow | 과급압 부족 | P0299,P1249 | 모두 | 4 | 과급 | 새는 호스부터 찾아요. 터보 본체는 마지막이에요
-boostleak 2.6 vgt 2 wgate 1 turbo 0.9 egro 0.8 boosts 0.7 afilter 0.4 catclog 0.3
+@boostlow | 과급압 부족 | P0299,P1249,P2262,P2263 | 모두 | 4 | 과급 | 새는 호스부터 찾아요. 터보 본체는 마지막이에요
+boostleak 2.6 vgt 2 wgate 1 turbo 0.9 egro 0.8 boosts 0.7 afilter 0.6 catclog 0.3
 @boosthigh | 과급압 과다 | P0234 | 모두 | 3 | 과급 | 베인이나 웨이스트게이트가 닫힌 채 걸렸어요
 vgt 2.6 wgate 1.8 boosts 1
-@boostckt | 과급 제어 회로·센서 | P0033-P0035,P0045-P0049,P0235-P0250,P2261-P2263,P2562-P2565 | 모두 | 4 | 과급 제어 | 액추에이터가 끝까지 움직이는지 봐요
+@boostckt | 과급 제어 회로·센서 | P0033-P0035,P0045-P0049,P0235-P0239,P023D,P023E,P0240-P0249,P0250,P003A,P003B,P00AF,P00B0,P226B,P226C,P259E,P259F,P25A0,P25B3-P25B6,P22CF,P22D0-P22D8,P2261,P2562-P2565 | 모두 | 4 | 과급 제어 | 액추에이터가 끝까지 움직이는지 봐요
 vgt 2.2 _wire 1.8 boosts 1.2 wgate 0.8 _ecu 0.25
-@swirl | 흡기 조절 밸브 | P2004-P2023,P2070,P2071,P2075-P2079,P1159,P0660-P0665 | 모두 | 6 | 흡기 조절 밸브 | 카본으로 걸리는 경우가 많아요
+@swirl | 흡기 조절 밸브 | P2004-P2009,P200A,P200B,P2010-P2019,P201B-P201E,P2020-P2023,P2070,P2071,P2075-P2079,P1159,P0660-P0665,P206E,P206F | 모두 | 6 | 흡기 조절 밸브 | 카본으로 걸리는 경우가 많아요
 acv 2.8 _wire 1.4 _ecu 0.25
-@dpf | DPF 막힘 | P2002,P2003,P242F,P244A,P244B,P2458,P2459,P2463,P246C,P200C-P200F | 디젤 | 5 | DPF | 막힌 이유(EGR·분사·짧은 운행)를 못 고치면 재생해도 다시 막혀요
+@dpf | DPF 막힘 | P2002,P2003,P242F,P244A,P244B,P2458,P2459,P2463,P246C,P200C,P200D,P24A2-P24A4,P226D,P226E | 디젤 | 5 | DPF | 막힌 이유(EGR·분사·짧은 운행)를 못 고치면 재생해도 다시 막혀요
 dpfclog 2.8 shorttrip 1.6 dpfs 1.2 dpfash 0.9 egro 0.8 inj 0.6 boostleak 0.4 egts 0.4
 @dpfs | DPF 차압센서 | P2452-P2456 | 디젤 | 5 | DPF 차압센서 | 센서로 가는 고무 호스를 먼저 봐요
 dpfs 2.8 _wire 1.4 dpfclog 0.8
-@egt | 배기가스 온도센서 | P0544-P0549,P2031-P2036,P2080-P2087,P242A-P242D,P2428,P246E-P2471 | 모두 | 5 | 배기가스 온도센서 | 이 센서가 틀리면 DPF 재생이 안 돼요
+@egt | 배기가스 온도센서 | P0544-P0549,P2478,P2479,P2480-P2487,P20E2-P20E5,P2031-P2036,P2080-P2087,P242A-P242D,P2428,P246E-P2471 | 모두 | 5 | 배기가스 온도센서 | 이 센서가 틀리면 DPF 재생이 안 돼요
 egts 2.8 _wire 1.6
-@scr | SCR 정화 효율 낮음 | P20EE,P20EF,P204F,P207F,P20E8,P20E9,P2BAD,P2BAE | 디젤 | 6 | 요소수 계통 | 요소수 품질과 분사부터 확인해요. 방치하면 재시동이 막힐 수 있어요
+@scr | SCR 정화 효율 낮음 | P20EE,P20EF,P204F,P207F,P20E8,P20E9,P2BAD,P2BAE,P2BA7-P2BA9,P2BAF,P20E6,P20E7 | 디젤 | 6 | 요소수 계통 | 요소수 품질과 분사부터 확인해요. 방치하면 재시동이 막힐 수 있어요
 def 2.4 defpump 2.2 nox 1.4 scr 1
-@noxs | NOx 센서 | P2200-P2205,P2209,P220A,P220B,P229E-P22A0,P22FB,P22FE | 디젤 | 6 | NOx 센서 | 센서 전원과 소프트웨어 버전을 같이 확인해요
+@noxs | NOx 센서 | P2200-P2208,P2209,P220A-P220F,P2210-P2219,P221A,P221B,P2220-P2225,P224A,P224B,P225A-P225F,P22A1-P22A9,P22F9-P22FA,P22FC,P22FD,P23AB-P23AF,P06EA,P06EB,U029D,U029E,U02A1,P229E-P22A0,P22FB,P22FE | 디젤 | 6 | NOx 센서 | 센서 전원과 소프트웨어 버전을 같이 확인해요
 nox 3 _wire 1.2
-@defsys | 요소수 분사 장치 | P202D-P202F,P203A-P203F,P204A-P204D,P205A-P205D,P208A-P208E,P20A0-P20C5 | 디젤 | 6 | 요소수 장치 | 겨울엔 얼어서, 평소엔 결정이 굳어서 막혀요
+@defsys | 요소수 분사 장치 | P201A,P201F,P202A-P202F,P203A-P203F,P2040-P2049,P204A-P204E,P2050-P2059,P205A-P205F,P2060-P2064,P206A-P206D,P208A-P208E,P20A0-P20A9,P20AA-P20AF,P20B0-P20B9,P20BA-P20BF,P20C0-P20CA,P20F4-P20F7,P20FA-P20FF,P218F,P21DD,P05ED-P05F2,P05F8,P249C-P249E | 디젤 | 6 | 요소수 장치 | 겨울엔 얼어서, 평소엔 결정이 굳어서 막혀요
 defpump 2.6 def 1.4 _wire 1.2
 @start | 시동 회로 | P0512,P0615-P0617 | 모두 | 2 | 시동 회로 | 스타터까지 신호가 가는지 따라가요
-startckt 2.6 starter 1.2 _wire 0.8
+startckt 2.6 starter 1.2 _wire 0.8 _power 1.2
 @immo | 이모빌라이저 | P0513,P0633,P1674-P1699,P1610,B18CC | 모두 | 1 | 스마트키 | 인증이 안 되면 시동이 걸렸다 바로 꺼지거나 안 걸려요
-immo 3 modpow 0.6 can 0.6
+immo 3 modpow 0.6 can 0.6 learn 1.4
 @tcmreq | 변속기 제어기 고장 알림 | P0700 | 모두 | 9 | 변속기 | 이 코드는 알림이에요. 변속기 제어기 쪽 코드를 읽어야 해요
 modecu 0.8 tsol 0.8 atf 0.8
-@tslip | 변속비 불일치(미끄러짐) | P0729-P0736,P0781-P0784,P1744 | 모두 | 4 | 변속기 | 오일부터 확인하고 억지로 계속 타지 마세요
+@tslip | 변속비 불일치(미끄러짐) | P0729-P0736,P073A-P073F,P074A-P074F,P076F,P077F,P07D7-P07D9,P07F6-P07FD,P0781-P0784,P07DA-P07E3,P0701,P1744 | 모두 | 4 | 변속기 | 오일부터 확인하고 억지로 계속 타지 마세요
 tclutch 2.2 tsol 2 atf 2 tspd 0.9 tadapt 0.5 tharn 0.5
-@tsol | 변속 솔레노이드·유압 | P0743,P0745-P0779,P0795-P0799,P0840-P0849,P0867-P0869,P0960-P0979,P2700-P2756,P1603,P1778 | 모두 | 4 | 변속 솔레노이드 | 변속기 안쪽이라 오일 상태와 커넥터부터 봐요
+@tsol | 변속 솔레노이드·유압 | P0743,P0745-P0749,P0750-P0759,P075A-P075E,P0760-P0769,P076A-P076E,P0770-P0779,P0780,P0785-P0789,P0795-P0799,P0840-P0849,P084A-P084E,P0870-P0879,P0810,P0867-P0869,P0960-P0979,P0980-P0989,P0990-P0999,P2700-P2729,P2730-P2739,P27A7-P27B0,P27B9-P27E0,P2807-P2830,P2854-P2859,P285A,P08BA-P08E6,P1603,P1778 | 모두 | 4 | 변속 솔레노이드 | 변속기 안쪽이라 오일 상태와 커넥터부터 봐요
 tsol 2.8 _wire 1.4 atf 1.2 tclutch 0.4 _ecu 0.25
-@tcc | 댐퍼 클러치(직결) | P0740-P0742,P0744,P2757-P2764 | 모두 | 5 | 댐퍼 클러치 | 정속에서 떨리거나 연비가 나빠져요
-tcc 2.2 tsol 1.8 atf 1.4
-@tspd | 변속기 속도센서 | P0715-P0725,P0791-P0793,P2765 | 모두 | 4 | 변속기 속도센서 | 신호가 끊기면 한 단에 고정돼요
+@tcc | 댐퍼 클러치(직결) | P0740-P0742,P0744,P2756-P2759,P2760-P2764 | 모두 | 5 | 댐퍼 클러치 | 정속에서 떨리거나 연비가 나빠져요
+tcc 2.2 tsol 1.8 atf 1.4 _wire 0.9
+@tspd | 변속기 속도센서 | P0715-P0718,P0720-P0723,P0725,P077C,P077D,P07BF,P07C0-P07C9,P0791-P0793,P2765 | 모두 | 4 | 변속기 속도센서 | 신호가 끊기면 한 단에 고정돼요
 tspd 2.6 _wire 1.6
-@ttemp | 변속기 오일 온도센서 | P0710-P0714 | 모두 | 6 | 변속기 오일 온도센서 | 냉간에서 외기 온도와 비교해요
+@ttemp | 변속기 오일 온도센서 | P0710-P0714,P275A-P275F | 모두 | 6 | 변속기 오일 온도센서 | 냉간에서 외기 온도와 비교해요
 ttemp 2.4 _wire 1.8 atf 0.4
-@inhib | 변속 레버 위치 | P0705-P0709,P0850-P0852,P0915-P0919,P106D,C1382,U1103,U1104 | 모두 | 3 | 변속 레버 위치 스위치 | 시동이 안 걸리거나 단 표시가 틀려요
+@inhib | 변속 레버 위치 | P0705-P0709,P0850-P0852,P0915-P0919,P106D,C1382,U1103,U1104,P084F,P07B2-P07BE,P08A6,P0812-P0814,P081C,P0820-P0829 | 모두 | 3 | 변속 레버 위치 스위치 | 시동이 안 걸리거나 단 표시가 틀려요
 inhib 2.6 _wire 1.4
 @eclutch | 엔진 클러치·학습 | P17C0,P17EB,P17D2 | 모두 | 6 | 엔진 클러치 | 부품을 바꾼 뒤나 배터리 방전 뒤 학습이 필요한 코드예요
 tadapt 2.6 _act 1.4 dctcl 0.6
 @awd | 사륜 구동 커플링 | P1820-P1834,P1882,P1889,P1896,P1955,P1958,P1960 | 모두 | 6 | 사륜 커플링 | 커플링 커넥터 침수와 네 바퀴 타이어 크기 차이를 봐요
 _act 2.4 _wire 1.8 tire 0.8
-@eop | 전동 오일펌프 | P1784,P193B-P193E,P1990,P1C2D,P1C2E,U1135 | 모두 | 4 | 전동 오일펌프 | 커넥터와 고압 배선을 봐요
+@eop | 전동 오일펌프 | P1784,P193B-P193E,P1990,P1C2D,P1C2E,U1135,P0B0C,P0B0D,P2796-P2799 | 모두 | 4 | 전동 오일펌프 | 커넥터와 고압 배선을 봐요
 _act 2.4 _wire 1.8 atf 0.6
-@vss | 차속 신호 | P0500-P0503,C1212,C1622,C1741 | 모두 | 5 | 차속 신호 | 요즘 차는 ABS 가 보내는 휠 속도를 같이 써요
-wss 1.8 _wire 1.6 _sensor 1.4 can 0.8
-@wss | 휠 스피드 센서 | C0031-C0052,C1200-C1211 | 모두 | 4 | 휠 스피드 센서 | ABS·ESC 가 꺼져요. 센서 끝 쇳가루부터 봐요
+@vss | 차속 신호 | P0500-P0503,C1212,C1622,C0070,P215A,P215C,P2158,P2159,P2160-P2162 | 모두 | 5 | 차속 신호 | 요즘 차는 ABS 가 보내는 휠 속도를 같이 써요
+wss 1.8 _wire 1.6 _sensor 1.4 can 0.8 wring 0.5
+@wss | 휠 스피드 센서 | C0030-C0039,C003A-C003F,C0056,C0060,C0500-C0516,C1200-C1209,C1210,C1211 | 모두 | 4 | 휠 스피드 센서 | ABS·ESC 가 꺼져요. 센서 끝 쇳가루부터 봐요
 wss 2.6 _wire 2 wring 1.6 wsdirt 1.2 absecu 0.4
-@bsw | 브레이크 스위치 | P0504,P0571-P0573,P0703,C1513 | 모두 | 4 | 브레이크 스위치 | 시동이나 크루즈, 변속 레버 잠금에도 영향을 줘요
+@bsw | 브레이크 스위치 | P0504,P0571-P0573,P0703,P0719,P0724,C0040,C0041,C0043,C0042,P057A-P057E,P05DB-P05E0,C056D,C056E,C0075,C05C0,C05C1,C1513 | 모두 | 4 | 브레이크 스위치 | 시동이나 크루즈, 변속 레버 잠금에도 영향을 줘요
 bsw 3 _wire 1.2
-@bpress | 브레이크 압력·페달 센서 | C1235-C1237,C1378-C1380,C1384,C1283 | 모두 | 4 | 브레이크 센서 | 부품 교체 뒤 영점 학습을 안 하면 떠요
+@bpress | 브레이크 압력·페달 센서 | C1235-C1237,C1378,C1379,C1380,C1384,C0044-C0046,C0131,C0540-C0544 | 모두 | 4 | 브레이크 센서 | 부품 교체 뒤 영점 학습을 안 하면 떠요
 _sensor 1.8 sas 0.6 bfluid 0.8 _wire 1.2 absecu 0.8
-@abs | ABS·ESC 장치 | C0110,C0121,C0265,C1268,C1356,C1360,C2112,C2380,U1341 | 모두 | 4 | ABS·ESC | 전원과 접지부터 확인해요. 제동력이 약하면 운행하지 마세요
+@abs | ABS·ESC 장치 | C0110,C0020,C0001-C0019,C001A-C001F,C1741,C0121,C0265,C1268,C1356,C1360,C2112,C2380,U1341,C0267,C0268 | 모두 | 4 | ABS·ESC | 전원과 접지부터 확인해요. 제동력이 약하면 운행하지 마세요
 absecu 1.8 abspump 1.6 modpow 1.6 batt 0.6 bfluid 0.5
 @epb | 전자식 주차브레이크 | C1501,C2416,C2417 | 모두 | 5 | 주차브레이크 | 모터 커넥터 침수와 캘리퍼를 봐요
 _act 2.2 _wire 1.8 batt 0.5
-@sas | 조향각 센서 | C1259-C1261,C1626 | 모두 | 5 | 조향각 센서 | 얼라인먼트나 배터리 작업 뒤 영점이 틀어지기도 해요
+@sas | 조향각 센서 | C1259-C1261,C1626,C0051-C0055,C0710,C0455,C0460 | 모두 | 5 | 조향각 센서 | 얼라인먼트나 배터리 작업 뒤 영점이 틀어지기도 해요
 sas 3 _wire 0.8 align 0.8 can 0.5
 @mdps | 전동 조향 | C1290,C1603,C1704,C2400-C2412 | 모두 | 3 | 전동 조향 | 핸들이 갑자기 무거워질 수 있어요
 _act 2 modpow 1.6 _sensor 1 batt 1 _ecu 0.6
@@ -633,30 +671,205 @@ tpbatt 2.8 tpreg 2 aftm 0.4
 _wire 3 _sensor 1.6 _ecu 0.5
 @adas | 주행 보조 센서 | B1210-B1217,C133A,C134A,C137A,C139A,C1374,C1620,C1693,C1696,C1702,C2702-C2722,C2A27 | 모두 | 8 | 주행 보조 센서 | 표면 오염과 범퍼 충격 이력을 먼저 봐요
 _sensor 2 _wire 1.4
-@acrelay | 에어컨 컴프레서 릴레이 회로 | P0645-P0648,P1460 | 모두 | 8 | 컴프레서 릴레이 회로 | 압력이 아니라 전기 쪽 코드예요. 릴레이와 배선부터 봐요
+@acrelay | 에어컨 컴프레서 릴레이 회로 | P0645-P0647,P1460 | 모두 | 8 | 컴프레서 릴레이 회로 | 압력이 아니라 전기 쪽 코드예요. 릴레이와 배선부터 봐요
 _wire 2.4 _power 1.4 accomp 0.8 _ecu 0.3
 @acpress | 에어컨 압력센서 회로 | P0530-P0533 | 모두 | 8 | 에어컨 압력센서 | 냉매 양이 아니라 센서 신호를 말하는 코드예요. 게이지 값과 견줘 봐요
 acpsen 2.4 _wire 1.8 acgas 0.9 _ecu 0.2
-@acsys | 에어컨 냉매 부족 | P0534,B2470 | 모두 | 8 | 에어컨 | 냉매 양부터 재요
+@acsys | 에어컨 냉매 부족 | P0534 | 모두 | 8 | 에어컨 | 냉매 양부터 재요
 acgas 2.8 accomp 0.8 acpsen 0.8 _wire 0.4
-@oilp | 엔진오일 압력 | P0520-P0524,P0195-P0199 | 모두 | 1 | 엔진오일 압력 | 바로 시동을 끄고 오일량부터 봐요
-oil 2.4 _sensor 2 _wire 1 bearing 0.8 oilpump 0.7
+@oilp | 엔진오일 압력 | P0520-P0524,P055C,P055D | 모두 | 1 | 엔진오일 압력 | 바로 시동을 끄고 오일량부터 봐요
+oil 2.4 _sensor 2 oilvalve 0.9 _wire 1 bearing 0.8 oilpump 0.9 _soft 0.2
 @hsgbelt | 시동발전기 벨트 | P1A77,P1C76 | 모두 | 4 | 시동발전기 | 벨트 장력과 번들거림을 봐요
 belt 3 _act 0.8 tadapt 0.6
-@ldc | 12V 충전 장치(LDC·ICCU) | P1A89-P1A96,P1AFF,P1BB2 | 모두 | 2 | 12V 충전 장치 | 12V 가 안 채워져 달리다 멈출 수 있어요. 무상수리 대상인지 차대번호로 확인해요
-hvsupply 3 batt 1.2 modpow 0.6
-@hvbat | 고전압 배터리 | P0A7D-P0A80,P1AA6,P1AA7,P1AA9-P1AAF,P1AB0,P1AD3,P1AD8,P1B70-P1B74,P1B96,P1BA7,P1BA8,P0B0C-P0BFF | 모두 | 2 | 고전압 배터리 | 고전압이에요. 주황색 배선을 만지지 말고 교육받은 정비사에게 맡기세요
-hvcell 3 hvcool 1.4 _wire 0.8 _ecu 0.5
-@hviso | 고전압 절연 저하 | P0AA6,P1AA8 | 모두 | 1 | 고전압 절연 | 감전 위험이 있어요. 충전하지 말고 바로 전문 정비소로 가세요
+@ldc | 12V 충전 장치(LDC·ICCU) | P1A89-P1A96,P1AFF,P1BB2,P0A08,P0A09,P0A10-P0A13,P0A86-P0A8A,P0AF7 | 모두 | 2 | 12V 충전 장치 | 12V 가 안 채워져 달리다 멈출 수 있어요. 무상수리 대상인지 차대번호로 확인해요
+hvsupply 3 batt 1.2 modpow 0.6 _wire 0.8
+@hvbat | 고전압 배터리 | P0A7D-P0A80,P1AA6,P1AA7,P1AA9-P1AAF,P1AB0,P1AD3,P1AD8,P1B70-P1B74,P1B96,P1BA7,P1BA8,P0B0E-P0B32,P0B3B-P0BBE,P0ABA-P0AC3,P0AF8-P0AFC,P0C30,P0CA6,P0D34-P0D37,P0DAB-P0DE7,P0A7B | 모두 | 2 | 고전압 배터리 | 고전압이에요. 주황색 배선을 만지지 말고 교육받은 정비사에게 맡기세요
+hvcell 3 hvcool 1.2 _wire 0.8 _ecu 0.7 _soft 0.5
+@hviso | 고전압 절연 저하 | P0AA6-P0AAB,P1AA8 | 모두 | 1 | 고전압 절연 | 감전 위험이 있어요. 충전하지 말고 바로 전문 정비소로 가세요
 hviso 3.4 hvcell 0.8
-@hvrelay | 고전압 릴레이·퓨즈 | P1B25,P1B76,P1B77,P0A0A-P0A0E,P1CF1,P0A94,P0AA0-P0AA5 | 모두 | 2 | 고전압 회로 | 고전압이에요. 직접 만지지 마세요
-_act 2.4 _power 1.6 _wire 1
-@charge | 충전 장치(OBC) | P1CF2-P1CF6,P1E01-P1E30,P1FC1-P1FC6,P343A,P1ABD,P1BAD | 모두 | 5 | 충전기 | 다른 충전기에서도 같은지 먼저 확인해요
-_act 2 hvcool 1 _power 1.2 modecu 0.6
+@hvrelay | 고전압 릴레이·퓨즈 | P1B25,P1B76,P1B77,P0A0A-P0A0E,P1CF1,P0A94,P0AA0-P0AA5,P0AD9-P0AE7,P0C75-P0C78,P0B33-P0B37,P0D07-P0D14,P0D25,P0D26,P0E6A-P0E70,U3511-U3548 | 모두 | 2 | 고전압 회로 | 고전압이에요. 직접 만지지 마세요
+hvcont 2.4 hvil 1.2 _power 1.2 _wire 1 inverter 0.5
+@charge | 충전 장치(OBC) | P1CF2-P1CF6,P1E01-P1E30,P1FC1-P1FC6,P343A,P1ABD,P1BAD,P0D3A-P0D41,P0D55-P0D5A,P0D5C-P0D5E,P0D80-P0D9F | 모두 | 5 | 충전기 | 다른 충전기에서도 같은지 먼저 확인해요
+obc 1.8 evse 1.6 hvcool 0.8 _act 0.8 _power 0.8 modecu 0.4 _wire 0.6
+@amb | 외기 온도센서 | P0070-P0074,P00D9-P00DD,P009A,B0158 | 모두 | 9 | 외기 온도센서 | 앞범퍼 안쪽에 있어서 사고나 범퍼 작업 뒤에 커넥터가 빠지는 일이 많아요
+_wire 2.6 _sensor 2.2 _ecu 0.2 _soft 0.2
+@oilctl | 엔진오일 압력 조절 | P06DA-P06DE,P055F | 모두 | 2 | 오일 압력 조절 솔레노이드 | 밸브나 오일펌프가 이물질로 걸리는 경우가 많아요. 오일량과 실제 유압부터 확인해요
+oilvalve 2.8 oil 1.8 oilpump 1.5 _wire 1.3 _ecu 0.3 _soft 0.4
+@oiltemp | 엔진오일 온도 | P0195-P0199,P0298,P012F | 모두 | 4 | 오일 온도센서 | 오일이 정말 뜨거운지 센서 값만 틀린지부터 갈라요
+_sensor 2.2 _wire 1.8 oil 1.2 coolow 0.6 fan 0.4
+@oillow | 엔진오일 양 부족 | P250F | 모두 | 1 | 오일 레벨 센서 | 평지에서 게이지로 양을 재는 게 먼저예요. 모자라면 새는 곳과 타는 양을 봐요
+oil 3 oilburn 1.8 _sensor 0.8 _wire 0.3
+@oillvl | 오일 레벨 센서 | P250A-P250E,P252F | 모두 | 8 | 오일 레벨 센서 | 오일 양은 게이지로 따로 확인하고, 센서와 배선을 봐요
+_sensor 2.4 _wire 1.8 oil 0.8 _ecu 0.2
+@coldstart | 냉간 시동 제어 | P050A,P050B,P050D,P050E,P05CC-P05CF,P2B95 | 불꽃 | 7 | 냉간 시동 제어 | 시동 직후 촉매를 빨리 데우는 동안 공회전이나 점화가 목표와 달랐어요. 업데이트로 고치는 차가 많아요
+_soft 1.8 thr 1.3 inj 1.3 vleak 1 plug 0.9 ivcarbon 0.8 coil 0.5 ocv 0.5 fquality 0.4
+@bvac | 브레이크 부스터 진공 | P0555-P0559,P050F,P258A-P258D,C0021,C0022,C0047,C0561 | 모두 | 2 | 브레이크 진공 센서 | 진공이 모자라면 페달이 딱딱해져요. 실제 진공부터 재고 센서를 의심해요
+_sensor 2.2 vacpump 1.7 booster 1.5 _wire 1.1 vleak 0.6 _soft 0.4
+@fimb | 실린더 사이 공연비 차이 | P219A-P219F,P21A0-P21A7,P230A-P230F,P231A-P231F,P23F2-P23FF | 불꽃 | 4 | 공연비 센서 | 한 실린더만 연료나 공기가 달라요. 인젝터와 그 실린더 흡기 누설부터 봐요
+inj 2.8 vleak 1.6 comp 1 o2f 0.9 exleak 0.8 _soft 0.8 plug 0.6 coil 0.5 ivcarbon 0.5 injleak 0.8 _wire 0.5
+@gshutter | 그릴 셔터(액티브 에어 플랩) | P059A-P059F,P05A0-P05B7,P05C0,P05C1,P05FE,P2C73-P2C78,P1237,P15A2,P15A5 | 모두 | 9 | 그릴 셔터 | 앞쪽 아래에 있어서 돌·얼음에 걸리거나 커넥터가 젖기 쉬워요
+_act 2.8 _wire 2 _power 0.5 _ecu 0.2 _soft 0.3
+@vcd | 실린더 휴지(가변 기통) | P3400-P3497 | 불꽃 | 4 | 실린더 휴지 솔레노이드 | 오일 상태와 솔레노이드, 리프터 순서로 봐요
+_act 2.2 oil 1.8 lifter 1.8 _wire 1.1 oilpump 0.4 _soft 0.5
+@evpump | 증발가스 누설 진단 장치 | P2400-P2407,P240A-P240C,P2418,P2419,P2420,P2450,P2451,P043E,P043F,P24B8,P24B9,P24BA-P24BF,P24C0,P24C1,P017F | 불꽃 | 9 | 누설 진단 펌프 | 캐니스터 옆 누설 진단 펌프나 전환 밸브예요. 달리는 데는 지장이 없어요
+_act 2.8 _wire 1.5 evhose 1.2 ccv 0.6 _ecu 0.2 _soft 0.3
+@secair | 2차 공기 분사 | P0410-P0419,P041F,P044F,P0491,P0492,P2257-P2259,P2260,P2430-P2439,P2440-P2449 | 불꽃 | 7 | 2차 공기 펌프·밸브 | 냉간 시동 때 배기로 공기를 불어 넣는 장치예요. 물이 들어가 펌프나 밸브가 굳는 일이 많아요
+_act 3 _power 1.2 _wire 1 vleak 0.5 _soft 0.2
+@ecpump | 전동 워터펌프·냉각수 밸브 | P2600-P2603,P261A-P261F,P2678,P2679,P2680-P2683,P26A3-P26AF,P26B0-P26B2,P26B7-P26BF,P26C0-P26C2,P26CA-P26DA,P00B7,P023A-P023C,P026E | 모두 | 3 | 전동 워터펌프·냉각수 밸브 | 냉각수가 안 돌면 금방 과열돼요. 냉각수 양과 공기, 펌프 도는 소리부터 봐요
+_act 2.8 coolow 1.8 _wire 1.4 _power 0.7 _soft 0.5 thermo 0.4
+@pmsens | 매연(PM) 센서 | P24AE-P24AF,P24B0-P24B7,P24C6-P24CA,P24D0,P24D1,P24DA,P24FC,U02A3 | 모두 | 6 | 매연 센서 | 센서가 새것인데도 값이 높으면 DPF 담체가 깨진 거예요
+_sensor 2.4 _wire 1.6 dpfash 1.3 _soft 0.6
+@yaw | 요레이트·가속도 센서 | C0061-C0069,C006A,C0186,C0196,C0287,C0288,C0498,C051C-C051F,C0520-C0525,C0551-C0554,C1283 | 모두 | 5 | 요레이트·가속도 센서 | 센서 고정 볼트와 영점 학습부터 봐요. 타이어 크기나 얼라인먼트가 틀어져도 떠요
+_sensor 2 learn 1.5 _wire 1.2 lowv 0.6 tire 0.4 align 0.3 _soft 0.4
+@isg | 재시동 성능(ISG) | P06EF,P06E9,P0A0F,P06F4,P05BC-P05BF,P26E4-P26E6,P26F0-P26F3,P2AF2-P2AFB | 모두 | 3 | 스타터·재시동 장치 | 배터리가 약하면 멀쩡한 스타터에서도 떠요. 배터리와 접지부터 재요
+starter 2 batt 1.8 ground 0.9 _wire 0.9 _power 0.8 _soft 0.8 belt 0.4
+@airleak | 재지 않은 공기 유입 | P2280-P2282,P2172,P2173,P2074 | 불꽃 | 3 | 흡기 계통 | 공기량센서 뒤에서 공기가 새어 들어오거나 센서가 틀렸어요. 연기 시험이 제일 빨라요
+vleak 3 pcv 1.2 maf 1.2 boostleak 0.9 booster 0.7 afilter 0.6 maps 0.6 thr 0.4 _soft 0.5
+@crkvent | 크랭크케이스 환기(PCV) | P04DB,P04E1-P04E4,P04FB,P04FC,P051A-P051E,P053E,P2C32-P2C36,P2C90,P2C91,P05D8,P05D9,P05DA | 불꽃 | 5 | 크랭크케이스 압력센서 | 환기 호스가 빠졌거나 갈라졌는지부터 봐요. 흡기 쪽 작업을 한 뒤라면 덜 끼운 경우가 많아요
+pcv 3.2 vleak 0.9 _sensor 0.8 _soft 0.7 _wire 0.6 oilburn 0.2
+@lpfuel | 저압 연료 압력 | P008A,P008B,P018A-P018E,P2539,P2540-P2543,P00B9 | 모두 | 3 | 저압 연료 압력센서 | 펌프가 정말 약한지 센서 값만 틀린지부터 갈라요
+lpump 2 _sensor 1.8 ffilter 1 _wire 1.1 fprelay 0.7 _soft 0.4
+@ftemp | 연료 온도센서 | P0180-P0189,P0168,P2D86 | 모두 | 8 | 연료 온도센서 | 단선이면 아주 차갑게, 단락이면 아주 뜨겁게 나와요
+_sensor 2.4 _wire 2 _ecu 0.2
+@egrtemp | EGR 온도센서 | P040A-P040F,P041A-P041E,P04CE,P04CF,P04D0-P04D2,P04E5-P04E9 | 모두 | 6 | EGR 온도센서 | 센서 끝에 그을음이 끼거나 부러져요. 값이 정말 낮으면 EGR 이 안 흐르는 거예요
+_sensor 2.6 _wire 1.6 egrc 1.1 egrv 0.4 _soft 0.3
+@egrcool | EGR 쿨러 바이패스 | P2425-P2427,P245A-P245D,P248E,P248F,P2490-P249B,P24A5-P24A9,P24AA-P24AD,P24C4,P24C5,P241F | 모두 | 5 | EGR 쿨러 바이패스 밸브 | 밸브가 카본에 걸리거나 쿨러가 막혀요
+_act 2.4 egrc 1.8 _wire 1.2 _soft 0.4
+@parklock | 파킹·변속 잠금 | P07E4-P07E6,P0928-P0929,P092A-P092D,P0930,P0931 | 모두 | 2 | 파킹 잠금 장치 | 차가 저절로 구를 수 있어요. 세울 때 주차 브레이크를 꼭 채우세요
+_act 2.2 _wire 1.2 tsol 1.2 inhib 0.8 bsw 0.4 learn 0.4 _soft 0.4
+@pedalboth | 브레이크·가속 페달 동시 신호 | P2299 | 모두 | 6 | 브레이크·가속 페달 신호 | 두 페달이 같이 밟힌 것으로 읽혔어요. 부품보다 운전 습관과 브레이크 스위치부터 봐요
+twofoot 2.8 bsw 1.6 _soft 0.9 _sensor 0.4
+@motorinv | 인버터·구동 모터 | P0A78-P0A7A,P0A1A-P0A1E,P0A2F,P0A35,P0A3B-P0A3E,P0A5D-P0A77,P0A90-P0A92,P0AED-P0AEF,P0AF0-P0AF6,P0BCC-P0BFF,P0C01-P0C16,P0C19,P0C1A,P0C79,P0C7A,P0C7B,P0DA3-P0DA9,P0DF0-P0DFA,P0E00-P0E11,P0E8C-P0E95,P0ED4-P0EDC,P1CD0 | 모두 | 2 | 인버터 | 고전압이에요. 냉각수와 12V 전압부터 보고 나머지는 교육받은 정비사에게 맡기세요
+inverter 2.8 _soft 1 hvcool 0.9 _wire 0.9 drvmotor 0.9 lowv 0.5 hvcont 0.3
+@resolver | 구동 모터 위치센서 | P0A3F,P0A40-P0A50,P0C17,P0C18,P0C50-P0C6D,P0CDA-P0CDE,P0DFC,P1C76 | 모두 | 3 | 모터 위치센서(레졸버) | 모터나 변속기를 내린 적이 있으면 영점 학습부터 확인해요
+_sensor 2.2 _wire 2 learn 0.9 drvmotor 0.8 inverter 0.7
+@hvcoolf | 고전압 냉각 | P0A00-P0A07,P0A81-P0A85,P0A93,P0A96-P0A99,P0A9A,P0BBF-P0BC1,P0ACF,P0AD0-P0AD8,P0AAC-P0AB4,P0B38-P0B3A,P0BC7-P0BCB,P0C31,P0C32,P0C42-P0C4D,P0C73,P0C74,P0CD5-P0CD9,P0CDF-P0CED,P0D1A-P0D1E,P0D5F,P0D60-P0D66,P0DE8-P0DEC,P0E12-P0E22,P2BD4-P2BD7,P2C66-P2C68,P2D00-P2D0E,P1D3D | 모두 | 3 | 고전압 냉각 펌프·팬 | 냉각수 양과 공기, 펌프나 팬이 도는지부터 봐요. 흡기구 먼지로도 떠요
+hvcool 2.8 _act 1.2 _wire 1.4 _sensor 0.9 _power 0.5 _soft 0.4
+@hvtemp | 고전압 배터리 온도센서 | P0A9B-P0A9F,P0AC5-P0AC9,P0ACA-P0ACE,P0AE8-P0AEC,P0BC2-P0BC6,P0C33-P0C37,P0C7D-P0C9B | 모두 | 4 | 고전압 배터리 온도센서 | 값이 하나만 다르면 센서나 배선, 여러 개가 같이 높으면 냉각이에요
+_sensor 2.4 _wire 1.8 hvcool 0.8 hvcell 0.5 _ecu 0.4 _soft 0.4
+@ecomp | 전동 에어컨 컴프레서 | B2470,P0EA8-P0EB9,P0EBA-P0EBC | 모두 | 7 | 전동 컴프레서 | 고압 배선이 이어져 있어요. 절연 코드가 같이 있으면 만지지 마세요
+accomp 2.6 _wire 1.4 _power 0.8 acgas 0.5 _ecu 0.4 lowv 0.4
+@fdoser | 배기 후처리 연료 분사 | P20CB-P20DF,P2697-P2699,P269A,P20DD | 디젤 | 6 | 배기 연료 분사 인젝터 | 노즐이 그을음으로 막히거나 새요. 새면 DPF 온도가 크게 올라요
+_act 2.6 _wire 1.4 lpump 0.6 _power 0.4 _soft 0.3
+@cathot | 촉매 과열 | P200E,P200F,P0425-P0429,P042A-P042D,P043A-P043D | 불꽃 | 3 | 촉매 온도센서 | 실화나 농후로 안 탄 연료가 촉매에서 타면 온도가 올라요. 코드가 회로 쪽이면 센서와 배선이에요
+_sensor 1.8 _wire 1.4 plug 0.9 coil 0.9 injleak 0.9 cat 0.6 catclog 0.6
+@lampckt | 표시등 회로 | P0650,P0648,P0654,P0655,P0656,P0623,P263A | 모두 | 9 | 경고등·표시등 회로 | 등이나 계기판까지 가는 선이에요. 달리는 데는 지장이 없지만 다른 경고를 놓칠 수 있어요
+_wire 2 _act 1.8 _ecu 1 _power 0.4
+@bflevel | 브레이크액 부족 | C0049,C004B,C0128 | 모두 | 2 | 브레이크액 레벨 센서 | 양이 모자라면 새는 곳이나 패드 마모부터 봐요. 양이 맞으면 센서와 커넥터예요
+bfluid 2.4 pad 1.6 _sensor 1.5 _wire 1.3
+
+[이름]
+# 다른 제조사 전용 코드(P1xxx·C1xxx 등)를 공개 자료의 영문 이름으로 고장 묶음에 잇는 표. 같은 번호라도 제조사마다 뜻이 달라서 번호로는 못 찾아요
+# 위에서부터 처음 맞는 줄을 써요. 묶음 | 이름에 들어 있는 말(정규식, 소문자) | 들어 있으면 안 되는 말
+- | driver \d line|cruise|dtc detected|dtcs? stored|(?<!out of )self.?test(?! range)|test not (run|complete)|not (completed|run)|readiness|diagnostic (request|test)|requested|illuminat|mil (status|request|control)|malfunction indicator|reserved|system pass|no (dtc|codes?)|check engine
+o2heat | (o2|oxygen|ho2s|lambda|a/f|air.?fuel ratio).{0,30}heat|heat\w* (oxygen|o2).{0,14}heater|(o2|oxygen) sensor heat
+o2rear | (o2|oxygen|ho2s|lambda|o2s).{0,40}(sensor ?[23]\b|downstream|rear|post|s[23]\b|1/2|2/2)|(rear|downstream|secondary) (heated )?(o2|oxygen|ho2s) | catalyst
+lean | (fuel trim|adaptation|mixture|system|fuel).{0,30}(lean)|lean (limit|condition|mixture)|too lean
+rich | (fuel trim|adaptation|mixture|system|fuel).{0,30}(rich)|rich (limit|condition|mixture)|too rich
+o2front | (o2|oxygen|ho2s|lambda|a/f|air.?fuel ratio).{0,14}(sensor|signal|control|circuit|s1|bank|switch|response|voltage|slow|cross)|o2s ?1 | catalyst|fuel trim
+misfire | mis-?fir
+hkknock | knock control.*(bearing)|bearing (noise|vibration)
+knock | knock|\bks\b
+egrtemp | egr.{0,14}temp
+egrlow | (egr|recirculation).{0,40}(insufficient|too low|low flow|restrict|not flowing|no flow|less than)
+egrhigh | (egr|recirculation).{0,40}(excess|too high flow|too much|high flow|flow at idle|leak|stuck open)
+egrckt | \begr\b|exhaust gas recirc|\bdpfe?\b|pressure feedback | cooler
+egrcool | egr cooler
+evpurge | purge
+evvent | (\bevap\b|canister|vapou?r).{0,30}(vent|close|shut|switch)|canister (vent|control|closed|shut)
+evpump | leak (detect\w*|diagnos\w*) pump|\bdm-?tl\b|leak(age)? .{0,14}pump
+evpress | (fuel tank|\bevap\b|vapou?r).{0,14}pressure
+evleak | \bevap\b|evaporative|fuel (filler )?cap|gas cap|vapou?r leak|tank ventilation
+pedalboth | brake.{0,30}(accelerator|throttle).{0,30}(correlat|plausib|incompat|both|same)|(accelerator|throttle).{0,30}brake.{0,30}(correlat|plausib|incompat|both|same|override)
+pedal | accelerator|\bapps?\b|pedal (position|sensor)|throttle pedal | brake|clutch
+etc | throttle|\btps?\b|\betc\b|\btac\b | relay
+coldstart | cold start
+idlehigh | idle.{0,30}(high|above|increase)
+idlelow | idle (air|speed|control|system|valve|rpm)|idle.{0,30}(low|below)|\biac\b
+airleak | unmetered|intake air.{0,20}leak|air leak|vacuum leak
+maf | mass (or volume )?air|\bmaf\b|air ?flow (meter|sensor)|air mass|volume air
+boosthigh | over.?boost|(boost|charge).{0,20}(too high|exceed|excess|upper|above)
+boostlow | under.?boost|(boost|charge pressure).{0,20}(too low|insufficient|low\b|below|not (reached|detected))
+boostckt | boost|turbo|supercharg|wastegate|waste gate|charge (air )?pressure|bypass valve
+map | manifold (absolute )?(air )?pressure|\bmap\b|baromet|\bbaro\b|intake (manifold |air )?pressure|altitude|vacuum sensor
+amb | (ambient|outside|exterior) (air )?temp
+iat | (intake|inlet|charge) (air )?temp|\biat\b|air temp.{0,10}sensor
+overheat | over.?heat|over.?temp\w*.{0,20}(engine|coolant|cylinder)|(engine|coolant|cylinder head).{0,30}(over.?temp|too hot|too high)
+thermo | thermostat|(coolant|engine) temp.{0,40}(insufficient|not (warm|reach)|too low|below)|warm.?up (time|incomplete)
+ect | coolant temp|engine temp|\bect\b|\bcht\b|cylinder head temp|water temp
+ecpump | (coolant|water) (pump|valve)|coolant (bypass|shut)
+fan | \bfan\b | fuel|blower
+gshutter | (grille|air) (shutter|flap)
+timing | (crank|cam).{0,30}(correlat|reference|synchron|mis-?align|not in phase|phase)|valve timing (over|out|jump)|timing (belt|chain)
+cvvt | (cam\w*|valve|vvt|vanos|vtec|vvl|avcs|phas\w+).{0,30}(timing|position control|over.?(advance|retard)|not reach|performance|stuck|slow|response|target)
+cvvtckt | camshaft (position )?(actuator|adjust\w*|control|timing)|\bvvt\b|vanos|vtec|valve timing|\bvvl\b|variable (valve|cam)|oil control valve|\bocv\b
+cam | cam(shaft)?.{0,20}(sensor|position|signal|circuit)|\bcmp\b|cylinder id|phase sensor
+crank | crank(shaft)?.{0,20}(sensor|position|signal|circuit|speed)|\bckp\b|\btdc\b|engine speed (sensor|signal|input)|\b(ref|3x|7x|24x|18x) (signal|reference|circuit)|reference mark|flywheel|rpm signal
+vcd | cylinder (deactivat|shut.?off|cut)|displacement on demand|\bmds\b|\bafm\b
+secair | secondary air|\bair (pump|injection|system)|air diverter|\baic\b.*pump
+injckt | inject(or|ion).{0,30}(circuit|control|valve|driver|coil|cylinder|short|open|bank|group|\d)|injector
+raillow | (fuel|rail).{0,14}pressure.{0,24}(low|insufficient|below|drop|loss)
+railhigh | (fuel|rail).{0,14}pressure.{0,24}(too high|exceed|excess|above|high\b(?!.{0,8}(input|volt)))
+railsens | (fuel|rail).{0,14}pressure.{0,14}(sensor|signal|circuit)|\bfrp\b
+railreg | (fuel|rail) pressure (regulat|control)|pressure regulat\w* (valve|solenoid)?.{0,10}fuel|(volume|metering|quantity) (control|regulat)|quantity adjuster
+fpump | fuel pump|\bfp\b|fuel (shutoff|delivery|lift) 
+ftemp | fuel temp
+flevel | fuel (tank )?(level|gauge|sender|quantity (sensor|indicat))
+glow | glow
+coilckt | ignition (coil|primary|secondary|control|module|circuit|output|timing|system|driver|1 |2 )|\bcoil [a-h0-9]|spark|\bdis\b|distributor|\bignition\b | switch|key|voltage|relay|run
+swirl | (intake|inlet) manifold (runner|tuning|commun|change|flap|swirl|tumble|valve|geometry|length)|runner control|\bimrc\b|\bimt\b|swirl|tumble|variable (intake|induction)|\bvis\b|\bacis\b
+dpfs | particulate.{0,20}(pressure|differential)
+dpf | particulate|\bdpf\b|soot|regenerat
+egt | exhaust (gas )?temp|\begt\b
+noxs | nox sensor|\bnox\b
+defsys | reductant|\burea\b|adblue|\bdef\b
+scr | \bscr\b
+cat | catalyst|catalytic
+crkvent | crankcase|\bpcv\b
+oilp | (engine )?oil pressure
+oiltemp | (engine )?oil temp | trans
+oillvl | oil level
+immo | immobili|theft|\bskim\b|\bpats\b|\bvats\b|security|transponder|keyless|key (code|not|invalid|signal)|password
+start | starter|starting (circuit|system)|crank (request|signal)
+overv | (system|battery|ignition|supply) voltage.{0,14}(high|over)|over.?voltage|overcharg
+volt | (system|battery|ignition|supply|ecu|control module|charging).{0,14}(voltage|power).{0,20}(low|under|loss|unstable|interrupt|circuit)|generator|alternator|charging system|battery (current|sensor|voltage)|\bfr terminal | hybrid|high.?volt
+relay | (main|power|asd|auto shutdown|shut ?down|ecm|pcm|ecu).{0,12}relay
+vref | (5|8|10).?v(olt)?s?\b|reference voltage|sensor (supply|reference|ground|power)
+canbus | (can|bus|ccd|j1850|class 2|lin).{0,14}(bus )?(off|short|open|failure)|bus (off|fault|error)
+can | (no|lost|loss of|missing|invalid|incorrect).{0,30}(message|communicat|data|signal from|response)|communicat|\bcan\b|data ?(link|bus|line)|\bccd\b|j1850|\blin\b|serial data
+ecu | (ecm|pcm|tcm|ecu|control (module|unit)|module|processor|microprocessor).{0,30}(internal|memory|error|fault|fail|program|cod|checksum|rom|ram|eeprom|defect|incorrect|malfunction|replace|not)|internal (control|error|fault|processor|circuit|memory)|eeprom|\brom\b|\bram\b|checksum|flash
+tcc | torque converter|\btcc\b|lock.?up
+ttemp | trans\w* .{0,10}(fluid|oil)? ?temp|\btft\b|(gearbox|fluid) (oil )?temp
+inhib | (transmission|trans|gear|drive)? ?range (sensor|switch|selector|signal)|\bprndl?\b|park.?/?.?neutral|neutral (switch|safety|position)|\bpnp\b|(gear|shift|selector) (position|lever|switch|selector)|reverse (switch|input)|tiptronic|multi.?function switch|internal mode switch
+tspd | (input|output|turbine|intermediate|counter\w*|transmission|transfer case).{0,14}(speed|revolution|rpm)|\b(oss|tss|iss|ast)\b
+tslip | gear.{0,14}ratio|incorrect ratio|slip|gear (monitor|error|engagement|\d)|shift.{0,10}(error|malfunction|time|fail)|neutral (fault|condition)|(1-2|2-3|3-4|4-5|3-2)
+tsol | (shift|pressure control|line pressure|transmission|trans|clutch|band|kickdown|governor|reverse|timing|lock).{0,24}(solenoid|valve|pressure|actuator|apply)|solenoid (valve )?[a-g1-9]\b|solenoid.{0,20}(shift|pressure)|hydraulic pressure|line pressure|\bepc\b|\btfp\b|fluid pressure switch | purge|abs|brake|fuel|a/c
+epb | (park|parking|emergency|hand) ?brake
+bpress | (brake|master cylinder|hydraulic).{0,14}pressure
+bvac | brake booster|booster (vacuum|pressure)
+bsw | (brake|stop).{0,14}(switch|lamp|light|pedal|on.?off|\bboo\b)|\bboo\b
+wss | wheel speed|speed wheel|wheel sensor|(front|rear|left|right|\blf\b|\brf\b|\blr\b|\brr\b).{0,20}(speed|abs) (sensor|signal)
+yaw | yaw|lateral|acceler\w+ (sensor|signal)|\bg.?(force )?sensor|gravity
+sas | steering.{0,14}(angle|position|sensor)
+mdps | power steering|steering (assist|motor|torque|control)|\beps\b
+abs | \babs\b|anti.?lock|traction|(inlet|outlet|isolation|dump|prime|hold|switching) (valve|solenoid)|pump motor|hydraulic (unit|control)|stability|\besp\b|\basc\b
+vss | vehicle speed|\bvss\b|road speed|speedometer
+awd | transfer case|4wd|4x4|\bawd\b|four wheel|all wheel|differential|\baxle
+tpms | tire|tyre|\btpms?\b
+srs | air ?bag|squib|deploy|pretension|restraint|crash|impact|occupant|\bsrs\b|side (curtain|impact)|curtain|seat ?belt|buckle|inflator|\bsdm\b
+adas | radar|camera|park(ing)? (aid|assist|distance)|blind spot|distance (sensor|control)|adaptive (cruise|speed)|lane|sonar|ultrasonic
+acpress | (a/?c|refrigerant|air cond\w*).{0,20}pressure
+acrelay | (a/?c|air cond\w*).{0,20}(clutch|relay|compressor|request|circuit)|compressor (clutch|relay)
+hviso | isolation|insulation
+hvrelay | contactor|interlock|precharge|high.?voltage.{0,20}(relay|fuse|disconnect)
+hvbat | (hybrid|traction|high.?voltage|\bhv\b|drive).{0,14}battery|battery (pack|cell|block|module)
+motorinv | inverter|(drive|traction|electric) motor|motor (generator|phase|current|torque)
+charge | on.?board charger|charging (port|plug|station)|\bevse\b
+lampckt | (lamp|light|indicator|warning|gauge|tachometer).{0,20}(circuit|control|output|driver|short|open)
 
 [운행]
 stop | overheat,s_overheat | 지금 바로 시동을 끄고 식히세요. 계속 달리면 헤드가 휘고 엔진이 붙어요
-stop | oilp,hkknock | 시동을 끄고 견인하세요. 오일이 안 돌면 몇 분 만에 엔진이 붙어요
+stop | oilp,hkknock,oilctl,oillow | 시동을 끄고 견인하세요. 오일이 안 돌면 몇 분 만에 엔진이 붙어요
 stop | hviso,hvrelay | 타지 말고 견인하세요. 감전이나 갑작스러운 정지 위험이 있어요
 stop | s_brakesoft | 제동이 약하면 달리지 말고 견인하세요
 stop | timing | 오래 돌리지 마세요. 체인이 더 넘어가면 밸브가 부딪혀요
@@ -664,18 +877,22 @@ soon | misfire,misfired,coilckt,injckt,s_idleshake | 급한 고장은 아니지�
 soon | crank,cam,fpump,raillow,raillowd,s_stall,etc,pedal | 달리다 시동이 꺼지거나 힘이 빠질 수 있어요. 큰길·고속도로는 피하고 빨리 고치세요
 soon | railhigh,railreg,boosthigh | 힘을 제한하거나 꺼질 수 있어요. 급가속하지 말고 빨리 고치세요
 soon | volt,overv,ldc,s_battery,relay | 배터리가 다 닳으면 달리다 멈춰요. 멀리 가기 전에 고치세요
-soon | hvbat | 멀리 가지 말고 전문 정비소에서 확인하세요
+soon | hvbat,motorinv,resolver,hvcoolf,hvtemp | 멀리 가지 말고 전문 정비소에서 확인하세요
 soon | hsgbelt,charge | 배터리가 안 채워질 수 있어요. 멀리 가기 전에 확인하세요
 ok | vref,caninv,ecu,railsens,tcmreq | 다른 고장과 같이 봐야 하는 코드예요. 지금 증상이 없으면 급하지 않아요
-soon | mdps,abs,epb,bsw,bpress,s_brakenoise,s_brakeshake | 제동·조향과 이어지는 고장이에요. 빨리 고치고 그때까지 천천히 다니세요
+soon | mdps,abs,epb,bsw,bpress,s_brakenoise,s_brakeshake,bvac,bflevel | 제동·조향과 이어지는 고장이에요. 빨리 고치고 그때까지 천천히 다니세요
 soon | wss | 일반 제동은 되지만 ABS 와 자세 제어가 안 돼요. 빗길을 조심하세요
-soon | tslip,tsol,tspd,s_shift,inhib,eop | 계속 타면 변속기 안쪽이 더 닳아요. 급가속을 피하고 오일부터 확인하세요
+soon | tslip,tsol,tspd,s_shift,inhib,eop,parklock | 계속 타면 변속기 안쪽이 더 닳아요. 급가속을 피하고 오일부터 확인하세요
 soon | s_highshake,s_drivenoise,cvvt,rich,s_white,s_blue,boostlow,egrhigh | 바로 멈추지는 않지만 놔두면 커져요. 이번 주 안에 확인하세요
 soon | dpf,dpfs,egt,scr,defsys,noxs | 놔두면 힘이 줄거나 다시 시동이 안 걸릴 수 있어요. 경고 문구의 남은 거리를 보세요
 soon | srs | 달리는 데는 지장 없지만 사고 때 에어백이 안 터질 수 있어요
-soon | can,canbus,immo,start,s_nocrank,s_nostart,s_hardstart | 다음에 시동이 안 걸릴 수 있어요. 세울 곳을 가려서 다니세요
+soon | can,canbus,immo,start,s_nocrank,s_nostart,s_hardstart,isg | 다음에 시동이 안 걸릴 수 있어요. 세울 곳을 가려서 다니세요
 ok | cat,evleak,evpurge,evvent,evpress,flevel,o2rear,o2heat,iat,tpms,adas,acsys,acpress,acrelay,s_ac,s_fuel | 당장 달리는 데는 지장이 없어요. 시간 날 때 고치세요
 ok | thermo,o2front,lean,maf,map,ect,knock,idlelow,idlehigh,swirl,egrlow,egrckt,cvvtckt,boostckt,glow,vss,sas,tcc,ttemp,awd,eclutch,fan,s_lowpower,s_startshake,s_bump,s_pull,s_black,s_enginenoise | 짧은 거리는 괜찮지만 연비와 힘이 나빠져요. 미루지 말고 확인하세요
+soon | ecpump | 냉각수가 안 돌면 몇 분 만에 과열돼요. 온도계를 보면서 가까운 곳까지만 가세요
+soon | vcd,fimb,airleak,lpfuel,crkvent,cathot | 급하지 않아 보여도 놔두면 촉매나 엔진이 상해요. 빨리 확인하세요
+soon | fdoser,pmsens | 놔두면 DPF 재생이 안 되고 힘이 줄 수 있어요. 빨리 확인하세요
+ok | amb,oiltemp,oillvl,coldstart,gshutter,evpump,secair,yaw,ftemp,egrtemp,egrcool,pedalboth,ecomp,lampckt | 당장 달리는 데는 지장이 적어요. 시간 날 때 확인하세요
 
 [증상]
 @s_nocrank | 스타터가 안 돌아요 | 시동 안 걸,스타터,딸깍,시동 버튼,무반응,안 돌아,시동+딸깍,버튼+안 돌 | 모두 | 버튼을 눌러도 엔진이 돌지 않아요
@@ -751,11 +968,11 @@ acgas 2.8 accomp 1.4 fan 0.9 acdoor 0.9 cabf 0.8 acpsen 0.6 acckt 0.8 evapt 0.4
 배터리를 떼,배터리 떼,배터리를 분리,배터리를 오래 떼,배터리 단자를 뺐 | 배터리를 떼어 둔 적이 있어요 — 스로틀 학습이 지워졌을 수 있어요 | thr:1.1 lowv:0.6 tadapt:0.5 sas:0.5
 
 [시험]
-coil_swap | 점화코일을 옆 실린더와 바꿔 보기 | 2 | misfire,coilckt,s_idleshake,s_startshake | 불꽃 | 시동을 끄고 의심되는 실린더의 코일을 옆 실린더 것과 바꿔 끼워요. 2분쯤 공회전한 뒤 실화 수를 다시 재요
+coil_swap | 점화코일을 옆 실린더와 바꿔 보기 | 2 | misfire,coilckt,s_idleshake,s_startshake,fimb,cathot,coldstart | 불꽃 | 시동을 끄고 의심되는 실린더의 코일을 옆 실린더 것과 바꿔 끼워요. 2분쯤 공회전한 뒤 실화 수를 다시 재요
 > 실화가 코일을 따라 옮겨 갔어요 | coil:3.6 coilw:-1.5 plug:-1
 >* 그 실린더에 그대로 있어요 | coil:-3 coilw:0.8 plug:0.6 inj:0.6 comp:0.4 injw:0.3
 > 둘 다 사라졌어요(커넥터 접촉) | coilw:2.4 coil:-0.5
-plug_look | 점화플러그 빼서 보기 | 2 | misfire,lean,rich,s_idleshake,s_startshake,s_hardstart,s_lowpower,s_nostart,s_fuel | 불꽃 | 의심되는 실린더 플러그를 빼서 전극과 색을 봐요
+plug_look | 점화플러그 빼서 보기 | 2 | misfire,lean,rich,s_idleshake,s_startshake,s_hardstart,s_lowpower,s_nostart,s_fuel,fimb,coldstart,cathot | 불꽃 | 의심되는 실린더 플러그를 빼서 전극과 색을 봐요
 > 많이 닳았거나 간극이 넓어요 | plug:3
 > 연료나 그을음에 젖어 있어요 | coil:0.8 injleak:1 comp:0.5 plug:0.5
 > 플러그 구멍에 오일이 고여 있어요 | plugoil:3.6 plug:0.3
@@ -765,14 +982,14 @@ plug_look | 점화플러그 빼서 보기 | 2 | misfire,lean,rich,s_idleshake,s_
 inj_sound | 인젝터 작동음 비교 | 1 | misfire,misfired,injckt,s_idleshake,s_startshake | - | 공회전에서 긴 드라이버나 청진기를 인젝터 몸통에 대고 실린더마다 딸깍거리는 소리를 비교해요
 > 한 개가 소리가 없거나 약해요 | inj:2 injw:1.8 _ecu:0.6
 > 모두 비슷해요 | injw:-1.8 inj:-0.6
-comp_test | 압축압력 재기 | 3 | misfire,misfired,s_idleshake,s_nostart,s_white,s_blue,s_startshake,s_hardstart | - | 데운 상태에서 실린더마다 압축압력을 재요. 실린더끼리 차이가 10~15% 안이면 정상으로 봐요
+comp_test | 압축압력 재기 | 3 | misfire,misfired,s_idleshake,s_nostart,s_white,s_blue,s_startshake,s_hardstart,fimb | - | 데운 상태에서 실린더마다 압축압력을 재요. 실린더끼리 차이가 10~15% 안이면 정상으로 봐요
 > 한 실린더가 확실히 낮아요 | comp:4.2 hgasket:0.8
 > 전부 낮아요 | chain:2.2 comp:1.8
 > 고르게 정상이에요 | comp:-3.6 chain:-0.8 hgasket:-1
-leak_spray | 흡기 누설 찾기 | 2 | lean,misfire,idlehigh,maf,map,s_idleshake,idlelow,o2front | 불꽃 | 공회전에서 흡기 매니폴드 이음부와 진공 호스에 카브 클리너를 짧게 뿌려요. 뜨거운 배기 쪽에는 뿌리지 마세요. 소화기를 옆에 두세요
+leak_spray | 흡기 누설 찾기 | 2 | lean,misfire,idlehigh,maf,map,s_idleshake,idlelow,o2front,airleak,fimb,coldstart,bvac,crkvent,secair | 불꽃 | 공회전에서 흡기 매니폴드 이음부와 진공 호스에 카브 클리너를 짧게 뿌려요. 뜨거운 배기 쪽에는 뿌리지 마세요. 소화기를 옆에 두세요
 > 회전수가 변하는 곳이 있어요 | vleak:3.8 pcv:0.5
 > 어디에 뿌려도 그대로예요 | vleak:-2 pcv:-0.5 lpump:0.4 maf:0.4
-pcv_look | PCV 호스 막아 보기 | 1 | lean,idlehigh,s_blue,s_idleshake,idlelow,rich | 불꽃 | 공회전에서 PCV 호스를 손으로 살짝 막아요
+pcv_look | PCV 호스 막아 보기 | 1 | lean,idlehigh,s_blue,s_idleshake,idlelow,rich,airleak,crkvent | 불꽃 | 공회전에서 PCV 호스를 손으로 살짝 막아요
 > 공회전이나 연료 보정이 확 좋아져요 | pcv:3
 > 별 변화가 없어요 | pcv:-1.8
 canister_fuel | 캐니스터에 연료가 찼는지 보기 | 1 | s_stall,evpurge,evvent | 불꽃 | 캐니스터에서 퍼지 호스를 빼서 젖은 연료가 나오는지, 캐니스터가 묵직한지 봐요. 불씨를 멀리하고 환기해요
@@ -781,17 +998,17 @@ canister_fuel | 캐니스터에 연료가 찼는지 보기 | 1 | s_stall,evpurge
 purge_pinch | 퍼지 호스 막아 보기 | 1 | rich,evpurge,misfire,idlehigh,s_hardstart,s_idleshake,s_stall,lean | 불꽃 | 공회전에서 퍼지 밸브와 흡기관 사이 호스를 집어 막아요
 > 공회전이 안정되고 보정이 0 쪽으로 돌아와요 | purge:3.4
 > 그대로예요 | purge:-2.2
-fuel_press | 연료압 재기 | 3 | lean,misfire,raillow,fpump,s_lowpower,s_nostart,s_hardstart,s_stall,railreg | 불꽃 | 저압 라인에 게이지를 달고 공회전과 급가속 때 압력을 봐요
+fuel_press | 연료압 재기 | 3 | lean,misfire,raillow,fpump,s_lowpower,s_nostart,s_hardstart,s_stall,railreg,lpfuel | 불꽃 | 저압 라인에 게이지를 달고 공회전과 급가속 때 압력을 봐요
 > 낮거나 가속할 때 떨어져요 | lpump:2.6 ffilter:1.6 fprelay:0.8 hpump:-1.5
 > 규정보다 높아요 | railreg:2.4
 > 정상이고 가속 때도 유지돼요 | lpump:-3 ffilter:-2 fprelay:-1.6 hpump:0.8
-pump_sound | 키 ON 때 연료펌프 소리 | 1 | fpump,s_nostart,s_stall | - | 뒷좌석 쪽에 귀를 대고 키를 ON 해요. 2초쯤 윙 소리가 나야 해요
+pump_sound | 키 ON 때 연료펌프 소리 | 1 | fpump,s_nostart,s_stall,lpfuel | - | 뒷좌석 쪽에 귀를 대고 키를 ON 해요. 2초쯤 윙 소리가 나야 해요
 > 소리가 안 나요 | fprelay:2 lpump:1.8
 > 소리가 나요 | fprelay:-2 lpump:-0.6 cranksens:0.4
-maf_unplug | MAF 커넥터 빼 보기 | 1 | maf,lean,s_lowpower,s_black,rich,egrlow,egrhigh | - | 시동을 끄고 공기유량센서 커넥터를 뺀 다음 다시 걸어 상태를 비교해요. 끝나면 꽂고 코드를 지워요
+maf_unplug | MAF 커넥터 빼 보기 | 1 | maf,lean,s_lowpower,s_black,rich,egrlow,egrhigh,airleak | - | 시동을 끄고 공기유량센서 커넥터를 뺀 다음 다시 걸어 상태를 비교해요. 끝나면 꽂고 코드를 지워요
 > 빼니까 오히려 나아졌어요 | maf:3
 > 더 나빠지거나 똑같아요 | maf:-1.4
-exleak_look | 배기 누설 확인 | 1 | cat,o2front,o2rear,lean,s_enginenoise | 불꽃 | 냉간 시동 직후 매니폴드와 산소센서 앞 이음부에서 치익치익 소리와 그을음을 찾아요
+exleak_look | 배기 누설 확인 | 1 | cat,o2front,o2rear,lean,s_enginenoise,fimb | 불꽃 | 냉간 시동 직후 매니폴드와 산소센서 앞 이음부에서 치익치익 소리와 그을음을 찾아요
 > 새는 곳이 있어요 | exleak:3.4 cat:-0.6 o2f:-0.5
 > 새는 데가 없어요 | exleak:-2.4
 wiggle | 값을 띄워 두고 배선 흔들기 | 1 | *,injckt,coilckt | - | 센서데이터에서 해당 값을 띄우고 커넥터와 배선을 살살 흔들고 당겨 봐요
@@ -800,48 +1017,48 @@ wiggle | 값을 띄워 두고 배선 흔들기 | 1 | *,injckt,coilckt | - | 센�
 supply | 커넥터에서 전원·접지 재기 | 2 | * | - | 커넥터를 빼고 IG ON 에서 전원(5V 또는 12V)과 접지를 재요. 핀이 벌어지지 않게 얇은 탐침을 써요
 > 전원이나 접지가 안 나와요 | _wire:1.8 _power:2.2 _sensor:-2 _act:-1.6
 > 둘 다 정상이에요 | _wire:-0.8 _power:-2.6 _sensor:1 _act:1
-resist | 부품 저항 재기 | 2 | o2heat,cvvtckt,evpurge,evvent,egrckt,tsol,ttemp,ect,iat,wss,epb,tslip,tcc,s_shift,tcmreq,boostckt,swirl,inhib,flevel,egt,glow,awd,eop,fan | - | 커넥터를 빼고 부품 쪽 단자 저항을 정비지침서 값과 비교해요
+resist | 부품 저항 재기 | 2 | o2heat,cvvtckt,evpurge,evvent,egrckt,tsol,ttemp,ect,iat,wss,epb,tslip,tcc,s_shift,tcmreq,boostckt,swirl,inhib,flevel,egt,glow,awd,eop,fan,oilctl,gshutter,vcd,evpump,secair,egrtemp,ftemp,amb,oiltemp,egrcool,cathot,fdoser | - | 커넥터를 빼고 부품 쪽 단자 저항을 정비지침서 값과 비교해요
 > 규정값에서 벗어나요 | _sensor:2.8 _act:2.6 ocv:2.6 purge:2 ccv:2.4 egrv:2 tsol:2.4 ttemp:2.6 ect:2.6 wss:2.2 _wire:-1
 > 규정값 안이에요 | _sensor:-1.8 _act:-1.4 ocv:-1.4 purge:-0.6 ccv:-1 egrv:-0.8 tsol:-1.2 ttemp:-2 ect:-1.8 wss:-0.8 _wire:1
 clear_back | 지우고 다시 뜨는지 보기 | 1 | * | - even | 고장코드 검색에서 소거한 뒤 시동을 걸고 재검색해요. 지우면 고장상황 데이터도 사라지니 먼저 저장된 걸 확인해요
-> 바로 다시 떠요 | lowv:-2.4 _sensor:0.5 _act:0.5 _power:0.5 modpow:0.8 can:0.5 camsens:0.4 cranksens:0.4 maps:0.4 ftps:0.4 egts:0.4 nox:0.4 boosts:0.4 dpfs:0.4 wss:0.4 inhib:0.4 bsw:0.4 ttemp:0.4 tspd:0.4 o2f:0.4 o2r:0.4 ect:0.4 knocks:0.4 railsens:0.4 etc:0.4 egrv:0.4 ocv:0.4 purge:0.4 ccv:0.4 tsol:0.4 fan:0.4 startckt:0.4 fprelay:0.4 glow:0.4 coil:0.3 inj:0.3
-> 안 떠요(가끔 뜨는 고장) | lowv:1.8 _wire:0.9 can:0.3 modecu:-1.2 _ecu:-1
-coolant_level | 냉각수 양·새는 곳 | 1 | overheat,thermo,ect,s_overheat,s_white | - | 완전히 식은 뒤 리저버와 라디에이터 양을 보고 바닥·호스·워터펌프 자국을 봐요
+> 바로 다시 떠요 | lowv:-2.4 _sensor:0.5 _act:0.5 _power:0.5 modpow:0.8 can:0.5 camsens:0.4 cranksens:0.4 maps:0.4 ftps:0.4 egts:0.4 nox:0.4 boosts:0.4 dpfs:0.4 wss:0.4 inhib:0.4 bsw:0.4 ttemp:0.4 tspd:0.4 o2f:0.4 o2r:0.4 ect:0.4 knocks:0.4 railsens:0.4 etc:0.4 egrv:0.4 ocv:0.4 purge:0.4 ccv:0.4 tsol:0.4 fan:0.4 startckt:0.4 fprelay:0.4 glow:0.4 coil:0.3 inj:0.3 hvcont:0.4 inverter:0.4 drvmotor:0.4 obc:0.4 hvil:0.4 oilvalve:0.4 vacpump:0.4 learn:0.4 wrongpart:0.4 hvsupply:0.4 booster:0.4 starter:0.4 lifter:0.4 accomp:0.4 ecm:0.4 glowr:0.4 hvcell:0.4 hviso:0.4 lpump:0.4 vgt:0.4 wgate:0.4 belt:0.4 alt:0.4 defpump:0.4 scr:0.4 dpfash:0.4 catclog:0.4 cat:0.4 egrc:0.4 turbo:0.4 maf:0.4 acpsen:0.4 ckplearn:0.4 coilw:0.3
+> 안 떠요(가끔 뜨는 고장) | lowv:1.8 _wire:0.9 can:0.3 modecu:-1.2 _ecu:-1 _soft:0.4 twofoot:0.4 evse:0.4 shorttrip:0.4 fquality:0.4 oil:0.3 oilpump:0.3 oilburn:0.3 coolow:0.3 vleak:0.3 thr:0.3 plug:0.3 ivcarbon:0.3 pcv:0.3 boostleak:0.3 afilter:0.3 comp:0.3 exleak:0.3 evhose:0.3 cap:0.3 injleak:0.3 batt:0.3 ground:0.3 tire:0.3 align:0.3 hvcool:0.3 acgas:0.3 ffilter:0.3 def:0.3 tadapt:0.3 tclutch:0.3 atf:0.3 dctcl:0.3 phaser:0.3 chain:0.3 thermo:0.3 radclog:0.3 wpump:0.3 hgasket:0.3 fair:0.3 retflow:0.3 hpump:0.3 railreg:0.3 injw:0.3 plugoil:0.3 dpfclog:0.3 egro:0.3 acv:0.3 tonering:0.3 bearing:0.3 knockreal:0.3 tharn:0.3 caliper:0.3 pad:0.3 bfluid:0.3 hub:0.3 wring:0.3 wsdirt:0.3 absecu:0.3 abspump:0.3 sas:0.3 mdpsm:0.3 link:0.3 strut:0.3 cvj:0.3 prop:0.3 tcc:0.3 immo:0.3 ibs:0.3 parasit:0.3
+coolant_level | 냉각수 양·새는 곳 | 1 | overheat,thermo,ect,s_overheat,s_white,ecpump,oiltemp | - | 완전히 식은 뒤 리저버와 라디에이터 양을 보고 바닥·호스·워터펌프 자국을 봐요
 > 부족하거나 샌 자국이 있어요 | coolow:2.2 wpump:1 hgasket:0.9
 > 양이 맞고 깨끗해요 | coolow:-2.4 wpump:-0.6
-hose_warm | 라디에이터 호스 온도 | 1 | thermo,overheat,s_overheat,s_fuel,ect | - | 냉간에서 시동을 걸고 위쪽 호스를 만져 봐요. 뜨거워지기 시작하면 손을 떼세요
+hose_warm | 라디에이터 호스 온도 | 1 | thermo,overheat,s_overheat,s_fuel,ect,ecpump | - | 냉간에서 시동을 걸고 위쪽 호스를 만져 봐요. 뜨거워지기 시작하면 손을 떼세요
 > 처음부터 같이 미지근해져요 | thermo:3.2 thermc:-2
 > 엔진은 뜨거운데 호스가 차가워요 | thermc:2.2 thermo:-2 wpump:1
 > 한참 뒤에 갑자기 뜨거워져요(정상) | thermo:-2.6 thermc:-2.4 ect:0.6
-fan_run | 에어컨 켜서 팬 확인 | 1 | overheat,fan,s_overheat,s_ac,thermo | - | 공회전에서 에어컨을 켜고 냉각팬이 도는지 봐요. 손과 옷을 멀리 두세요
+fan_run | 에어컨 켜서 팬 확인 | 1 | overheat,fan,s_overheat,s_ac,thermo,oiltemp | - | 공회전에서 에어컨을 켜고 냉각팬이 도는지 봐요. 손과 옷을 멀리 두세요
 > 안 돌거나 약하게 돌아요 | fan:3.2 _power:1 _wire:0.6
 > 잘 돌아요 | fan:-2.8
 bubble | 냉각수에 기포·배기가스 | 2 | overheat,s_overheat,s_white,misfire | - | 식은 상태에서 캡을 열고 시동을 걸어 기포가 계속 올라오는지 보거나 시험액으로 확인해요
 > 기포가 계속 나오거나 시험액 색이 변해요 | hgasket:3.6
 > 없어요 | hgasket:-2.4
-batt_term | 배터리 단자·접지 확인 | 1 | volt,s_nocrank,s_battery,s_hardstart,ecu,abs,mdps,overv,relay,s_stall,misfire | - | 단자를 손으로 돌려 보고 녹·하얀 가루·접지 볼트를 봐요
+batt_term | 배터리 단자·접지 확인 | 1 | volt,s_nocrank,s_battery,s_hardstart,ecu,abs,mdps,overv,relay,s_stall,misfire,isg,yaw | - | 단자를 손으로 돌려 보고 녹·하얀 가루·접지 볼트를 봐요
 > 헐겁거나 녹이 있어요 | ground:3
 > 깨끗하고 단단해요 | ground:-2
-jump | 점프해서 걸어 보기 | 1 | s_nocrank,s_hardstart | - even | 다른 배터리를 연결하고 시동을 걸어 봐요
+jump | 점프해서 걸어 보기 | 1 | s_nocrank,s_hardstart,isg | - even | 다른 배터리를 연결하고 시동을 걸어 봐요
 > 바로 걸려요 | batt:2.6 ground:0.8 starter:-1.6 startckt:-1.6
-> 그래도 안 걸려요 | batt:-2.6 starter:0.9 startckt:0.9 immo:0.8 bsw:0.8 inhib:0.8 lpump:0.6 injleak:0.6 plug:0.6 ect:0.6 glow:0.4 fair:0.6 ffilter:0.6 camsens:0.6 cranksens:0.6 purge:0.6 ecupow:0.6 ecm:0.6
-click | 시동 버튼을 누를 때 소리 | 1 | s_nocrank,start | - even | 엔진룸에서 나는 소리를 들어요
+> 그래도 안 걸려요 | batt:-2.6 starter:0.9 startckt:0.9 immo:0.8 bsw:0.8 inhib:0.8 lpump:0.6 injleak:0.6 plug:0.6 ect:0.6 glow:0.4 fair:0.6 ffilter:0.6 camsens:0.6 cranksens:0.6 purge:0.6 ecupow:0.6 ecm:0.6 _wire:0.5 _power:0.6 _soft:0.4 belt:0.3
+click | 시동 버튼을 누를 때 소리 | 1 | s_nocrank,start,isg | - even | 엔진룸에서 나는 소리를 들어요
 > 따다다닥 빠르게 반복돼요 | batt:2.2 ground:1.4 starter:-0.5
 > 딱 한 번 크게 나고 안 돌아요 | starter:2.6 batt:0.3 startckt:-1.4
-> 아무 소리도 안 나요 | startckt:1.8 immo:1.2 bsw:0.9 inhib:0.9 _wire:1.2 starter:0.2 batt:-0.4 ecupow:0.9 ecm:0.9
+> 아무 소리도 안 나요 | startckt:1.8 immo:1.2 bsw:0.9 inhib:0.9 _wire:1.2 starter:0.2 batt:-0.4 ecupow:0.9 ecm:0.9 _power:1 _soft:0.3 belt:0.3
 shift_n | N 단에서 걸어 보기 | 1 | s_nocrank,start,inhib | - | 브레이크를 밟고 N 에 놓고 시동을 걸어요
 > N 에서는 걸려요 | inhib:3.4
 > 똑같아요 | inhib:-2
 key_lamp | 계기판 열쇠 표시등 | 1 | s_nocrank,s_nostart,immo,s_stall | - | 시동을 걸 때 열쇠·자물쇠 표시등이나 "스마트키 확인" 문구가 뜨는지 봐요
 > 깜빡이거나 문구가 떠요 | immo:3.4
 > 안 떠요 | immo:-2.4
-belt_look | 구동 벨트 상태 | 1 | volt,s_battery,s_enginenoise,hsgbelt | - | 시동을 끄고 벨트 갈라짐·번들거림·장력을 봐요
+belt_look | 구동 벨트 상태 | 1 | volt,s_battery,s_enginenoise,hsgbelt,isg | - | 시동을 끄고 벨트 갈라짐·번들거림·장력을 봐요
 > 갈라졌거나 헐거워요 | belt:2.8
 > 괜찮아요 | belt:-2.2
 accessory | 최근에 단 전기 장치 | 1 | can,canbus,s_battery,tpms | - | 블랙박스·열선·오디오처럼 최근에 새로 단 장치가 있나요?
 > 있어요 | aftm:2 parasit:1.2
 > 없어요 | aftm:-2.2
-lowvolt_hist | 최근 방전 이력 | 1 | can,canbus,caninv,ecu,mdps,abs,etc,immo | - | 최근 한두 달 안에 방전되거나 점프, 배터리 교체를 했나요?
+lowvolt_hist | 최근 방전 이력 | 1 | can,canbus,caninv,ecu,mdps,abs,etc,immo,motorinv,ecomp,yaw | - | 최근 한두 달 안에 방전되거나 점프, 배터리 교체를 했나요?
 > 했어요 | lowv:2.6 batt:0.6
 > 그런 적 없어요 | lowv:-1.8 modpow:0.4 can:0.4
 can_res | CAN 저항 재기 | 2 | can,canbus,caninv,immo,vss,sas | - | 배터리 (-) 단자를 떼고 OBD 단자 6번과 14번 사이 저항을 재요
@@ -875,7 +1092,7 @@ trip_kind | 평소 운행 거리 | 1 | dpf,s_fuel | 디젤 even | 한 번 탈 �
 dpf_hose | 차압센서 호스 | 1 | dpf,dpfs,s_lowpower | 디젤 | DPF 차압센서로 가는 고무 호스 두 줄의 갈라짐·막힘·물 고임을 봐요
 > 갈라졌거나 막혔어요 | dpfs:3.2
 > 멀쩡해요 | dpfs:-1.2 dpfclog:0.4
-egr_look | EGR 밸브 떼어 보기 | 3 | egrlow,egrhigh,egrckt,s_black,s_idleshake,dpf,s_stall,s_lowpower,boostlow | - | 밸브를 떼어 카본과 닫힘 상태를 봐요
+egr_look | EGR 밸브 떼어 보기 | 3 | egrlow,egrhigh,egrckt,s_black,s_idleshake,dpf,s_stall,s_lowpower,boostlow,egrtemp,egrcool | - | 밸브를 떼어 카본과 닫힘 상태를 봐요
 > 카본 때문에 안 닫혀요 | egro:3.4 egrc:0.6
 > 통로가 막혀 있어요 | egrc:3.4
 > 깨끗하고 잘 움직여요 | egro:-2.6 egrc:-2.6 egrv:-1.4
@@ -885,16 +1102,16 @@ def_level | 요소수 상태 | 1 | scr,defsys,noxs | 디젤 | 잔량과 마지�
 cap_look | 연료 캡 확인 | 1 | evleak | - | 캡 고무 패킹의 갈라짐과 이물질을 보고 딸깍 소리까지 조여요
 > 헐거웠거나 패킹이 상했어요 | cap:3.2
 > 멀쩡해요 | cap:-2.6
-oil_look | 엔진오일 양과 상태 | 1 | cvvt,timing,oilp,hkknock,s_enginenoise,s_blue,rich | - | 평지에서 시동을 끄고 5분 뒤 게이지로 양과 색을 봐요
+oil_look | 엔진오일 양과 상태 | 1 | cvvt,timing,oilp,hkknock,s_enginenoise,s_blue,rich,oilctl,oillow,vcd,oiltemp,oillvl | - | 평지에서 시동을 끄고 5분 뒤 게이지로 양과 색을 봐요
 > 부족하거나 새카맣고 찐득해요 | oil:2.6 ocv:0.6 bearing:0.4
 > 양과 상태가 괜찮아요 | oil:-2.2
-ocv_look | OCV 떼어 보기 | 2 | cvvt,cvvtckt,timing | - | 밸브를 떼어 거름망 이물질을 보고 12V 를 주어 스풀이 움직이는지 봐요
+ocv_look | OCV 떼어 보기 | 2 | cvvt,cvvtckt,timing,coldstart | - | 밸브를 떼어 거름망 이물질을 보고 12V 를 주어 스풀이 움직이는지 봐요
 > 막혔거나 안 움직여요 | ocv:3.6
 > 깨끗하고 잘 움직여요 | ocv:-2.6 phaser:0.9 chain:0.8
 chain_noise | 냉간 시동 때 체인 소리 | 1 | timing,cvvt,cam,s_enginenoise,s_startshake | - | 하룻밤 세운 뒤 첫 시동에서 앞쪽에 차르르 하는 소리가 1~3초 나는지 들어요
 > 나요 | chain:2.4 phaser:0.9 lifter:0.3
 > 안 나요 | chain:-1.2
-throttle_look | 스로틀 바디 카본 | 1 | etc,idlelow,idlehigh,s_idleshake,s_stall,misfire,s_startshake | 불꽃 | 흡기 덕트를 빼고 스로틀 판 둘레를 봐요
+throttle_look | 스로틀 바디 카본 | 1 | etc,idlelow,idlehigh,s_idleshake,s_stall,misfire,s_startshake,airleak,coldstart | 불꽃 | 흡기 덕트를 빼고 스로틀 판 둘레를 봐요
 > 새카맣게 끼어 있어요 | thr:3
 > 깨끗해요 | thr:-2.4
 atf_look | 변속기 오일 확인 | 2 | tslip,tsol,tcc,s_shift | - | 규정 온도에서 양을 맞춰 보고 색과 탄 냄새를 봐요
@@ -907,14 +1124,14 @@ dr_shift | 정차에서 D·R 바꿔 보기 | 1 | s_shift,s_startshake,s_idleshak
 wheel_speed | 네 바퀴 속도 비교 | 1 | wss,vss,abs | - | 천천히 달리며 네 바퀴 속도 값(제조사 항목)이나 ABS 데이터를 비교해요
 > 한 바퀴만 0이거나 튀어요 | wss:1.6 wring:1.4 _wire:0.8 wsdirt:0.8 can:-1.6 absecu:-0.8
 > 네 바퀴가 같아요 | wss:-1.6 wring:-1 absecu:0.6
-wheel_clean | 휠 센서 끝 닦기 | 2 | wss | - | 센서를 빼서 끝에 붙은 쇳가루를 닦고 톤 휠(자성 링)의 긁힘과 녹을 봐요
+wheel_clean | 휠 센서 끝 닦기 | 2 | wss,vss | - | 센서를 빼서 끝에 붙은 쇳가루를 닦고 톤 휠(자성 링)의 긁힘과 녹을 봐요
 > 쇳가루가 많았어요 | wsdirt:2.6
 > 링이 긁히거나 떨어져 있어요 | wring:3.4
 > 둘 다 깨끗해요 | wsdirt:-2.2 wring:-1.6
 hub_play | 바퀴 유격·소리 | 2 | wss,s_drivenoise,s_highshake,s_brakeshake,s_pull,s_brakenoise | - | 들어 올려 바퀴를 위아래로 흔들고 손으로 돌려요. 받침대를 꼭 받치세요
 > 유격이 있거나 갈리는 소리가 나요 | hub:3.4 wring:2
 > 단단하고 조용해요 | hub:-2.4 wring:-1
-brake_lamp | 브레이크등 확인 | 1 | bsw,s_nocrank | - | 페달을 살짝 밟고 떼며 브레이크등을 봐요
+brake_lamp | 브레이크등 확인 | 1 | bsw,s_nocrank,parklock,pedalboth | - | 페달을 살짝 밟고 떼며 브레이크등을 봐요
 > 안 켜지거나 계속 켜져 있어요 | bsw:3.4
 > 정확히 켜지고 꺼져요 | bsw:-2.2
 shake_when | 떨림이 심해지는 때 | 1 | s_highshake | - even | 언제 제일 심한가요?
@@ -943,14 +1160,14 @@ noise_kind | 어떤 소리인가요? | 1 | s_enginenoise | - even | 가장 비�
 > 앞쪽에서 드르륵·그르륵 | pulley:2 wpump:1.2 chain:1
 > 치익치익 바람 새는 소리 | exleak:2.6
 > 차 전체가 웅웅 울려요 | mount:2.2 exleak:0.4
-pad_look | 패드·디스크 눈으로 보기 | 1 | s_brakenoise,s_brakesoft,s_brakeshake | - | 휠 사이로 패드 두께와 디스크 홈·녹을 봐요
+pad_look | 패드·디스크 눈으로 보기 | 1 | s_brakenoise,s_brakesoft,s_brakeshake,bflevel | - | 휠 사이로 패드 두께와 디스크 홈·녹을 봐요
 > 패드가 3mm 아래예요 | pad:3
 > 디스크에 깊은 홈이나 파란 얼룩이 있어요 | rotor:2 caliper:1
 > 둘 다 괜찮아요 | pad:-2.4 rotor:-0.6
 wheel_heat | 달린 뒤 바퀴 온도 | 1 | s_brakenoise,s_pull,s_fuel,s_brakeshake,s_lowpower,s_brakesoft | - | 10분쯤 달린 뒤 네 바퀴 휠 온도를 비교해요. 데이지 않게 온도계를 쓰세요
 > 하나만 뜨거워요 | caliper:3.2
 > 비슷해요 | caliper:-2.4
-fluid_look | 브레이크액 확인 | 1 | s_brakesoft,abs | - | 리저버 양과 색, 바퀴 안쪽과 페달 위쪽 누유를 봐요
+fluid_look | 브레이크액 확인 | 1 | s_brakesoft,abs,bflevel | - | 리저버 양과 색, 바퀴 안쪽과 페달 위쪽 누유를 봐요
 > 부족하거나 샌 자국이 있어요 | bfluid:2.8 caliper:0.8 pad:0.6
 > 양이 맞고 샌 데가 없어요 | bfluid:-1.2
 link_shake | 활대 링크·로어암 흔들기 | 2 | s_bump,s_highshake,s_pull,s_brakeshake | - | 들어 올려 링크와 부싱을 지렛대로 흔들어요. 받침대를 꼭 받치세요
@@ -960,7 +1177,7 @@ tread | 타이어 마모 모양 | 1 | s_pull,s_highshake,s_drivenoise,s_fuel,awd
 > 한쪽만 닳았어요 | align:2 link:1.2 tire:0.6
 > 물결·계단처럼 닳았어요 | tire:2.2 strut:0.9
 > 고르게 닳았어요 | align:-0.8 tire:-1
-ac_gauge | 에어컨 압력 재기 | 2 | s_ac,acsys,acpress | - | 매니폴드 게이지로 저압·고압을 재요
+ac_gauge | 에어컨 압력 재기 | 2 | s_ac,acsys,acpress,ecomp | - | 매니폴드 게이지로 저압·고압을 재요
 > 둘 다 낮아요 | acgas:3.2
 > 저압은 높고 고압은 낮아요 | accomp:3 acgas:-1
 > 둘 다 높아요 | fan:2 acgas:-0.8
@@ -991,22 +1208,22 @@ sas_work | 최근 얼라인먼트·조향 작업 | 1 | sas,bpress | - | 최근�
 > 했어요 | sas:1.6 align:0.6
 > 안 했어요 | _wire:0.6 sas:-0.3
 # ── 비슷한 원인 둘을 갈라 주는 확인 ──
-pump_volt | 연료펌프 커넥터 전압 재기 | 2 | fpump,lean,raillow,s_nostart,s_stall,s_hardstart,misfire,railreg,s_lowpower | - | 뒷좌석 밑 펌프 커넥터에서 키 ON 과 크랭킹 때 전원과 접지를 재요. 펌프가 약한지, 전기가 안 오는지 갈려요
+pump_volt | 연료펌프 커넥터 전압 재기 | 2 | fpump,lean,raillow,s_nostart,s_stall,s_hardstart,misfire,railreg,s_lowpower,lpfuel | - | 뒷좌석 밑 펌프 커넥터에서 키 ON 과 크랭킹 때 전원과 접지를 재요. 펌프가 약한지, 전기가 안 오는지 갈려요
 > 전압이 안 오거나 배터리보다 1V 넘게 낮아요 | fprelay:2.2 _wire@fpump:1.6 lpump:-2.4
 > 전압은 제대로 오는데 펌프가 안 돌거나 압력이 낮아요 | lpump:3.4 fprelay:-2.8 _wire@fpump:-2 ffilter:0.6
 >* 전압도 압력도 정상이에요 | lpump:-2.6 fprelay:-2.6 _wire@fpump:-1.4
-fuel_filter | 연료 필터 앞뒤 압력 비교 | 3 | lean,raillow,misfire,s_lowpower,s_hardstart,s_nostart,fpump,railreg | 불꽃 | 필터 앞과 뒤 압력을 비교해요. 탱크 안 일체형이면 교환 이력을 보고, 필터를 바꾼 뒤 압력을 다시 재요
+fuel_filter | 연료 필터 앞뒤 압력 비교 | 3 | lean,raillow,misfire,s_lowpower,s_hardstart,s_nostart,fpump,railreg,lpfuel | 불꽃 | 필터 앞과 뒤 압력을 비교해요. 탱크 안 일체형이면 교환 이력을 보고, 필터를 바꾼 뒤 압력을 다시 재요
 > 앞은 정상인데 뒤가 낮거나, 필터를 바꾸니 돌아왔어요 | ffilter:3.8 lpump:-2.4
 > 앞에서부터 낮아요 | ffilter:-2.6 lpump:1.2 fprelay:0.8
 >* 앞뒤가 모두 정상이에요 | ffilter:-2.4 lpump:-1
 lp_diesel | 저압 연료 압력 재기 | 2 | raillowd,railreg,misfired,s_lowpower,s_hardstart,s_nostart | 디젤 | 필터에서 고압펌프로 가는 호스에 게이지를 달고 공회전과 가속 때를 봐요
 > 낮거나 가속할 때 떨어져요 | lpump:2 ffilter:2 fair:1 hpump:-2 railreg:-1.4 retflow:-1.4
 > 계속 정상이에요 | lpump:-2.6 ffilter:-2.2 fair:-1 hpump:0.6 railreg:0.4
-filter_new | 연료 필터를 바꾸고 다시 보기 | 2 | raillowd,railreg,s_lowpower,s_hardstart,s_nostart,misfired | 디젤 | 필터를 새것으로 바꾸고 공기를 뺀 뒤 레일 압력과 증상을 다시 봐요. 뺀 필터는 잘라서 쇳가루가 있는지 봐요
+filter_new | 연료 필터를 바꾸고 다시 보기 | 2 | raillowd,railreg,s_lowpower,s_hardstart,s_nostart,misfired,lpfuel | 디젤 | 필터를 새것으로 바꾸고 공기를 뺀 뒤 레일 압력과 증상을 다시 봐요. 뺀 필터는 잘라서 쇳가루가 있는지 봐요
 > 압력과 증상이 돌아왔어요 | ffilter:3.8 lpump:-1.4 hpump:-1.4
 > 그대로고 쇳가루가 나와요 | hpump:3.2 ffilter:-2.4
 >* 그대로고 필터는 깨끗해요 | ffilter:-2.8 lpump:0.8
-lp_flow | 저압 펌프 전원과 토출량 보기 | 2 | raillowd,railreg,s_hardstart,s_nostart,s_lowpower | 디젤 | 탱크 안 펌프가 있는 차는 커넥터 전압을 재고, 필터 앞 호스를 빼 10초 동안 나오는 양을 봐요. 불꽃과 뜨거운 곳을 멀리 두세요
+lp_flow | 저압 펌프 전원과 토출량 보기 | 2 | raillowd,railreg,s_hardstart,s_nostart,s_lowpower,lpfuel,fdoser | 디젤 | 탱크 안 펌프가 있는 차는 커넥터 전압을 재고, 필터 앞 호스를 빼 10초 동안 나오는 양을 봐요. 불꽃과 뜨거운 곳을 멀리 두세요
 > 전압은 오는데 거의 안 나와요 | lpump:3.6 ffilter:-1 fprelay:-1.4
 > 전압이 안 와요 | fprelay:3.4 lpump:-1.6
 >* 힘차게 나와요 | lpump:-2.8 fprelay:-1.6
@@ -1029,7 +1246,7 @@ inj_elec | 인젝터 전원·작동 신호·저항 재기 | 2 | injckt,misfire,m
 > 신호나 전원이 안 와요 | injw:2.2 _ecu:1.4 inj:-2.6
 > 신호는 오는데 저항이 규정을 벗어나요 | inj:3.6 injw:-2 _ecu:-1.6
 >* 둘 다 정상이에요 | injw:-2.4 inj:-0.4 _ecu:-2
-inj_swap | 인젝터를 옆 실린더와 바꿔 보기 | 3 | misfire,misfired,s_idleshake,s_startshake,s_black | - | 의심되는 인젝터를 옆 실린더 것과 바꾸고(디젤은 보정 코드도 다시 입력) 실화가 따라가는지 봐요
+inj_swap | 인젝터를 옆 실린더와 바꿔 보기 | 3 | misfire,misfired,s_idleshake,s_startshake,s_black,coldstart | - | 의심되는 인젝터를 옆 실린더 것과 바꾸고(디젤은 보정 코드도 다시 입력) 실화가 따라가는지 봐요
 > 따라 옮겨 가요 | inj:3.8 retflow:1
 > 그대로 있어요 | inj:-3
 coil_sig | 코일 전원과 점화 신호 재기 | 2 | coilckt,misfire | 불꽃 | 커넥터에서 12V 전원을 재고, 테스트 램프나 오실로스코프로 점화 신호가 오는지 봐요
@@ -1045,28 +1262,28 @@ wire_ohm | 배선 양 끝에서 끊김·단락 재기 | 2 | *,coilckt,injckt | -
 fuse_relay | 퓨즈·릴레이 확인 | 1 | *,fpump,glow,start,s_nostart,s_stall | - | 배선도에서 그 회로의 퓨즈와 릴레이를 찾아요. 퓨즈는 저항으로 재고, 릴레이는 같은 규격과 바꿔 끼워 봐요
 > 퓨즈가 나갔거나 릴레이를 바꾸니 돼요 | _power:3.8 fprelay:3.6 startckt:2 glowr:2 _wire:-0.6
 > 둘 다 정상이에요 | _power:-3 fprelay:-1.6 startckt:-0.8 glowr:-0.8
-direct_power | 부품에 직접 전원 넣어 보기 | 2 | fan,relay,epb,awd,eop,hsgbelt,etc,mdps | - | 커넥터를 빼고 퓨즈가 달린 점프선으로 12V 와 접지를 직접 이어 움직이는지 봐요
+direct_power | 부품에 직접 전원 넣어 보기 | 2 | fan,relay,epb,awd,eop,hsgbelt,etc,mdps,lampckt,secair | - | 커넥터를 빼고 퓨즈가 달린 점프선으로 12V 와 접지를 직접 이어 움직이는지 봐요
 > 직접 이어도 안 움직여요 | _act:3.6 fan:3.6 etc:2 _wire:-2 _power:-2 _ecu:-2
 > 잘 움직여요 | _act:-3 fan:-3 _wire:0.8 _power:0.8 _ecu:0.6
 sensor_swap | 센서를 새것이나 정상품으로 바꿔 보기 | 3 | * | - | 전원·접지·배선이 정상일 때만 해요. 같은 부품 번호의 정상품을 꽂아 값과 코드를 다시 봐요
 > 바꾸니 정상이에요 | _sensor:4 camsens@cam:3.8 cranksens@crank:3.8 maps@map:3.8 maf@maf:3.8 ftps@evpress:3.8 egts@egt:3.8 nox@noxs:3.8 boosts@boostckt:3.8 dpfs@dpfs:3.6 sas@sas:3.6 wss@wss:3.8 inhib@inhib:3.8 bsw@bsw:3.8 ttemp@ttemp:3.8 tspd@tspd:3.8 o2f@o2front:3.8 o2r@o2rear:3.8 ect@ect:3.8 knocks@knock:3.8 railsens@railsens:3.8 acpsen@acsys:3.8
 > 그대로예요 | _sensor:-3.2 camsens@cam:-3.2 cranksens@crank:-3.2 maps@map:-3.2 maf@maf:-3 ftps@evpress:-3.2 egts@egt:-3.2 nox@noxs:-3.2 boosts@boostckt:-3 dpfs@dpfs:-2.6 sas@sas:-2.4 wss@wss:-3 inhib@inhib:-3 bsw@bsw:-3 ttemp@ttemp:-3.2 tspd@tspd:-3.2 o2f@o2front:-3.2 o2r@o2rear:-3.2 ect@ect:-3.2 knocks@knock:-3 railsens@railsens:-3 acpsen@acsys:-3 _wire:0.8 _ecu:0.8
-boost_smoke | 과급 라인에 압력 넣어 새는 곳 찾기 | 2 | boostlow,boostckt,maf,s_lowpower,s_black,dpf,lean | - | 터보 입구를 막고 압축 공기를 0.5bar 안팎으로 넣어 호스·인터쿨러·매니폴드에서 바람 새는 소리를 들어요
+boost_smoke | 과급 라인에 압력 넣어 새는 곳 찾기 | 2 | boostlow,boostckt,maf,s_lowpower,s_black,dpf,lean,airleak | - | 터보 입구를 막고 압축 공기를 0.5bar 안팎으로 넣어 호스·인터쿨러·매니폴드에서 바람 새는 소리를 들어요
 > 새는 곳이 있어요 | boostleak:3.8 vgt:-1 wgate:-0.8 maf:-0.8
 > 새지 않아요 | boostleak:-2.8
 wgate_move | 웨이스트게이트·조절 솔레노이드 확인 | 2 | boostlow,boosthigh,boostckt,s_lowpower | - | 액추에이터 로드를 손이나 진공 펌프로 움직여 보고, 솔레노이드에 12V 를 줘서 딸깍하는지 봐요
 > 걸리거나 안 움직여요 | wgate:3.6 vgt:0.6
 > 끝까지 부드럽게 움직여요 | wgate:-2.8
-backpress | 배기 배압 재기 | 3 | s_lowpower,boostlow,dpf,misfire,s_fuel | - | 앞 산소센서나 압력 포트 자리에 게이지를 달고 2500rpm 에서 재요. 20kPa(3psi) 아래가 정상이에요
+backpress | 배기 배압 재기 | 3 | s_lowpower,boostlow,dpf,misfire,s_fuel,cathot | - | 앞 산소센서나 압력 포트 자리에 게이지를 달고 2500rpm 에서 재요. 20kPa(3psi) 아래가 정상이에요
 > 높아요 | catclog:3.6 dpfclog:1.4 dpfash:1.4
 > 정상이에요 | catclog:-3 dpfclog:-1 dpfash:-1
-egr_move | EGR 밸브 움직여 보기 | 1 | egrlow,egrhigh,egrckt,s_black,s_idleshake,s_stall,dpf,misfired | - | 강제구동으로 열고 닫거나, 키를 켜고 끌 때 밸브가 지잉 하고 도는지 들어요. 위치 값이 명령을 따라가는지도 봐요
+egr_move | EGR 밸브 움직여 보기 | 1 | egrlow,egrhigh,egrckt,s_black,s_idleshake,s_stall,dpf,misfired,egrtemp | - | 강제구동으로 열고 닫거나, 키를 켜고 끌 때 밸브가 지잉 하고 도는지 들어요. 위치 값이 명령을 따라가는지도 봐요
 > 안 움직이거나 늦게 따라와요 | egrv:3.6 egrc:-1 egro:0.6
 > 끝까지 잘 따라와요 | egrv:-2.8
 egr_block | EGR 통로를 막고 공회전 보기 | 2 | egrhigh,egrckt,s_idleshake,s_stall,misfire,misfired,map,maf,s_black,boostlow,s_lowpower,dpf | - | EGR 파이프 이음부에 막음판을 끼우고 공회전과 흡기 압력을 비교해요. 확인이 끝나면 꼭 빼요
 > 공회전이나 흡기 압력이 확 좋아져요 | egro:3.8
 > 그대로예요 | egro:-2.8
-evap_smoke | 증발가스 라인 연기 시험 | 3 | evleak,evvent,evpress,evpurge | 불꽃 | 서비스 포트나 퍼지 호스로 연기를 넣고 새는 곳을 찾아요. 클로즈 밸브는 닫힘으로 구동해 둬요
+evap_smoke | 증발가스 라인 연기 시험 | 3 | evleak,evvent,evpress,evpurge,evpump | 불꽃 | 서비스 포트나 퍼지 호스로 연기를 넣고 새는 곳을 찾아요. 클로즈 밸브는 닫힘으로 구동해 둬요
 > 호스나 캐니스터에서 새요 | evhose:4 cap:-1.6 ccv:-1.6
 > 클로즈 밸브가 안 닫혀요 | ccv:3.8 evhose:-1.4
 > 퍼지 밸브 쪽으로 계속 빠져요 | purge:3.6 evhose:-1.4
@@ -1074,23 +1291,23 @@ evap_smoke | 증발가스 라인 연기 시험 | 3 | evleak,evvent,evpress,evpur
 tank_zero | 캡을 열고 탱크 압력이 0 인지 보기 | 1 | evpress,evleak | 불꽃 | 연료 캡을 연 상태에서 탱크 압력 값이 0 근처인지 봐요
 > 0 에서 벗어나 있어요 | ftps:3.6
 > 0 근처예요 | ftps:-2.6
-afilter_look | 에어필터와 흡기 덕트 보기 | 1 | maf,s_fuel,s_black,s_lowpower,rich,idlelow,boostlow | - | 필터를 꺼내 빛에 비춰 보고 덕트에 낙엽이나 이물질이 있는지 봐요
+afilter_look | 에어필터와 흡기 덕트 보기 | 1 | maf,s_fuel,s_black,s_lowpower,rich,idlelow,boostlow,airleak | - | 필터를 꺼내 빛에 비춰 보고 덕트에 낙엽이나 이물질이 있는지 봐요
 > 빛이 안 비칠 만큼 막혔어요 | afilter:3.8
 > 깨끗해요 | afilter:-2.8
 maf_clean | 공기유량센서 닦고 다시 보기 | 1 | maf,lean,rich,s_fuel,s_black,s_lowpower,egrlow,egrhigh | - | 전용 세척제로 센서 선을 씻고 말린 뒤 연료 보정과 공기량을 다시 봐요
 > 값과 증상이 돌아왔어요 | maf:3.8
 > 그대로예요 | maf:-1.8
-iv_scope | 내시경으로 흡기 밸브 보기 | 3 | misfire,s_startshake,s_idleshake | 불꽃 | 직접 분사 엔진에서 흡기 매니폴드나 스로틀 쪽으로 내시경을 넣어 밸브 뒷면을 봐요
+iv_scope | 내시경으로 흡기 밸브 보기 | 3 | misfire,s_startshake,s_idleshake,coldstart,fimb | 불꽃 | 직접 분사 엔진에서 흡기 매니폴드나 스로틀 쪽으로 내시경을 넣어 밸브 뒷면을 봐요
 > 카본이 두껍게 끼었어요 | ivcarbon:4
 > 깨끗해요(또는 간접 분사예요) | ivcarbon:-3
-fuel_sample | 연료를 받아 보기 | 2 | misfire,misfired,raillow,raillowd,s_nostart,s_hardstart | - | 연료를 투명한 병에 받아 10분쯤 둬요. 물은 가라앉고, 혼유는 냄새와 색이 달라요
+fuel_sample | 연료를 받아 보기 | 2 | misfire,misfired,raillow,raillowd,s_nostart,s_hardstart,coldstart | - | 연료를 투명한 병에 받아 10분쯤 둬요. 물은 가라앉고, 혼유는 냄새와 색이 달라요
 > 물이 있거나 냄새·색이 달라요 | fquality:4
 > 맑고 정상이에요 | fquality:-3
 spark_fuel | 불꽃과 연료가 나오는지 | 2 | s_nostart | 불꽃 even | 점화 테스터로 불꽃을 보고, 크랭킹한 뒤 플러그가 연료에 젖는지 봐요
 > 불꽃이 없어요 | cranksens:1.6 coil:1.4 ecupow:1.2 ecm:0.8 camsens:0.8 immo:0.8 lpump:-1.6 fprelay:-1.4 ffilter:-1.4 plug:-0.6 railreg:-1.2 hpump:-1.2 comp:-1.2 chain:-0.6 fquality:-1.4
 > 불꽃은 있는데 플러그가 말라 있어요 | lpump:1.4 fprelay:1.4 ecupow:0.2 ecm:0.3 ffilter:1 railreg:0.8 hpump:0.8 cranksens:-1.4 coil:-1.8 plug:-1.4 comp:-1 chain:-0.8 fquality:-0.8
 > 불꽃도 있고 젖어 있어요 | plug:1.4 comp:1 ecupow:-2 ecm:-2 chain:1 fquality:1.2 lpump:-1.6 fprelay:-1.8 cranksens:-1.2 coil:-1.6 railreg:-0.6 hpump:-1 ffilter:-1.2
-coil_tester | 점화 테스터로 코일마다 불꽃 보기 | 2 | s_nostart,s_lowpower,coilckt,misfire,s_startshake,s_idleshake | 불꽃 | 코일을 하나씩 빼서 점화 테스터에 물리고 불꽃 세기를 비교해요
+coil_tester | 점화 테스터로 코일마다 불꽃 보기 | 2 | s_nostart,s_lowpower,coilckt,misfire,s_startshake,s_idleshake,cathot,coldstart | 불꽃 | 코일을 하나씩 빼서 점화 테스터에 물리고 불꽃 세기를 비교해요
 > 한두 개가 약하거나 안 튀어요 | coil:3.6 coilw:0.6
 > 모두 힘차게 튀어요 | coil:-3
 wave | 크랭크·캠 신호 파형 보기 | 3 | crank,cam,timing,misfire,s_nostart,s_hardstart,s_stall | - | 오실로스코프로 크랭크와 캠 신호를 같이 띄워요
@@ -1103,16 +1320,16 @@ timing_mark | 커버를 열고 타이밍 표시 확인 | 5 | timing,cvvt,cam,s_n
 > 표시가 어긋났거나 텐셔너가 다 나왔어요 | chain:4 phaser:-1
 > 표시는 맞는데 조절기가 덜컥거려요 | phaser:4 chain:-2.4
 >* 모두 정상이에요 | chain:-3.4 phaser:-3
-oil_change | 맞는 점도로 오일을 갈고 다시 보기 | 1 | cvvt,timing,oilp,s_enginenoise,hkknock,rich | - | 규격 점도의 새 오일과 필터로 바꾸고 양을 맞춘 뒤 다시 봐요
+oil_change | 맞는 점도로 오일을 갈고 다시 보기 | 1 | cvvt,timing,oilp,s_enginenoise,hkknock,rich,oilctl,vcd | - | 규격 점도의 새 오일과 필터로 바꾸고 양을 맞춘 뒤 다시 봐요
 > 증상이 없어졌어요 | oil:3.8
 > 그대로예요 | oil:-2.6
-oil_gauge | 기계식 게이지로 유압 재기 | 2 | oilp,hkknock,s_enginenoise | - | 오일 압력 스위치를 빼고 게이지를 달아 공회전과 2000rpm 에서 재요
+oil_gauge | 기계식 게이지로 유압 재기 | 2 | oilp,hkknock,s_enginenoise,oilctl | - | 오일 압력 스위치를 빼고 게이지를 달아 공회전과 2000rpm 에서 재요
 > 실제로 낮아요 | oilpump:2 bearing:1.2 oil:1 _sensor:-3 _wire:-3
 > 정상이에요 | _sensor:2 _wire:1.2 oil:-1.6 oilpump:-3 bearing:-2
-strainer | 오일팬을 내려 스트레이너 보기 | 4 | oilp,hkknock | - | 오일팬을 내려 스트레이너 막힘과 오일펌프 유격을 봐요
+strainer | 오일팬을 내려 스트레이너 보기 | 4 | oilp,hkknock,oilctl,vcd | - | 오일팬을 내려 스트레이너 막힘과 오일펌프 유격을 봐요
 > 막혔거나 펌프가 닳았어요 | oilpump:4
 > 깨끗하고 정상이에요 | oilpump:-3 bearing:0.4
-oil_metal | 오일과 필터에서 쇳가루 보기 | 2 | hkknock,oilp,s_enginenoise | - | 오일을 받아 빛에 비춰 보고, 필터를 잘라 종이 사이를 펼쳐 봐요
+oil_metal | 오일과 필터에서 쇳가루 보기 | 2 | hkknock,oilp,s_enginenoise,oilctl | - | 오일을 받아 빛에 비춰 보고, 필터를 잘라 종이 사이를 펼쳐 봐요
 > 반짝이는 쇳가루가 있어요 | bearing:4
 > 없어요 | bearing:-3
 knock_real | 가속할 때 실제로 노킹이 들리는지 | 1 | knock,hkknock | 불꽃 | 데운 상태에서 언덕을 오르듯 부하를 걸고 엔진룸 소리를 들어요. 고급 휘발유로 바꿔 비교하면 더 분명해요
@@ -1159,8 +1376,8 @@ aftm_off | 새로 단 장치를 빼 보기 | 1 | s_battery,can,canbus,tpms | - |
 > 빼니까 괜찮아요 | aftm:4 parasit:-0.6
 > 그대로예요(또는 단 장치가 없어요) | aftm:-2.8
 starter_volt | 스타터 단자 전압 재기 | 2 | s_nocrank,start | - even | 시동을 걸면서 스타터 ST 단자에 12V 가 오는지 재요
-> 12V 가 오는데 안 돌아요 | starter:3.8 batt:-1.6 ground:-0.4 startckt:-2.6 inhib:-2 bsw:-2 immo:-2 _wire:-1.6 ecupow:-1.8 ecm:-1.8
-> 신호가 안 와요 | startckt:1.6 inhib:0.9 bsw:0.9 immo:0.9 starter:-2.8 _wire:0.9 batt:-1 ground:-0.6 ecupow:0.9 ecm:0.9
+> 12V 가 오는데 안 돌아요 | starter:3.8 batt:-1.6 ground:-0.4 startckt:-2.6 inhib:-2 bsw:-2 immo:-2 _wire:-1.6 ecupow:-1.8 ecm:-1.8 _power:-2
+> 신호가 안 와요 | startckt:1.6 inhib:0.9 bsw:0.9 immo:0.9 starter:-2.8 _wire:0.9 batt:-1 ground:-0.6 ecupow:0.9 ecm:0.9 _power:1.2
 > 9V 아래로 뚝 떨어져요 | batt:1.8 ground:1.4 starter:0.6 startckt:-1.6 immo:-1.6
 start_relay | 시동 릴레이 바꿔 끼우기 | 1 | s_nocrank,start | - | 퓨즈 박스의 시동 릴레이를 같은 규격(경음기 등)과 바꿔 끼우고 걸어 봐요
 > 걸려요 | startckt:3.8
@@ -1169,9 +1386,9 @@ immo_key | 다른 키로 걸어 보기 | 1 | immo,s_nostart,s_nocrank,s_stall | 
 > 걸려요 | immo:3.8
 > 똑같아요 | immo:-1.6
 partner_code | 상대 제어기에 남은 코드 보기 | 1 | caninv | - even | 고장코드 검색에서 신호를 보낸 쪽 제어기를 눌러 그 제어기 자신의 코드가 있는지 봐요
-> 그쪽에 자기 고장코드가 있어요 | modecu:3.2 can:-1.6 modpow:-1 lowv:-1 tsol:0.6
+> 그쪽에 자기 고장코드가 있어요 | modecu:3.2 can:-1.6 modpow:-1 lowv:-1 tsol:0.6 _soft:-0.8 learn:-0.8
 > 그쪽은 응답이 없어요 | modpow:2.6 can:1.2 modecu:0.4 lowv:-0.6
-> 응답하고 코드도 없어요 | lowv:1.6 can:0.8 modecu:-1.6 modpow:-1.6
+> 응답하고 코드도 없어요 | lowv:1.6 can:0.8 modecu:-1.6 modpow:-1.6 _soft:0.8 learn:0.8
 module_talk | 전원·통신선이 정상인데 답이 없는지 | 2 | can,canbus,caninv,abs,mdps,immo,tcmreq,charge | - | 그 제어기 커넥터에서 전원, 접지, CAN 두 선을 모두 확인한 뒤 다시 검색해요
 > 다 정상인데 답이 없어요 | modecu:4 absecu:3.4 modpow:-2.6 can:-2.4 lowv:-1
 > 답해요 | modecu:-2.8 lowv:0.8
@@ -1188,7 +1405,7 @@ brake_bleed | 브레이크 공기 빼기 | 2 | s_brakesoft,bpress,abs | - | 지�
 pedal_sink | 페달을 지그시 밟고 있기 | 1 | s_brakesoft | - | 시동을 건 채 페달을 30초 동안 일정하게 밟고 있어요. 밖으로 새는 데가 없는데 서서히 내려가는지 봐요
 > 서서히 바닥까지 내려가요 | mbc:2.2 absecu:1
 > 그대로 버텨요 | mbc:-2.8
-booster_test | 브레이크 부스터 확인 | 1 | s_brakesoft | - | 시동을 끄고 페달을 서너 번 밟아 단단하게 만든 뒤, 밟은 채 시동을 걸어요. 페달이 살짝 내려가면 정상이에요
+booster_test | 브레이크 부스터 확인 | 1 | s_brakesoft,bvac,airleak | - | 시동을 끄고 페달을 서너 번 밟아 단단하게 만든 뒤, 밟은 채 시동을 걸어요. 페달이 살짝 내려가면 정상이에요
 > 안 내려가고 딱딱해요 | booster:3.8
 > 살짝 내려가요 | booster:-2.8
 rotor_gauge | 디스크 흔들림과 두께 재기 | 2 | s_brakeshake,s_brakenoise,s_highshake,s_drivenoise | - | 다이얼 게이지로 흔들림을, 마이크로미터로 여덟 군데 두께를 재요. 흔들림 0.05mm, 두께 차이 0.01mm 안이 보통이에요
@@ -1200,10 +1417,10 @@ drag | 바퀴가 무겁게 도는지 | 1 | s_fuel,s_lowpower,s_pull,s_brakenoise
 sas_live | 똑바로 갈 때 조향각 값 보기 | 1 | sas,bpress,s_pull | - | 평지에서 똑바로 가면서 센서데이터(제조사 항목)의 조향각을 봐요
 > 5도 넘게 벗어나요 | sas:2 align:1.4
 > 0도 근처예요 | sas:-2.6
-align_gauge | 휠 얼라인먼트 재기 | 3 | s_pull,sas,s_fuel | - | 공기압을 맞춘 뒤 얼라인먼트 장비로 토와 캠버를 재요
+align_gauge | 휠 얼라인먼트 재기 | 3 | s_pull,sas,s_fuel,yaw | - | 공기압을 맞춘 뒤 얼라인먼트 장비로 토와 캠버를 재요
 > 규정에서 벗어나요 | align:3.8
 > 규정 안이에요 | align:-3
-tire_press | 타이어 공기압 맞추기 | 1 | s_fuel,s_pull,s_highshake,awd,s_brakeshake | - | 식은 상태에서 네 바퀴 공기압을 재고 규정대로 맞춰요
+tire_press | 타이어 공기압 맞추기 | 1 | s_fuel,s_pull,s_highshake,awd,s_brakeshake,yaw | - | 식은 상태에서 네 바퀴 공기압을 재고 규정대로 맞춰요
 > 많이 빠졌거나 크기가 달라요 | tire:3
 > 규정대로예요 | tire:-1.4
 prop_look | 프로펠러 샤프트 확인 | 2 | s_highshake,s_drivenoise,awd | - | 후륜·사륜만 해당돼요. 들어 올려 조인트 유격과 센터 베어링 고무를 봐요
@@ -1227,12 +1444,12 @@ adapt_run | 변속 학습을 지우고 다시 배우게 하기 | 2 | s_shift,tsl
 dct_wear | 클러치 마모량과 접점 보기 | 2 | s_shift,tslip,eclutch | - | 제조사 장비에서 DCT 클러치 마모량, 접점, 온도를 봐요
 > 한계를 넘었어요 | dctcl:4
 > 여유가 있어요(또는 DCT 가 아니에요) | dctcl:-3
-line_press | 변속기 유압 재기 | 4 | tslip,tsol,tcc,s_shift,tcmreq | - | 시험 포트에 게이지를 달고 레인지마다 유압을 봐요
+line_press | 변속기 유압 재기 | 4 | tslip,tsol,tcc,s_shift,tcmreq,parklock | - | 시험 포트에 게이지를 달고 레인지마다 유압을 봐요
 > 특정 단에서만 낮거나 늦어요 | tsol:3.6 tclutch:0.4
 > 유압은 정상인데 미끄러져요 | tclutch:3.6 tsol:-1.4
 > 전체가 낮아요 | atf:1.8 tsol:0.4
 >* 모두 정상이에요 | tsol:-2.4 tclutch:-1.4
-sol_res | 변속 솔레노이드 저항과 작동음 | 2 | tslip,tcc,s_shift,tcmreq | - | 변속기 커넥터에서 솔레노이드마다 저항을 재고 12V 를 짧게 줘서 소리를 들어요
+sol_res | 변속 솔레노이드 저항과 작동음 | 2 | tslip,tcc,s_shift,tcmreq,parklock | - | 변속기 커넥터에서 솔레노이드마다 저항을 재고 12V 를 짧게 줘서 소리를 들어요
 > 하나가 벗어나거나 소리가 없어요 | tsol:3.6
 > 모두 정상이에요 | tsol:-1.6
 atf_change | 변속기 오일을 갈고 다시 보기 | 2 | tslip,tsol,tcc,s_shift,tcmreq,eop,ttemp | - | 규격 오일로 갈고 규정 온도에서 양을 맞춘 뒤 다시 몰아 봐요
@@ -1269,7 +1486,7 @@ nox_zero | 연료를 끊었을 때 NOx 값 보기 | 1 | scr,noxs | 디젤 | 충�
 scr_eff | SCR 앞뒤 NOx 비교 | 1 | scr | 디젤 | 배기온 250℃ 를 넘긴 정속에서 앞뒤 NOx 를 비교해요. 요소수와 분사가 정상일 때만 뜻이 있어요
 > 뒤가 앞의 절반을 넘어요 | scr:3.4 nox:0.4 defpump:0.6
 > 뒤가 확실히 낮아요 | scr:-3
-dpf_ash | 재생한 뒤 남은 차압 보기 | 2 | dpf | 디젤 | 강제 재생을 끝까지 하고 차압과 재 축적량(제조사 항목)을 봐요
+dpf_ash | 재생한 뒤 남은 차압 보기 | 2 | dpf,pmsens | 디젤 | 강제 재생을 끝까지 하고 차압과 재 축적량(제조사 항목)을 봐요
 > 재생했는데도 차압이 높아요 | dpfash:3.6 dpfclog:-1.4
 > 차압이 내려갔어요 | dpfclog:2.2 dpfash:-2.8 shorttrip:0.8
 egt_cold | 식은 상태에서 배기 온도 값 비교 | 1 | dpf,egt | 디젤 | 하룻밤 세운 뒤 키만 켜고 배기 온도 센서들과 바깥 온도를 비교해요
@@ -1287,19 +1504,19 @@ srs_dummy | 전용 더미 저항으로 바꿔 보기 | 3 | srs | - | 에어백 �
 srs_wire | 에어백 배선만 따로 재기 | 3 | srs | - | 에어백 작업 자격이 있을 때만 해요. 제어기와 에어백 커넥터를 모두 뺀 상태에서 배선만 재요. 에어백 쪽 단자에는 절대 대지 마세요
 > 끊겼거나 단락됐어요 | _wire:3.8 _ecu:-2
 > 배선은 정상이에요 | _wire:-3 _ecu:1.8
-hv_cells | 셀 전압 차이 보기 | 1 | hvbat,hviso | - | 센서데이터(제조사 항목)나 제조사 장비에서 가장 높은 셀과 낮은 셀 전압을 비교해요. 가속과 충전 중에도 봐요
+hv_cells | 셀 전압 차이 보기 | 1 | hvbat,hviso,hvtemp | - | 센서데이터(제조사 항목)나 제조사 장비에서 가장 높은 셀과 낮은 셀 전압을 비교해요. 가속과 충전 중에도 봐요
 > 한 셀이나 모듈만 뚝 떨어져요 | hvcell:3.8 _wire:-0.6
 > 모두 비슷해요 | hvcell:-2.8 _wire:0.6 hvcool:0.4
-hv_cool | 배터리 온도와 냉각 펌프 확인 | 1 | hvbat,charge,hvrelay | - | 냉각수 양을 보고, 키를 켜거나 충전할 때 전동 워터펌프가 도는지와 배터리 온도를 봐요
+hv_cool | 배터리 온도와 냉각 펌프 확인 | 1 | hvbat,charge,hvrelay,motorinv,hvcoolf,hvtemp | - | 냉각수 양을 보고, 키를 켜거나 충전할 때 전동 워터펌프가 도는지와 배터리 온도를 봐요
 > 펌프가 안 돌거나 온도가 높아요 | hvcool:3.8
 > 잘 돌고 온도도 정상이에요 | hvcool:-2.8
-hv_conn | 저전압 신호 커넥터 확인 | 2 | hvbat,hvrelay,charge | - | 고전압 작업 자격이 있는 사람만 해요. 안전 플러그를 빼고 5분 넘게 기다린 뒤 신호 커넥터의 물기·녹·핀을 봐요
+hv_conn | 저전압 신호 커넥터 확인 | 2 | hvbat,hvrelay,charge,motorinv,resolver,hvtemp,hvcoolf | - | 고전압 작업 자격이 있는 사람만 해요. 안전 플러그를 빼고 5분 넘게 기다린 뒤 신호 커넥터의 물기·녹·핀을 봐요
 > 물기나 녹이 있거나 헐거워요 | _wire:3.8 _power:0.6
 > 깨끗하고 단단해요 | _wire:-2.6
 hv_fuse | 고전압 퓨즈·릴레이 확인 | 3 | hvrelay,charge | - | 고전압 작업 자격이 있는 사람만 해요. 전원을 완전히 차단한 뒤 안전 플러그 퓨즈와 릴레이 접점을 재요
-> 퓨즈가 끊겼어요 | _power:3.8 _act:-1
-> 릴레이가 붙어 있거나 안 붙어요 | _act:3.6 _power:-1.6
->* 둘 다 정상이에요 | _power:-2.8 _act:-1 _wire:0.6
+> 퓨즈가 끊겼어요 | _power:3.8 _act:-1 hvcont:-1 hvil:-0.6
+> 릴레이가 붙어 있거나 안 붙어요 | _act:3.6 _power:-1.6 hvcont:4 hvil:-0.6 inverter:0.2
+>* 둘 다 정상이에요 | _power:-2.8 _act:-1 _wire:0.6 hvcont:-2.8 inverter:0.6 hvil:0.3
 hv_iso | 절연 저항을 나눠 재기 | 4 | hviso | - | 고전압 작업 자격이 있는 사람만 해요. 절연계로 배터리, 컴프레서, 히터, 모터 쪽을 하나씩 떼면서 재요
 > 배터리 팩 쪽이 낮아요 | hvcell:3.6 hviso:-1
 > 컴프레서·배선·히터 쪽이 낮아요 | hviso:3.8 hvcell:-2.4
@@ -1307,21 +1524,21 @@ ldc_out | 12V 충전 장치 출력 재기 | 1 | ldc,s_battery,volt | - | 하이�
 > 12.8V 아래예요 | hvsupply:3.4 batt:0.4
 > 13V 를 넘어요 | hvsupply:-3 batt:0.8
 charge_other | 다른 충전기로 충전해 보기 | 1 | charge | - | 다른 완속 충전기와 급속 충전기로 바꿔 충전해 봐요
-> 급속은 되는데 완속만 안 돼요 | _act:3 hvcool:-0.6 _power:0.6
-> 다른 충전기에서는 다 돼요 | _act:-1.6 _power:-1.6 hvcool:-0.6 modecu:-0.6
-> 어디서도 안 돼요 | _power:0.8 modecu:0.8 hvcool:0.4
+> 급속은 되는데 완속만 안 돼요 | _act:0.8 hvcool:-0.6 _power:0.6 obc:3.2 evse:0.3
+> 다른 충전기에서는 다 돼요 | _act:-1.6 _power:-1.6 hvcool:-0.6 modecu:-0.6 evse:4 obc:-2 _wire:-1
+> 어디서도 안 돼요 | _power:0.8 modecu:0.8 hvcool:0.4 evse:-1.8 obc:0.5 _wire:0.4
 # ── 마지막 갈림길 확인 ──
-cool_press | 냉각 계통에 압력 걸어 보기 | 2 | overheat,s_overheat,ect,thermo,s_white | - | 식은 엔진의 캡 자리에 가압 시험기를 달고 규정 압력(보통 1bar 안팎)을 걸어 10분 봐요
+cool_press | 냉각 계통에 압력 걸어 보기 | 2 | overheat,s_overheat,ect,thermo,s_white,oiltemp,ecpump | - | 식은 엔진의 캡 자리에 가압 시험기를 달고 규정 압력(보통 1bar 안팎)을 걸어 10분 봐요
 > 호스·라디에이터·탱크에서 새요 | coolow:3.8 wpump:-1 hgasket:-1.4
 > 워터펌프 물구멍에서 새요 | wpump:3.8 coolow:0.4 hgasket:-1.4
 > 밖으로 새는 데 없이 압력이 떨어져요 | hgasket:2.8 coolow:-0.6 wpump:-1
 >* 압력이 버텨요 | coolow:-1.4 hgasket:-1.6 wpump:-0.6
-leakdown | 실린더 누설 시험 | 3 | misfire,misfired,s_blue,s_white,s_idleshake,s_startshake,s_nostart | - | 피스톤을 압축 상사점에 두고 플러그(예열 플러그) 자리로 압축 공기를 넣어 새는 양과 소리 나는 곳을 봐요
+leakdown | 실린더 누설 시험 | 3 | misfire,misfired,s_blue,s_white,s_idleshake,s_startshake,s_nostart,oillow,crkvent | - | 피스톤을 압축 상사점에 두고 플러그(예열 플러그) 자리로 압축 공기를 넣어 새는 양과 소리 나는 곳을 봐요
 > 흡기나 배기 쪽으로 바람이 새요(밸브) | comp:3.8
 > 오일 주입구로 바람이 새요(링) | comp:2 oilburn:3.2
 > 냉각수에 기포가 올라와요 | hgasket:3.8
 >* 새는 양이 작고 고르게 나와요 | comp:-3 hgasket:-2.4 oilburn:-0.4
-stem_smoke | 오래 서 있다 출발할 때 연기 | 1 | s_blue | - | 데운 상태로 공회전 3분 뒤 페달을 밟아 뒤에서 연기를 봐요
+stem_smoke | 오래 서 있다 출발할 때 연기 | 1 | s_blue,oillow,misfire | - | 데운 상태로 공회전 3분 뒤 페달을 밟아 뒤에서 연기를 봐요
 > 출발할 때 한 번 확 나고 옅어져요 | oilburn:2.8 turbo:0.4
 > 그런 연기는 없어요 | oilburn:-0.6
 oil_leak_look | 배기관에 떨어진 오일 보기 | 1 | s_blue | - | 로커커버 둘레와 배기 매니폴드에 오일이 흘러 탄 자국이 있는지 봐요
@@ -1330,7 +1547,7 @@ oil_leak_look | 배기관에 떨어진 오일 보기 | 1 | s_blue | - | 로커�
 inj_corr | 인젝터 보정량 비교 | 1 | misfired,dpf,s_black,s_white,s_idleshake,s_startshake,raillowd | 디젤 | 센서데이터(제조사 항목)에서 실린더별 연료 보정량을 봐요. 공회전에서 ±4mg 안쪽이면 보통 정상이에요
 > 한 실린더만 크게 벗어나요 | inj:1.8 comp:1 retflow:0.8 injw:0.4
 > 모두 비슷해요 | inj:-1.4 comp:-1 retflow:-0.6
-inj_bench | 인젝터를 떼어 분사 시험기에 걸기 | 4 | misfire,misfired,injckt,dpf,s_black,s_white,s_idleshake,s_startshake,lean,rich,s_hardstart,s_fuel | - | 인젝터를 떼어 시험기에서 분사량, 분무 모양, 새는지를 봐요
+inj_bench | 인젝터를 떼어 분사 시험기에 걸기 | 4 | misfire,misfired,injckt,dpf,s_black,s_white,s_idleshake,s_startshake,lean,rich,s_hardstart,s_fuel,cathot,fimb,coldstart,raillow,raillowd | - | 인젝터를 떼어 시험기에서 분사량, 분무 모양, 새는지를 봐요
 > 분사량이나 모양이 벗어나요 | inj:4 injleak:0.6
 > 다물었을 때 연료가 새요 | injleak:4 inj:0.6
 >* 정상이에요 | inj:-3.6 injleak:-3
@@ -1358,13 +1575,13 @@ tpms_tool | 공기압 센서 깨워 보기 | 2 | tpms | - | 센서 활성화 장
 mc_plug | 마스터 실린더 출구 막고 밟기 | 3 | s_brakesoft | - | 마스터 실린더에서 나가는 관을 떼고 막음 볼트를 끼운 뒤 페달을 1분 밟고 있어요
 > 막아도 내려가요 | mbc:3.8 absecu:-2.6 bfluid:-1
 > 막으니 버텨요 | mbc:-3.2 absecu:1.6 bfluid:0.8 caliper:0.6
-charge_clear | 배터리를 충전하고 코드 지운 뒤 하루 타기 | 1 | can,canbus,caninv,ecu,etc,mdps,abs | - | 배터리를 완전히 충전하고 코드를 지운 뒤 하루쯤 평소처럼 타고 다시 검색해요
+charge_clear | 배터리를 충전하고 코드 지운 뒤 하루 타기 | 1 | can,canbus,caninv,ecu,etc,mdps,abs,motorinv,ecomp,yaw | - | 배터리를 완전히 충전하고 코드를 지운 뒤 하루쯤 평소처럼 타고 다시 검색해요
 > 하나도 안 돌아와요 | lowv:3.2 batt:2 modecu:-1.8 can:-1.2 modpow:-1.2 _ecu:-2.4 etc:-1.6 absecu:-1.8
 > 다시 떠요 | lowv:-3 batt:-0.6
 vane_look | 터보 베인 직접 보기 | 4 | boostlow,boosthigh,boostckt,s_lowpower,s_black | 디젤 | 배기 쪽을 떼어 가변 베인에 매연이 끼었는지, 손으로 끝까지 움직이는지 봐요
 > 매연으로 굳었거나 걸려요 | vgt:4
 > 부드럽게 움직여요 | vgt:-3.2
-o2_swap | 앞 산소센서 새것으로 바꿔 보기 | 3 | rich,lean,s_fuel | 불꽃 | 연료압과 흡기 누설, 배기 누설이 없을 때만 해요. 앞 산소센서를 바꾸고 연료 보정을 다시 봐요
+o2_swap | 앞 산소센서 새것으로 바꿔 보기 | 3 | rich,lean,s_fuel,fimb | 불꽃 | 연료압과 흡기 누설, 배기 누설이 없을 때만 해요. 앞 산소센서를 바꾸고 연료 보정을 다시 봐요
 > 보정이 돌아왔어요 | o2f:4
 > 그대로예요 | o2f:-3
 tcc_clean | 변속기 유압과 솔레노이드가 정상일 때 직결 다시 보기 | 3 | tcc,s_shift,s_fuel | - | 오일 상태와 솔레노이드 저항·유압이 정상인 걸 확인한 뒤, 정속에서 미끄러지는 회전수를 다시 재요
@@ -1382,7 +1599,7 @@ inj_wire | 인젝터 커넥터·배선 점검 | 2 | misfire,misfired,s_idleshake
 o2r_react | 뒤 산소센서가 반응하는지 | 1 | cat,o2rear | 불꽃 | 센서데이터에서 뒤 산소센서를 띄우고, 페달을 짧게 밟았다 떼요. 밟을 때 0.7V 위, 뗄 때 0.2V 아래로 움직여야 해요
 > 거의 안 움직이거나 한참 늦어요 | o2r:2.6 cat:-1.2 _wire@o2rear:1.4
 > 잘 움직여요 | o2r:-2.8 cat:0.6
-etc_learn | 스로틀 바디 닦고 학습시킨 뒤 다시 보기 | 2 | etc,idlelow,idlehigh,s_lowpower,s_stall,s_idleshake,s_startshake | - | 스로틀 바디를 닦고 스로틀 학습(부가기능)을 한 뒤 목표 각도를 실제 각도가 따라가는지 봐요
+etc_learn | 스로틀 바디 닦고 학습시킨 뒤 다시 보기 | 2 | etc,idlelow,idlehigh,s_lowpower,s_stall,s_idleshake,s_startshake,airleak,coldstart | - | 스로틀 바디를 닦고 스로틀 학습(부가기능)을 한 뒤 목표 각도를 실제 각도가 따라가는지 봐요
 > 닦고 학습하니 좋아졌어요 | thr:3.6 etc:-1.8
 > 그래도 목표를 못 따라가거나 모터 저항이 벗어나요 | etc:3.8 thr:-1.8
 >* 원래부터 깨끗하고 잘 따라가요 | etc:-2.8 thr:-2.4
@@ -1413,7 +1630,7 @@ tcm_code | 변속기 제어기에 남은 코드 보기 | 1 | tcmreq | - even | �
 > 솔레노이드·변속비 코드가 있어요 | tsol:1.6 atf:1.4 modecu:-1.4
 > 제어기 내부·전원 코드가 있어요 | modecu:3 tsol:-1.4 atf:-1.6
 > 코드가 없어요 | atf:0.5 tsol:0.3 modecu:0.3
-lifter_look | 로커커버를 열어 리프터 보기 | 3 | s_enginenoise,s_startshake | - | 로커커버를 열고 캠이 안 누르는 밸브의 로커암을 손으로 눌러 봐요. 오일 양과 점도가 맞을 때만 해요
+lifter_look | 로커커버를 열어 리프터 보기 | 3 | s_enginenoise,s_startshake,vcd,misfire | - | 로커커버를 열고 캠이 안 누르는 밸브의 로커암을 손으로 눌러 봐요. 오일 양과 점도가 맞을 때만 해요
 > 푹 꺼지거나 닳은 게 있어요 | lifter:3.8
 > 모두 단단하고 깨끗해요 | lifter:-3
 clutch_act | 엔진 클러치 작동 시험 | 2 | eclutch | - | 부가기능이나 제조사 장비로 엔진 클러치를 붙였다 떼며 압력과 위치가 따라오는지 봐요
@@ -1423,9 +1640,9 @@ ckp_learn | 크랭크 학습을 하고 다시 보기 | 1 | misfire,crank | 불�
 > 학습하니 실화 코드가 안 떠요 | ckplearn:4 tonering:-0.6
 > 그대로예요(또는 바꾼 적이 없어요) | ckplearn:-3.4
 misfire_feel | 실화 코드가 뜰 때 정말 떨리는지 | 1 | misfire | 불꽃 even | 실화 수가 느는 회전수를 유지하면서 떨림과 배기 소리를 느껴 봐요
-> 엔진은 아주 부드러운데 코드만 떠요 | ckplearn:1.8 coil:-0.8 coilw:-0.4 plug:-0.8 inj:-0.8 injw:-0.4 comp:-1 vleak:-0.4 thr:-0.4
-> 정말 떨리거나 배기 소리가 툭툭 끊겨요 | ckplearn:-2.6 coil:0.3 plug:0.3 inj:0.3 comp:0.3 coilw:0.3 injw:0.3 plugoil:0.3 vleak:0.3 lpump:0.3 thr:0.3 egro:0.3 purge:0.3 chain:0.3 fquality:0.3 ivcarbon:0.3 ground:0.3 catclog:0.3
-comp_power | 컴프레서 커넥터에서 전원 재기 | 2 | s_ac,acrelay | - | 에어컨을 켜고 컴프레서 커넥터(클러치나 제어 밸브)에 전원이 오는지 재요
+> 엔진은 아주 부드러운데 코드만 떠요 | ckplearn:1.8 coil:-0.8 coilw:-0.4 plug:-0.8 inj:-0.8 injw:-0.4 comp:-1 vleak:-0.4 thr:-0.4 lifter:-0.8 oilburn:-0.6 injleak:-0.8
+> 정말 떨리거나 배기 소리가 툭툭 끊겨요 | ckplearn:-2.6 coil:0.3 plug:0.3 inj:0.3 comp:0.3 coilw:0.3 injw:0.3 plugoil:0.3 vleak:0.3 lpump:0.3 thr:0.3 egro:0.3 purge:0.3 chain:0.3 fquality:0.3 ivcarbon:0.3 ground:0.3 catclog:0.3 lifter:0.3 oilburn:0.3 injleak:0.3
+comp_power | 컴프레서 커넥터에서 전원 재기 | 2 | s_ac,acrelay,ecomp | - | 에어컨을 켜고 컴프레서 커넥터(클러치나 제어 밸브)에 전원이 오는지 재요
 > 전원이 안 와요 | acckt:2.2 _wire@acrelay:1.6 _power@acrelay:1.6 _ecu@acrelay:1.4 evapt:1.6 acpsen:1.5 acgas:0.5 accomp:-2.8
 > 전원은 오는데 안 붙거나 압력이 안 올라요 | accomp:3.6 acckt:-2.8 evapt:-2 _wire@acrelay:-2 _power@acrelay:-2.4 _ecu@acrelay:-2
 >* 전원이 오고 잘 붙어요 | acckt:-2.8 accomp:-0.8 evapt:-1.8
@@ -1446,6 +1663,61 @@ ecm_power | 엔진 제어기 전원과 접지를 부하 걸어 재기 | 2 | s_no
 > 전원이나 접지가 모자라요 | ecupow:4 _power@relay:1.6 _wire@relay:1.6 ground:0.8
 > 전원·접지는 정상인데 답이 없어요 | ecm:3.8 ecupow:-3 _act@relay:-0.6
 >* 정상이고 답도 해요 | ecupow:-3 ecm:-2.8
+update_check | 제조사 업데이트·무상수리 조회 | 1 | * | - | 제조사 홈페이지나 서비스센터에 차대번호로 물어, 이 코드에 해당하는 소프트웨어 업데이트나 무상수리가 나와 있는지 봐요
+> 나와 있어요 | _soft:3.6
+>* 없어요 | _soft:-2
+recent_part | 이 부품이나 제어기를 바꾼 뒤부터인지 | 1 | yaw,resolver,parklock,eclutch,bpress,sas,fimb,crkvent,ecu,immo,caninv,timing | - | 최근에 이 부품이나 관련 제어기를 바꾸거나 떼었다 붙였는지 물어봐요
+> 바꾸거나 손댄 뒤부터예요 | learn:2.2 wrongpart:2 _wire:0.8 pcv:0.6 vleak:0.4
+>* 그런 적 없어요 | learn:-2.4 wrongpart:-2.4
+learn_try | 부가기능에서 학습·영점 해 보기 | 1 | yaw,resolver,parklock,eclutch,bpress,sas,ecu,immo,caninv | - | 부가기능에 이 부품의 학습·영점·등록이 있으면 조건을 맞춰 한 번 하고, 지운 뒤 다시 봐요
+> 학습하니 안 떠요 | learn:4.2 sas:1.8 tadapt:1.8 _sensor:-1
+> 학습이 안 끝나거나 다시 떠요 | learn:-3 _sensor:0.8
+part_no | 바꾼 부품 품번과 자리 맞춰 보기 | 1 | injckt,o2front,o2rear,noxs,yaw,timing | - | 최근에 바꾼 부품이 있으면 품번이 이 차와 맞는지, 앞뒤·좌우 자리가 바뀌지 않았는지 봐요
+> 품번이 다르거나 자리가 바뀌었어요 | wrongpart:4.2 learn:0.4
+>* 맞거나 바꾼 적이 없어요 | wrongpart:-3
+oilvalve_look | 오일 압력 조절 솔레노이드 떼어 보기 | 2 | oilctl,oilp | - | 솔레노이드를 떼어 거름망의 쇳가루와 스풀 움직임을 보고, 코일 저항을 정비지침서 값과 견줘요
+> 스풀이 걸리거나 저항이 벗어나요 | oilvalve:4.2 oilpump:-1 oil:-0.4
+> 깨끗하고 매끄러워요 | oilvalve:-3 oilpump:0.6
+vac_gauge | 부스터 쪽 진공 재기 | 2 | bvac,s_brakesoft | - | 부스터 호스에 진공 게이지를 물리고 시동을 걸어 진공이 차는지, 시동을 끈 뒤에도 버티는지 봐요
+> 진공이 모자라요 | vacpump:3.2 vleak:1 _sensor@bvac:-2 booster:0.4
+> 진공은 차는데 금방 빠져요 | booster:3.6 vleak:0.8 vacpump:-1.6 _sensor@bvac:-1
+> 진공은 충분한데 센서 값만 달라요 | _sensor@bvac:3.4 _wire@bvac:1 vacpump:-2.6 booster:-2
+coolant_air | 냉각수 양과 공기 빼기 | 1 | ecpump,hvcoolf,motorinv | - | 완전히 식은 뒤 냉각수 양을 보고, 부가기능의 공기빼기 구동을 하거나 캡을 열고 기포가 나오는지 봐요
+> 모자라거나 기포가 계속 나와요 | coolow:3.4 hvcool:2.6 _act:-0.6
+> 양이 맞고 기포가 없어요 | coolow:-2.6 hvcool:-0.6 _act:0.8
+pump_run | 펌프나 밸브를 직접 돌려 보기 | 2 | ecpump,hvcoolf,secair,evpump,gshutter,vcd,egrcool,parklock,fdoser | - | 강제구동이나 직접 전원으로 움직여 보고 소리와 손끝 떨림으로 도는지 봐요. 고전압 부품은 강제구동만 해요
+> 전원이 오는데 안 움직여요 | _act:3.6 _wire:-1.4 _power:-1.6 hvcool:0.8
+> 전원이나 신호가 안 와요 | _wire:2 _power:2.2 _ecu:0.6 _act:-2
+>* 잘 움직여요 | _act:-2.6 _wire:0.3
+shutter_look | 그릴 안쪽 막힘과 걸림 보기 | 1 | gshutter | - | 앞범퍼 아래로 셔터 날개를 봐요. 돌·얼음·나뭇잎이 끼었는지, 날개가 빠지거나 휘지 않았는지 손으로 살살 움직여 봐요
+> 끼었거나 휘었어요 | _act:3.2 _wire:-0.6
+>* 깨끗하고 부드러워요 | _act:-0.8 _wire:0.6
+both_feet | 두 발로 운전하는지 묻기 | 1 | pedalboth | - | 왼발을 브레이크에 올려 두고 가속하는 습관이 있는지, 매트가 페달을 누르지 않는지 봐요
+> 그런 습관이 있거나 매트가 걸려요 | twofoot:4 bsw:-0.8
+>* 아니에요 | twofoot:-2.8 bsw:0.8 _soft:0.4
+imb_swap | 공연비 튀는 실린더 인젝터 바꿔 보기 | 3 | fimb | 불꽃 | 의심되는 실린더의 인젝터를 옆 실린더와 바꾸거나 세척한 뒤, 공연비 차이 값(온보드 시험)이 따라 옮겨 가는지 봐요
+> 인젝터를 따라 옮겨 갔어요 | inj:4 injleak:2 vleak:-1.6 comp:-1.6
+> 그 실린더에 그대로예요 | inj:-3 injleak:-2.4 vleak:1 comp:0.9 ivcarbon:0.5
+pcv_hose | 환기 호스 빠짐·갈라짐 보기 | 1 | crkvent,airleak | - | 로커커버와 흡기관 사이 환기 호스를 끝까지 따라가며 덜 끼워졌거나 갈라진 곳을 봐요. 빠른 커넥터는 딸깍 소리가 나게 눌러요
+> 빠졌거나 갈라졌어요 | pcv:4.2 vleak:0.4
+>* 다 멀쩡해요 | pcv:-2.2 _sensor:0.6
+hv_bus | READY 에서 배터리·인버터 전압 견주기 | 1 | hvrelay,motorinv | - | 센서데이터(제조사 항목)에서 고전압 배터리 전압과 인버터 입력 전압을 같이 띄우고 READY 를 켜고 꺼 봐요. 손대지 않고 값만 봐요
+> 인버터 전압이 안 올라와요 | hvcont:2.8 hvil:1.4 _power:1.2 inverter:-0.8 _wire:0.6
+> 꺼도 인버터 전압이 안 내려가요 | hvcont:3.6 inverter:0.8
+>* 켜면 같아지고 끄면 내려가요 | hvcont:-2.8 hvil:-1.8 inverter:0.6
+hvil_look | 안전 플러그와 주황색 커넥터 눈으로 보기 | 1 | hvrelay | - | 안전 플러그 레버와 주황색 커넥터의 잠금 표시가 끝까지 들어갔는지 눈으로만 봐요. 빼거나 만지지 마세요
+> 덜 잠겼거나 표시가 어긋났어요 | hvil:4
+>* 다 잠겨 있어요 | hvil:-2.4
+inlet_look | 충전구 핀과 물기 보기 | 1 | charge | - | 충전하지 않을 때 충전구 뚜껑을 열고 핀이 탔거나 눌렸는지, 물기나 먼지가 있는지 봐요
+> 탔거나 젖어 있어요 | evse:3.4
+>* 깨끗해요 | evse:-0.9
+inv_check | 제조사 장비로 인버터·모터 시험 | 3 | motorinv,resolver,hvrelay | - | 고전압 작업 자격이 있는 사람만 해요. 제조사 장비로 인버터 자기진단을 하고, 세 상 권선 저항과 절연을 재요
+> 인버터 안쪽 고장으로 나와요 | inverter:4 drvmotor:-1.4 _sensor:-1
+> 권선·절연이나 베어링이 벗어나요 | drvmotor:4 inverter:-1.4 _sensor:-1
+>* 둘 다 합격해요 | inverter:-2.8 drvmotor:-2.6 _soft:0.5
+lever_cable | 레버 표시와 케이블이 맞는지 보기 | 1 | parklock,inhib | - | 레버나 버튼을 하나씩 옮기며 계기판 표시와 실제 단이 맞는지, 케이블이 늘어나거나 빠지지 않았는지 봐요
+> 표시와 실제 단이 어긋나요 | inhib:3.8 _act:-0.4
+>* 다 맞아요 | inhib:-2.6
 
 [측정]
 trim_2500 | 2500rpm 에서 연료 보정 비교 | 1 | lean,rich,misfire,maf,cat,o2front | 불꽃 rpm=2200-2900 hold=8 | 기어를 P 에 두고 가속 페달로 2500rpm 을 유지해 주세요. 앱이 연료 보정을 공회전 때와 비교해요
@@ -1494,7 +1766,7 @@ listen_idle | 공회전 소리·떨림 녹음 | 1 | s_idleshake,s_enginenoise,mi
 > half = 실화 떨림(0.5차)이 보여요 | coil:1.2 plug:1.2 inj:0.8 comp:0.6 mount:-0.8
 > firing = 폭발 떨림만 크게 전달돼요 | mount:2.2 coil:-0.8 plug:-0.8
 > ok = 특별한 떨림이 없어요 | coil:-0.4 plug:-0.4
-koeo_map | 시동 끄고 흡기압·과급압 센서 영점 보기 | 1 | map,boosthigh,boostlow,boostckt,s_lowpower,s_black | - special=koeo:air | 시동을 끄고 키만 켜 주세요(시동은 걸지 않아요). 멈춘 엔진에서는 흡기압과 과급압이 대기압과 같아야 해요. 앱이 견줘 볼게요
+koeo_map | 시동 끄고 흡기압·과급압 센서 영점 보기 | 1 | map,boosthigh,boostlow,boostckt,s_lowpower,s_black,airleak | - special=koeo:air | 시동을 끄고 키만 켜 주세요(시동은 걸지 않아요). 멈춘 엔진에서는 흡기압과 과급압이 대기압과 같아야 해요. 앱이 견줘 볼게요
 > off = 대기압과 달라요(센서가 틀려요) | maps:3.4 boosts:3.4
 > ok = 대기압과 맞아요 | maps:-2.8 boosts:-2.8
 koeo_rail | 시동 끄고 레일 압력 센서 영점 보기 | 1 | raillowd,railhigh,railsens,railreg,s_black | 디젤 special=koeo:rail | 시동을 끄고 키만 다시 켜 주세요. 멈춘 디젤은 1분 안에 레일 압력이 0 근처로 떨어져야 해요. 앱이 지켜볼게요
@@ -1507,11 +1779,11 @@ cold_match | 하룻밤 세운 뒤 온도 비교 | 1 | ect,thermo,rich,s_hardstar
 > ect = 냉각수온이 혼자 달라요 | ect:3.4 thermo:-1
 > iat = 흡기 온도가 혼자 달라요 | _sensor@iat:3.2
 > ok = 서로 비슷해요 | ect:-2.6 _sensor@iat:-2.2
-o2_snap | 급가속해서 앞 산소센서 반응 보기 | 1 | o2front,rich,lean,s_fuel,cat | 불꽃 special=snap | 데워진 공회전에서 시작해요. 앱이 말하면 기어를 P 에 두고 페달을 짧게 콱 밟았다 떼기를 세 번 해 주세요
+o2_snap | 급가속해서 앞 산소센서 반응 보기 | 1 | o2front,rich,lean,s_fuel,cat,fimb | 불꽃 special=snap | 데워진 공회전에서 시작해요. 앱이 말하면 기어를 P 에 두고 페달을 짧게 콱 밟았다 떼기를 세 번 해 주세요
 > slow = 농후·희박을 늦게 따라와요 | o2f:3.2 _wire@o2front:0.4
 > stuck = 값이 거의 안 움직여요 | o2f:2 _wire@o2front:1.8
 > ok = 빠르게 오가요 | o2f:-3 _wire@o2front:-1.8
-cat_2500 | 2500rpm 에서 앞뒤 산소센서 비교 | 1 | cat,o2rear | 불꽃 rpm=2200-2900 hold=20 | 5분 넘게 달려 촉매를 데운 뒤, 기어를 P 에 두고 2500rpm 을 유지해 주세요. 앱이 앞뒤 산소센서가 흔들리는 크기를 비교해요
+cat_2500 | 2500rpm 에서 앞뒤 산소센서 비교 | 1 | cat,o2rear,cathot | 불꽃 rpm=2200-2900 hold=20 | 5분 넘게 달려 촉매를 데운 뒤, 기어를 P 에 두고 2500rpm 을 유지해 주세요. 앱이 앞뒤 산소센서가 흔들리는 크기를 비교해요
 > swing = 뒤 센서가 앞처럼 크게 흔들려요 | cat:3.2 exleak:0.6 o2r:-1.6
 > flat = 뒤 센서가 한 값에 붙어 있어요 | o2r:2.4 _wire@o2rear:1.2 cat:-1
 > ok = 뒤 센서가 잔잔해요(촉매 정상) | cat:-3.2 o2r:-0.4 exleak:0.6
