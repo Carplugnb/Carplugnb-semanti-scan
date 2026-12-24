@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -101,7 +102,7 @@ private val PANES = listOf(
     Pane("view", "화면 · 용어", "밝기 · 현장용어", Icons.Outlined.TextFields),
     Pane("update", "업데이트", "새 버전 확인 · 받기 · 설치", Icons.Outlined.SystemUpdate),
     Pane("log", "현장 기록", "문제가 생겼을 때 기록 보내기", Icons.Outlined.History),
-    Pane("about", "앱 정보", "버전 · 데이터 출처", Icons.Outlined.Info),
+    Pane("about", "앱 정보", "버전 · 개인정보 · 데이터 출처", Icons.Outlined.Info),
 )
 
 fun settingsTitle(pane: String?): String = PANES.firstOrNull { it.id == pane }?.let { "환경설정 · ${it.title}" } ?: "환경설정"
@@ -323,17 +324,21 @@ private fun LogPane(activity: MainActivity) {
 @Composable
 private fun AboutPane(activity: MainActivity) {
     fun open(u: String) = openWeb(activity, u)
-    var licenses by remember { mutableStateOf(false) }
-    ToolPage(keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
+    var licenses by remember { mutableStateOf(false) }; var privacy by remember { mutableStateOf(Ui.shotOpt.value == "privacy") }
+    InnerBack(licenses || privacy) { licenses = false; privacy = false }
+    ToolPage(keys = listOf(FKey("개인정보", Icons.Outlined.PrivacyTip, selected = privacy) { privacy = !privacy; licenses = false },
+        FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses; privacy = false },
         FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
+        if (privacy) { PrivacyPage(); return@ToolPage }
         if (licenses) { Note("이 앱은 아래 프로그램과 자료를 써요. 누르면 라이선스 전문이 열려요."); LicenseList(); return@ToolPage }
         TableHead { HeadCell("앱", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "Semanti Scan", BuildConfig.VERSION_NAME, note = "Semanti Labs · Apache-2.0"); KvRow(1, "기기", "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-        KvRow(2, "오픈소스 라이선스", "프로그램 · 자료 · AI 모델", onClick = { licenses = true })
+        KvRow(2, "개인정보", "어디에 남고 언제 밖으로 나가는지", onClick = { privacy = true }); KvRow(3, "오픈소스 라이선스", "프로그램 · 자료 · AI 모델", onClick = { licenses = true })
         TableHead { HeadCell("알아 두세요", Modifier.weight(1f)) }
         Note("원인 후보와 점검 순서는 앱에 든 정비 규칙이 계산한 추정이에요. 부품을 바꾸기 전에 확인 시험을 하고, 규정값은 그 차 정비지침서를 따르세요.")
         Note("AI 진단의 소견과 답은 생성형 인공지능이 써요. 틀릴 수 있으니 값과 부품을 직접 확인하세요.")
-        Note("찍은 사진은 지금 고른 AI 에게만 가요. 기기 안 AI 면 밖으로 나가지 않아요. 말로 묻기는 기기에 든 음성 인식을 쓰는데, 기기 안에서 알아듣지 못하는 기기에서는 소리가 그 음성 서비스로 갈 수 있어요.")
+        Note("차 주인이 직접 할 수 있는 정비는 자동차관리법 시행규칙 별표 9에 정해져 있어요. 엔진 안쪽, 변속기, 조향, 고전압, 배출가스 장치는 정비업소에 맡기세요.")
+        Note("앱의 진단과 리포트는 점검·정비명세서, 중고차 성능·상태점검기록부, 자동차검사를 대신하지 않아요. 앱은 제어기의 소프트웨어나 설정을 바꾸지 않아요.")
         Note("자동차 제조사 · ELM327 제조사 · Anthropic 과는 관계가 없어요. 회사와 제품 이름은 맞는 차와 기기를 알려 주려고만 써요.")
     }
 }

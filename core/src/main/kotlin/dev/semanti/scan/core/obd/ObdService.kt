@@ -36,6 +36,8 @@ class ObdService(private val elm: ElmConnection) {
     val broadcast get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939
     private fun hexOf(pid: Int) = if (wwh) "22F4%02X".format(pid) else "01%02X".format(pid)
     companion object {
+        /** 차속을 읽을 때마다 알려 줘요(km/h). 달리는 동안 화면을 가리는 데 써요 */
+        @Volatile var onSpeed: ((Double) -> Unit)? = null
         /**
          * 여러 제어기가 같은 항목에 답했으면 엔진 것만 남겨요. 29비트 차의 엔진은 10 또는 00 번이고,
          * 상용차 방송 값은 보내는 곳이 항목마다 달라서(공기압·계기판) 항목별로 하나씩 골라요.
@@ -109,7 +111,7 @@ class ObdService(private val elm: ElmConnection) {
         if (!broadcast && elm.truck?.j1939 != null && elm.liveDefs == null) liveDefs()      // 어느 항목이 방송으로만 나오는지 먼저 알아야 해요
         val (truck, ask) = defs.distinct().partition { broadcast || it.pid >= J1939.PID_BASE || it.key in elm.busKeys }
         val heard = if (truck.isEmpty() || !broadcast && elm.truck?.j1939 == null) emptyList() else J1939.readKeys(elm, truck.map { it.key }.toSet()).mapNotNull { (k, v) -> truck.firstOrNull { it.key == k }?.let { PidValue("%02X".format(v.second), it, v.first) } }
-        return if (ask.isEmpty()) heard else askPids(ask) + heard
+        return (if (ask.isEmpty()) heard else askPids(ask) + heard).also { r -> onSpeed?.let { f -> r.firstOrNull { it.def.key == "speed" }?.let { f(it.value) } } }
     }
 
     private fun askPids(defs: List<PidDef>): List<PidValue> {

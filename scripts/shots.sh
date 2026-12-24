@@ -19,6 +19,8 @@ sleep 45; clean
 # 태블릿(세로: 픽셀 C 는 원래 방향이 가로라 90도 돌리면 세로)
 adb shell wm user-rotation lock 1 || adb shell settings put system user_rotation 1
 shot t00-first home 30
+shot t00b-notice home#first 3
+shot t00c-drive tool:trip#drive 3
 run <<'L'
 t01-home home
 t02-scan scan

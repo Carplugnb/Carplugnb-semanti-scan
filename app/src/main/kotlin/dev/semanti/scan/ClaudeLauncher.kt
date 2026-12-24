@@ -15,8 +15,8 @@ import androidx.browser.customtabs.CustomTabsIntent
 object ClaudeLauncher {
     private const val PKG = "com.anthropic.claude"
 
-    fun open(activity: Activity, question: String? = null) {
-        val pm = activity.packageManager
+    fun open(activity: Activity, text: String? = null) {
+        val pm = activity.packageManager; val question = text?.let { dev.semanti.scan.core.agent.Outgoing.clean(it) }   // 차대번호 뒤쪽과 차량번호는 넘기지 않아요
         val adjacent = Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK
         if (question != null) {
             val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, question).setPackage(PKG).addFlags(adjacent)

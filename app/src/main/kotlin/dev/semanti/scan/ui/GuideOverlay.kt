@@ -48,7 +48,7 @@ fun GuideOverlay() {
                     if (p.req.cues.isNotEmpty()) Text("녹음 ${p.req.seconds.toInt()}초 · " + p.req.cues.joinToString(" → ") { "${"%.0f".format(it.atS)}초에 '${it.text}'" },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val what = listOfNotNull("소리".takeIf { p.req.sound }, "떨림(가속도 센서)".takeIf { p.req.vibration }, "회전수".takeIf { dev.semanti.scan.AppGraph.elm != null })
-                    Text("기록: " + what.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("기록: " + what.joinToString(" · ") + if (p.req.sound) ". 소리는 분석만 하고 저장하지 않아요" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (p.req.needsHelper) Text("운전 중에는 운전자가 화면을 만지지 마세요. 동승자가 눌러 주세요.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
             },

@@ -41,6 +41,9 @@
 
     <application
         android:name=".App"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_rules"
+        android:fullBackupContent="@xml/data_rules_11"
         android:label="Semanti Scan"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"

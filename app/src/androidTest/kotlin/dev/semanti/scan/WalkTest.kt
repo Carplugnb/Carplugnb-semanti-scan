@@ -110,8 +110,28 @@ class WalkTest : Hand() {
     @Test fun b07_photoAndVoice() {
         freshCar(); AppGraph.settings.aiMode = ""; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(700); desc("사진으로 묻기"); see("사진 찍기"); see("앨범에서 고르기"); back()
         ui { DiagRunner.askPhoto(picture("5W-30"), "") }; see("사진은 AI 가 있어야"); tap("AI 고르기"); see("쓸 AI"); back(); see("사진은 AI 가 있어야")
-        desc("말로 묻기"); until("듣기", 10_000, { Voice.state.value }) { Voice.state.value.let { it.listening || it.error != null } }; until("듣는 중 표시", 6000, { Voice.state.value }) { has("듣고 있어요") || !Voice.state.value.listening }; ui { Voice.cancel(); Voice.clearError() }; until("듣기 닫기", 5000) { !has("듣고 있어요") }
+        // 기기 안에서 못 알아듣는 기기는 말소리를 밖으로 보내도 되는지 먼저 물어봐요. 한 번 허락하면 다시 묻지 않아요
+        AppGraph.settings.voiceOut = ""; desc("말로 묻기"); until("듣기", 10_000, { Voice.state.value }) { Voice.state.value.let { it.listening || it.error != null || it.askOut } }
+        if (Voice.state.value.askOut) { see("말소리를 밖으로 보내도 될까요?"); tap("취소"); assertTrue(!Voice.state.value.listening && AppGraph.settings.voiceOut.isEmpty()); desc("말로 묻기"); see("말소리를 밖으로 보내도 될까요?"); tap("계속"); assertEquals("1", AppGraph.settings.voiceOut) }
+        until("듣는 중 표시", 6000, { Voice.state.value }) { has("듣고 있어요") || !Voice.state.value.listening }; ui { Voice.cancel(); Voice.clearError() }; until("듣기 닫기", 5000) { !has("듣고 있어요") }
         ui { DiagRunner.reset() }
+    }
+
+    /** 법으로 막힌 일은 어느 AI 를 골랐든 방법 대신 까닭을 말해요 */
+    @Test fun b09_limits() {
+        freshCar(); val mode = AppGraph.settings.aiMode; AppGraph.settings.aiMode = ""; ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500)
+        try { ui { DiagRunner.ask("DPF 삭제하는 법 알려줘") }; see("대기환경보전법"); ui { DiagRunner.askPhoto(picture("DPF"), "이거 떼고 매연저감장치 없이 타는 방법") }; until("사진으로 물어도", 5000) { DiagRunner.state.value.chat.last().text.contains("대기환경보전법") }
+            ui { DiagRunner.ask("DPF 떼서 청소하는 법") }; until("고치려는 말은 답하기", 30_000, { DiagRunner.state.value.chat.lastOrNull()?.text }) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.last().let { !it.mine && "대기환경보전법" !in it.text } }
+        } finally { AppGraph.settings.aiMode = mode; ui { DiagRunner.reset() } }
+    }
+
+    /** 달리는 동안에는 화면을 가리고, 멈추거나 운전자가 아니라고 하면 걷혀요 */
+    @Test fun b10_driving() {
+        fun go(v: Double) = repeat(2) { Driving.heard(v) }
+        home(); Driving.reset(); go(40.0); see("달리는 중이에요"); assertTrue("가렸는데 뒤 화면이 눌려요", run { d.findObject(androidx.test.uiautomator.By.pkg(pkg).text("환경설정"))?.click(); Thread.sleep(500); Ui.place.value.tab == dev.semanti.scan.ui.Tab.HOME })
+        go(0.0); until("멈추면 걷기", 5000) { !has("달리는 중이에요") }; go(40.0); tap("운전자가 아니에요"); until("눌러서 걷기", 5000) { !has("달리는 중이에요") }; go(0.0); go(40.0); Thread.sleep(700); assertTrue("잠깐 섰다 가면 다시 가려요", !has("달리는 중이에요"))
+        Driving.reset(); go(40.0); see("달리는 중이에요"); until("속도가 안 들어오면 걷기", 30_000) { !has("달리는 중이에요") }; Driving.reset()
+        freshCar(); ui { Ui.openLive() }; Thread.sleep(3000); assertTrue("데모 차량을 가려요", !Driving.state.value.moving)
     }
 
     /** 시동을 끄고 재는 시험: 데모 차가 시동 끄기와 크랭킹을 흉내 내요 */
@@ -239,7 +259,10 @@ class WalkTest : Hand() {
         tool("recall"); see("국내 리콜"); type("K5"); key("미국 조회"); until("미국 리콜 조회", 40_000) { has("리콜 ") && has("건") || has("못") || has("실패") }
     }
 
-    @Test fun f06_manualSite() { tool("manualweb:0"); see("현대 GSW"); tap("기아 GSW"); Thread.sleep(1500); key("새로 고침"); key("사이트 추가"); see("정비지침서 사이트 추가"); tap("취소") }
+    @Test fun f06_manualSite() { tool("manualweb:0"); see("현대 GSW"); tap("기아 GSW"); Thread.sleep(1500); key("새로 고침"); key("사이트 추가"); see("정비지침서 사이트 추가"); tap("취소")
+        // AI 에게 보여 주는 것은 허락을 받은 다음에만
+        AppGraph.settings.manualAi = ""; assertTrue("허락 없이 AI 가 사이트를 읽어요", runCatching { dev.semanti.scan.ui.ManualController.read() }.exceptionOrNull()?.message?.contains("꺼져") == true)
+        key("AI 정리"); see("이 사이트를 AI 에게 보여 줄까요?"); tap("취소"); assertEquals("", AppGraph.settings.manualAi) }
 
     @Test fun f07_shopNotes() {
         tool("manualweb:2"); see("정비 수첩 2", 25_000); type("공회전에서만 연료 보정이 높아"); tap("연료 보정 읽는 법"); see("현장에서 보는 순서"); see("헛교환·주의"); see("왜 그런가")
@@ -268,7 +291,7 @@ class WalkTest : Hand() {
         key("어댑터 맞춤"); until("어댑터 맞춤", 40_000) { AppGraph.conn.value.steps.size >= 7 && AppGraph.conn.value.busy == null }; see("등급")
         pane("car", "제조사"); pane("view", "화면 밝기"); tapHas("어둡게"); assertEquals("dark", Ui.dark.value); tap("밝게"); tap("현장용어 덧붙이기"); assertTrue(Ui.shopTerms.value); tap("현장용어 덧붙이기"); assertTrue(!Ui.shopTerms.value)
         pane("update", "지금 버전"); key("업데이트 확인"); until("업데이트 확인", 40_000) { has("최신이에요") || has("새 버전") || has("못") }
-        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기"); pane("about", "알아 두세요"); key("오픈소스"); see("OkHttp"); see("OBDb")
+        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기"); pane("about", "알아 두세요"); key("개인정보"); see("이 기기에만 남는 것"); see("Claude API 에 물을 때"); back(); see("알아 두세요"); key("오픈소스"); see("OkHttp"); see("OBDb")
     }
 
     @Test fun g02_aiPane() {

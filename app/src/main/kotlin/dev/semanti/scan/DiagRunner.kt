@@ -56,7 +56,7 @@ object DiagRunner {
         val phase: Phase = Phase.IDLE, val steps: List<Collector.Step> = emptyList(), val scanStep: String = "", val scanFrac: Float = 0f,
         val session: DiagSession? = null, val problem: String? = null, val measuring: Measuring? = null,
         val opinions: Map<String, Opinion> = emptyMap(), val aiBusy: String? = null, val aiPartial: String = "", val aiSince: Long = 0L, val aiError: String? = null,
-        val chat: List<Line> = emptyList(), val error: String? = null, val id: Long = 0L, val customer: String? = null,
+        val chat: List<Line> = emptyList(), val error: String? = null, val id: Long = 0L, val customer: String? = null, /** 손님 글을 쓴 AI. 비어 있으면 앱 규칙이 쓴 글 */ val customerBy: String = "",
         /** 어느 차를 읽은 진단인지(차대번호) */ val vin: String? = null,
     ) {
         val view: ProblemView? get() = session?.let { s -> (problem?.takeIf { p -> s.problems.any { it.id == p } } ?: s.problems.firstOrNull()?.id)?.let { s.view(it) } }
@@ -233,10 +233,10 @@ object DiagRunner {
     fun customerNote() {
         val s = state.value.session ?: return; val v = state.value.view ?: return
         val plain = Advisor.plainCustomer(s, v); val ai = AiEngine.current(AppGraph.app)
-        if (ai == null || ai.smart < 2) { state.update { it.copy(customer = plain) }; return }
+        if (ai == null || ai.smart < 2) { state.update { it.copy(customer = plain, customerBy = "") }; return }
         withAi("손님 설명 쓰기") {
             val ask = Advisor.customerNote(s, v); val t = ai.complete(ask) { p -> state.update { it.copy(aiPartial = p) } }
-            state.update { it.copy(customer = if (t.length < 20 || Advisor.strangeNumbers(t, ask.user).isNotEmpty()) plain else t) }
+            val own = t.length < 20 || Advisor.strangeNumbers(t, ask.user).isNotEmpty(); state.update { it.copy(customer = if (own) plain else t, customerBy = if (own) "" else ai.label) }
         }
     }
     fun closeCustomer() = state.update { it.copy(customer = null) }
@@ -271,6 +271,7 @@ object DiagRunner {
         // "코일 갈아도 그대로야" 처럼 이미 바꾼 부품을 말하면, 확인한 것으로 적어 둘지 물어봐요
         state.value.view?.let { v -> Replaced.from(q, v.candidates.map { it.key }).filter { id -> v.done.none { it.first.id == Replaced.ID + id } }.take(2).forEach { id -> val name = Replaced.part(v.candidates.first { it.key == id }.name)
             reply(Line(false, "${Advisor.josa(name, "은", "는")} 이미 바꿔 봤는데 그대로인 거죠? 적어 두면 순위를 다시 계산해요.", pick = Triple(Replaced.ID + id, Replaced.SAME, "네, 바꿔도 그대로예요"))) } }
+        dev.semanti.scan.core.diag.Limits.stop(q)?.let { reply(Line(false, it.say)); return }   // 법으로 막힌 일은 어느 AI 에게도 넘기지 않아요
         Router.fixed(q)?.let { reply(Line(false, it)); return }
         // "손님한테 뭐라고 해?" 는 손님 설명 쓰기로
         if (state.value.view != null && Regex("손님.*(뭐라|설명|말하|말해|전해|얘기|이야기)").containsMatchIn(q)) { reply(Line(false, "손님에게 보낼 글을 써서 띄울게요. 다시 보려면 아래 '손님 설명'을 누르세요.")); customerNote(); return }
@@ -315,6 +316,7 @@ object DiagRunner {
     private fun photoNow(jpeg: ByteArray, q: String) {
         fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
         state.update { it.copy(chat = (it.chat + Line(true, q.ifBlank { "이 사진 봐 줘" }, photo = jpeg)).takeLast(60)) }
+        dev.semanti.scan.core.diag.Limits.stop(q)?.let { return reply(Line(false, it.say)) }
         val ai = AiEngine.current(AppGraph.app) ?: return reply(Line(false, "사진은 AI 가 있어야 볼 수 있어요. 사진을 보는 모델(Gemma 4)이나 Claude 를 골라 주세요.", go = "AI 고르기" to "settings:ai"))
         withAi("사진 보는 중") {
             val t0 = System.currentTimeMillis()

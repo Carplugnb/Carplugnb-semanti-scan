@@ -122,7 +122,7 @@ private fun SoundTab(activity: MainActivity) {
         cmp?.let { c -> PaneTitle("비교"); (c["verdict"] ?: c["closer"]?.let { "소리 나는 곳에 더 가까운 쪽: $it (${c["levelDeltaDb"]} dB 차이)" })?.let { Text(it.toString(), Modifier.padding(horizontal = sidePad, vertical = 8.dp), style = MaterialTheme.typography.titleMedium) }
             c["louderBands"].arr().map { it.obj() }.forEachIndexed { i, b -> KvRow(i, b["band"].toString(), "+${b["deltaDb"]} dB") }; c["warnings"].arr().forEach { Note(it.toString()) } }
         val r = res
-        if (r == null) EmptyBody("소리 나는 곳 가까이 기기를 두고 녹음하세요", "차가 연결돼 있으면 회전수·차속을 같이 읽어 엔진·바퀴 차수와 맞춰 봐요. 블루투스 이어폰을 무선 마이크로 쓸 수도 있어요(뜨겁거나 도는 부품 근처엔 두지 마세요)")
+        if (r == null) EmptyBody("소리 나는 곳 가까이 기기를 두고 녹음하세요", "차가 연결돼 있으면 회전수·차속을 같이 읽어 엔진·바퀴 차수와 맞춰 봐요. 블루투스 이어폰을 무선 마이크로 쓸 수도 있어요(뜨겁거나 도는 부품 근처엔 두지 마세요). 소리는 분석만 하고 저장하지 않아요")
         else {
             val ps = r["peaks"].arr().map { it.obj() }
             Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) { SpectrumBars(ps.map { (it["hz"] as Number).toDouble() to (it["db"] as Number).toDouble() }, Modifier.fillMaxWidth().height(128.dp).padding(16.dp)) }

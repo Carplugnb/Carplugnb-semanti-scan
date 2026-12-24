@@ -37,7 +37,7 @@ The AI sits on top of that evidence. How much it is trusted with depends on the 
 | Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
 | Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
 
-**Shop notebook.** The app ships 291 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
+**Shop notebook.** The app ships 293 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
 
 Scores on multiple-choice questions written for this project (not the official exam; questions and runner in [`scripts/ai_exam`](scripts/ai_exam)):
 
@@ -79,7 +79,7 @@ Out of reach for an ELM327: comfort units that live only on GM's single-wire CAN
 ### Reference and records
 
 - Offline code lookup (~9,500 generic codes from OBDex), Korean and US recalls, unit converter, calculators, abbreviations, and an optional glossary of Korean shop slang.
-- **Service manuals** — search inside your own PDFs, or log in to a manufacturer site yourself. Only a page you explicitly share goes to the AI; nothing is crawled or stored. Respect each site's terms.
+- **Service manuals** — search inside your own PDFs, or log in to a manufacturer site yourself. Only a page you explicitly share goes to the AI, and only after a one-time notice about the site's terms; nothing is crawled or stored.
 - Scan history with before/after comparison, diagnosis history with a per-model scoreboard, printable report, repair log verified by a re-scan, and records per vehicle.
 
 ### Connection
@@ -100,6 +100,15 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 - **No screen can write values into a control unit (`2E`, `3D`)**. Article 35(2) of Korea's Motor Vehicle Management Act (in force since 2025-08-14) bans arbitrary changes to software that can affect safe driving, so even special-function definitions you load yourself cannot contain a write.
 - Actuator tests (UDS `0x2F`) are separate from the AI's read-only list: short-term adjustment `03` only, matching release `00` always sent afterwards, max 30 s, SRS blocked, press-and-hold to start.
 - Clearing codes is a separate tool that needs **a 1.2-second press-and-hold on the tablet** within 60 s, and refuses when vehicle speed is above zero.
+- Questions about work that Korean law bans (removing or fooling emission devices, changing the odometer, lifting a speed limiter, bypassing an immobilizer) are never answered with a method; the app explains why and offers to find the fault instead (`Limits`).
+- The screen is covered while the car is moving. Reading and recording continue, and the screen comes back when the car stops or when someone other than the driver taps to lift the cover (`Driving`).
+
+## Privacy and law
+
+- Plates, VINs and records stay on the device. Nothing reaches the author; there are no ads and no analytics, and nothing goes into Google backup.
+- Text sent to the Claude API or the Claude app has the last six VIN characters, plates, phone numbers and e-mail addresses hidden (`Outgoing`). Photos are not altered.
+- The app lists what leaves the device, when and to whom, under 환경설정 › 앱 정보 › 개인정보.
+- The laws the app was checked against, and what still needs a person, are in [docs/LEGAL.md](docs/LEGAL.md) (Korean). It is not legal advice.
 
 ## Repository layout
 

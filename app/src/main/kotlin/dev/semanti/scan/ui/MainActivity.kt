@@ -51,14 +51,14 @@ class MainActivity : ComponentActivity() {
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
         // 화면 상태를 담아 두는 곳은 첫 화면을 그리기 전에 만들어 둬요. 그리는 도중에 다른 스레드가 처음 건드리면 앱이 꺼져요
         LiveState.paused
-        handle(intent)
+        FirstNotice.load(); handle(intent)
         setContent {
             val conn by AppGraph.conn.collectAsStateWithLifecycle()
             val dark by Ui.dark.collectAsStateWithLifecycle()
             ScanTheme(conn.brand, dark) { Root(this) }
         }
         window.decorView.postDelayed({ dev.semanti.scan.DiagRunner.warm() }, 1200)
-        askPermissions()
+        if (FirstNotice.seen.value) askPermissions()   // 처음에는 안내를 읽은 다음에 물어봐요
     }
 
     override fun onUserInteraction() { super.onUserInteraction(); Ui.touchedAt = System.currentTimeMillis() }
@@ -71,6 +71,8 @@ class MainActivity : ComponentActivity() {
         // 화면 캡처용(디버그 빌드만): 데모 차량에 붙어서 원하는 화면을 열어요. CI 에뮬레이터가 써요.
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
+        if (shot.endsWith("#first")) FirstNotice.seen.value = false else FirstNotice.done()
+        dev.semanti.scan.Driving.reset(); if (shot.endsWith("#drive")) repeat(2) { dev.semanti.scan.Driving.heard(60.0) }
         lifecycleScope.launch(Dispatchers.IO) {
             // "truck:화면" 은 데모 24V 상용차로
             if (shot.contains("truck:") && !dev.semanti.scan.core.vehicle.Catalog.isTruck(AppGraph.currentVehicle.value)) {
@@ -176,6 +178,7 @@ fun Root(activity: MainActivity) {
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
     TruckNotice()       // 24V 상용차를 골랐을 때 진단기 전압 안내
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
+    FirstNoticeDialog(activity)   // 처음 켰을 때 한 번
     androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
     val atRoot = place == Place()
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
@@ -209,6 +212,7 @@ fun Root(activity: MainActivity) {
         if (!rail) Box(Modifier.windowInsetsPadding(safe.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) { KeyBarHost(slot, typing) }
     } }
     if (picking) VehicleSelectScreen(AppGraph.currentVehicle.value) { Ui.selectVehicle.value = false }
+    DriveCover()        // 달리는 동안에는 모든 화면을 가려요
 }
 
 /** 키보드가 올라와서 세로가 모자란지. 그동안은 차량 줄과 기능키를 접어서 적는 칸과 내용이 보이게 해요 */

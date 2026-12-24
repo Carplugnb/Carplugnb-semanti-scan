@@ -15,10 +15,10 @@ import java.util.Locale
 
 /**
  * 말하기와 듣기. 손에 기름이 묻었거나 차 밑에 있을 때 쓰라고 만들었어요. 기기에 든 음성 기능만 써요.
- * 듣기는 되면 기기 안에서만 알아듣는 것을 먼저 쓰고, 녹음한 소리는 앱이 저장하지 않아요.
+ * 듣기는 되면 기기 안에서만 알아듣는 것을 먼저 쓰고, 안 되면 말소리가 밖으로 나가도 되는지 처음에 한 번 물어봐요. 녹음한 소리는 앱이 저장하지 않아요.
  */
 object Voice {
-    data class State(val listening: Boolean = false, /** 지금까지 알아들은 말 */ val partial: String = "", /** 소리 크기 0~1 */ val level: Float = 0f, val error: String? = null, val speaking: Boolean = false)
+    data class State(val listening: Boolean = false, /** 지금까지 알아들은 말 */ val partial: String = "", /** 소리 크기 0~1 */ val level: Float = 0f, val error: String? = null, val speaking: Boolean = false, /** 말소리를 기기 밖의 음성 서비스로 보내도 되는지 물어봐야 해요 */ val askOut: Boolean = false)
     val state = MutableStateFlow(State())
     private val main = Handler(Looper.getMainLooper())
 
@@ -48,8 +48,12 @@ object Voice {
     fun canListen(): Boolean = SpeechRecognizer.isRecognitionAvailable(AppGraph.app) || Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(AppGraph.app)
     fun listen(done: (String) -> Unit) { main.post {
         if (!canListen()) { state.value = State(error = "이 기기에는 말을 알아듣는 기능이 없어요. 글로 물어봐 주세요"); return@post }
-        hush(); onText = done; state.value = State(listening = true); start(Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(AppGraph.app))
+        hush(); onText = done; val inside = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(AppGraph.app)
+        if (inside) { state.value = State(listening = true); start(true) } else outside()
     } }
+    /** 기기 안에서 못 알아들을 때: 허락을 받은 적이 있으면 보통 인식으로, 없으면 먼저 물어봐요 */
+    private fun outside() { ear?.destroy(); ear = null; if (AppGraph.settings.voiceOut == "1") { state.value = State(listening = true); start(false) } else state.value = State(askOut = true) }
+    fun allowOut() { main.post { AppGraph.settings.voiceOut = "1"; if (state.value.askOut) outside() } }
     private fun start(inside: Boolean) {
         ear?.destroy(); val r = if (inside && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(AppGraph.app) else SpeechRecognizer.createSpeechRecognizer(AppGraph.app); ear = r
         r.setRecognitionListener(object : RecognitionListener {
@@ -59,7 +63,7 @@ object Voice {
             override fun onRmsChanged(v: Float) { state.update { it.copy(level = ((v + 2) / 12).coerceIn(0f, 1f)) } }
             override fun onError(e: Int) {
                 // 기기 안 인식에 한국어가 아직 없으면 보통 인식으로 한 번 더 해 봐요
-                if (inside && state.value.listening && (e == 12 || e == 13 || e == SpeechRecognizer.ERROR_CLIENT) && SpeechRecognizer.isRecognitionAvailable(AppGraph.app)) { start(false); return }
+                if (inside && state.value.listening && (e == 12 || e == 13 || e == SpeechRecognizer.ERROR_CLIENT) && SpeechRecognizer.isRecognitionAvailable(AppGraph.app)) { outside(); return }
                 val had = state.value.partial; val f = onText; close()
                 if (had.isNotBlank()) { f?.invoke(had); return }
                 state.value = State(error = when (e) { SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "못 들었어요. 다시 말해 주세요"; SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "마이크 권한이 필요해요"

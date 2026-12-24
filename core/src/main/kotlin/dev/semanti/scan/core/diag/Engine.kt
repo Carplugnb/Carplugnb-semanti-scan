@@ -58,7 +58,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
             "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("key" to c.key, "name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
                 // 고치는 법은 앞쪽 셋만(글이 길어지지 않게)
-                (if (i < 3) mapOf("repair" to c.fix, "afterRepair" to c.after) else emptyMap()) },
+                (if (i < 3) mapOf("repair" to c.fix, "afterRepair" to c.after) else emptyMap()) + (Limits.workshop(c.id, facts.kind)?.let { mapOf("workshopOnly" to it) } ?: emptyMap()) },
             "nextTests" to v.tests.take(4).map { t -> linkedMapOf("test" to t.test.id, "title" to t.title, "byApp" to t.test.auto, "how" to t.test.how, "separates" to t.splits, "outcomes" to t.test.outcomes.associate { it.key to it.label }) },
             "roadTest" to Trip.advice(v, facts), "done" to v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }) })
 

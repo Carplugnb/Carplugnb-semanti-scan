@@ -37,7 +37,8 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
     override val label = "Claude API ($model)"
     override val modelId = model
     override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
-        val msgs = history.map { t ->
+        // 다른 회사 서버로 나가는 글이라 차 한 대와 사람을 가리키는 것은 가려서 보내요
+        val msgs = history.map { Outgoing.clean(it) }.map { t ->
             when (t) {
                 is Turn.User -> mapOf("role" to "user", "content" to if (t.image == null) t.text else listOf(mapOf("type" to "image", "source" to mapOf("type" to "base64", "media_type" to "image/jpeg", "data" to t.image)), mapOf("type" to "text", "text" to t.text)))
                 is Turn.Assistant -> mapOf("role" to "assistant", "content" to buildList {
@@ -49,7 +50,7 @@ class AnthropicBackend(private val http: HttpPost, private val apiKey: String, p
             }
         }
         // 도구 설명·지시문과 앞서 나눈 대화는 매번 똑같이 다시 보내야 해서, 저장해 둔 앞부분을 싸게 다시 쓰게(프롬프트 캐시) 표시해요
-        val body = mapOf("model" to model, "max_tokens" to 4096, "system" to listOf(mapOf("type" to "text", "text" to system) + CACHE), "messages" to marked(msgs),
+        val body = mapOf("model" to model, "max_tokens" to 4096, "system" to listOf(mapOf("type" to "text", "text" to Outgoing.clean(system)) + CACHE), "messages" to marked(msgs),
             "tools" to tools.map { mapOf("name" to it.name, "description" to it.description, "input_schema" to it.inputSchema) })
         val (code, text) = try { http.post("$baseUrl/v1/messages",
             mapOf("x-api-key" to apiKey, "anthropic-version" to "2023-06-01", "content-type" to "application/json"), Json.stringify(body), 120_000)
@@ -78,8 +79,10 @@ class OpenAiCompatBackend(private val http: HttpPost, private val baseUrl: Strin
     override val modelId = model
     override val via = "openai"
     override fun complete(system: String, history: List<Turn>, tools: List<ToolSpec>): Turn.Assistant {
-        val msgs = mutableListOf<Map<String, Any?>>(mapOf("role" to "system", "content" to system))
-        history.forEach { t ->
+        // 집 안 컴퓨터로 가는 글은 그대로 두고, 바깥 서버로 가는 글만 가려요
+        val out = !Lan.isLocal(baseUrl.substringAfter("://").substringBefore('/').let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') })
+        val msgs = mutableListOf<Map<String, Any?>>(mapOf("role" to "system", "content" to if (out) Outgoing.clean(system) else system))
+        history.map { if (out) Outgoing.clean(it) else it }.forEach { t ->
             when (t) {
                 is Turn.User -> msgs += mapOf("role" to "user", "content" to if (t.image == null) t.text else listOf(mapOf("type" to "text", "text" to t.text), mapOf("type" to "image_url", "image_url" to mapOf("url" to "data:image/jpeg;base64," + t.image))))
                 is Turn.Assistant -> msgs += buildMap {
@@ -176,6 +179,8 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             Use the other tools for details (sensors, freeze frame, on-board tests, battery, bulletins, manual). Cite actual values you read.
             Never claim to have done something you did not. Clearing codes needs the user's explicit OK and on-device approval; explain that
             readiness monitors reset. Writes, coding, security access and actuator tests are blocked by the app.
+            The VIN tail and the plate are hidden on purpose: do not ask for them.
+            ${dev.semanti.scan.core.diag.Limits.AI}
             When you settle on a cause, call record_diagnosis once with the codes, a short summary and ranked likely causes.
             For noise, shake or vibration complaints call guided_capture with the matching situation (start, idle, rev, drive, brake, steering):
             the tablet shows the user where to put it and what to do, then records sound, vibration and RPM together. Base the answer on its numbers.

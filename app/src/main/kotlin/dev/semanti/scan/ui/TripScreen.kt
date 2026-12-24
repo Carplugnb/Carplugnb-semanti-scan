@@ -55,7 +55,7 @@ fun TripScreen() {
         // 이상을 잡고 끝났으면 다음 할 일은 원인 찾기예요
         FKey("AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
     )) {
-        if (!st.running && !st.ended && st.error == null) EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 만지지 마세요.")
+        if (!st.running && !st.ended && st.error == null) EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 가리고, 멈추면 다시 보여요.")
         if (st.running || st.ended) Now(st)
         StatusLine(st.waiting, st.error)
         if (shown.isNotEmpty()) Events("잡은 이상 ${shown.size}", shown)

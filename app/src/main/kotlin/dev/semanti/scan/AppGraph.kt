@@ -98,7 +98,11 @@ object AppGraph {
         app = a; settings = Settings(a); audio = AudioCapture(a); vibration = dev.semanti.scan.nvh.VibrationCapture(a)
         history = dev.semanti.scan.core.history.ScanHistory(File(a.filesDir, "history"))
         manual = dev.semanti.scan.core.manual.ManualIndex(File(a.filesDir, "manual.json"))
-        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init(); TripRunner.init()
+        loadCachedSignalSet(); loadActuators(); loadCases(); loadSpecials(); loadDiagnoses(); loadCustomPids(); loadProfiles(); loadVehicles(); DiagRunner.init(); TripRunner.init(); Driving.init()
+        // 다른 회사의 AI 로 나가는 글에서 이 기기가 아는 차대번호와 차량번호를 빠짐없이 가려요
+        dev.semanti.scan.core.agent.Outgoing.book = { vehicles.value.flatMap { listOf(it.vin, it.plate) } + listOfNotNull(conn.value.vin, settings.manualVin) }
+        // 보낸 파일(리포트 · 기록 · 사진)은 하루만 두고 지워요
+        kotlin.concurrent.thread(isDaemon = true) { File(a.cacheDir, "exports").listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000L }?.forEach { it.delete() } }
         conn.update { it.copy(adapterLabel = settings.adapterType.label) }
     }
 
@@ -400,7 +404,7 @@ object AppGraph {
         }
     }
 
-    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false }
+    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false; Driving.reset() }
     private fun close() { elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
 
     /** 현장 기록 보내기에 붙는 상황 정보(비밀번호·API 키·차량번호·메모는 넣지 않아요) */

@@ -62,6 +62,7 @@ fun AiPane(activity: MainActivity) {
         AiPicker(mode, backend) { m, b -> b?.let { s.aiBackend = it; backend = it }; mode = m; s.aiMode = m }
         when {
             mode == "claude_app" -> {
+                Note("켜 두면 Claude 가 시킨 일의 결과(고장코드, 센서값, 차종과 연식)가 내 Cloudflare 계정을 거쳐 Anthropic(미국)으로 가요. 차대번호 뒤 6자리와 차량번호는 가리고 보내요. 끄면 아무것도 가지 않아요.")
                 PaneTitle("Claude 앱 연결") { Switch(bridge.running, { on -> if (on) BridgeService.start(activity) else BridgeService.stop(activity) }, enabled = linked) }
                 KvRow(0, "상태", if (!linked) "연결 설정이 아직이에요" else bridge.detail.ifEmpty { if (bridge.running) "켜짐" else "꺼짐" })
                 var open by remember { mutableStateOf(!linked) }
@@ -149,6 +150,7 @@ private fun ApiKey(has: Boolean, onSaved: () -> Unit) {
     PaneTitle("Claude API")
     Block {
         Text(if (has) "키가 저장돼 있어요. 바꾸려면 새 키를 넣으세요." else "console.anthropic.com 에서 만든 키를 붙여 넣으세요. 키는 이 기기에만 저장돼요.", style = MaterialTheme.typography.bodyMedium)
+        Text("물어볼 때마다 질문, 고른 사진, 차에서 읽은 값, 차종과 연식, 차대번호 앞 11자리가 Anthropic(미국)으로 가요. 차대번호 뒤 6자리와 차량번호는 가리고 보내요. 사진은 가리지 않아요. 얼마나 보관하는지는 Anthropic 의 약관을 따라요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(key, { key = it.trim() }, label = { Text("API 키") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation())
         OutlinedTextField(model, { model = it.trim() }, label = { Text("모델") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Line { androidx.compose.material3.Button(enabled = (key.length > 20 || has) && model.startsWith("claude"), onClick = { if (key.isNotBlank()) s.apiKey = key; s.aiModel = model; key = ""; onSaved() }) { Text("저장") }

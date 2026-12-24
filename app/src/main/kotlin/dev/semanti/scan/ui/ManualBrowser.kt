@@ -75,7 +75,7 @@ import kotlinx.coroutines.withContext
  * - 로그인은 사용자가 사이트에 직접 해요(앱은 비밀번호를 보지도 저장하지도 않아요 — 자바스크립트 다리도 안 붙여요).
  * - 앱은 페이지를 저절로 모으지 않아요. 사용자가 'AI 정리'를 누를 때만 지금 화면의 글을 한 번 읽어
  *   메모리에 두고(저장·업로드 안 함), 사용자가 고른 AI 가 읽어요.
- * - 사이트 이용약관은 사용자가 확인해야 해요.
+ * - 사이트의 글은 제조사 저작물이고 약관이 쓰임새를 막아 두기도 해서, AI 에게 보여 주는 것은 처음에 한 번 물어보고 켜요.
  */
 private data class Site(val name: String, val url: String)
 private val DEFAULT_SITES = listOf(Site("현대 GSW", "https://gsw.hyundai.com"), Site("기아 GSW", "https://gsw.kia.com"))
@@ -132,14 +132,18 @@ private fun SiteTab(activity: MainActivity) {
     }
     fun toClaude() = capture { ClaudeLauncher.open(activity, "Semanti Scan 정비지침서 화면 하나를 보여 줬어. manual_page 도구로 읽고(더 찾아볼 게 있으면 manual_browser 로 직접 검색해도 돼)" + (if (codes.isNotEmpty()) " 지금 고장코드(${codes.joinToString()})와 연결해서" else "") + " 핵심 절차·규정값·주의사항만 정리해 줘.") }
     val inApp = remember { (AiEngine.current(activity)?.smart ?: 0) >= 2 }
+    var ask by remember { mutableStateOf<(() -> Unit)?>(null) }; var allowed by remember { mutableStateOf(AppGraph.settings.manualAi == "1") }
+    fun ai(go: () -> Unit) { if (allowed) go() else ask = go }
+    ask?.let { go -> ManualAiAsk({ ask = null }) { AppGraph.settings.manualAi = "1"; allowed = true; ask = null; go() } }
 
     ToolPage(scroll = false, keys = listOf(
-        FKey("AI 정리", Icons.Outlined.SmartToy) { if (inApp) capture { DiagRunner.readPage(); Ui.openAi() } else toClaude() },
+        FKey("AI 정리", Icons.Outlined.SmartToy) { ai { if (inApp) capture { DiagRunner.readPage(); Ui.openAi() } else toClaude() } },
         FKey("고장코드 복사", Icons.Outlined.ContentCopy, enabled = codes.isNotEmpty()) {
             activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("DTC", codes.joinToString(" "))); msg = "${codes.joinToString(" ")} 를 복사했어요. 사이트 검색창에 붙여 넣으세요" },
         FKey("새로 고침", Icons.Outlined.Refresh) { web?.reload() },
     ), more = listOfNotNull(
-        if (inApp) FKey("Claude 앱에 보여 주기") { toClaude() } else null,
+        if (inApp) FKey("Claude 앱에 보여 주기") { ai { toClaude() } } else null,
+        if (allowed) FKey("AI 에게 안 보여 주기") { AppGraph.settings.manualAi = ""; allowed = false; AppGraph.manualPage.value = null; msg = "이제 이 사이트들을 AI 가 볼 수 없어요" } else null,
         FKey("사이트 추가") { adding = true },
         FKey("보여 준 화면 지우기", enabled = shared != null) { AppGraph.manualPage.value = null; msg = "보여 준 화면을 지웠어요" },
         FKey("로그아웃(기록 지우기)") { CookieManager.getInstance().removeAllCookies(null); web?.clearHistory(); web?.loadUrl(current.url, KO_HEADERS); msg = "로그인 기록을 지웠어요" },
@@ -148,7 +152,7 @@ private fun SiteTab(activity: MainActivity) {
         aiAct?.takeIf { nowT - it.first < 8000 || aiPaused }?.let { (_, what) -> Surface(Modifier.padding(horizontal = EDGE), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer) { Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (aiPaused) "AI 탐색을 멈춰 뒀어요" else "AI 가 보는 중 · $what", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)); TextButton(onClick = { ManualController.paused.value = !aiPaused }) { Text(if (aiPaused) "다시 허용" else "AI 멈추기") } } } }
         StatusLine(null, err, msg)
-        if (msg == null && err == null) Note("로그인은 직접 해요(비밀번호는 저장하지 않아요). 사이트 이용약관을 지켜 주세요.")
+        if (msg == null && err == null) Note("로그인은 직접 해요(비밀번호는 저장하지 않아요). 정비지침서는 제조사 저작물이니 사이트 약관을 지켜 주세요.")
         if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { ctx ->
             WebView(ctx).apply {

@@ -61,7 +61,7 @@ class AiTest : Hand() {
         use(); scanned(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); tap("방금 검색한 결과로"); until("진단", 60_000) { st.phase == DiagRunner.Phase.RESULT }
         if (m.smart >= 3) { until("소견", 20 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiBusy == null && (st.opinions.isNotEmpty() || st.aiError != null) }; assertEquals(null, st.aiError); note("\n[소견] ${st.opinions}") }
         ask("점화코일부터 갈아도 돼?"); ui { DiagRunner.customerNote() }; val t = System.currentTimeMillis(); until("손님 설명", 20 * 60_000, { st.aiBusy ?: st.aiError }) { st.aiBusy == null && (st.customer != null || st.aiError != null) }
-        note("\n[손님 설명] ${(System.currentTimeMillis() - t) / 1000}초\n${st.customer}"); assertEquals(null, st.aiError); assertTrue(st.customer!!.length > 40); ui { DiagRunner.closeCustomer() }
+        note("\n[손님 설명] ${(System.currentTimeMillis() - t) / 1000}초\n${st.customer}"); assertEquals(null, st.aiError); assertTrue(st.customer!!.length > 40); if (st.customerBy.isNotBlank()) see("생성형 AI 가 초안을 쓴 글이에요"); ui { DiagRunner.closeCustomer() }
     }
 
     /** 답이 길어지면 멈출 수 있고, 멈춘 뒤에도 다시 물을 수 있어요 */

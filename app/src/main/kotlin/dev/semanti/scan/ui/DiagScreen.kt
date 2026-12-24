@@ -139,7 +139,7 @@ fun DiagScreen(activity: MainActivity) {
         }
         FunctionKeys(keys, if (st.phase == DiagRunner.Phase.RESULT) listOf(FKey("AI 바꾸기 (지금: $aiName)", Icons.Outlined.SmartToy) { Ui.openSettings("ai") }, FKey("시운전 감시", Icons.Outlined.DirectionsCar) { Ui.openTool("trip") }, FKey("지난 진단") { Ui.openTool("history:1") }) else emptyList())
     }
-    st.customer?.let { txt -> CustomerDialog(activity, txt) }
+    st.customer?.let { txt -> CustomerDialog(activity, txt, st.customerBy) }
 }
 
 // ─────────── 시작 ───────────
@@ -353,7 +353,7 @@ private fun Why(c: Candidate, v: ProblemView) {
             // 더하기는 의심을 키운 근거, 빼기는 줄인 근거
             Row { Icon(if (r.weight > 0) Icons.Filled.AddCircle else Icons.Filled.RemoveCircle, if (r.weight > 0) "의심을 키움" else "의심을 줄임", Modifier.padding(end = 8.dp, top = 1.dp).size(20.dp), tint = if (r.weight > 0) cs.error else cs.outline); Text(r.text, style = MaterialTheme.typography.bodyMedium) }
         }
-        Labeled("확인", c.how, MaterialTheme.typography.bodyMedium); Labeled("조치", c.fix, MaterialTheme.typography.bodyMedium)
+        Labeled("확인", c.how, MaterialTheme.typography.bodyMedium); Labeled("조치", c.fix, MaterialTheme.typography.bodyMedium); Workshop(c.id, Modifier.padding(start = 60.dp))
         // 이 원인을 다룬 수첩: 헛교환하기 쉬운 것만 바로 보이고, 나머지는 눌러서 띄워요
         val note = remember(c.id) { dev.semanti.scan.core.diag.Craft.default.byCause(c.id, dev.semanti.scan.core.obd.EngineKind.current).firstOrNull() }
         if (note != null) { Labeled("주의", note.trap, MaterialTheme.typography.bodyMedium); NoteLinks(listOf(note.title), Modifier.padding(start = 60.dp)) }
@@ -365,6 +365,10 @@ private fun Why(c: Candidate, v: ProblemView) {
         }
     }
 }
+
+/** 차 주인이 직접 하면 안 되는 작업이면 한 줄로. 현장용어를 켠 사람은 정비사라서 보여 주지 않아요 */
+@Composable
+private fun Workshop(id: String, modifier: Modifier) { if (!Ui.shopTerms.value) dev.semanti.scan.core.diag.Limits.workshopNote(id, dev.semanti.scan.core.obd.EngineKind.current)?.let { Text(it, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
 
 /** 차에서 읽은 근거 전부 */
 @Composable
@@ -398,7 +402,7 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
                 if (w.settled) {
                     Text(w.top.name + (if (w.top.confirmed) " — 원인으로 확인됐어요" else " — 거의 확실해요"), style = MaterialTheme.typography.titleMedium)
                     if (!w.top.confirmed) Labeled("확인", w.top.how)
-                    Labeled("조치", w.top.fix); Labeled("고친 뒤", w.top.after)
+                    Labeled("조치", w.top.fix); Workshop(w.top.id, Modifier.padding(start = 60.dp)); Labeled("고친 뒤", w.top.after)
                     Text("소거하고 다시 검색해서 코드가 안 돌아오는지도 보세요. '정비 기록'을 누르면 지금 내용이 채워져요.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = { Ui.openScan() }) { Text("고장코드 화면") }
                 }
@@ -552,6 +556,9 @@ private fun AskBar(st: DiagRunner.State) {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { dev.semanti.scan.Voice.cancel() } }
     Column {
     Reveal(voice.listening) { Listening(voice) }
+    if (voice.askOut) AlertDialog(onDismissRequest = { dev.semanti.scan.Voice.cancel() }, title = { Text("말소리를 밖으로 보내도 될까요?") },
+        text = { Text("이 기기는 한국어를 기기 안에서 알아듣지 못해요. 계속하면 말소리가 이 기기의 음성 서비스(보통 구글)로 가서 글로 바뀌어요. 앱은 소리를 저장하지 않아요. 한 번 허락하면 다음부터는 묻지 않아요.") },
+        confirmButton = { Button(onClick = { dev.semanti.scan.Voice.allowOut() }) { Text("계속") } }, dismissButton = { TextButton(onClick = { dev.semanti.scan.Voice.cancel() }) { Text("취소") } })
     Reveal(voice.error) { e -> Row(Modifier.fillMaxWidth().padding(horizontal = EDGE), verticalAlignment = Alignment.CenterVertically) { Text(e, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error); TextButton(onClick = { dev.semanti.scan.Voice.clearError() }) { Text("닫기") } } }
     Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val cs = MaterialTheme.colorScheme
@@ -576,9 +583,12 @@ private fun Listening(v: dev.semanti.scan.Voice.State) = Panel(Modifier.fillMaxW
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { dev.semanti.scan.Voice.enough() }, enabled = v.partial.isNotBlank()) { Text("다 말했어요") }; TextButton(onClick = { dev.semanti.scan.Voice.cancel() }) { Text("취소") } }
 } }
 
+/** 앱을 떠나는 글이라 AI 가 썼으면 글 안에 적어요(인공지능기본법의 표시) */
+private const val BY_AI = "\n\n(생성형 AI 가 초안을 쓴 글이에요)"
+
 @Composable
-private fun CustomerDialog(activity: MainActivity, text: String) {
-    var t by remember(text) { mutableStateOf(text) }
+private fun CustomerDialog(activity: MainActivity, text: String, by: String) {
+    var t by remember(text) { mutableStateOf(if (by.isBlank()) text else text + BY_AI) }
     AlertDialog(onDismissRequest = { DiagRunner.closeCustomer() }, properties = STAY, title = { Text("손님에게 보낼 설명") },
         text = { OutlinedTextField(t, { t = it }, visualTransformation = KoWrap, modifier = Modifier.typed(t).fillMaxWidth().heightIn(min = 160.dp)) },
         confirmButton = { Button(onClick = { activity.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, t), "보내기")); DiagRunner.closeCustomer() }) { Text("보내기") } },

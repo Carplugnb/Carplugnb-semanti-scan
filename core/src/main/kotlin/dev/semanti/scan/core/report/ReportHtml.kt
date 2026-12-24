@@ -57,7 +57,7 @@ tr+tr>td,tr+tr>th{border-top:2px solid #fff}th{font-weight:600;color:#55555c;whi
             r["monitors"].arr().map { it.obj() }.forEach { m -> sb.append("<tr><td>${esc(m["name"])}</td><td class='${if (m["complete"] == true) "ok" else "bad"}'>${if (m["complete"] == true) "완료" else "미완료"}</td></tr>") }
             sb.append("</table>")
         }
-        sb.append("<p class=muted style='margin-top:32px'>고장코드 설명은 일반적인 의미예요. 정확한 판정은 제조사 정비지침서와 실제 점검으로 확인하세요.</p></body></html>")
+        sb.append("<p class=muted style='margin-top:32px'>고장코드 설명은 일반적인 의미예요. 정확한 판정은 제조사 정비지침서와 실제 점검으로 확인하세요.<br>진단기 앱이 읽은 값을 정리한 참고 자료예요. 자동차관리법에 따른 점검·정비견적서와 점검·정비명세서, 중고자동차 성능·상태점검기록부, 자동차검사 결과를 대신하지 않아요.</p></body></html>")
         return sb.toString()
     }
 }
