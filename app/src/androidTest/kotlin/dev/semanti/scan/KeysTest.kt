@@ -247,7 +247,7 @@ class KeysTest : Hand() {
             try {
                 freshCar(); s.bridgeUrl = "http://127.0.0.1:${b.port}"; s.phoneToken = token; s.mcpSecret = "0123456789abcdef0123"; s.aiMode = "claude_app"; ui { Ui.openSettings("ai") }; see("Claude 앱 연결"); see("커넥터 주소 복사")
                 hit(spot(By.pkg(pkg).checkable(true), 5000)!!); val hello = b.wait(20_000) { it["type"] == "hello" }; assertTrue("다리에 안 붙어요: ${AppGraph.bridge.value.detail}", hello != null); assertTrue("도구가 모자라요", (hello!!["tools"] as List<*>).size > 50); see("Claude 가 이 기기의 진단기를 쓸 수 있어요")
-                val r = b.call("vehicle_info"); assertTrue("도구 답: $r", r != null && "KNAGT41AXM5123456" in r["text"].toString())
+                val r = b.call("vehicle_info"); assertTrue("도구 답: $r", r != null && "KNAGT41AXM5******" in r["text"].toString() && "123456" !in r["text"].toString())
                 val w = b.call("uds_request", mapOf("ecu" to "7E0", "payload" to "2EF19001")); assertTrue("쓰기를 막아야 해요: $w", w != null && w["isError"] == true)
                 // 앱을 뒤로 보내도 이어져야 해요(분할 화면에서 Claude 를 쓰는 동안)
                 d.pressHome(); Thread.sleep(2500); assertTrue("뒤에 있을 때 답이 없어요", b.call("vehicle_info") != null); open()

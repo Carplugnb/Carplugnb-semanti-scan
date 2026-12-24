@@ -291,7 +291,9 @@ class WalkTest : Hand() {
         key("어댑터 맞춤"); until("어댑터 맞춤", 40_000) { AppGraph.conn.value.steps.size >= 7 && AppGraph.conn.value.busy == null }; see("등급")
         pane("car", "제조사"); pane("view", "화면 밝기"); tapHas("어둡게"); assertEquals("dark", Ui.dark.value); tap("밝게"); tap("현장용어 덧붙이기"); assertTrue(Ui.shopTerms.value); tap("현장용어 덧붙이기"); assertTrue(!Ui.shopTerms.value)
         pane("update", "지금 버전"); key("업데이트 확인"); until("업데이트 확인", 40_000) { has("최신이에요") || has("새 버전") || has("못") }
-        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기"); pane("about", "알아 두세요"); key("개인정보"); see("이 기기에만 남는 것"); see("Claude API 에 물을 때"); back(); see("알아 두세요"); key("오픈소스"); see("OkHttp"); see("OBDb")
+        pane("log", "모인 기록"); key("기록 보내기"); outside("기록 보내기")
+        val sent = java.io.File(inst.targetContext.cacheDir, "exports").listFiles()!!.filter { "_기록_" in it.name }.maxByOrNull { it.lastModified() }!!.readText()
+        assertTrue("보낸 기록에 차가 안 적혔어요", "KNAGT41AXM5******" in sent && "7E8" in sent); val open = sent.lineSequence().filter { l -> listOf("123456", "31 32 33 34 35 36", "313233343536").any { it in l } }.toList(); assertTrue("보낸 기록에 차대번호가 남았어요: ${open.take(3).map { it.take(300) }}", open.isEmpty()); pane("about", "알아 두세요"); key("개인정보"); see("이 기기에만 남는 것"); see("Claude API 에 물을 때"); back(); see("알아 두세요"); key("오픈소스"); see("OkHttp"); see("OBDb")
     }
 
     @Test fun g02_aiPane() {
