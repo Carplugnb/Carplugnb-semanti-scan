@@ -520,7 +520,7 @@ modecu 1.6 can 0.8 lowv 0.8 modpow 0.6 _soft 0.8 learn 0.4
 @ecu | 제어기 내부 이상 | P0601-P0607,P060A-P060F,P061A-P061F,P0634,P0610,P062B-P062F,P06E4,P2610,P262B,P2505-P2509,P27B4,P27B5,U0300-U0399,U3000,U3001,U3012,U3017,U3033,U3035,U3036,C1604,C1606,B1620,C2413,C1705 | 모두 | 5 | 제어기 | 전원·접지와 소프트웨어 버전을 먼저 확인해요
 _ecu 2 batt 0.8 ground 1.1 lowv 1 _soft 1.6 learn 0.9
 @misfire | 엔진 실화 | P0300-P0309,P0310-P0314,P0316 | 불꽃 | 4 | 점화·연소 | 불꽃·연료·압축 중 하나가 모자란 거예요. 어느 실린더인지가 제일 중요해요
-plug 3 coil 3.2 coilw 1 plugoil 0.6 inj 1.6 injw 0.5 comp 0.8 vleak 1.2 lpump 0.8 thr 0.4 egro 0.4 purge 0.3 chain 0.3 fquality 0.4 ivcarbon 0.5 ground 0.3 catclog 0.25 ckplearn 0.2 lifter 0.4 oilburn 0.25 injleak 0.5
+plug 3 coil 3.2 coilw 1 plugoil 0.6 inj 1.6 injw 0.5 comp 0.8 vleak 1.2 lpump 0.8 thr 0.4 egro 0.4 purge 0.3 chain 0.3 fquality 0.4 ivcarbon 0.5 ground 0.3 catclog 0.25 ckplearn 0.2 lifter 0.4 oilburn 0.25 injleak 0.5 o2f 0.2
 @misfired | 실린더 폭발 불량 | P0300-P0309,P0310-P0314,P0263,P0266,P0269,P0272,P0275,P0278 | 디젤 | 4 | 연소 | 디젤은 연료 분사와 압축이 전부예요
 inj 3 injw 0.8 comp 1.5 retflow 1.2 ffilter 1 fair 0.8 railreg 0.5 egro 0.6 glow 0.4 injleak 0.8
 @lean | 혼합기 희박 | P0171,P0174,P2177,P2179,P2187,P2189,P2191,P2193,P2195,P2197,P2096,P2098,P2279,P1233 | 불꽃 | 3 | 혼합기 | 재지 않은 공기가 들어오거나 연료가 모자라요. 공회전에서만 그런지가 갈림길이에요
@@ -632,13 +632,13 @@ immo 3 modpow 0.6 can 0.6 learn 1.4
 @tcmreq | 변속기 제어기 고장 알림 | P0700 | 모두 | 9 | 변속기 | 이 코드는 알림이에요. 변속기 제어기 쪽 코드를 읽어야 해요
 modecu 0.8 tsol 0.8 atf 0.8
 @tslip | 변속비 불일치(미끄러짐) | P0729-P0736,P073A-P073F,P074A-P074F,P076F,P077F,P07D7-P07D9,P07F6-P07FD,P0781-P0784,P07DA-P07E3,P0701,P1744 | 모두 | 4 | 변속기 | 오일부터 확인하고 억지로 계속 타지 마세요
-tclutch 2.2 tsol 2 atf 2 tspd 0.9 tadapt 0.5 tharn 0.5
+tclutch 2.2 tsol 2 atf 2 tspd 0.9 tadapt 0.5 tharn 0.5 _soft 0.35
 @tsol | 변속 솔레노이드·유압 | P0743,P0745-P0749,P0750-P0759,P075A-P075E,P0760-P0769,P076A-P076E,P0770-P0779,P0780,P0785-P0789,P0795-P0799,P0840-P0849,P084A-P084E,P0870-P0879,P0810,P0867-P0869,P0960-P0979,P0980-P0989,P0990-P0999,P2700-P2729,P2730-P2739,P27A7-P27B0,P27B9-P27E0,P2807-P2830,P2854-P2859,P285A,P08BA-P08E6,P1603,P1778 | 모두 | 4 | 변속 솔레노이드 | 변속기 안쪽이라 오일 상태와 커넥터부터 봐요
-tsol 2.8 _wire 1.4 atf 1.2 tclutch 0.4 _ecu 0.25
+tsol 2.8 _wire 1.4 atf 1.2 tclutch 0.4 _ecu 0.25 _soft 0.35
 @tcc | 댐퍼 클러치(직결) | P0740-P0742,P0744,P2756-P2759,P2760-P2764 | 모두 | 5 | 댐퍼 클러치 | 정속에서 떨리거나 연비가 나빠져요
-tcc 2.2 tsol 1.8 atf 1.4 _wire 0.9
+tcc 2.2 tsol 1.8 atf 1.4 _wire 0.9 _soft 0.35
 @tspd | 변속기 속도센서 | P0715-P0718,P0720-P0723,P0725,P077C,P077D,P07BF,P07C0-P07C9,P0791-P0793,P2765 | 모두 | 4 | 변속기 속도센서 | 신호가 끊기면 한 단에 고정돼요
-tspd 2.6 _wire 1.6
+tspd 2.6 _wire 1.6 tharn 0.4 tsol 0.4 _ecu 0.25
 @ttemp | 변속기 오일 온도센서 | P0710-P0714,P275A-P275F | 모두 | 6 | 변속기 오일 온도센서 | 냉간에서 외기 온도와 비교해요
 ttemp 2.4 _wire 1.8 atf 0.4
 @inhib | 변속 레버 위치 | P0705-P0709,P0850-P0852,P0915-P0919,P106D,C1382,U1103,U1104,P084F,P07B2-P07BE,P08A6,P0812-P0814,P081C,P0820-P0829 | 모두 | 3 | 변속 레버 위치 스위치 | 시동이 안 걸리거나 단 표시가 틀려요
@@ -954,7 +954,7 @@ acgas 2.8 accomp 1.4 fan 0.9 acdoor 0.9 cabf 0.8 acpsen 0.6 acckt 0.8 evapt 0.4
 방전,점프,배터리 갈,배터리를 갈,배터리 교체,배터리 교환 | 최근에 방전이나 배터리 작업이 있었어요 | lowv:1.2 batt:0.5 parasit:0.5 tadapt:0.4 sas:0.4 thr:0.3
 타이어 갈,타이어 교체,타이어 교환,타이어를,휠 바,휠 교체,펑크 | 타이어·휠을 만진 뒤예요 | tpreg:1.2 balance:0.9 align:0.4 tire:0.3 wsdirt:0.3
 사고,박았,부딪,충돌 | 충격을 받은 뒤예요 | _wire:0.7 align:0.8 modpow:0.4 radclog:0.3 coolow:0.5 _sensor:0.4 rotor:-0.2
-수리하고,수리한,정비하고,정비한,고치고 나서,갈고 나서,교체하고,교환하고 | 다른 작업을 한 뒤에 생겼어요 — 조립·커넥터를 먼저 봐요 | _wire:0.7 coilw:0.7 injw:0.5 vleak:0.5 modpow:0.4 can:0.3 fair:0.6 tadapt:0.3
+수리하고,수리한,수리 후,정비하고,정비한,정비 후,고친 뒤,고치고 나서,갈고 나서,교체하고,교환하고 | 다른 작업을 한 뒤에 생겼어요 — 조립·커넥터를 먼저 봐요 | _wire:0.7 coilw:0.7 injw:0.5 vleak:0.5 modpow:0.4 can:0.3 fair:0.6 tadapt:0.3 wrongpart:1.4 learn:0.9
 블랙박스,사제,튜닝,열선 달,오디오 달 | 새로 단 장치가 있어요 | aftm:1.4 parasit:1 modpow:0.3
 가끔,간헐,어쩌다,어떨 때,될 때도,날마다 달라 | 났다 안 났다 해요 — 접촉 쪽을 먼저 봐요 | _wire:0.7 coilw:0.5 injw:0.4 lowv:0.4 can:0.3 ground:0.4 cranksens:0.3 comp:-0.6 cat:-0.4
 오일 교환한 지,오일 안 갈,오일 갈 때 | 오일을 오래 안 갈았어요 | oil:0.9 ocv:0.5 lifter:0.4 chain:0.3 phaser:0.2
@@ -1444,12 +1444,12 @@ adapt_run | 변속 학습을 지우고 다시 배우게 하기 | 2 | s_shift,tsl
 dct_wear | 클러치 마모량과 접점 보기 | 2 | s_shift,tslip,eclutch | - | 제조사 장비에서 DCT 클러치 마모량, 접점, 온도를 봐요
 > 한계를 넘었어요 | dctcl:4
 > 여유가 있어요(또는 DCT 가 아니에요) | dctcl:-3
-line_press | 변속기 유압 재기 | 4 | tslip,tsol,tcc,s_shift,tcmreq,parklock | - | 시험 포트에 게이지를 달고 레인지마다 유압을 봐요
+line_press | 변속기 유압 재기 | 4 | tslip,tsol,tcc,s_shift,tcmreq,parklock,tspd | - | 시험 포트에 게이지를 달고 레인지마다 유압을 봐요
 > 특정 단에서만 낮거나 늦어요 | tsol:3.6 tclutch:0.4
 > 유압은 정상인데 미끄러져요 | tclutch:3.6 tsol:-1.4
 > 전체가 낮아요 | atf:1.8 tsol:0.4
 >* 모두 정상이에요 | tsol:-2.4 tclutch:-1.4
-sol_res | 변속 솔레노이드 저항과 작동음 | 2 | tslip,tcc,s_shift,tcmreq,parklock | - | 변속기 커넥터에서 솔레노이드마다 저항을 재고 12V 를 짧게 줘서 소리를 들어요
+sol_res | 변속 솔레노이드 저항과 작동음 | 2 | tslip,tcc,s_shift,tcmreq,parklock,tspd | - | 변속기 커넥터에서 솔레노이드마다 저항을 재고 12V 를 짧게 줘서 소리를 들어요
 > 하나가 벗어나거나 소리가 없어요 | tsol:3.6
 > 모두 정상이에요 | tsol:-1.6
 atf_change | 변속기 오일을 갈고 다시 보기 | 2 | tslip,tsol,tcc,s_shift,tcmreq,eop,ttemp | - | 규격 오일로 갈고 규정 온도에서 양을 맞춘 뒤 다시 몰아 봐요
@@ -1581,7 +1581,7 @@ charge_clear | 배터리를 충전하고 코드 지운 뒤 하루 타기 | 1 | c
 vane_look | 터보 베인 직접 보기 | 4 | boostlow,boosthigh,boostckt,s_lowpower,s_black | 디젤 | 배기 쪽을 떼어 가변 베인에 매연이 끼었는지, 손으로 끝까지 움직이는지 봐요
 > 매연으로 굳었거나 걸려요 | vgt:4
 > 부드럽게 움직여요 | vgt:-3.2
-o2_swap | 앞 산소센서 새것으로 바꿔 보기 | 3 | rich,lean,s_fuel,fimb | 불꽃 | 연료압과 흡기 누설, 배기 누설이 없을 때만 해요. 앞 산소센서를 바꾸고 연료 보정을 다시 봐요
+o2_swap | 앞 산소센서 새것으로 바꿔 보기 | 3 | rich,lean,s_fuel,fimb,misfire | 불꽃 | 연료압과 흡기 누설, 배기 누설이 없을 때만 해요. 앞 산소센서를 바꾸고 연료 보정을 다시 봐요
 > 보정이 돌아왔어요 | o2f:4
 > 그대로예요 | o2f:-3
 tcc_clean | 변속기 유압과 솔레노이드가 정상일 때 직결 다시 보기 | 3 | tcc,s_shift,s_fuel | - | 오일 상태와 솔레노이드 저항·유압이 정상인 걸 확인한 뒤, 정속에서 미끄러지는 회전수를 다시 재요
@@ -1640,8 +1640,8 @@ ckp_learn | 크랭크 학습을 하고 다시 보기 | 1 | misfire,crank | 불�
 > 학습하니 실화 코드가 안 떠요 | ckplearn:4 tonering:-0.6
 > 그대로예요(또는 바꾼 적이 없어요) | ckplearn:-3.4
 misfire_feel | 실화 코드가 뜰 때 정말 떨리는지 | 1 | misfire | 불꽃 even | 실화 수가 느는 회전수를 유지하면서 떨림과 배기 소리를 느껴 봐요
-> 엔진은 아주 부드러운데 코드만 떠요 | ckplearn:1.8 coil:-0.8 coilw:-0.4 plug:-0.8 inj:-0.8 injw:-0.4 comp:-1 vleak:-0.4 thr:-0.4 lifter:-0.8 oilburn:-0.6 injleak:-0.8
-> 정말 떨리거나 배기 소리가 툭툭 끊겨요 | ckplearn:-2.6 coil:0.3 plug:0.3 inj:0.3 comp:0.3 coilw:0.3 injw:0.3 plugoil:0.3 vleak:0.3 lpump:0.3 thr:0.3 egro:0.3 purge:0.3 chain:0.3 fquality:0.3 ivcarbon:0.3 ground:0.3 catclog:0.3 lifter:0.3 oilburn:0.3 injleak:0.3
+> 엔진은 아주 부드러운데 코드만 떠요 | ckplearn:1.8 coil:-0.8 coilw:-0.4 plug:-0.8 inj:-0.8 injw:-0.4 comp:-1 vleak:-0.4 thr:-0.4 lifter:-0.8 oilburn:-0.6 injleak:-0.8 o2f:-0.3
+> 정말 떨리거나 배기 소리가 툭툭 끊겨요 | ckplearn:-2.6 coil:0.3 plug:0.3 inj:0.3 comp:0.3 coilw:0.3 injw:0.3 plugoil:0.3 vleak:0.3 lpump:0.3 thr:0.3 egro:0.3 purge:0.3 chain:0.3 fquality:0.3 ivcarbon:0.3 ground:0.3 catclog:0.3 lifter:0.3 oilburn:0.3 injleak:0.3 o2f:0.2
 comp_power | 컴프레서 커넥터에서 전원 재기 | 2 | s_ac,acrelay,ecomp | - | 에어컨을 켜고 컴프레서 커넥터(클러치나 제어 밸브)에 전원이 오는지 재요
 > 전원이 안 와요 | acckt:2.2 _wire@acrelay:1.6 _power@acrelay:1.6 _ecu@acrelay:1.4 evapt:1.6 acpsen:1.5 acgas:0.5 accomp:-2.8
 > 전원은 오는데 안 붙거나 압력이 안 올라요 | accomp:3.6 acckt:-2.8 evapt:-2 _wire@acrelay:-2 _power@acrelay:-2.4 _ecu@acrelay:-2
@@ -1653,7 +1653,7 @@ ac_relay | 컴프레서 릴레이를 바꿔 끼우고 직접 이어 보기 | 1 |
 evap_temp | 증발기 온도 값 보기 | 1 | s_ac | - | 에어컨을 끄고 10분 둔 뒤 센서데이터(제조사 항목)의 증발기 온도를 실내 온도와 견줘요
 > 영하이거나 실내 온도와 크게 달라요 | evapt:4 acckt:-0.6
 >* 실내 온도와 비슷해요 | evapt:-3
-tm_conn | 변속기 커넥터를 빼서 보기 | 1 | s_shift,tslip,tsol | - | 변속기에 꽂힌 큰 커넥터를 빼서 핀에 오일이 배었는지, 벌어지거나 휜 핀이 없는지 봐요
+tm_conn | 변속기 커넥터를 빼서 보기 | 1 | s_shift,tslip,tsol,tspd | - | 변속기에 꽂힌 큰 커넥터를 빼서 핀에 오일이 배었는지, 벌어지거나 휜 핀이 없는지 봐요
 > 오일이 배었거나 핀이 벌어졌어요 | tharn:4 _wire@tsol:3.8 tsol:-0.6
 > 마르고 깨끗해요 | tharn:-2.8 _wire@tsol:-1.4
 ecm_talk | 앱이 엔진 제어기와 통신되는지 | 1 | s_nostart,s_nocrank,s_stall,immo | - | 키를 켜고 고장코드 검색을 해서 엔진 제어기가 답하는지 봐요. 다른 제어기는 답하는데 엔진만 조용하면 전원이나 접지예요
@@ -1779,7 +1779,7 @@ cold_match | 하룻밤 세운 뒤 온도 비교 | 1 | ect,thermo,rich,s_hardstar
 > ect = 냉각수온이 혼자 달라요 | ect:3.4 thermo:-1
 > iat = 흡기 온도가 혼자 달라요 | _sensor@iat:3.2
 > ok = 서로 비슷해요 | ect:-2.6 _sensor@iat:-2.2
-o2_snap | 급가속해서 앞 산소센서 반응 보기 | 1 | o2front,rich,lean,s_fuel,cat,fimb | 불꽃 special=snap | 데워진 공회전에서 시작해요. 앱이 말하면 기어를 P 에 두고 페달을 짧게 콱 밟았다 떼기를 세 번 해 주세요
+o2_snap | 급가속해서 앞 산소센서 반응 보기 | 1 | o2front,rich,lean,s_fuel,cat,fimb,misfire | 불꽃 special=snap | 데워진 공회전에서 시작해요. 앱이 말하면 기어를 P 에 두고 페달을 짧게 콱 밟았다 떼기를 세 번 해 주세요
 > slow = 농후·희박을 늦게 따라와요 | o2f:3.2 _wire@o2front:0.4
 > stuck = 값이 거의 안 움직여요 | o2f:2 _wire@o2front:1.8
 > ok = 빠르게 오가요 | o2f:-3 _wire@o2front:-1.8

@@ -21,9 +21,10 @@ Screens, order and wording follow a workshop scan tool: pick the car → pick a 
 
 - **Parts already replaced** — write "swapped the coil, no change" in the customer note, or open a cause and tap *이미 바꾸거나 고쳐 봤어요*: that part drops down the list and its wiring and control unit move up.
 - **Test-drive watch** — while a passenger watches, the app follows fuel trims, temperatures, voltage, rail pressure, misfires and sensor signals that cut out for a moment, records the moment something goes wrong, says it aloud, and starts the diagnosis from that moment; a connected AI can read the recording too. The app suggests it for faults that come and go. It keeps running with the screen off.
+- **Its own normal** — every diagnosis keeps the healthy warm-idle values of the car on the device. The next one is compared with what this car usually shows, or, for a new car, with healthy cars of the same model, so a drift is noticed even while the reading is still inside the general range.
 - **Photo and voice** — ask with a photo of a spark plug or a connector (needs an AI that reads images), or ask by voice and hear the answer.
 
-**Scored on real repairs.** On 62 published cases that a technician repaired to the end, solved for the first time, the true cause was in the top three 63% of the time, was found by following the app's checks 76% of the time, and no other cause was ever marked as confirmed. These are written cases, not cars on the adapter. Scores per batch and the caveats are in [TESTING.md](docs/TESTING.md#실제로-고친-사례로-잰-진단-실력) (Korean).
+**Scored on real repairs.** On 78 published cases that a technician repaired to the end, solved for the first time, the true cause was in the top three 60% of the time, was found by following the app's checks 72% of the time, and no other cause was ever marked as confirmed. On 66 manufacturer bulletins that name the cause, given only the codes and the maker, it was in the top three 76% of the time (48% in the previous version). These are written cases, not cars on the adapter. Scores per batch and the caveats are in [TESTING.md](docs/TESTING.md#실제로-고친-사례로-잰-진단-실력) (Korean).
 
 The AI sits on top of that evidence. How much it is trusted with depends on the model:
 
@@ -36,7 +37,7 @@ The AI sits on top of that evidence. How much it is trusted with depends on the 
 | Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
 | Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
 
-**Shop notebook.** The app ships 283 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
+**Shop notebook.** The app ships 291 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
 
 Scores on multiple-choice questions written for this project (not the official exam; questions and runner in [`scripts/ai_exam`](scripts/ai_exam)):
 
@@ -52,8 +53,9 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 ### Scan tool
 
 - **Code scan** — generic OBD-II (stored / pending / permanent) plus the other control units of the car (ABS, airbag, gearbox, body…), using each maker's own addresses and transport: 11- and 29-bit CAN, extended addressing (BMW, Toyota), VW TP 2.0, GMLAN, UDS `0x19` with KWP `0x18` fallback. Scan everything, only the systems you tick, or every address. See [Which cars work](#which-cars-work).
+- **Cheap adapters** — clones lose characters or whole lines when they are busy. An answer is used only when its frame counter, length and checksum add up; a damaged one is asked again, a fault is read twice before it is shown, and a list that could not be read is reported as unread, never as clean.
 - **Vehicle list** — 96 makers and about 2,000 models, searchable in Korean and English. A readable VIN sets the maker and year.
-- **Code details** — meaning, common causes and what to check, freeze frame and counters, links to manufacturer bulletins at NHTSA. A code the app does not know is shown as unknown.
+- **Code details** — meaning, common causes and what to check (9,319 of 9,533 standard codes; other makers' own codes are explained by their published title only), freeze frame and counters, links to manufacturer bulletins at NHTSA. A code the app does not know is shown as unknown.
 - **Live data** — every PID the car supports (including multi-value ones such as wide-band O2, DPF, VGT and rail pressure targets), as text, bars, single graphs or one overlay; pin, pause and scrub, markers, wiggle test, CSV recording and replay, and a 10-second sensor diagnosis with separate rules for diesel.
 - **OBD-II** — emissions inspection pre-check, monitors, freeze frame, Mode 06 with misfire counts per cylinder, calibration IDs.
 - **Extended sensors** — manufacturer items from the community [OBDb](https://github.com/OBDb) definitions, a finder that searches for items that answer and guesses their meaning, and your own items with a formula. Read requests only; any of them can go into the live graph.
@@ -110,7 +112,7 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 ## Build and test
 
 ```bash
-gradle :core:selfTest          # about 590 checks against the simulated ELM327 + car
+gradle :core:selfTest          # about 650 checks (5 minutes) against the simulated ELM327 + car
 gradle :app:assembleDebug      # APK (CI does this on every push — see Actions)
 bash scripts/walk.sh           # taps through the app on an emulator, tablet and phone size (the Walk workflow)
 bash scripts/bt.sh             # pairs and links over real Bluetooth with two virtual adapters (the Bluetooth workflow)

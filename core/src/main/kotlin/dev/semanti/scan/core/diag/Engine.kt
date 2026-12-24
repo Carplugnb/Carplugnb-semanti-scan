@@ -216,6 +216,11 @@ object Ranker {
                 explains.getOrPut(key) { mutableSetOf() } += f.id
             }
         }
+        // 디젤은 흡기에 진공이 없어요. 공기가 새는 곳은 과급 호스와 인터쿨러예요
+        if (s.facts.kind == EngineKind.DIESEL && p.codes.isNotEmpty()) prior.remove("vleak")?.let { v -> prior.merge("boostleak", v * 0.7, Double::plus); explains.getOrPut("boostleak") { mutableSetOf() } += explains.remove("vleak").orEmpty() }
+        // 손님이 "고친 뒤부터"라거나 새로 단 장치가 있다고 하면, 묶음에 없어도 후보에 넣어요
+        val heard = kb.heard(s.facts.note)
+        prior.values.sum().let { all -> ANYWHERE.forEach { (k, share) -> if (k !in prior && heard.any { (it.effects[k] ?: 0.0) >= 0.5 }) prior[k] = all * share } }
         // 이 차에 없는 부품은 빼요(경유차의 점화플러그, 휘발유차의 고전압 배터리)
         // 고전압 코드가 떴으면 엔진 종류를 잘못 짚었어도 고전압 부품이 있는 차예요
         val drop = absent(s.facts.kind) - (if (p.families.any { f -> f.causes.keys.count { it in HV_ONLY } >= 1 && f.id !in LOOSE_HV }) HV_ONLY else emptySet())
@@ -225,7 +230,7 @@ object Ranker {
         val follow = Cluster.followNote(p, s.problems)
         if (follow != null) prior["follow"] = prior.values.sum() * 0.8
         // 이 문제의 후보와 상관있는 근거만 남겨요
-        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + Usual.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val ev = (heard.map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + Usual.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
         val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.test(a.testId)?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
 
         val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()
@@ -270,6 +275,9 @@ object Ranker {
     fun absent(k: EngineKind): Set<String> = when (k) {
         EngineKind.DIESEL -> SPARK_ONLY + HV_ONLY + VACUUM; EngineKind.GASOLINE, EngineKind.LPG -> DIESEL_ONLY + HV_ONLY; EngineKind.HYBRID, EngineKind.UNKNOWN -> DIESEL_ONLY; EngineKind.EV -> SPARK_ONLY + DIESEL_ONLY + ENGINE_ONLY }
 
+    /** 어느 고장에서나 까닭이 될 수 있는 것 → 손님 말에 나왔을 때 처음 주는 몫 */
+    private val ANYWHERE = mapOf("wrongpart" to 0.04, "aftm" to 0.04)
+
     /** 묶음 바깥 사정에서 오는 근거 */
     private fun extra(p: Problem, s: DiagSession, cyls: List<Int>): List<Ev> = buildList {
         val other = s.problems.filter { it.id != p.id }.flatMap { it.families }.map { it.id }.toSet()
@@ -292,7 +300,7 @@ object Ranker {
         val prob = softmax(score); val h = entropy(prob.values).coerceAtLeast(1e-6); val f = s.facts
         val ids = p.families.map { it.id }.toSet()
         // 공개 사전으로 만든 묶음은 시험 목록에 이름이 없어요. 그 원인을 확인해 주는 시험을 찾아 써요
-        val loose = p.families.filter { it.id.startsWith("g_") }.flatMap { x -> val sum = x.causes.values.sum(); x.causes.filter { (k, w) -> !k.startsWith("_") && w >= 0.12 * sum }.keys }.filter { it in score }.toSet()
+        val loose = p.families.filter { it.id.startsWith("g_") }.flatMap { x -> val sum = x.causes.values.sum(); x.causes.filter { (k, w) -> !k.startsWith("_") && w >= 0.12 * sum }.keys }.filter { it in score }.toSet() + ANYWHERE.keys.filter { k -> k in score && p.families.none { k in it.causes } }
         fun fits(t: DiagTest) = t.families.any { it in ids } || (loose.isNotEmpty() && !t.anyScoped && t.outcomes.any { o -> o.effects.any { (k, w) -> w >= 2.4 && k in loose } })
         // 배선·센서처럼 묶음마다 따로 있는 부품은 시험도 묶음마다 따로 해요(의심이 큰 묶음 둘까지)
         val scopedFams = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.filterValues { it >= 0.10 }.entries.sortedByDescending { it.value }.take(2).map { it.key }
