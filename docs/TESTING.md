@@ -58,6 +58,7 @@ CI already taps through every screen and every bottom key on the demo vehicle (W
 | 26-1 | 손님 말에 "코일 갈았는데 그대로"처럼 이미 바꾼 부품 적기, 또는 원인을 펼쳐 '이미 바꾸거나 고쳐 봤어요' | — | 그 부품이 뒤로 밀리고 배선·제어기가 앞으로 옴 | |
 | 26-2 | 시운전 감시를 켜고 평소에 이상한 상황까지 달리기 | 주행(동승자가 봄) | 달리는 동안 이상한 순간이 저절로 적히고, 끝나면 'AI 진단'으로 이어짐. 멀쩡한 차에서 자꾸 뜨면 그 항목 이름을 적기 | |
 | 26-3 | 시운전 감시 중 화면을 끄거나 다른 앱으로 가기 | 주행(동승자가 봄) | 알림이 남아 있고 계속 읽음. 알림의 '끝내기'로 멈춤 | |
+| 26-4 | 차가 움직이기 시작하면 화면이 가려지는지, 멈추면 다시 보이는지. '운전자가 아니에요'도 눌러 보기 | 주행(동승자가 봄) | 시속 5km 를 넘으면 어두운 화면으로 바뀌고, 멈추면 보던 화면으로 돌아옴. 가린 동안에도 녹화와 시운전 감시가 이어짐 | |
 
 ## 쓸 AI
 
@@ -140,8 +141,8 @@ CI already taps through every screen and every bottom key on the demo vehicle (W
 2. 끝나면 환경설정 › 현장 기록 › **기록 보내기** → 공유 창에서 Claude 앱을 골라 채팅에 첨부해요.
 3. 요약에는 기기·어댑터·차 정보, 명령별 평균·최대 응답 시간과 오류 수, 오류·시점 표시·캡처 앞뒤 통신, 앱 꺼짐 기록이 들어가요. 더 필요하면 **원본 전체**(zip)를 보내요.
 
-비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 들어가요. 공개 이슈에 올릴 때는 차대번호 뒷자리를 가려 주세요.
-Passwords, API keys, plate numbers and memos are never included; the VIN is. Mask it before posting to a public issue.
+비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 뒤 6자리를 가려요.
+Passwords, API keys, plate numbers and memos are never included, and the last six VIN characters are hidden.
 
 ## 실제로 고친 사례로 잰 진단 실력
 

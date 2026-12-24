@@ -315,7 +315,7 @@ private fun LogPane(activity: MainActivity) {
         TableHead { HeadCell("기록", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "모인 기록", "${size / 1024}KB", note = "최대 약 8MB, 오래된 것부터 지워져요")
         TableRow(1, minHeight = 56.dp) { Column(Modifier.weight(1f)) { Text("기록 남기기"); Text("차와 주고받은 통신과 앱에서 일어난 일을 이 기기에만 남겨요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(on, { on = it; s.fieldLog = if (it) "1" else "0"; FieldLog.enabled = it }) }
-        Note("차에서 이상한 순간에 위쪽 카메라 단추를 누르면 그 시점이 기록에 표시돼요. 끝나고 '기록 보내기'를 누르세요. 비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 들어가요.")
+        Note("차에서 이상한 순간에 위쪽 카메라 단추를 누르면 그 시점이 기록에 표시돼요. 끝나고 '기록 보내기'를 누르세요. 비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 뒤 6자리를 가려요.")
     }
 }
 

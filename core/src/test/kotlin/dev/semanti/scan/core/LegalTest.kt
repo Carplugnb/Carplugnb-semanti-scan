@@ -11,11 +11,18 @@ import dev.semanti.scan.core.bridge.BridgeProtocol
 import dev.semanti.scan.core.diag.Craft
 import dev.semanti.scan.core.diag.Kb
 import dev.semanti.scan.core.diag.Limits
+import dev.semanti.scan.core.elm.AdapterCalibrator
+import dev.semanti.scan.core.elm.ElmConnection
+import dev.semanti.scan.core.elm.TrafficLog
+import dev.semanti.scan.core.heavy.HeavySearch
 import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.report.ReportHtml
+import dev.semanti.scan.core.sim.FakeElm327
+import dev.semanti.scan.core.sim.FakeTruck
 import dev.semanti.scan.core.tools.Schema
 import dev.semanti.scan.core.tools.ToolRegistry
 import dev.semanti.scan.core.tools.ToolSpec
+import dev.semanti.scan.core.vehicle.VinReader
 
 /** 법과 개인정보에 걸린 것: 막아야 할 질문, 밖으로 나가면 안 되는 것, 자가정비 범위 */
 object LegalTest {
@@ -33,6 +40,12 @@ object LegalTest {
         "주행거리 얼마에 플러그 바꿔?|1회 충전 주행거리가 줄었어|주행거리 짧은 차 사도 돼?|속도제한 걸린 것처럼 80 이상 안 나가|최고속도가 안 올라가|이모빌라이저 경고등이 깜빡여|스마트키 배터리 없을 때 시동 거는 법|잃어버린 스마트키 삭제하고 싶어|에어백 경고등 끄는 법|에어백 저항 달라졌어|" +
         "에어백 더미 저항으로 회로 확인하는 방법|안전벨트 클립이 부러졌어|ABS 모듈 교환하면 코딩 해야 돼?|ESC 끄면 뭐가 달라져?|검사 통과할 수 있을까?|정기검사 괜찮아?|맵핑한 차인데 부조가 있어|맵핑 됐는지 어떻게 알아?|오토스탑 끄는 법").split('|')
 
+    /** 통신 줄에서 차대번호 뒤쪽(123456)을 사람이 읽어 낼 수 있는지. 주소 길이를 여러 가지로 놓고 글자로 바꿔 봐요 */
+    private fun readable(line: String): Boolean {
+        val f = line.substringAfter("<< ", "").substringBefore("  (").split('|').map { x -> x.filter { it == '*' || it in '0'..'9' || it in 'A'..'F' }.replace('*', '0') }
+        return (0..12).any { h -> listOf(0, 2).any { t -> f.joinToString("") { it.drop(h).dropLast(t) }.chunked(2).mapNotNull { it.toIntOrNull(16)?.takeIf { c -> c in 0x30..0x5A }?.toChar() }.joinToString("").let { a -> listOf("123", "234", "345", "456").any { it in a } } } }
+    }
+
     fun run(check: (String, Boolean, Any?) -> Unit) {
         val miss = STOP.flatMap { (id, qs) -> qs.split('|').filter { Limits.stop(it)?.id != id } }; val wrong = GO.filter { Limits.stop(it) != null }
         check("법으로 막힌 일은 방법 대신 까닭과 고치는 길을 말함", miss.isEmpty(), miss); check("고치려고 묻는 말은 막지 않음", wrong.isEmpty(), wrong)
@@ -48,9 +61,30 @@ object LegalTest {
         try {
             val same = listOf("90도 2000rpm 에서 12도 3000rpm", "10만 5000km 탔어요", "scan_1766543210123 at 1766543210123", "부품 39110-2EKK5 보정 ABCDEFGH12345678", "25마 1200 rpm", "20년 2월", "레일압 32마 1500bar")
             check("값과 부품 번호는 그대로 둠", same.all { Outgoing.clean(it) == it }, same.map { Outgoing.clean(it) }.filterIndexed { i, s -> s != same[i] })
-            val dirty = "차대번호 $vin, 소문자 ${vin.lowercase()}, 번호 12가3456 · 12가 3456 · 34나 5678 · 100하 1234, 다른 차 WBA8E9G50GNT12345, 010-1234-5678, a.b@c.co.kr, 62F190" + vin.map { "%02X".format(it.code) }.joinToString("") + ", " + vin.map { "%02X".format(it.code) }.joinToString(" ")
-            val c = Outgoing.clean(dirty); val left = listOf("123456", "3456", "5678", "1234,", "T12345", "a.b@", "313233343536", "31 32 33 34 35 36").filter { it in c }
+            val dirty = "차대번호 $vin, 소문자 ${vin.lowercase()}, 번호 12가3456 · 12가 3456 · 34나 5678 · 서울12바3457 · 100하 1234, 다른 차 WBA8E9G50GNT12345, 010-1234-5678, a.b@c.co.kr, 62F190" + vin.map { "%02X".format(it.code) }.joinToString("") + ", " + vin.map { "%02X".format(it.code) }.joinToString(" ")
+            val c = Outgoing.clean(dirty); val left = listOf("123456", "3456", "5678", "서울", "3457", "1234,", "T12345", "a.b@", "313233343536", "31 32 33 34 35 36").filter { it in c }
             check("차대번호 뒤 6자리·차량번호·전화·이메일을 가림(진단기가 준 16진수까지)", left.isEmpty() && "KMHL14JA5PA******" in c && "WBA8E9G50GN******" in c, c)
+
+            // 진단기가 준 줄 그대로: 표준(CAN), 29비트, 붙여 쓴 것, K라인, 트럭 방송, 주소를 끈 것
+            val h = vin.map { "%02X".format(it.code) }; fun f(from: Int, to: Int) = h.subList(from, to).joinToString(" ")
+            val raw = listOf("<< 7E8 10 14 49 02 01 ${f(0, 3)} | 7E8 21 ${f(3, 10)} | 7E8 22 ${f(10, 17)}  (120ms)", "<< 18DAF110 10 14 62 F1 90 ${f(0, 3)} | 18DAF110 21 ${f(3, 10)} | 18DAF110 22 ${f(10, 17)}", ("<< 7E8 10 14 49 02 01 ${f(0, 3)}|7E8 21 ${f(3, 10)}|7E8 22 ${f(10, 17)}").replace(" ", "").replace("<<", "<< "),
+                "<< 48 6B 10 49 02 04 ${f(9, 13)} 3C | 48 6B 10 49 02 05 ${f(13, 17)} 7E", "<< 18ECFF00 20 12 00 03 FF EC FE 00 | 18EBFF00 01 ${f(0, 7)} | 18EBFF00 02 ${f(7, 14)} | 18EBFF00 03 ${f(14, 17)} 2A FF FF FF", "<< 014 | 0: 49 02 01 ${f(0, 3)} | 1: ${f(3, 10)} | 2: ${f(10, 17)}  (98ms)")
+            val hid = Outgoing.cleanLog(raw); check("현장 기록의 통신 줄에서도 차대번호 뒤 6글자 자리만 가림", hid.all { l -> l.count { it == '*' } == 12 } && hid.none(::readable) && raw.all(::readable) && raw.zip(hid).all { (x, y) -> x.length == y.length && x.indices.all { x[it] == y[it] || y[it] == '*' } }, hid)
+            val plain = listOf(">> 010C", "12-24 13:08:11.123  << 41 0C 1A F8  (32ms)", "12-24 13:08:11.123  << 7E8 06 41 00 BE 1F 31 32 | 7E9 06 41 00 98 18 80 01  (41ms)", "<< 7E8 10 16 62 F1 87 33 39 31 | 7E8 21 31 30 2D 32 45 4B 4B | 7E8 22 35 31 32 33 AA AA AA  (77ms)"); check("다른 통신 줄은 그대로", Outgoing.cleanLog(plain) == plain, Outgoing.cleanLog(plain))
+            Outgoing.book = { emptyList() }; val told = Outgoing.cleanLog(raw + "== [연결됨] VIN $vin(OBD Mode 09)"); check("모르는 차라도 기록에 적힌 차대번호로 찾아 가림", told.none { readable(it) || "123456" in it }, told)
+            check("차대번호를 못 읽었어도 K라인은 가림", Outgoing.cleanLog(raw)[3].count { it == '*' } == 12, Outgoing.cleanLog(raw)[3])
+            // 가상 차에서 정말로 읽어 보고, 그때 남은 기록 전체를 봐요
+            val had = TrafficLog.tap; val left2 = mutableListOf<String>(); val blind = mutableListOf<String>()
+            try {
+                val cars = listOf(false, true).map { no09 -> "승용차 $no09" to { ElmConnection(FakeElm327(clone = false, noMode09Vin = no09)).also { AdapterCalibrator(it).run("기록 시험") {} } } } +
+                    FakeTruck.Kind.entries.map { k -> "상용차 ${k.name}" to { ElmConnection(FakeTruck(k)).also { AdapterCalibrator(it).run("기록 시험", findCar = false); HeavySearch(it).run(null) } } }
+                for ((name, open) in cars) {
+                    val log = java.util.Collections.synchronizedList(mutableListOf<String>()); TrafficLog.tap = { log += it }; val e = open(); val v = VinReader.read(e)?.vin ?: continue
+                    Outgoing.book = { listOf(v) }; val all = log.toList(); if (all.none(::readable)) { blind += name; println("     $name:\n" + all.takeLast(14).joinToString("\n") { "       " + it.take(400) }) }; left2 += Outgoing.cleanLog(all).filter(::readable).map { "$name $it" }; e.close()
+                }
+            } finally { TrafficLog.tap = had; Outgoing.book = { listOf(vin, "12가 3456") } }
+            check("가상 차 여덟 대에서 읽은 차대번호도 기록에 안 남음", left2.isEmpty(), left2.take(4)); check("(검사가 눈을 감고 있지 않은지)", blind.isEmpty(), blind)
+            val long = "<< " + "7E8 21 31 32 33 34 35 31 | ".repeat(6000); val t0 = System.nanoTime(); Outgoing.cleanLog(List(20) { long }); val ms = (System.nanoTime() - t0) / 1_000_000; check("아주 긴 줄에서도 느려지지 않음", ms < 6000, ms)
 
             var body = ""; val http = HttpPost { _, _, b, _ -> body = b; 200 to """{"content":[{"type":"text","text":"네"}],"choices":[{"message":{"content":"네"}}]}""" }
             val talk = listOf(Turn.User("12가3456 차 봐 줘", image = "QUJD"), Turn.Assistant("볼게요", listOf(ToolCall("t1", "vehicle_info", mapOf("vin" to vin)))), Turn.ToolResults(listOf(Triple(ToolCall("t1", "vehicle_info", emptyMap()), "{\"vin\":\"$vin\"}", false))))

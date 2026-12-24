@@ -106,7 +106,7 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 ## Privacy and law
 
 - Plates, VINs and records stay on the device. Nothing reaches the author; there are no ads and no analytics, and nothing goes into Google backup.
-- Text sent to the Claude API or the Claude app has the last six VIN characters, plates, phone numbers and e-mail addresses hidden (`Outgoing`). Photos are not altered.
+- Text sent to the Claude API or the Claude app has the last six VIN characters, plates, phone numbers and e-mail addresses hidden (`Outgoing`). Exported field logs hide the last six VIN characters too, also inside the raw frames. Photos are not altered.
 - The app lists what leaves the device, when and to whom, under 환경설정 › 앱 정보 › 개인정보.
 - The laws the app was checked against, and what still needs a person, are in [docs/LEGAL.md](docs/LEGAL.md) (Korean). It is not legal advice.
 

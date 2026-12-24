@@ -2,7 +2,9 @@ package dev.semanti.scan
 
 import android.content.Context
 import android.os.Build
+import dev.semanti.scan.core.agent.Outgoing
 import dev.semanti.scan.core.elm.TrafficLog
+import dev.semanti.scan.core.util.LogSummary
 import java.io.File
 import java.io.FileWriter
 import java.text.SimpleDateFormat
@@ -17,7 +19,7 @@ import java.util.zip.ZipOutputStream
  *  - 어댑터와 주고받은 모든 명령·응답(걸린 시간 포함), 앱에서 일어난 일(연결·스캔·화면 이동·캡처·마커), 앱이 꺼진 이유를 태블릿 안 파일에 남겨요.
  *  - 파일은 4MB 두 개를 번갈아 써요(약 8MB). 밖으로는 사용자가 '기록 보내기'를 누를 때만 나가요.
  *  - 보내기는 요약 텍스트(오류 앞뒤·명령별 응답 시간 통계·사건) 하나로 만들어 Claude 채팅에 바로 붙일 수 있게 해요.
- *  - 비밀번호·API 키는 기록하지 않아요(통신은 차와 어댑터 사이의 OBD 명령뿐).
+ *  - 비밀번호·API 키는 기록하지 않아요(통신은 차와 어댑터 사이의 OBD 명령뿐). 차대번호는 기기 안에만 그대로 남고, 보낼 때 뒤 6자리를 가려요.
  */
 object FieldLog {
     private const val MAX = 4L * 1024 * 1024
@@ -78,19 +80,20 @@ object FieldLog {
 
     private fun allLines(): List<String> {
         flush()
-        return listOf("log-prev.txt", "log-current.txt").map { File(dir, it) }.filter { it.exists() }.flatMap { it.readLines() }
+        return Outgoing.cleanLog(listOf("log-prev.txt", "log-current.txt").map { File(dir, it) }.filter { it.exists() }.flatMap { it.readLines() })
     }
 
     /** Claude 채팅에 붙이기 좋은 요약 한 장 */
-    fun summary(info: String): String =
-        dev.semanti.scan.core.util.LogSummary.summarize(allLines(), info, crashes().takeLast(3).map { it.name to it.readText() }, ts.format(Date()))
+    fun summary(info: String, lines: List<String> = allLines()): String =
+        LogSummary.summarize(lines, Outgoing.clean(info), crashes().takeLast(3).map { it.name to Outgoing.clean(it.readText()) }, ts.format(Date()))
 
-    /** 원본 전체(zip): 통신 파일 2개 + 꺼짐 기록 + 요약 */
+    /** 원본 전체(zip): 통신 기록 + 꺼짐 기록 + 요약 */
     fun zipTo(out: File, info: String) {
-        val s = summary(info)
-        ZipOutputStream(out.outputStream()).use { z ->
+        val lines = allLines(); val s = summary(info, lines)
+        ZipOutputStream(out.outputStream().buffered()).use { z ->
             z.putNextEntry(ZipEntry("요약.txt")); z.write(s.toByteArray()); z.closeEntry()
-            dir.listFiles()?.sortedBy { it.name }?.forEach { f -> z.putNextEntry(ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
+            z.putNextEntry(ZipEntry("log.txt")); lines.forEach { z.write((it + "\n").toByteArray()) }; z.closeEntry()
+            crashes().forEach { f -> z.putNextEntry(ZipEntry(f.name)); z.write(Outgoing.clean(f.readText()).toByteArray()); z.closeEntry() }
         }
     }
 }

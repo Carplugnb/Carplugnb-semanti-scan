@@ -584,7 +584,7 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("adapter_log", "통신 기록",
             "Show the last raw ELM327 traffic lines (commands and replies) for debugging odd results.",
-            Schema.obj("lines" to Schema.int("How many lines (max 200)", 1, 200))) { a -> elm().log.tail((a.int("lines") ?: 40).coerceIn(1, 200)) })
+            Schema.obj("lines" to Schema.int("How many lines (max 200)", 1, 200))) { a -> dev.semanti.scan.core.agent.Outgoing.cleanLog(elm().log.tail((a.int("lines") ?: 40).coerceIn(1, 200))) })
 
         return reg
     }
