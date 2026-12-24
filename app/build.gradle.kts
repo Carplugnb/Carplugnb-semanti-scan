@@ -40,8 +40,8 @@ android {
         }
     }
     if (testRelease) testBuildType = "release"
-    // 배포할 때는 -Pabi=arm64-v8a: 태블릿·폰은 모두 이거예요. 기기 안 AI 라이브러리가 나머지 하나(에뮬레이터용 x86_64)까지 넣으면 27MB 가 늘어요
-    project.findProperty("abi")?.let { defaultConfig.ndk.abiFilters += it.toString() }
+    // 배포할 때는 -Pabi=arm64-v8a,armeabi-v7a: 폰·태블릿에 쓰는 두 가지예요(오래된 32비트 기기는 기기 안 AI 만 안 돼요). 에뮬레이터용 x86_64 까지 넣으면 기기 안 AI 라이브러리 때문에 27MB 가 늘어요
+    project.findProperty("abi")?.let { defaultConfig.ndk.abiFilters += it.toString().split(",") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
