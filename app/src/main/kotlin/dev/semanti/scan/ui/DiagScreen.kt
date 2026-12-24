@@ -229,9 +229,10 @@ private fun NothingPane(st: DiagRunner.State) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 읽은 게 없으면 '이상 없음'이라고 하지 않아요
-                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
+                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.missed.isNotEmpty() -> "읽은 곳에는 고장코드가 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
                 Text(when { f == null || f.quiet -> "그래서 이상이 있는지 아직 알 수 없어요. 키 ON(시동)과 진단기를 확인하고 다시 측정하거나, 느껴지는 증상을 골라 주세요."
                     f.idle.isEmpty() -> "센서값은 읽지 못했어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; f.odd.isNotEmpty() -> "아직 코드가 뜰 만큼은 아니에요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                if (f != null && f.missed.isNotEmpty()) Text("${f.missed.take(4).joinToString()}${if (f.missed.size > 4) " 등 ${f.missed.size}곳" else ""}의 고장코드는 끝까지 못 읽었어요. 여기에 고장이 있을 수 있으니 고장코드 화면에서 재검색해 보세요.", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                 if (f != null && !f.idle.isEmpty()) f.odd.forEach { x -> Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(x.item, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); LevelText(x.level, Modifier) }
                     Text(x.evidence, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(x.detail, style = MaterialTheme.typography.bodyLarge)

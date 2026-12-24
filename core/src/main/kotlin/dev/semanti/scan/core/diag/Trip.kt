@@ -92,9 +92,12 @@ class TripWatch(private val kind: EngineKind) {
     }
     private fun w(vararg p: Pair<String, Double>) = mapOf(*p)
 
+    private var shakyAt = -99.0
+    /** 진단기가 방금 글자를 흘렸어요. 잠깐은 값이 튀어도 차 탓으로 보지 않아요 */
+    fun shaky(t: Double) { shakyAt = t }
     /** 정상과 다른 값으로 한 번 튀었다가 바로 돌아왔는지(가운데 값만 이상) */
     private fun glitch(k: String, t: Double, v: Double, limit: Double, within: Double = 3.0): Double? {
-        val q = three.getOrPut(k) { ArrayDeque() }; q.addLast(t to v); if (q.size > 3) q.removeFirst(); if (q.size < 3) return null
+        val q = three.getOrPut(k) { ArrayDeque() }; q.addLast(t to v); if (q.size > 3) q.removeFirst(); if (q.size < 3 || t - shakyAt < 6) return null
         val (a, b, c) = q.toList(); val d1 = b.second - a.second; val d2 = c.second - b.second
         return if (c.first - a.first <= within && abs(d1) > limit && abs(d2) > limit && d1 * d2 < 0 && abs(c.second - a.second) < limit * 0.6) b.second else null
     }
@@ -138,7 +141,7 @@ class TripWatch(private val kind: EngineKind) {
             if (held("v_low", 10.0, t, on && x < 12.2)) out += hit("volt_low", "달리는데 충전 전압이 모자라요", "%.1fV".format(real), "volt", w("alt" to 1.4, "belt" to 0.8, "hvsupply" to 1.2, "ground" to 0.4, "batt" to -0.2), listOf("ecu_voltage", "rpm"), true)
             if (held("v_high", 3.0, t, on && x > 15.4)) out += hit("volt_high", "충전 전압이 너무 높아요", "%.1fV".format(real), "overv", w("alt" to 2.0, "ibs" to 0.4), listOf("ecu_voltage", "rpm"), true)
             val q = three.getOrPut("volt") { ArrayDeque() }; q.addLast(t to x); if (q.size > 2) q.removeFirst()
-            if (on && q.size == 2 && q[1].first - q[0].first < 0.8 && abs(q[1].second - q[0].second) > 1.5) { jumps.addLast(t); while (jumps.isNotEmpty() && t - jumps.first() > 20) jumps.removeFirst()
+            if (on && t - shakyAt > 6 && q.size == 2 && q[1].first - q[0].first < 0.8 && abs(q[1].second - q[0].second) > 1.5) { jumps.addLast(t); while (jumps.isNotEmpty() && t - jumps.first() > 20) jumps.removeFirst()
                 if (jumps.size >= 3) { jumps.clear(); out += hit("volt_jump", "전압이 순간순간 튀어요", "1.5V 넘게", "volt", w("ground" to 1.4, "alt" to 0.9, "_wire" to 0.3), listOf("ecu_voltage", "rpm")) } } }
 
         // 연료 보정(공연비 제어 중일 때만)

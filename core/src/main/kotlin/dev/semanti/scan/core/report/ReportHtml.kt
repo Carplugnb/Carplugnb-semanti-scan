@@ -36,7 +36,7 @@ tr+tr>td,tr+tr>th{border-top:2px solid #fff}th{font-weight:600;color:#55555c;whi
         val fault = systems.count { it.str("state") == "고장" }; fun n(s: String) = systems.count { it.str("state") == s }
         // 답이 없었던 차를 '고장코드 없음'이라고 적지 않아요. 못 읽었거나 안 본 시스템도 숨기지 않아요
         val sum = if (dev.semanti.scan.core.history.ScanHistory.silent(report)) "<span class=bad>차가 답하지 않아 판정할 수 없어요</span>"
-            else (if (fault + obd.size == 0) "<span class=ok>고장코드 없음</span>" else "<span class=bad>고장 시스템 $fault · 표준 OBD 코드 ${obd.size}</span>") + " · 응답 시스템 ${n("고장") + n("정상") + n("읽기 실패")}" + listOf("읽기 실패", "검색 안 함").filter { n(it) > 0 }.joinToString("") { " · $it ${n(it)}" }
+            else (if (fault + obd.size == 0) "<span class=ok>고장코드 없음</span>" else "<span class=bad>고장 시스템 $fault · 표준 OBD 코드 ${obd.size}</span>") + " · 응답 시스템 ${n("고장") + n("정상") + n("읽기 실패")}" + listOf("읽기 실패", "검색 안 함").filter { n(it) > 0 }.joinToString("") { " · $it ${n(it)}" } + if (report["obdUnread"].arr().isEmpty()) "" else " · 표준 OBD 코드는 끝까지 못 읽음"
         sb.append("<tr><th>요약</th><td>$sum</td></tr></table>")
 
         sb.append("<h2>시스템별 결과</h2><table><tr><th>시스템</th><th>주소</th><th>상태</th><th>고장코드</th></tr>")

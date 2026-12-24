@@ -121,7 +121,7 @@ private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?
             else -> "아직 이 시스템을 검색하지 않았어요" to "아래 '재검색'을 눌러 주세요"
         }
     }
-    val err = r.systems.count { it.state == SystemResult.State.ERROR }; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
+    val err = r.missed.size; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
     val answered = r.okCount + r.faultCount
     return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요" + if (Volts.truck) "" else ". 24V 트럭·버스는 차종을 먼저 골라야 통신이 돼요"
         else "고장코드가 없습니다" to listOfNotNull("응답한 시스템 ${answered}개", if (err > 0) "읽기 실패 ${err}개" else null, if (skip > 0) "검색 안 함 ${skip}개" else null).joinToString(" · ")
@@ -212,8 +212,8 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                 (codeView || when (filter) { 1 -> st == SystemResult.State.FAULT || st == SystemResult.State.ERROR; 2 -> st == SystemResult.State.OK; 3 -> st == SystemResult.State.NO_RESPONSE || st == SystemResult.State.SKIPPED; else -> true }) &&
                     (group == null || SystemGroup.of(c.name, c.tx) == group) && matchQ(c) && (focusHex == null || c.tx.equals(focusHex, true))
             }
-            val obdSys = SystemResult("OBD", "표준 OBD (배출가스)", if (r.obdDtcs.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", r.obdDtcs.tidy())
-            val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty()) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || AppGraph.isEngine(focusHex))
+            val obdSys = r.obdSystem(r.obdDtcs.tidy())
+            val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty() || r.obdUnread.isNotEmpty() && !r.silent) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || AppGraph.isEngine(focusHex))
             val now = run.step.removeSuffix(" 고장코드")
             // 칸 표 안에 넣을 때는 표가 이미 여백을 주니까 따로 주지 않아요
             val chips: @Composable (Boolean) -> Unit = { codes ->
@@ -324,7 +324,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 답이 없었거나 못 읽은 시스템을 '고장코드 없음'이라고 하지 않아요
         if (dtcs.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val (big, small) = if (isObd) "고장코드 없음" to "" else emptyText(r, tx)
+            val (big, small) = if (!isObd) emptyText(r, tx) else if (r.obdUnread.isEmpty()) "고장코드 없음" to "" else "고장코드를 읽지 못했어요" to r.obdSystem().note.orEmpty()
             Text(big, style = MaterialTheme.typography.headlineSmall); if (small.isNotBlank()) Text(small, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }

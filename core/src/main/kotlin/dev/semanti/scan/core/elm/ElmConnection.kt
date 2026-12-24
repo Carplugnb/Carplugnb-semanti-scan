@@ -115,7 +115,7 @@ class ElmConnection(
     fun flowTo(tx: String) {
         if (flowControlHeader == tx) return
         val data = fcData; val on = fcUser
-        command("ATFCSH $tx"); if (!data) command("ATFCSD 300000"); if (!on) command("ATFCSM1")
+        setting("ATFCSH $tx"); if (!data) setting("ATFCSD 300000"); if (!on) setting("ATFCSM1")
         flowControlHeader = tx
     }
     private var currentRxFilter: String? = null
@@ -147,6 +147,18 @@ class ElmConnection(
 
     /** 답을 기다리다 포기한 명령이 있는지. 뒤늦게 온 답을 다음 명령의 답으로 읽으면 그 뒤가 전부 어긋나요 */
     private var overdue = false
+    /** 끝 표시('>')를 못 받고 넘어간 명령이 있는지. 뒤늦게 오면 다음 답과 섞이니까 먼저 비워요 */
+    private var missedPrompt = false
+    /** 이 연결에서 답이 깨져 다시 물은 횟수. 한 번이라도 있으면 글자를 흘리는 연결이에요 */
+    @Volatile var hurts = 0; private set
+    /** 바로 앞 물음의 답이 다시 물어도 끝내 온전하지 않았는지. 그럴 땐 '없음'이 아니라 '모름'이에요 */
+    @Volatile var torn = false; private set
+    /** 다시 물어도 계속 깨진 물음이 몇 번 잇달았는지. 차가 꺼졌거나 선이 빠진 거라 더 되묻지 않아요 */
+    private var badRun = 0
+    private var style = LineStyle()
+    /** 되돌려 적기(에코)를 꺼 뒀는지. 껐는데 다시 보이면 어댑터가 저절로 다시 켜진 거예요(시동 걸 때 전압이 떨어지면 그래요) */
+    private var echoAsked = false; private var echoOff = false; private var revives = 0
+    @Volatile var lost = false; private set
     /** 아직 찾는 중이면 멈추게 하고(ELM 은 아무 글자나 받으면 멈춰요) 뒤늦은 답은 버려요 */
     private fun settle() {
         overdue = false
@@ -168,6 +180,7 @@ class ElmConnection(
     /** 명령 하나 보내고 '>' 까지 받기. quiet 면 잘된 것은 통신 기록에 남기지 않아요(5초마다 하는 연결 확인이 기록을 채우지 않게) */
     fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs, quiet: Boolean = false): ElmReply = lock.withLock {
         if (overdue) settle()
+        if (missedPrompt) { missedPrompt = false; val b = ByteArray(256); while (transport.read(b, 30) > 0) { /* 뒤늦게 온 '>' */ } }
         val start = System.nanoTime()
         // 리셋·기본값·프로토콜 바꾸기·흐름 제어 명령 뒤에는 흐름 제어 설정을 다시 보내야 해요
         cmd.uppercase().replace(" ", "").let { u ->
@@ -177,9 +190,11 @@ class ElmConnection(
         send((cmd + "\r").toByteArray(Charsets.US_ASCII))
         val sb = StringBuilder()
         val buf = ByteArray(512)
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = System.currentTimeMillis() + timeoutMs; var heardAt = 0L; val restart = cmd.trim().uppercase().let { it == "ATZ" || it == "ATWS" }
         while (true) {
             val left = deadline - System.currentTimeMillis()
+            // 어댑터는 답을 다 적으면 빈 줄과 '>' 로 끝내요. 빈 줄까지 왔는데 '>' 만 빠졌으면 몇 초씩 기다리지 않고 넘어가요
+            if (heardAt != 0L && !restart && System.currentTimeMillis() - heardAt > 400 && sb.endsWith("\r\r") && sb.any { it > ' ' }) { missedPrompt = true; hurts++; trafficLog.add("== 끝 표시가 빠졌지만 답은 다 왔어요"); break }
             if (left <= 0) {
                 trafficLog.add((if (quiet) ">> $cmd " else "") + "<< (시간 초과) ${sb.toString().trim()}")
                 overdue = true
@@ -188,6 +203,7 @@ class ElmConnection(
             val n = transport.read(buf, minOf(left, 200))
             if (n < 0) { dead = true; throw ElmException("어댑터 연결이 끊겼어요") }
             if (n == 0) continue
+            heardAt = System.currentTimeMillis()
             for (k in 0 until n) {
                 val b = buf[k].toInt() and 0xFF
                 if (b == 0) continue
@@ -195,8 +211,12 @@ class ElmConnection(
             }
             if (sb.indexOf(">") >= 0) break
         }
-        val raw = sb.substring(0, sb.lastIndexOf(">"))
+        val raw = if (missedPrompt) sb.toString() else sb.substring(0, sb.lastIndexOf(">"))
         val lines = clean(raw, cmd)
+        val back = raw.split('\r', '\n').any { it.replace(" ", "").uppercase() == cmd.replace(" ", "").uppercase() }
+        // 에코 끄기를 못 알아듣는 어댑터도 있으니, 정말 꺼진 걸 본 뒤부터만 믿어요
+        if (echoAsked && !echoOff && !back && cmd.length >= 4 && lines.isNotEmpty() && !cmd.uppercase().startsWith("ATE")) echoOff = true
+        if (rebooted(raw, cmd, back)) { lost = true; trafficLog.add("== 진단기가 저절로 다시 켜진 것 같아요") }
         val elapsed = (System.nanoTime() - start) / 1_000_000
         if (!quiet) trafficLog.add("<< " + lines.joinToString(" | ") + "  (${elapsed}ms)")
         val c = cmd.replace(" ", "").uppercase()
@@ -208,18 +228,54 @@ class ElmConnection(
     private fun track(c: String) {
         when {
             c == "ATZ" || c == "ATD" || c == "ATWS" -> {
-                currentHeader = null; currentPriority = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
+                echoAsked = false; echoOff = false; lost = false; style = LineStyle(); currentHeader = null; currentPriority = null; currentRxFilter = null; currentTimeoutHex = null; currentAdaptive = null
                 rxPristine = true; rxCleared = false; rxProofPending = false; noDataRun = 0; raw = false; fcUser = false; fcData = false
             }
             c.startsWith("ATCRA") && c.length > 5 || c.startsWith("ATCF") || c.startsWith("ATCM") -> { rxPristine = false; rxCleared = false; rxProofPending = false }
             c.startsWith("ATFCSM") -> fcUser = !c.endsWith("0")
             c.startsWith("ATFCSD") -> fcData = c == "ATFCSD300000"
+            c == "ATE0" -> echoAsked = true; c == "ATE1" -> { echoAsked = false; echoOff = false }
             c == "ATAT1" -> currentAdaptive = true
             c.startsWith("ATAT") -> currentAdaptive = if (c == "ATAT0") false else null
         }
     }
 
     private fun accepted(r: ElmReply) = r.lines.any { it.trim().uppercase() == "OK" }
+
+    /** 설정 명령 하나. 어댑터는 OK 나 "?" 로 답해요. 그 답이 깨졌으면 다시 보내요(같은 설정을 두 번 해도 달라지는 게 없어요) */
+    fun setting(cmd: String, timeoutMs: Long = profile.commandTimeoutMs): ElmReply {
+        var r = command(cmd, timeoutMs); var n = 0
+        while (n < 2 && r.lines.none { it.trim().uppercase() == "OK" || it.trim() == "?" } && r.lines.all { l -> l.trim().length <= 2 || ElmReply.ERRORS.any { it in l.uppercase() } }) { n++; hurts++; r = command(cmd, timeoutMs) }
+        return r
+    }
+
+    /** 어댑터가 시키지도 않았는데 다시 켜진 흔적: 꺼 둔 에코가 돌아왔거나, 켜질 때 하는 인사가 답에 섞였어요 */
+    private fun rebooted(raw: String, cmd: String, back: Boolean): Boolean {
+        val c = cmd.replace(" ", "").uppercase(); if (!echoOff || revives > 8 || c == "ATZ" || c == "ATWS" || c == "ATD" || c == "ATI") return false
+        val u = raw.uppercase()
+        return "LV RESET" in u || Regex("ELM327 ?V").containsMatchIn(u) || c.length >= 4 && back
+    }
+
+    /** 저절로 다시 켜진 어댑터에 조금 전 설정을 그대로 다시 넣어요. 안 그러면 주소도 헤더도 없이 물어서 남은 제어기가 전부 '응답 없음'이 돼요 */
+    fun revive(): Unit = lock.withLock {
+        if (!lost) return@withLock
+        val h = currentHeader; val f = currentRxFilter; val t = currentTimeoutHex; val slow = currentAdaptive == false; val p = protocol; val fc = flowControlHeader.takeIf { fcUser }; val r = raw; val x = exact; val hm = home
+        trafficLog.add("== [되살리기] 설정을 다시 넣어요"); hurts++; revives++
+        track("ATZ")
+        for (i in 0 until 2) { listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { runCatching { setting(it) } }; if (!lost) break; lost = false }
+        lost = false; currentAdaptive = true; rxPristine = true; exact = false
+        if (p != ObdProtocol.UNKNOWN && p != ObdProtocol.AUTO) {
+            if (p == ObdProtocol.USER_B) command("ATPB 42 01")
+            setting("ATSP${p.code}"); protocol = p; home = hm
+            if (!p.isCan) { command("ATAL"); return@withLock }        // K라인은 제어기를 깨우는 것부터라, 다음에 묻는 쪽이 다시 열어요
+            if (r) { raw = false; enterRaw(p); if (x) exactLength(true) }
+            if (h != null) setHeader(h)
+            if (f != null) { if (f.startsWith("mask:")) f.drop(5).split('/').let { setRxMask(it[0], it[1]) } else if (f.startsWith("raw:")) f.drop(4).split('/').let { rawFilter(it[0], it[1]) } else setRxFilter(f) }
+            if (fc != null) flowTo(fc)
+        }
+        if (t != null) { setting("ATST $t"); currentTimeoutHex = t }
+        if (slow) setAdaptiveTiming(false)
+    }
 
     private fun clean(raw: String, cmd: String): List<String> {
         val compactCmd = cmd.replace(" ", "").uppercase()
@@ -259,14 +315,14 @@ class ElmConnection(
     /** 리셋과 기본 설정만. 차에는 아직 아무것도 보내지 않아요 */
     fun reset(): Unit = lock.withLock {
         version = hello()
-        listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { command(it) }
+        listOf("ATE0", "ATL0", "ATS0", "ATH1", "ATAT1").forEach { setting(it) }
         currentAdaptive = true
     }
 
     /** 통신 방식을 직접 고르기(ATSP). 기억해 둔 헤더·필터는 잊어요 */
     fun select(p: ObdProtocol): Boolean = lock.withLock {
         leaveRaw()
-        if (!accepted(command("ATSP${p.code}"))) return@withLock false
+        if (!accepted(setting("ATSP${p.code}"))) return@withLock false
         forgetState(); protocol = p; true
     }
 
@@ -275,6 +331,7 @@ class ElmConnection(
      * 표준 OBD 는 11비트인데 제어기는 29비트인 차(볼보·GM·폭스바겐 전기차 등)가 있고, 표준 OBD 만 K라인인 차도 있어요.
      */
     fun tune(x29: Boolean) {
+        if (lost) revive()
         val slow = (home ?: protocol).let { it == ObdProtocol.CAN_11_250 || it == ObdProtocol.CAN_29_250 }
         val want = if (x29) (if (slow) ObdProtocol.CAN_29_250 else ObdProtocol.CAN_29_500) else if (slow) ObdProtocol.CAN_11_250 else ObdProtocol.CAN_11_500
         if (protocol != want && !select(want)) throw ElmException("어댑터가 ${want.label} 을 지원하지 않아요")
@@ -287,9 +344,10 @@ class ElmConnection(
      * 어댑터가 ISO-TP 로 풀려고 들면 방송 프레임이 "<DATA ERROR" 로 깨져 나와서 ATCAF0 이 필요해요.
      */
     fun enterRaw(p: ObdProtocol): Boolean = lock.withLock {
+        if (lost) revive()
         if (protocol != p && !select(p)) return@withLock false
         if (!raw) {
-            if (!accepted(command("ATCAF0"))) return@withLock false
+            if (!accepted(setting("ATCAF0"))) return@withLock false
             runCatching { command("ATCFC0") }; raw = true
         }
         true
@@ -298,7 +356,7 @@ class ElmConnection(
     /** 다시 진단(ISO-TP) 모드로 */
     fun leaveRaw(): Unit = lock.withLock {
         if (!raw) return@withLock
-        command("ATCAF1"); runCatching { command("ATCFC1"); command("ATV0") }
+        setting("ATCAF1"); runCatching { command("ATCFC1"); command("ATV0") }
         raw = false; exact = false; forgetState()
     }
 
@@ -310,7 +368,7 @@ class ElmConnection(
     fun rawFilter(filter: String, mask: String): Boolean {
         val key = "raw:$filter/$mask"
         if (currentRxFilter == key) return true
-        val ok = accepted(command("ATCF $filter")) && accepted(command("ATCM $mask"))
+        val ok = accepted(setting("ATCF $filter")) && accepted(setting("ATCM $mask"))
         currentRxFilter = if (ok) key else null
         return ok
     }
@@ -364,13 +422,24 @@ class ElmConnection(
     }
 
     fun refreshProtocol(): ObdProtocol {
-        val r = command("ATDPN")
-        protocol = ObdProtocol.fromDpn(r.lines.firstOrNull().orEmpty())
+        // "A6" 에서 한 글자만 빠져도 "A"(J1939)로 읽혀요. 두 번 같게 나올 때까지 물어요
+        var said = command("ATDPN").lines.firstOrNull().orEmpty().trim()
+        for (i in 0 until 4) { val again = command("ATDPN").lines.firstOrNull().orEmpty().trim(); if (again == said && said.isNotEmpty()) break; said = again }
+        protocol = ObdProtocol.fromDpn(said)
         home = protocol.takeIf { truck == null && it != ObdProtocol.AUTO && it != ObdProtocol.UNKNOWN }
         return protocol
     }
 
-    fun batteryVoltage(quiet: Boolean = false): Double? = command("ATRV", quiet = quiet).lines.firstOrNull()?.trim()?.removeSuffix("V")?.toDoubleOrNull()
+    /** 어댑터가 잰 전압. "12.7V" 에서 글자가 빠지면 "127V"·"2.7V" 가 되니, 모양이 이상하거나 있을 법하지 않은 값이면 다시 재요 */
+    fun batteryVoltage(quiet: Boolean = false): Double? {
+        var last: Double? = null
+        for (i in 0 until 3) {
+            val v = command("ATRV", quiet = quiet).lines.firstOrNull()?.trim()?.uppercase()?.let { VOLT.matchEntire(it) }?.groupValues?.get(1)?.toDoubleOrNull() ?: continue
+            if (v in 6.0..32.0 || last != null && kotlin.math.abs(v - last) < 0.6) return v
+            last = v
+        }
+        return last
+    }
 
     /** CAN 송신 헤더 설정(같으면 생략) */
     fun setHeader(header: String) {
@@ -378,10 +447,10 @@ class ElmConnection(
         // 29비트 ID 8자리를 ATSH 한 번에 받는 건 v2 부터예요. 클론(v1.5)은 "?" 를 돌려주니 맨 앞 바이트(ATCP)와 나머지(ATSH)로 나눠 보내요
         if (header.length == 8) {
             val cp = header.substring(0, 2)
-            val ok = (currentPriority == cp || accepted(command("ATCP $cp"))) && accepted(command("ATSH ${header.substring(2)}"))
+            val ok = (currentPriority == cp || accepted(setting("ATCP $cp"))) && accepted(setting("ATSH ${header.substring(2)}"))
             if (ok) { currentPriority = cp; currentHeader = header; return }
         }
-        val r = command("ATSH $header")
+        val r = setting("ATSH $header")
         if (!r.lines.any { it.uppercase() == "OK" }) throw ElmException("헤더 설정 실패: $header (${r.lines})")
         currentHeader = header
     }
@@ -403,7 +472,7 @@ class ElmConnection(
     fun setRxMask(filter: String, mask: String) {
         val key = "mask:$filter/$mask"
         if (currentRxFilter == key) return
-        command("ATCF $filter"); command("ATCM $mask")
+        setting("ATCF $filter"); setting("ATCM $mask")
         currentRxFilter = key
     }
 
@@ -415,7 +484,7 @@ class ElmConnection(
             return
         }
         if (currentRxFilter == id) return
-        command("ATCRA $id")
+        setting("ATCRA $id")
         currentRxFilter = id
     }
 
@@ -435,15 +504,15 @@ class ElmConnection(
     private fun applyRxReset(m: RxReset, all: Boolean = false): Boolean {
         val x29 = protocol.is29bit
         val ok = when (m) {
-            RxReset.CRA -> accepted(command("ATCRA"))
-            RxReset.AR -> accepted(command("ATAR"))
+            RxReset.CRA -> accepted(setting("ATCRA"))
+            RxReset.AR -> accepted(setting("ATAR"))
             // 표준 OBD 응답 주소만(11bit 7E8~7EF, 29bit 18DAF1xx). 버스 엿보기(all)는 전부 받기
             RxReset.MASK -> when {
-                all -> accepted(command(if (x29) "ATCF 00000000" else "ATCF 000")) && accepted(command(if (x29) "ATCM 00000000" else "ATCM 000"))
-                x29 -> accepted(command("ATCF 18DAF100")) && accepted(command("ATCM 1FFFFF00"))
-                else -> accepted(command("ATCF 7E8")) && accepted(command("ATCM 7F8"))
+                all -> accepted(setting(if (x29) "ATCF 00000000" else "ATCF 000")) && accepted(setting(if (x29) "ATCM 00000000" else "ATCM 000"))
+                x29 -> accepted(setting("ATCF 18DAF100")) && accepted(setting("ATCM 1FFFFF00"))
+                else -> accepted(setting("ATCF 7E8")) && accepted(setting("ATCM 7F8"))
             }
-            RxReset.PIN -> if (all) return false else accepted(command(if (x29) "ATCRA 18DAF110" else "ATCRA 7E8"))
+            RxReset.PIN -> if (all) return false else accepted(setting(if (x29) "ATCRA 18DAF110" else "ATCRA 7E8"))
         }
         if (!ok) rxResetRefused += m
         return ok
@@ -488,8 +557,13 @@ class ElmConnection(
 
     private fun probe0100(): Boolean {
         val wwh = dialect == Dialect.WWH
-        val r = runCatching { command(if (wwh) "22F400" else "0100") }.getOrNull() ?: return false
-        return r.ok && ResponseParser.parse(r.lines, protocol).any { it.data.size >= 2 && (it.data[0].toInt() and 0xFF) == (if (wwh) 0x62 else 0x41) }
+        // 답이 깨져서 못 알아본 것을 '이 방법은 안 통함'으로 적어 두면 다음 연결까지 틀려요. 깨졌으면 한 번 더 물어요
+        for (i in 0 until 2) {
+            val g = runCatching { take(command(if (wwh) "22F400" else "0100")) }.getOrNull() ?: return false
+            if (g.whole.any { it.data.size >= 2 && (it.data[0].toInt() and 0xFF) == (if (wwh) 0x62 else 0x41) }) return true
+            if (!g.shaky) return false
+        }
+        return false
     }
 
     private fun repairFunctional(reinit: Boolean): Boolean {
@@ -538,7 +612,7 @@ class ElmConnection(
         var found: RxReset? = null
         for (m in RxReset.entries) {
             if (m in rxResetRefused) continue
-            if (!accepted(command("ATCRA $decoy"))) break
+            if (!accepted(setting("ATCRA $decoy"))) break
             if (applyRxReset(m) && probe0100()) { found = m; break }
         }
         if (found == null) resetOrder().firstOrNull { applyRxReset(it) }?.let { rxReset = it }
@@ -552,14 +626,14 @@ class ElmConnection(
         val v = (ms / 4).coerceIn(1, 255)
         val hex = "%02X".format(v)
         if (currentTimeoutHex == hex) return
-        command("ATST $hex")
+        setting("ATST $hex")
         currentTimeoutHex = hex
     }
 
     /** 적응형 대기(ATAT1) 켜고 끄기. 끄면 ATST 만큼 꼬박 기다려서 '처리 중(78)' 뒤의 진짜 응답을 놓치지 않아요 */
     fun setAdaptiveTiming(on: Boolean) {
         if (currentAdaptive == on) return
-        command(if (on) "ATAT1" else "ATAT0")
+        setting(if (on) "ATAT1" else "ATAT0")
         currentAdaptive = on
     }
 
@@ -567,7 +641,7 @@ class ElmConnection(
     fun useFunctionalAddressing() {
         leaveRaw(); goHome()
         // 제어기 하나에 맞춰 둔 흐름 제어(ATFCSM1)가 남아 있으면, 엔진이 길게 답할 때 엉뚱한 제어기로 '계속 보내'가 나가서 뒷부분이 안 와요
-        if (fcUser) command("ATFCSM0")
+        if (fcUser) setting("ATFCSM0")
         if (protocol.isCan) {
             setHeader(if (protocol.is29bit) "18DB33F1" else "7DF")
             setRxFilter(null)
@@ -583,16 +657,46 @@ class ElmConnection(
         setTimeout(profile.obdTimeoutMs)
     }
 
-    /** 바이트 요청을 보내고 ECU별 메시지로 묶어서 돌려줘요 */
+    /** 물음 한 번의 결과. [torn] 은 답이 깨져서 온전한 메시지를 못 건졌다는 뜻 */
+    private inner class Got(val reply: ElmReply, val messages: List<EcuMessage>, val torn: Boolean) {
+        val whole = messages.filter { it.whole }
+        /** 잠깐 어긋난 것뿐이라 다시 물으면 될 만한지. '답 없음'(NO DATA)과 '버퍼 넘침'은 다시 물어도 같아요 */
+        val shaky get() = torn || lost || (reply.error?.uppercase()?.let { e -> GLITCH.any { it in e } || "BUFFER FULL" in e && messages.isEmpty() } ?: false)
+    }
+    /** 어댑터의 답을 풀어요. 한 줄도 안 왔으면 줄이 통째로 빠진 거예요(어댑터는 답이 없으면 없다고 말해요) */
+    private fun take(r: ElmReply): Got = (if (!r.ok) Got(r, if (r.error?.uppercase()?.contains("BUFFER FULL") == true) ResponseParser.read(r.lines, protocol, style).messages else emptyList(), false)
+        else ResponseParser.read(r.lines, protocol, style).let { Got(r, it.messages, it.torn || r.lines.isEmpty()) }).also { latest = it }
+    private var latest: Got? = null
+
+    /**
+     * 바이트 요청을 보내고 ECU별 메시지로 묶어서 돌려줘요. 온전하게 받은 답만 돌려줘요.
+     * 글자나 줄이 빠졌으면 다시 물어요(두 번까지). 읽기 요청만 그렇게 하고, 차의 상태를 바꾸는 요청은 절대 다시 보내지 않아요.
+     */
     fun request(hex: String, timeoutMs: Long = profile.commandTimeoutMs): Pair<ElmReply, List<EcuMessage>> {
+        if (lost) revive()
         // 통신 방식을 모르면 이 요청으로 어댑터가 찾기 시작해요. 찾는 동안 기다렸다가, 답이 온 순간 방식을 알아 둬야 응답을 풀 수 있어요
         val late = busUnknown
         if (late && justMissed) return ElmReply(hex, listOf("NO DATA"), "", 0) to emptyList()
+        val read = !raw && hex.take(2).toIntOrNull(16) in READS
+        // 상태를 바꾸는 요청은 되돌릴 수 없으니, 어댑터가 그사이 다시 켜져서 엉뚱한 주소로 나가지 않게 먼저 확인해요
+        if (!read && !raw && !late && protocol.isCan && currentHeader != null) { command("ATE0"); if (lost) revive() }
+        var g = once(hex, timeoutMs, late); var n = 0
+        while (read && n < 2 && badRun < 3 && g.shaky) {
+            n++; hurts++; trafficLog.add("== [다시] 답이 깨져서 한 번 더 물어요")
+            if (lost) { revive(); if (!protocol.isCan) { torn = true; return g.reply to emptyList() } }
+            g = once(hex, timeoutMs, busUnknown)
+        }
+        badRun = if (read && g.shaky) badRun + 1 else 0
+        torn = g.torn; if (g.whole.isNotEmpty()) revives = 0
+        return g.reply to if (raw) g.messages else if (g.reply.ok) g.whole else emptyList()
+    }
+
+    private fun once(hex: String, timeoutMs: Long, late: Boolean): Got {
         if (!late && protocol.isCan && !raw) return counted(hex, timeoutMs)
         val r = if (late) search(hex) else command(hex, if (protocol.isCan) timeoutMs else maxOf(timeoutMs, 8_000))   // K라인은 쉬었다 물으면 통신을 다시 여느라 몇 초 걸려요
-        if (!r.ok) { if (late) missedAt = System.currentTimeMillis(); return r to emptyList() }
+        if (!r.ok) { if (late) missedAt = System.currentTimeMillis(); return take(r) }
         if (late) { refreshProtocol(); guessBus(r.lines) }
-        return r to ResponseParser.parse(r.lines, protocol)
+        return take(r)
     }
 
     /** 같은 물음에 지난번 온 모양: 줄 수와 제어기별 길이. seen 은 잇달아 같았던 횟수 */
@@ -606,31 +710,32 @@ class ElmConnection(
      * 어댑터는 답이 더 올까 봐 마지막 줄 뒤에도 수십 ms 를 더 기다려요. 물음 끝에 줄 수를 한 자리로 붙이면(010C1) 그만큼 받자마자 끝나요.
      * 같은 물음에 두 번 잇달아 같은 모양으로 답했을 때만 붙이고, 모양이 달라지면 바로 떼고 다시 물어요. 못 알아듣는 어댑터는 기억해 두고 안 써요.
      */
-    private fun counted(hex: String, timeoutMs: Long): Pair<ElmReply, List<EcuMessage>> {
+    private fun counted(hex: String, timeoutMs: Long): Got {
         val key = (currentHeader ?: "") + ":" + hex; val ok = profile.supportsCount != false && steady(hex); val old = if (ok) shapes[key] else null
         // 제어기 하나에 묻는 연결 유지(3E 00)는 답이 늘 한 줄이에요. 되는 어댑터인 걸 확인한 뒤로는 처음부터 붙여요
         val one = hex == "3E00" && profile.supportsCount == true && currentRxFilter?.startsWith("mask") == false
         val n = if (one) 1 else old?.takeIf { it.seen >= 2 && it.lines in 1..15 }?.lines
         var tried = false
         if (n != null) {
-            val r = command(hex + "%X".format(n), timeoutMs); val m = if (r.ok) ResponseParser.parse(r.lines, protocol) else emptyList()
+            val g = take(command(hex + "%X".format(n), timeoutMs)); val r = g.reply; val m = g.whole
             if (r.lines.any { it.trim() == "?" }) countWorks(false)
-            else if (one && (m.isNotEmpty() || r.error != null)) return r to m
-            else if (old != null && m.isNotEmpty() && sizesOf(m) == old.sizes) { countWorks(true); return r to m }
+            else if (one && (m.isNotEmpty() || r.error != null)) return g
+            else if (old != null && m.isNotEmpty() && !g.torn && sizesOf(m) == old.sizes) { countWorks(true); return g }
+            else if (g.shaky && profile.supportsCount == true) return g          // 되는 어댑터인데 이번 답만 깨졌어요
             // 모양이 달라졌거나(차 상태가 바뀜) 처음부터 안 통해요. 떼고 다시 물어서 그때는 답하면 안 되는 어댑터예요
-            tried = true; shapes.remove(key)
+            tried = !g.shaky || ++countDoubt > 2; shapes.remove(key)
         }
-        val r = command(hex, timeoutMs)
-        if (!r.ok) { shapes.remove(key); return r to emptyList() }
-        val m = ResponseParser.parse(r.lines, protocol)
+        val g = take(command(hex, timeoutMs)); val r = g.reply; val m = g.whole
+        if (!r.ok) { shapes.remove(key); return g }
         if (tried && profile.supportsCount == null && m.isNotEmpty()) countWorks(false)
-        if (ok && m.isNotEmpty()) { val s = sizesOf(m); val p = shapes[key]; if (shapes.size > 400) shapes.clear(); shapes[key] = Shape(r.lines.size, s, if (p != null && p.lines == r.lines.size && p.sizes == s) p.seen + 1 else 1) }
-        return r to m
+        if (ok && m.isNotEmpty() && !g.torn) { val s = sizesOf(m); val p = shapes[key]; if (shapes.size > 400) shapes.clear(); shapes[key] = Shape(r.lines.size, s, if (p != null && p.lines == r.lines.size && p.sizes == s) p.seen + 1 else 1) }
+        return g
     }
+    private var countDoubt = 0
     private fun countWorks(yes: Boolean) { if (profile.supportsCount == yes) return; profile = profile.copy(supportsCount = yes); trafficLog.add("== [속도] 줄 수 붙이기 " + if (yes) "됨" else "안 됨"); onProfileChanged?.let { cb -> runCatching { cb(profile) } } }
 
-    /** 오류로 끝난 응답(BUFFER FULL 등)에서도 받은 데까지는 풀어 봐요 */
-    fun parsePartial(r: ElmReply): List<EcuMessage> = ResponseParser.parse(r.lines, protocol)
+    /** 오류로 끝나거나(BUFFER FULL 등) 중간에 줄이 빠진 응답에서도 순서가 맞는 데까지는 풀어 봐요 */
+    fun parsePartial(r: ElmReply): List<EcuMessage> = latest?.takeIf { it.reply === r }?.messages ?: ResponseParser.read(r.lines, protocol, style).messages
 
     /** 처음에 '처리 중(7F xx 78)'으로 답한 적 있는 ECU·서비스("7E0:19") — 다음부터는 처음부터 길게 기다려요 */
     val slowReplies: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -699,6 +804,11 @@ class ElmConnection(
     fun close() { runCatching { transport.close() } }
 
     companion object {
+        /** 다시 물어도 차에 아무 일도 없는 읽기 서비스: 표준 01~03·05~07·09·0A, 제조사 12·13·17·18·19·1A·21·22, 연결 유지 3E */
+        private val READS = setOf(0x01, 0x02, 0x03, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x12, 0x13, 0x17, 0x18, 0x19, 0x1A, 0x21, 0x22, 0x3E)
+        private val VOLT = Regex("(\\d{1,2}\\.\\d{1,2}) ?V?")
+        /** 잠깐 어긋났을 때 어댑터가 하는 말 */
+        private val GLITCH = listOf("CAN ERROR", "DATA ERROR", "RX ERROR", "FB ERROR", "BUS ERROR", "BUS BUSY", "STOPPED", "LV RESET")
         /** 표준 OBD 에 답이 없을 때 직접 물어볼 제어기: 엔진 · 전기차 제어기 · 배터리 · 게이트웨이 · 바디 · 계기판 · ABS */
         val UNITS = listOf(0x7E0, 0x7E2, 0x7E4, 0x770, 0x7A0, 0x7C6, 0x7D1)
     }

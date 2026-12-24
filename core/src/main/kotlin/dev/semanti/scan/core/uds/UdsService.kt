@@ -183,6 +183,7 @@ class UdsService(private val elm: ElmConnection) {
         var patient = slowKey in slowReplies
         if (patient) { setAdaptiveTiming(false); setTimeout(PENDING_WINDOW_MS) } else setTimeout(maxOf(profile.obdTimeoutMs, 300))
         val srcLen = if (protocol.is29bit) 2 else 3
+        var puzzled = false
         var pendingUntil = 0L        // 0 = 아직 78 을 본 적 없음
         var hardStop = 0L
         var toSend = hex
@@ -190,11 +191,11 @@ class UdsService(private val elm: ElmConnection) {
             while (true) {
                 val (r, msgs0) = request(toSend, profile.commandTimeoutMs + 2000)
                 val overflow = r.error?.uppercase()?.contains("BUFFER FULL") == true
-                val msgs = if (overflow) parsePartial(r) else msgs0
+                val msgs = if (overflow || torn) parsePartial(r) else msgs0
                 val mine = msgs.filter { it.source.equals(rx.takeLast(srcLen), true) || it.source.equals(rx, true) }
                 val pos = mine.firstOrNull { (it.data.firstOrNull()?.toInt()?.and(0xFF)) == sid + 0x40 }
                 if (pos != null) {
-                    return@exclusive if (overflow) UdsResponse(tx, rx, hex, null, null, "BUFFER FULL", partial = pos.data)
+                    return@exclusive if (!pos.whole) UdsResponse(tx, rx, hex, null, null, if (overflow) "BUFFER FULL" else "답이 중간에 깨졌어요", partial = pos.data)
                         else UdsResponse(tx, rx, hex, pos.data, null)
                 }
                 val negs = mine.filter { it.data.size >= 3 && (it.data[0].toInt() and 0xFF) == 0x7F }
@@ -209,6 +210,8 @@ class UdsService(private val elm: ElmConnection) {
                 } else if (pendingUntil == 0L) {
                     // 78 없이 끝난 보통의 경우
                     if (!r.ok && mine.isEmpty()) return@exclusive UdsResponse(tx, rx, hex, null, null, r.error ?: "응답 없음")
+                    // 앞뒤가 안 맞는 답은 글자가 바뀐 걸 수 있어요. 읽기 요청이면 한 번만 더 물어요
+                    if (!puzzled && sid in RESEND_OK && !torn) { puzzled = true; continue }
                     negs.firstOrNull()?.let { return@exclusive UdsResponse(tx, rx, hex, null, it.data[2].toInt() and 0xFF) }
                     return@exclusive UdsResponse(tx, rx, hex, null, null, "알아볼 수 없는 응답: " + msgs.joinToString { it.source + ":" + it.hex })
                 }
@@ -432,7 +435,8 @@ class UdsService(private val elm: ElmConnection) {
                 val n = if (tx.length == 8) 2 else 3
                 // GM·토요타의 옛 제어기는 한 바이트짜리 3E 를 써요. 표준 제어기는 그 모양에도 '형식 틀림'이라고는 답해요
                 (if (elm.maker in GMS || elm.maker in TOYOTAS) (if (first) listOf("3E", "3E00") else listOf("3E")) else listOf("3E00")).firstNotNullOfOrNull { q ->
-                    elm.request(q, 1500).second.firstOrNull { (it.source.equals(rx, true) || it.source.equals(rx.takeLast(n), true)) && isTesterReply(it.data) } }?.let { ScanHit(tx, rx, it.hex) }
+                    fun hear() = elm.request(q, 1500).second.let { l -> l.firstOrNull { (it.source.equals(rx, true) || it.source.equals(rx.takeLast(n), true)) && isTesterReply(it.data) } to l.isNotEmpty() }
+                    val (hit, noise) = hear(); hit ?: if (noise) hear().first else null }?.let { ScanHit(tx, rx, it.hex) }      // 말은 했는데 못 알아들었으면 한 번 더
             }
         }
     }.getOrNull()?.also { elm.rxMap[tx] = it.rx }

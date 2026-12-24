@@ -992,6 +992,7 @@ object SelfTest {
         }
 
         SmartTest.run(::check)
+        println("== 글자를 흘리는 진단기"); noiseTests(::check)
 
         println("\n결과: 통과 $pass, 실패 $fail")
         if (fail > 0) kotlin.system.exitProcess(1)

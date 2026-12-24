@@ -33,7 +33,7 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         // 2. ELM 응답
         emit(CalibrationStep(2, "ELM 응답", "리셋 중…", CalibrationStep.State.RUNNING))
         val version = conn.hello()
-        listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) }
+        listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.setting(it) }
         emit(CalibrationStep(2, "ELM 응답", version, CalibrationStep.State.OK))
 
         // 3. 칩·정품 추정
@@ -44,17 +44,17 @@ class AdapterCalibrator(private val conn: ElmConnection) {
         var clone = !isStn && (ver == "1.5" || ver.isEmpty())
 
         // 4. 명령 지원 검사 (전부 설정 명령이고 바로 되돌려요)
-        fun supported(cmd: String): Boolean = conn.command(cmd).lines.none { it.trim() == "?" }
+        fun supported(cmd: String): Boolean = conn.setting(cmd).lines.none { it.trim() == "?" }
         val headers = supported("ATSH 7DF")
         val cra = supported("ATCRA 7E8")
         val craReset = supported("ATCRA")   // 인자 없이 '필터 풀기' — 클론은 "?" 를 돌려주는 게 있어요
         val fc = supported("ATFCSH 7E0") && supported("ATFCSD 300000") && supported("ATFCSM1")
-        if (fc) conn.command("ATFCSM0")
+        if (fc) conn.setting("ATFCSM0")
         conn.flowControlHeader = null
         val mask = supported("ATCF 7E8") && supported("ATCM 7F8")
         // 시험하느라 건 필터가 남으면 통신 방식 찾기부터 막혀요. 풀기 명령이 안 되는 어댑터는 리셋으로 확실히 되돌려요
-        if (craReset) conn.command("ATCRA")
-        else if (cra || mask) { conn.command("ATZ", 4000); listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.command(it) } }
+        if (craReset) conn.setting("ATCRA")
+        else if (cra || mask) { conn.command("ATZ", 4000); listOf("ATE0", "ATL0", "ATS0", "ATH1").forEach { conn.setting(it) } }
         val st = supported("ATST 32")
         val al = supported("ATAL")
         if (!isStn && ver.startsWith("2.") && !fc) clone = true  // v2.x 인데 흐름 제어가 없으면 클론
@@ -83,8 +83,10 @@ class AdapterCalibrator(private val conn: ElmConnection) {
 
         // 6. 차량 통신 방식
         emit(CalibrationStep(6, "차량 통신 방식", "찾는 중… (시동 또는 IG ON 필요)", CalibrationStep.State.RUNNING))
-        conn.command("ATAT1"); conn.command("ATSP0")
-        val probe = conn.search("0100")
+        conn.setting("ATAT1"); conn.setting("ATSP0")
+        var probe = conn.search("0100")
+        // 답이 깨져서 못 알아본 것이면 한 번 더. 통신 방식은 이미 찾아 둬서 금방 끝나요
+        if (probe.lines.isEmpty() || probe.error?.uppercase()?.let { "NO DATA" !in it && "UNABLE" !in it } == true) probe = conn.search("0100")
         val proto = conn.refreshProtocol()
         val protoOk = probe.ok && proto != ObdProtocol.UNKNOWN
         emit(CalibrationStep(6, "차량 통신 방식", if (protoOk) proto.label else "차와 통신하지 못했어요 (${probe.error ?: "응답 없음"})",
