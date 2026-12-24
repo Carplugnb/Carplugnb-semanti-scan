@@ -53,7 +53,7 @@ data class DiagSession(val facts: Facts, val answers: List<Answer> = emptyList()
 
     /** AI 도구·기록용 */
     fun toMap(): Map<String, Any?> = linkedMapOf("vehicle" to facts.vehicle, "engine" to facts.kind.label, "symptom" to facts.symptom?.let { kb.byId[it]?.title }, "note" to facts.note.ifBlank { null }, "quiet" to facts.quiet,
-        "unreadUnits" to facts.missed, "oddReadings" to facts.odd.map { "${it.item}: ${it.evidence} — ${it.detail}" },
+        "unreadUnits" to facts.missed, "oddReadings" to facts.odd.map { "${it.item}: ${it.evidence} — ${it.detail}" }, "changedFromUsual" to facts.usual.map { it.toMap() },
         "problems" to all().map { v -> linkedMapOf("id" to v.problem.id, "title" to v.problem.title, "codes" to v.problem.codes.map { "${it.code} ${it.desc} (${it.system}, ${it.state})" },
             "drive" to kb.drive(v.problem.families.map { it.id })?.let { "${it.label}: ${it.text}" }, "note" to v.note, "evidence" to v.evidence.map { it.text },
             "causes" to v.shown.mapIndexed { i, c -> linkedMapOf("key" to c.key, "name" to c.name, "percent" to c.pct, "level" to c.level, "why" to c.why, "check" to c.how, "reasons" to c.reasons.take(5).map { (if (it.weight > 0) "+ " else "- ") + it.text }) +
@@ -211,7 +211,7 @@ object Ranker {
         val follow = Cluster.followNote(p, s.problems)
         if (follow != null) prior["follow"] = prior.values.sum() * 0.8
         // 이 문제의 후보와 상관있는 근거만 남겨요
-        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val ev = (kb.heard(s.facts.note).map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + Usual.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
         val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.test(a.testId)?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
 
         val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()

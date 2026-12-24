@@ -17,7 +17,9 @@ import dev.semanti.scan.core.diag.Rules
 import dev.semanti.scan.core.diag.Stat
 import dev.semanti.scan.core.diag.TripEvent
 import dev.semanti.scan.core.diag.TripWatch
+import dev.semanti.scan.core.diag.Shot
 import dev.semanti.scan.core.diag.Trip
+import dev.semanti.scan.core.diag.Usual
 import dev.semanti.scan.core.elm.AdapterCalibrator
 import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.json.Json
@@ -34,6 +36,42 @@ object SmartTest {
     private fun st(v: Double, sp: Double = 0.0) = Stat(24, v - sp, v + sp, v, sp / 1.6)
     private fun code(c: String, state: String = "확정") = CodeFact(c, c, state, "7E0", "엔진 ECM", dev.semanti.scan.core.obd.DtcText.describe(c))
     private fun facts(vararg c: String, kind: EngineKind = EngineKind.GASOLINE) = Facts("시험차", EngineGuess(kind, "시험"), 2.0, 90_000, c.map { code(it) }, answered = setOf("7E0"), adapterV = 14.1)
+
+    private fun usual(ok: (String, Boolean, Any?) -> Unit) {
+        val day = 86_400_000L; val now = 400 * day
+        fun idle(map: Double = 32.0, trim: Double = 2.0, maf: Double = 2.6, volt: Double = 14.1, rpm: Double = 720.0, thr: Double = 14.0) = mapOf("rpm" to st(rpm), "coolant" to st(90.0), "speed" to st(0.0), "map" to st(map), "maf" to st(maf), "stft1" to st(0.5), "ltft1" to st(trim - 0.5), "ecu_voltage" to st(volt), "throttle" to st(thr), "timing" to st(8.0))
+        fun car(i: Map<String, Stat> = idle(), vararg c: String) = facts(*c).copy(idle = i)
+        fun shot(f: Facts, id: String, d: Int, g: String = "K5") = Usual.shot(f, id, g, now - d * day)!!
+        val mine = listOf(shot(car(idle(31.5)), "A", 40), shot(car(idle(32.0)), "A", 20), shot(car(idle(32.5)), "A", 5))
+        fun cmp(f: Facts, l: List<Shot>, id: String = "A") = Usual.compare(f, l, id, "K5", now)
+        ok("평소와 같으면 아무 말 안 함(에어컨 정도의 차이도)", cmp(car(idle(36.0, 5.0, 3.1, 13.8, 760.0, 16.0)), mine).isEmpty(), cmp(car(idle(36.0, 5.0, 3.1, 13.8, 760.0, 16.0)), mine))
+        val up = cmp(car(idle(map = 42.0, trim = 11.0)), mine)
+        ok("범위 안이어도 평소보다 벌어진 값을 찾음", up.map { it.key }.toSet() == setOf("map", "trim") && up.all { it.mine && it.n == 3 }, up.map { it.title + it.detail })
+        ok("말이 자연스러움", up.first { it.key == "map" }.let { it.title == "흡기압이 평소보다 높아요" && it.detail == "지금 42kPa · 평소 32kPa (5주 전부터 3번 잰 값)" } && up.first { it.key == "trim" }.detail.startsWith("지금 +11%"), up.map { it.title + " / " + it.detail })
+        val peers = listOf(shot(car(idle(31.0)), "B", 100), shot(car(idle(33.0)), "C", 3), shot(car(idle(60.0)), "D", 3, "그랜저"))
+        ok("처음 보는 차는 같은 차종의 멀쩡한 차와 견줌", cmp(car(idle(map = 46.0)), peers).single().let { !it.mine && it.n == 2 && it.usual == 32.0 && "다른 2대" in it.detail }, cmp(car(idle(map = 46.0)), peers).map { it.detail })
+        ok("다른 차종과는 견주지 않음", cmp(car(idle(map = 46.0)), peers.takeLast(1)).isEmpty(), null)
+        ok("방금 잰 값은 평소가 아님", cmp(car(idle(map = 46.0)), listOf(Usual.shot(car(), "A", "K5", now - 60_000)!!)).isEmpty(), null)
+        ok("아플 때 값은 평소로 안 씀", cmp(car(idle(map = 32.0)), listOf(shot(car(idle(map = 46.0), "P0171"), "A", 9))).isEmpty() && !shot(car(idle(), "P0171"), "A", 9).clean && shot(car(), "A", 9).clean, null)
+        ok("데워지지 않았거나 달리는 중이면 안 견줌", Usual.shot(car(idle() + ("coolant" to st(40.0))), "A", "K5", now) == null && Usual.shot(car(idle() + ("speed" to st(50.0))), "A", "K5", now) == null && Usual.shot(facts(), "A", "K5", now) == null, null)
+        ok("회전수가 다르면 흡기압은 안 견줌", cmp(car(idle(map = 42.0, rpm = 900.0)), mine).none { it.key == "map" } && cmp(car(idle(rpm = 900.0)), mine).any { it.key == "rpm" }, cmp(car(idle(map = 42.0, rpm = 900.0)), mine).map { it.key })
+        // 근거로: 같은 코드라도 평소와 달라진 값이 순위를 바꿈
+        val before = DiagSession(car(idle(trim = 9.0), "P0171")).all().first().candidates.associate { it.id to it.p }
+        val f2 = car(idle(trim = 9.0, maf = 1.6), "P0171"); val v2 = DiagSession(f2.copy(usual = cmp(f2, mine))).all().first(); val after = v2.candidates.associate { it.id to it.p }
+        ok("평소보다 공기량이 적게 나오면 공기량 센서 의심이 커짐", after.getValue("maf") > before.getValue("maf") * 1.25 && v2.evidence.any { "평소보다" in it.text }, listOf(before["maf"], after["maf"]) + v2.evidence.map { it.text })
+        val drift = car(idle(map = 42.0)).let { it.copy(usual = cmp(it, mine)) }
+        ok("달라진 값은 새 평소로 삼지 않음(조금씩 나빠지는 걸 놓치지 않게)", !Usual.clean(drift) && cmp(car(idle(map = 42.0)), Usual.add(mine, Usual.shot(drift, "A", "K5", now - day)!!)).any { it.key == "map" }, null)
+        ok("'지금 값이 정상'이라고 하면 그때부터 새 기준", Usual.accept(mine + peers, drift, "A", "K5", now - day).let { l -> l.count { it.car == "A" } == 1 && l.any { it.car == "B" } && cmp(car(idle(map = 42.0)), l).isEmpty() && cmp(car(idle(map = 30.0)), l).any { it.key == "map" && !it.up } }, null)
+        ok("AI 와 Claude 에게도 넘어감", DiagSession(f2.copy(usual = cmp(f2, mine))).toMap()["changedFromUsual"].arr().isNotEmpty(), null)
+        val back = Json.parse(Json.stringify(mine.map { it.toMap() })).arr().mapNotNull { Shot.of(it.obj()) }
+        ok("평소 값: 저장했다 읽어도 같음", back == mine, back)
+        var all = emptyList<Shot>(); for (d in 60 downTo 1) all = Usual.add(all, shot(car(idle(30.0 + d % 3)), "A", d)); all = Usual.add(all, Usual.shot(car(), "A", "K5", now)!!); all = Usual.add(all, Usual.shot(car(idle(33.0)), "A", "K5", now + 60_000)!!)
+        ok("평소 값: 차마다 최근 것과 맨 처음 것만 남기고, 잇달아 잰 것은 하나로", all.size == 9 && all.minOf { it.at } == now - 60 * day && all.count { it.at >= now } == 1, all.map { (now - it.at) / day })
+        val die = facts(kind = EngineKind.DIESEL).copy(idle = mapOf("rpm" to st(800.0), "coolant" to st(88.0), "dpf_dp" to st(0.9), "rail_act" to st(30_000.0), "maf" to st(11.0)))
+        val dd = Usual.compare(die.copy(idle = die.idle + ("dpf_dp" to st(3.4))), listOf(Usual.shot(die, "T", "포터", now - 30 * day)!!), "T", "포터", now)
+        ok("디젤: DPF 차압이 배로 늘면 알려 줌", dd.single().let { it.key == "dpf_dp" && it.family == "dpf" }, dd.map { it.title })
+        ok("평소 값에 쓰는 원인과 고장 이름이 지식에 다 있음", Usual.names().let { (c, fam) -> c.all { it in Kb.default.causes } && fam.all { it in Kb.default.byId } }, Usual.names())
+    }
 
     fun run(ok: (String, Boolean, Any?) -> Unit) {
         val kb = Kb.default
@@ -53,6 +91,9 @@ object SmartTest {
         ok("신호가 없다는 것만으로 센서를 확정하지 않음", sup.candidates.none { it.confirmed } && sup.tests.isNotEmpty(), sup.candidates.take(3).map { "${it.name} ${it.pct} ${it.confirmed}" })
         val gas = DiagSession(facts("P0299")).all().first(); val die = DiagSession(facts("P0299", kind = EngineKind.DIESEL)).all().first()
         ok("그 차에 없는 부품은 의심하지 않음", gas.candidates.none { it.id == "vgt" } && die.candidates.any { it.id == "vgt" } && DiagSession(Facts(engine = EngineGuess(EngineKind.GASOLINE, "x"), symptom = "s_battery")).all().first().candidates.none { it.id == "hvsupply" }, gas.candidates.map { it.id })
+
+        println("== 평소 값과 견주기")
+        usual(ok)
 
         println("== 시동 끄고 재는 시험")
         fun t(id: String) = kb.tests.first { it.id == id }

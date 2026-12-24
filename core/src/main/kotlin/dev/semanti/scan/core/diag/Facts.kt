@@ -44,6 +44,8 @@ data class Facts(
     val look: Set<String> = emptySet(),
     /** 답은 했는데 고장코드를 끝까지 못 읽은 곳. 여기에 고장이 있어도 몰라요 */
     val missed: List<String> = emptyList(),
+    /** 이 차의 평소 값이나 같은 차종과 달라진 값([Usual]) */
+    val usual: List<Shift> = emptyList(),
 ) {
     /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
     val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }

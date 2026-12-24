@@ -126,8 +126,8 @@ object DiagRunner {
         return s
     }
 
-    /** 이 차에 대해 앱이 이미 아는 것: 내 정비 기록에서 배운 것과 요즘 한 시운전에서 잡은 것 */
-    private fun known(f: dev.semanti.scan.core.diag.Facts, model: String) = AppGraph.conn.value.let { c -> f.copy(past = runCatching { dev.semanti.scan.core.diag.Learned.from(AppGraph.cases.value, brand = c.brand.label, model = model, vin11 = c.vin?.take(11) ?: "", kind = f.kind) }.getOrDefault(emptyList()), trip = TripRunner.recent(c.vin, TripRunner.carName())) }
+    /** 이 차에 대해 앱이 이미 아는 것: 내 정비 기록에서 배운 것, 요즘 한 시운전에서 잡은 것, 평소 값과 달라진 것 */
+    private fun known(f: dev.semanti.scan.core.diag.Facts, model: String) = AppGraph.conn.value.let { c -> f.copy(past = runCatching { dev.semanti.scan.core.diag.Learned.from(AppGraph.cases.value, brand = c.brand.label, model = model, vin11 = c.vin?.take(11) ?: "", kind = f.kind) }.getOrDefault(emptyList()), trip = TripRunner.recent(c.vin, TripRunner.carName())) }.let { UsualBook.meet(it) }
 
     /** 읽는 중이면 그만 읽고 지금까지 읽은 것으로 결과를 내요 */
     fun skip() { if (ScanRunner.state.value.running) ScanRunner.stop() else stop = true }
@@ -139,6 +139,8 @@ object DiagRunner {
         state.update { s -> val n = s.session?.let { it.copy(facts = it.facts.copy(look = it.facts.look + family)) } ?: return; s.copy(session = n, problem = n.problems.firstOrNull { p -> p.families.any { it.id == family } }?.id) }
         FieldLog.event("AI 진단", "값으로 원인 찾기: ${Kb.default.byId[family]?.title}"); save(); autoOpinion()
     }
+    /** 평소와 다르다고 나온 값이 실은 정상일 때(부품을 갈았거나 조건이 달랐을 때) */
+    fun usualIsFine() { val s = state.value.session ?: return; UsualBook.accept(s.facts); state.update { it.copy(session = s.copy(facts = s.facts.copy(usual = emptyList()))) }; dev.semanti.scan.ui.Ui.snack("지금 값을 이 차의 새 평소 값으로 남겼어요") }
     fun pick(problem: String) { state.update { it.copy(problem = problem, measuring = null) }; autoOpinion() }
 
     // ── 확인 시험 ──

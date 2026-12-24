@@ -229,17 +229,25 @@ private fun NothingPane(st: DiagRunner.State) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 읽은 게 없으면 '이상 없음'이라고 하지 않아요
-                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.missed.isNotEmpty() -> "읽은 곳에는 고장코드가 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
+                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.missed.isNotEmpty() -> "읽은 곳에는 고장코드가 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; f.usual.isNotEmpty() -> "고장코드는 없지만 평소와 달라진 값이 있어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
                 Text(when { f == null || f.quiet -> "그래서 이상이 있는지 아직 알 수 없어요. 키 ON(시동)과 진단기를 확인하고 다시 측정하거나, 느껴지는 증상을 골라 주세요."
-                    f.idle.isEmpty() -> "센서값은 읽지 못했어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; f.odd.isNotEmpty() -> "아직 코드가 뜰 만큼은 아니에요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                    f.idle.isEmpty() -> "센서값은 읽지 못했어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; f.odd.isNotEmpty() -> "아직 코드가 뜰 만큼은 아니에요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."
+                    f.usual.isNotEmpty() -> "정상 범위 안이지만 ${if (f.usual.first().mine) "이 차가 멀쩡할 때와" else "같은 차종의 다른 차와"} 달라요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
                 if (f != null && f.missed.isNotEmpty()) Text("${f.missed.take(4).joinToString()}${if (f.missed.size > 4) " 등 ${f.missed.size}곳" else ""}의 고장코드는 끝까지 못 읽었어요. 여기에 고장이 있을 수 있으니 고장코드 화면에서 재검색해 보세요.", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                 if (f != null && !f.idle.isEmpty()) f.odd.forEach { x -> Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(x.item, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); LevelText(x.level, Modifier) }
                     Text(x.evidence, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(x.detail, style = MaterialTheme.typography.bodyLarge)
                     val to = dev.semanti.scan.core.diag.Cluster.familyOf(x, f.kind); if (to != null) TextButton(onClick = { DiagRunner.look(to) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("이 값으로 원인 찾기") } else Spacer(Modifier.height(8.dp)) } } }
+                f?.usual?.forEach { x -> Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(x.title, style = MaterialTheme.typography.titleMedium); Text(x.detail, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    x.family?.let { to -> TextButton(onClick = { DiagRunner.look(to) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("이 값으로 원인 찾기") } } } } }
+                if (f != null && f.usual.isNotEmpty()) TextButton(onClick = { DiagRunner.usualIsFine() }, Modifier.padding(bottom = 4.dp)) { Text("지금 값이 정상이에요 (새 평소 값으로 남기기)") }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SYMPTOMS.flatMap { it.second }.mapNotNull { Kb.default.byId[it] }.forEach { s -> SuggestionChip(onClick = { DiagRunner.start(symptom = s.id) }, label = { Text(s.title) }) }
                 }
+                f?.let { x -> if (dev.semanti.scan.core.diag.Usual.steady(x)) (if (dev.semanti.scan.core.diag.Usual.clean(x)) "이번 값을 이 차의 평소 값으로 남겨 뒀어요. 나중에 이상할 때 이 값과 견줘 볼게요." else null)
+                    else if (x.running && x.kind != dev.semanti.scan.core.obd.EngineKind.EV && (x.coolant ?: 99.0) < 75) "엔진이 다 데워진 뒤 공회전에서 한 번 더 재면 이 차의 평소 값으로 남아요. 나중에 이상할 때 견줘 볼 수 있어요." else null
+                }?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (f != null && f.findings.isNotEmpty()) {
                 TableHead { HeadCell("점검한 값", Modifier.weight(0.8f)); HeadCell("값", Modifier.weight(1f)); HeadCell("판정", Modifier.width(col(56))) }
