@@ -75,9 +75,9 @@ object DiagRunner {
 
     fun init() { log.value = runCatching { Json.parse(logFile().readText()).arr().map { it.obj() } }.getOrElse { emptyList() } }
     private var warmed = false
-    /** 처음 검색하고 물을 때 기다리지 않게 큰 자료를 미리 열어 둬요. 첫 화면을 그리는 데 방해되지 않게, 화면이 뜬 다음 뒤에서 천천히 해요 */
+    /** 처음 검색하고 물을 때 기다리지 않게 큰 자료를 미리 열어 둬요. 첫 화면을 그리는 데 방해되지 않게 화면이 뜬 다음에 해요. 우선순위는 낮추지 않아요(그 사이 누가 이 자료를 찾으면 느린 코어를 기다리게 돼요) */
     fun warm() { if (warmed) return; warmed = true
-        kotlin.concurrent.thread(name = "warm", priority = Thread.MIN_PRIORITY) { runCatching { dev.semanti.scan.core.obd.DtcText.warm(); Kb.default; Craft.default; dev.semanti.scan.core.vehicle.WorldCatalog.search("가") } } }
+        kotlin.concurrent.thread(name = "warm") { runCatching { dev.semanti.scan.core.obd.DtcText.warm(); Kb.default; Craft.default; dev.semanti.scan.core.vehicle.WorldCatalog.search("가") } } }
     private fun logFile() = File(AppGraph.app.filesDir, "diaglog.json")
 
     // ── 시작 ──
