@@ -50,7 +50,8 @@ object Router {
     }
 
     fun route(text: String, kb: Kb = Kb.default): Route? {
-        val t = Jargon.hear(text).lowercase().trim(); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text)
+        // '매연저감장치'는 매연이 나온다는 말이 아니라 DPF 예요
+        val t = Jargon.hear(text).lowercase().trim().replace(Regex("(디젤\\s?)?매연\\s?(저감\\s?(장치)?|필터)"), "dpf"); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text)
         val pids = WORDS.filter { (_, w) -> w.any { it in t } }.mapNotNull { Pids.find(it.first) }
         val ask = has(t, "얼마", "몇", "정상", "어때", "괜찮", "보여", "알려", "재 줘", "재줘", "읽어", "확인", "봐", "?", "나와")
         return when {

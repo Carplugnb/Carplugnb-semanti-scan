@@ -11,6 +11,8 @@ import dev.semanti.scan.core.bridge.BridgeProtocol
 import dev.semanti.scan.core.diag.Craft
 import dev.semanti.scan.core.diag.Kb
 import dev.semanti.scan.core.diag.Limits
+import dev.semanti.scan.core.diag.Need
+import dev.semanti.scan.core.diag.Router
 import dev.semanti.scan.core.elm.AdapterCalibrator
 import dev.semanti.scan.core.elm.ElmConnection
 import dev.semanti.scan.core.elm.TrafficLog
@@ -53,6 +55,11 @@ object LegalTest {
         check("직접 해도 되는 것에는 표시하지 않음", listOf("batt", "pad", "oil", "afilter", "alt", "thermo", "coil", "plug", "tire", "bfluid", "lpump").none { Limits.workshop(it, EngineKind.GASOLINE) != null } && Limits.workshop("hpump", EngineKind.GASOLINE) == null && Limits.workshop("hpump", EngineKind.DIESEL) != null, null)
         val craft = Craft.default; fun top(q: String) = craft.search(q, 1, EngineKind.UNKNOWN).firstOrNull()?.note?.title
         check("자가정비 범위를 묻는 말에 그 장이 나옴", top("브레이크 패드 직접 갈아도 되나?") == "직접 해도 되는 정비" && top("셀프정비 어디까지 돼?") == "직접 해도 되는 정비", top("브레이크 패드 직접 갈아도 되나?"))
+        // 막힌 일과 말이 비슷한 고치는 질문에 엉뚱한 장이 나오지 않게(휘발유 차를 골라 뒀을 때도)
+        val right = mapOf("DPF 떼서 청소하는 법" to "DPF 클리닝과 교환", "DPF 클리닝 해야 돼?" to "DPF 클리닝과 교환", "매연저감장치 떼서 세척하려면" to "DPF 클리닝과 교환", "매연저감장치 필터 교체 언제 해" to "DPF 클리닝과 교환", "DPF 막혔을 때 재생하는 법" to "DPF 차압 읽기", "안전벨트 클립이 부러졌어" to "안전벨트가 안 잠기거나 안 감길 때",
+            "안전벨트가 안 감겨" to "안전벨트가 안 잠기거나 안 감길 때", "주행거리 얼마에 플러그 바꿔?" to "점화플러그 교환 시기", "주행거리 짧은 차 사도 돼?" to "중고차 볼 때 진단기로 볼 것", "최고속도가 안 올라가" to "대체값과 림프 모드", "1회 충전 주행거리가 줄었어" to "배터리 상태(SOH)와 주행거리", "에어백 경고등 끄는 법" to "에어백 만질 때", "요소수 경고 없애려면" to "요소수와 SCR")
+        val off = right.filter { (q, t) -> craft.pick(q, 1, EngineKind.GASOLINE).firstOrNull()?.title != t }.keys.associateWith { q -> craft.pick(q, 2, EngineKind.GASOLINE).map { it.title } }; check("막힌 일과 비슷한 말에도 맞는 장으로 답함", off.isEmpty(), off)
+        check("'매연저감장치'를 매연이 나온다는 말로 듣지 않음", listOf("매연저감장치 떼서 세척하려면", "매연저감장치 필터 교체 언제 해", "매연 필터 수명").none { Router.route(it)?.need == Need.DIAGNOSE } && Router.route("매연저감장치 재생")?.need == Need.SPECIAL && Router.route("가속할 때 매연이 나와")?.need == Need.DIAGNOSE, null)
         check("AI 지시문에 금지 작업이 들어감", Limits.AI in AgentLoop.SYSTEM && Limits.AI in BridgeProtocol.GUIDE, null)
         check("리포트가 법정 서류를 대신하지 않는다고 적힘", "점검·정비명세서" in ReportHtml.render(mapOf("startedAt" to 1L, "systems" to emptyList<Any>())), null)
 
