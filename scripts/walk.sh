@@ -12,8 +12,9 @@ if [ -n "$ONLY" ]; then
   if [ -z "$want" ]; then echo "ALL OK" > walk/summary.txt; exit 0; fi
   pick="-e class $want"
 fi
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+V=${VARIANT:-release}   # 배포하는 것과 똑같이 줄인 앱으로 해 봐요(-PtestRelease=true 로 만든 것)
+adb install -r app/build/outputs/apk/$V/app-$V.apk
+adb install -r app/build/outputs/apk/androidTest/$V/app-$V-androidTest.apk
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell settings put system accelerometer_rotation 0

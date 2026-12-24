@@ -30,16 +30,25 @@ android {
             keyPassword = "android"
         }
     }
+    // 줄인 앱을 에뮬레이터에서 눌러 볼 때: gradle -PtestRelease=true :app:assembleRelease :app:assembleReleaseAndroidTest
+    val testRelease = project.findProperty("testRelease") == "true"
     buildTypes {
-        // 배포 APK = 릴리스 빌드(디버그보다 화면이 훨씬 매끄러워요). 서명은 디버그와 같은 공개 키라 기존 설치 위에 그대로 업데이트돼요
-        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
+        // 배포 APK = 릴리스 빌드(디버그보다 화면이 훨씬 매끄러워요). 안 쓰는 코드는 덜어 내요. 서명은 디버그와 같은 공개 키라 기존 설치 위에 그대로 업데이트돼요
+        release {
+            isMinifyEnabled = true; isShrinkResources = true; signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); if (testRelease) proguardFiles("proguard-test.pro")
+        }
     }
+    if (testRelease) testBuildType = "release"
+    // 배포할 때는 -Pabi=arm64-v8a: 태블릿·폰은 모두 이거예요. 기기 안 AI 라이브러리가 나머지 하나(에뮬레이터용 x86_64)까지 넣으면 27MB 가 늘어요
+    project.findProperty("abi")?.let { defaultConfig.ndk.abiFilters += it.toString() }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    // 라이브러리는 눌러 담아 받는 크기를 줄여요(설치할 때 풀려요). bouncycastle 의 양자내성 암호 자료(4MB)는 PDF 를 여는 데 안 써요
+    packaging { resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "org/bouncycastle/pqc/**"); jniLibs.useLegacyPackaging = true }
     lint { checkReleaseBuilds = false; abortOnError = false }
     // 에뮬레이터 없이 화면을 그려 보는 검사(scripts/look.sh). 목록을 주지 않으면 돌지 않아요
     testOptions.unitTests { isIncludeAndroidResources = true; all { t ->

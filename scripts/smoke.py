@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""배포할 APK 를 그대로 깔아 켜 보는 검사. 줄이는 빌드(R8)가 꼭 필요한 것까지 덜어 냈거나 라이브러리가 빠졌으면 여기서 걸려요.
+
+쓰는 법: smoke.py 새.apk [견줄 옛.apk]   (에뮬레이터가 떠 있어야 해요)
+옛.apk 를 주면 켜지는 시간도 같은 에뮬레이터에서 견줘요. 배포판은 arm64 만 들어 있어서 x86_64 에뮬레이터는 번역해서 돌려요."""
+import re, subprocess, sys, time, xml.etree.ElementTree as ET
+
+PKG = "dev.semanti.scan"
+def adb(*a, t=120): return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=t).stdout
+def sh(c, t=120): return adb("shell", c, t=t)
+
+def nodes():
+    for _ in range(4):
+        x = adb("exec-out", "uiautomator", "dump", "/dev/tty", t=60); i, j = x.find("<?xml"), x.rfind("</hierarchy>")
+        if i >= 0 and j > i:
+            try: root = ET.fromstring(x[i:j + 12])
+            except ET.ParseError: continue
+            out = []
+            for n in root.iter("node"):
+                b = list(map(int, re.findall(r"-?\d+", n.get("bounds", ""))))
+                if len(b) == 4: out.append((n.get("text") or "", n.get("content-desc") or "", (b[0] + b[2]) // 2, (b[1] + b[3]) // 2, n.get("package")))
+            return out
+        time.sleep(1)
+    return []
+
+def find(word, exact=False): return [n for n in nodes() if (word == n[0] if exact else word in n[0] or word in n[1])]
+def see(word, secs=40):
+    end = time.time() + secs
+    while time.time() < end:
+        if [n for n in nodes() if n[0] == "Wait" or n[0] == "대기"]: sh("input keyevent 4")
+        f = find(word)
+        if f: return f
+        dead(); time.sleep(0.6)
+    shot("fail"); raise SystemExit(f"'{word}' 가 {secs}초 안에 안 보여요. 화면: " + " | ".join(n[0] for n in nodes() if n[0])[:900])
+def tap(word, exact=True, lowest=True):
+    see(word); f = find(word, exact) or find(word); f = sorted(f, key=lambda n: n[3]); n = f[-1] if lowest else f[0]
+    sh(f"input tap {n[2]} {n[3]}"); time.sleep(1.2); print("  누름:", word)
+def dead():
+    c = adb("logcat", "-d", "-b", "crash")
+    if PKG in c: raise SystemExit("앱이 꺼졌어요\n" + c[-4000:])
+def shot(name):
+    with open(f"smoke-{name}.png", "wb") as f: f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+def cold(n=6):
+    ms = []
+    for i in range(n):
+        sh(f"am force-stop {PKG}"); time.sleep(1.5); m = re.search(r"TotalTime: (\d+)", sh(f"am start -W -n {PKG}/.ui.MainActivity")); time.sleep(2.5)
+        if m: ms.append(int(m[1]))
+    ms = sorted(ms[1:]) or [0]; return ms[len(ms) // 2]     # 첫 번은 깔고 나서 준비하느라 느려서 빼요
+
+def install(apk): 
+    sh(f"pm uninstall {PKG}"); r = subprocess.run(["adb", "install", "-g", apk], capture_output=True, text=True)
+    if "Success" not in r.stdout: raise SystemExit("설치 실패: " + r.stdout + r.stderr)
+
+def main():
+    new, old = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
+    sh("settings put global hide_error_dialogs 1"); sh("svc power stayon true"); sh("wm size 1384x2210"); sh("wm density 320"); sh("settings put system accelerometer_rotation 0"); time.sleep(3)
+    if old:
+        install(old); a = cold()
+    install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold()
+    print(f"켜지는 시간(가운데 값): {b}ms" + (f" · 견준 판 {a}ms" if old else ""))
+    see("고장코드 검색", 60); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); shot("home")
+    tap("고장코드 검색"); see("P0300", 90); shot("scan")                       # 어댑터 맞춤 → 전체 검색 → 코드 설명 자료
+    sh("input keyevent 4"); time.sleep(1.5); tap("AI 진단"); tap("방금 검색한 결과로", exact=False); see("원인", 90); time.sleep(4); shot("ai")   # 진단 지식과 정비 수첩
+    dead(); print("ALL OK")
+
+if __name__ == "__main__": main()

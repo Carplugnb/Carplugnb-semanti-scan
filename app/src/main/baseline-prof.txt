@@ -1,0 +1,2 @@
+HSPLdev/semanti/scan/**->**(**)**
+Ldev/semanti/scan/**;
