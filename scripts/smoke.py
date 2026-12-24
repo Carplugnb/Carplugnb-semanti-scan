@@ -83,6 +83,7 @@ def main():
     if old:
         install(old); adb("logcat", "-b", "crash", "-c")
         if "keep" in sys.argv: keep(new); return
+        cold()     # 막 켜진 에뮬레이터는 한동안 느려서, 먼저 재는 쪽이 늘 느리게 나와요. 한 번 버리고 재요(그래도 같은 앱끼리 20%쯤은 오락가락해요)
         a = cold(); a2 = ready(); keep(new)
     install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold(); b2 = ready()
     print(f"켜지는 시간(가운데 값): 깐 직후 {b}ms · 기기가 준비를 마친 뒤 {b2}ms" + (f" / 견준 판 {a}ms · {a2}ms" if old else ""))
