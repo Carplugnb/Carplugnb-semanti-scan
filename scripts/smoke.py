@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """배포할 APK 를 그대로 깔아 켜 보는 검사. 줄이는 빌드(R8)가 꼭 필요한 것까지 덜어 냈거나 라이브러리가 빠졌으면 여기서 걸려요.
 
-쓰는 법: smoke.py 새.apk [견줄 옛.apk]   (에뮬레이터가 떠 있어야 해요)
-옛.apk 를 주면 켜지는 시간도 같은 에뮬레이터에서 견줘요. 배포판은 arm64 만 들어 있어서 x86_64 에뮬레이터는 번역해서 돌려요."""
+쓰는 법: smoke.py 새.apk [견줄 옛.apk [keep]]   (에뮬레이터가 떠 있어야 해요)
+옛.apk 를 주면 켜지는 시간을 같은 에뮬레이터에서 견주고, 옛 판 위에 새 판을 덮어 깔아 기록이 남는지도 봐요(keep 이면 이것만). 배포판은 arm64 만 들어 있어서 x86_64 에뮬레이터는 번역해서 돌려요."""
 import re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 PKG = "dev.semanti.scan"
@@ -57,11 +57,33 @@ def install(apk):
     sh(f"pm uninstall {PKG}"); r = subprocess.run(["adb", "install", "-g", apk], capture_output=True, text=True)
     if "Success" not in r.stdout: raise SystemExit("설치 실패: " + r.stdout + r.stderr)
 
+def open_app(): sh(f"am force-stop {PKG}"); time.sleep(1.5); sh(f"am start -W -n {PKG}/.ui.MainActivity"); see("고장코드 검색", 60)
+def records():
+    """진단 기록의 두 탭에 적힌 글(위쪽 차량 줄의 전압처럼 늘 바뀌는 것은 빼요)"""
+    open_app(); tap("진단 기록"); out = []
+    for t in ("고장코드 검색", "AI 진단"): tap(t, lowest=False); time.sleep(2); out += [n[0] for n in nodes() if n[0] and n[4] == PKG and "데모" not in n[0]]
+    return out
+
+def keep(new):
+    """업데이트하는 사람이 겪는 그대로: 옛 판에서 기록을 남기고 새 판을 덮어 깐 다음 그 기록이 다 보이는지"""
+    open_app(); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); tap("고장코드 검색"); see("엔진 ECM", 60); see("동안 검색했어요", 90)
+    sh("input keyevent 4"); time.sleep(1.5); tap("AI 진단"); tap("방금 검색한 결과로", exact=False); see("의심 원인", 90); time.sleep(5)
+    was = records(); shot("before"); at = [t for t in was if re.search(r"\d+/\d+ \d+:\d+", t)]     # 기록마다 적힌 날짜와 시각
+    if len(at) < 2: raise SystemExit("옛 판에 기록이 안 남았어요: " + " | ".join(was))
+    r = subprocess.run(["adb", "install", "-r", "-g", new], capture_output=True, text=True)
+    if "Success" not in r.stdout: raise SystemExit("덮어 깔기 실패: " + r.stdout + r.stderr)
+    now = records(); shot("after"); dead()
+    print("  덮어 깔기 앞:", " | ".join(was)); print("  덮어 깔기 뒤:", " | ".join(now))
+    if [t for t in at if t not in now]: raise SystemExit("덮어 깔았더니 기록이 없어졌어요")
+    print("덮어 깔기: 기록이 그대로예요")
+
 def main():
     new, old = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
     sh("settings put global hide_error_dialogs 1"); sh("svc power stayon true"); sh("wm size 1384x2210"); sh("wm density 320"); sh("settings put system accelerometer_rotation 0"); time.sleep(3)
     if old:
-        install(old); a = cold(); a2 = ready()
+        install(old); adb("logcat", "-b", "crash", "-c")
+        if "keep" in sys.argv: keep(new); return
+        a = cold(); a2 = ready(); keep(new)
     install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold(); b2 = ready()
     print(f"켜지는 시간(가운데 값): 깐 직후 {b}ms · 기기가 준비를 마친 뒤 {b2}ms" + (f" / 견준 판 {a}ms · {a2}ms" if old else ""))
     see("고장코드 검색", 60); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); shot("home")
