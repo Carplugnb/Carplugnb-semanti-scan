@@ -241,7 +241,7 @@ private fun NothingPane(st: DiagRunner.State) {
                 f?.usual?.forEach { x -> Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(x.title, style = MaterialTheme.typography.titleMedium); Text(x.detail, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     x.family?.let { to -> TextButton(onClick = { DiagRunner.look(to) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("이 값으로 원인 찾기") } } } } }
-                if (f != null && f.usual.isNotEmpty()) TextButton(onClick = { DiagRunner.usualIsFine() }, Modifier.padding(bottom = 4.dp)) { Text("지금 값이 정상이에요 (새 평소 값으로 남기기)") }
+                if (f != null && f.usual.isNotEmpty()) TextButton(onClick = { DiagRunner.usualIsFine() }, Modifier.padding(bottom = 4.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("지금 값이 정상이에요 (새 평소 값으로 남기기)") }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SYMPTOMS.flatMap { it.second }.mapNotNull { Kb.default.byId[it] }.forEach { s -> SuggestionChip(onClick = { DiagRunner.start(symptom = s.id) }, label = { Text(s.title) }) }
                 }

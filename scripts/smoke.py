@@ -60,7 +60,7 @@ def main():
     install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold()
     print(f"켜지는 시간(가운데 값): {b}ms" + (f" · 견준 판 {a}ms" if old else ""))
     see("고장코드 검색", 60); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); shot("home")
-    tap("고장코드 검색"); see("P0300", 90); shot("scan")                       # 어댑터 맞춤 → 전체 검색 → 코드 설명 자료
+    tap("고장코드 검색"); see("엔진 ECM", 60); see("동안 검색했어요", 90); tap("고장코드", lowest=False); see("P0300"); shot("scan")   # 어댑터 맞춤 → 전체 검색 → 코드 설명 자료
     sh("input keyevent 4"); time.sleep(1.5); tap("AI 진단"); tap("방금 검색한 결과로", exact=False); see("원인", 90); time.sleep(4); shot("ai")   # 진단 지식과 정비 수첩
     dead(); print("ALL OK")
 

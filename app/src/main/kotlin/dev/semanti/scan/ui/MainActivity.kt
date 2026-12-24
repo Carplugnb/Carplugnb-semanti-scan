@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Volatile private var seeding = false
     /** 화면 촬영용: 진단을 미리 돌려 둬요 */
     private fun shotDiag(opt: String) {
         val d = dev.semanti.scan.DiagRunner
@@ -115,12 +116,12 @@ class MainActivity : ComponentActivity() {
             "symptom" -> d.start(symptom = "s_startshake", note = "아침 첫 시동 때 덜덜 떨려요")
             "odd" -> lifecycleScope.launch(Dispatchers.IO) { runCatching { AppGraph.link().command("04") }; AppGraph.lastReport.value = AppGraph.lastReport.value?.let { r -> r.copy(systems = r.systems.map { it.copy(dtcs = emptyList()) }, obdDtcs = emptyList()) }; d.reset(); d.start() }
             // 고장은 없는데 평소와 달라진 차("usual"), 멀쩡해서 평소 값으로 남긴 차("kept")
-            "usual", "kept" -> lifecycleScope.launch(Dispatchers.IO) { d.reset(); d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200)
+            "usual", "kept" -> if (!seeding) lifecycleScope.launch(Dispatchers.IO) { seeding = true; d.reset(); d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200)
                 fun st(v: Double) = dev.semanti.scan.core.diag.Stat(20, v, v, v, 0.0)
                 val u = dev.semanti.scan.core.diag.Usual; val now = System.currentTimeMillis()
-                fun car(map: Double, thr: Double) = d.state.value.session!!.facts.let { f -> f.copy(codes = emptyList(), findings = emptyList(), misfire = emptyMap(), freezeDtc = null, freeze = emptyMap(), idle = f.idle + mapOf("map" to st(map), "throttle" to st(thr), "stft1" to st(0.5), "ltft1" to st(1.5))) }
+                fun car(map: Double, thr: Double) = d.state.value.session!!.facts.let { f -> f.copy(codes = emptyList(), usual = emptyList(), findings = emptyList(), misfire = emptyMap(), freezeDtc = null, freeze = emptyMap(), idle = f.idle + mapOf("map" to st(map), "throttle" to st(thr), "stft1" to st(0.5), "ltft1" to st(1.5))) }
                 val was = (1..3).mapNotNull { i -> u.shot(car(31.0 + i % 2, 14.0), "A", "K5", now - i * 9 * 86_400_000L) }; val f = if (opt == "usual") car(43.0, 21.0) else car(32.0, 14.0)
-                d.state.value = d.state.value.copy(session = dev.semanti.scan.core.diag.DiagSession(f.copy(usual = u.compare(f, was, "A", "K5", now))), problem = null) }
+                d.state.value = d.state.value.copy(session = dev.semanti.scan.core.diag.DiagSession(f.copy(usual = u.compare(f, was, "A", "K5", now))), problem = null); seeding = false }
             "stall" -> d.start(symptom = "s_stall", note = "달리다가 가끔 꺼져요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }
