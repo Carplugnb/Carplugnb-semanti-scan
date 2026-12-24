@@ -25,10 +25,15 @@ data class ScanReport(
     val startedAt: Long, val seconds: Double, val vin: String?, val protocol: String,
     val obdDtcs: List<Dtc>, val readiness: List<Readiness>, val systems: List<SystemResult>,
     /** 사용자가 중간에 멈춘 검색인지 */ val stopped: Boolean = false,
+    /** 답이 깨지거나 끊겨서 끝까지 못 읽은 표준 고장코드의 종류. 비어 있지 않으면 코드가 안 보여도 '없음'이 아니라 '모름'이에요 */ val obdUnread: List<String> = emptyList(),
 ) {
     val faultCount get() = systems.count { it.state == SystemResult.State.FAULT }
     val okCount get() = systems.count { it.state == SystemResult.State.OK }
     val silentCount get() = systems.count { it.state == SystemResult.State.NO_RESPONSE }
+    /** 답은 했는데 끝까지 못 읽은 곳의 이름. 여기에 고장이 있어도 모르는 거라, 비어 있지 않으면 '고장코드 없음'만 말하면 안 돼요 */
+    val missed: List<String> get() = (if (obdDtcs.isEmpty() && obdUnread.isNotEmpty()) listOf("표준 OBD") else emptyList()) + systems.filter { it.state == SystemResult.State.ERROR && it.dtcs.isEmpty() }.map { it.name }
+    /** 표준 OBD 를 시스템 한 칸처럼 본 것 */
+    fun obdSystem(codes: List<Dtc> = obdDtcs) = SystemResult("OBD", "표준 OBD (배출가스)", if (obdDtcs.isNotEmpty()) SystemResult.State.FAULT else if (obdUnread.isNotEmpty()) SystemResult.State.ERROR else SystemResult.State.OK, "OBD-II", codes, if (obdUnread.isNotEmpty()) FullScan.UNREAD else null)
     /** 차가 아무 답도 안 한 검색. '고장코드 없음'이 아니라 '모름'이에요 */
     val silent get() = systems.none { it.state.answered } && obdDtcs.isEmpty() && readiness.isEmpty()
     fun toMap() = mapOf(
@@ -36,7 +41,7 @@ data class ScanReport(
         "summary" to mapOf("fault" to faultCount, "ok" to okCount, "noResponse" to silentCount),
         "obdDtcs" to obdDtcs.map { it.toMap() }, "readiness" to readiness.map { it.toMap() },
         "systems" to systems.map { it.toMap() },
-    ) + if (silent) mapOf("note" to SILENT) else emptyMap()
+    ) + (if (obdUnread.isEmpty()) emptyMap() else mapOf("obdUnread" to obdUnread)) + if (silent) mapOf("note" to SILENT) else emptyMap()
     companion object {
         /** 차가 답하지 않을 때 화면·AI 답에 쓰는 말 */
         const val SILENT = "차가 답하지 않아요. 키 ON(시동)인지, 진단기가 끝까지 꽂혔는지 확인하고 다시 해 주세요"
@@ -67,11 +72,8 @@ class FullScan(private val elm: ElmConnection) {
         onProgress("표준 고장코드", 0.05f)
         // 상용차: 표준 진단에 답하는 차만 표준 코드를 읽어요. 방송만 하는 차는 아래에서 장치별로 봐요
         val withObd = (only == null || only.any { HeavyEcus.isEngine(it, iso) || truck == null && EcuHints.isEngine(it, brandHint) }) && (truck == null || truck.dialect != dev.semanti.scan.core.elm.Dialect.J1939 && !truck.unitsOnly)
-        val dtcs = if (!withObd) emptyList() else buildList {
-            addAll(runCatching { obd.readDtcs(Dtc.Kind.STORED) }.getOrElse { emptyList() })
-            addAll(runCatching { obd.readDtcs(Dtc.Kind.PENDING) }.getOrElse { emptyList() })
-            if (!quick) addAll(runCatching { obd.readDtcs(Dtc.Kind.PERMANENT) }.getOrElse { emptyList() })
-        }
+        val unread = mutableListOf<String>()
+        val dtcs = if (!withObd) emptyList() else listOfNotNull(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT.takeIf { !quick }).flatMap { k -> val (l, sure) = std(obd, k); if (!sure) unread += k.label; l }
         onProgress("레디니스", 0.12f)
         val ready = if (!withObd) emptyList() else runCatching { obd.readiness() }.getOrElse { emptyList() }
 
@@ -168,12 +170,45 @@ class FullScan(private val elm: ElmConnection) {
                 .forEach { (tx, n) -> val hex = "%03X".format(tx); put(SystemResult(hex, n, SystemResult.State.NO_RESPONSE, null, emptyList(), if (HeavyEcus.sa(hex, iso) in heard) "차에 있고 센서값도 보내는데 고장코드는 알려 주지 않는 장치예요" else null)) }
         }
         onProgress(if (stopped) "멈춤" else "완료", 1f)
-        return ScanReport(t0, (System.currentTimeMillis() - t0) / 1000.0, vin, elm.protocol.label, dtcs, ready, systems, stopped)
+        // 영구 코드(0A)에 답하지 않는 옛 차가 많아서, 셋 다 못 읽었거나 답이 깨진 것만 '못 읽음'으로 적어요
+        return ScanReport(t0, (System.currentTimeMillis() - t0) / 1000.0, vin, elm.protocol.label, dtcs, ready, systems, stopped, unread)
     }
 
     private class Stopped : RuntimeException()
 
-    private fun readUnit(uds: UdsService, tx: String, name: String): SystemResult = runCatching { val (proto, list) = uds.readDtcs(tx); udsResult(tx, name, proto, list) }
+    /**
+     * 표준 고장코드 한 종류를 읽어요. 코드가 나왔거나 글자를 흘리는 연결이면 한 번 더 읽어 같은 답이 두 번 나올 때만 믿어요.
+     * 두 번째 값은 끝까지 제대로 읽었는지예요.
+     */
+    private fun std(obd: ObdService, kind: Dtc.Kind): Pair<List<Dtc>, Boolean> {
+        val seen = mutableListOf<List<Dtc>>(); var broken = false
+        for (i in 0 until TRIES) {
+            val l = try { obd.readDtcs(kind) } catch (_: ObdService.Torn) { broken = true; continue } catch (_: Exception) { if (i > 0) broken = true; if (i == 0) continue else break }
+            if (l.isEmpty() && elm.hurts == 0 || seen.any { codes(it) == codes(l) }) return l to true
+            seen += l
+        }
+        return seen.flatten().groupBy { it.ecu + it.full }.values.filter { it.size > 1 }.map { it[0] } to !(broken || seen.isNotEmpty())
+    }
+    private fun codes(l: List<Dtc>) = l.map { it.ecu + it.full }.toSet()
+
+    /**
+     * 제어기 하나의 고장코드를 읽어요. 고장이 나왔으면 한 번 더 물어 같은 코드가 나올 때만 믿어요. 없는 고장을 보여 주면 멀쩡한 부품을 갈게 돼요.
+     * 두 번째는 고장인 코드만 물어서 금방 끝나요. 답이 느린 제어기(몇 초씩 걸리는 상용차 등)는 연결이 멀쩡하면 되묻지 않아요.
+     */
+    private fun readSure(tx: String, read: (Int) -> Pair<String, List<Dtc>>): Pair<String, List<Dtc>> {
+        var first: Pair<String, List<Dtc>>? = null; var why: Throwable? = null; val seen = mutableListOf<Set<String>>()
+        for (i in 0 until TRIES) {
+            val t = System.currentTimeMillis()
+            val r = try { read(if (first == null) 0xFF else UdsService.ACTIVE_MASK) } catch (x: Exception) { why = x; if (elm.dead || elm.hurts == 0 || i > 1) break else continue }
+            val on = r.second.filter { isActive(it) }.map { it.full }.toSet(); val clean = elm.hurts == 0
+            if (clean && (on.isEmpty() || System.currentTimeMillis() - t > 1_500) || r.first == UdsService.PROTO_CUT || on in seen) return first?.takeIf { f -> f.second.filter { isActive(it) }.map { it.full }.toSet() == on } ?: r
+            seen += on; if (first == null) first = r
+        }
+        if (seen.isEmpty()) throw why ?: dev.semanti.scan.core.elm.ElmException("$tx 고장코드를 못 읽었어요")
+        throw dev.semanti.scan.core.elm.ElmException("읽을 때마다 결과가 달라요. 진단기를 뽑았다 다시 꽂고 재검색하세요")
+    }
+
+    private fun readUnit(uds: UdsService, tx: String, name: String): SystemResult = runCatching { val (proto, list) = readSure(tx) { m -> uds.readDtcs(tx, m) }; udsResult(tx, name, proto, list) }
         .getOrElse { SystemResult(tx, name, SystemResult.State.ERROR, null, emptyList(), it.message) }
 
     private fun nodeResult(n: J1939.Node): SystemResult {
@@ -183,6 +218,9 @@ class FullScan(private val elm: ElmConnection) {
     }
 
     companion object {
+        /** 결과가 두 번 같게 나올 때까지 읽어 보는 횟수 */
+        private const val TRIES = 4
+        const val UNREAD = "답이 중간에 깨져서 끝까지 못 읽었어요. 진단기가 끝까지 꽂혔는지 보고 재검색하세요"
         /** 시스템 선택 화면에 보여줄 후보: 브랜드별로 알려진 제어기 주소와 이름 */
         fun candidates(brand: Brand?, truck: TruckLink? = null): List<Pair<Int, String>> = if (truck != null && (truck.kline || truck.ask == null || truck.ask.is29bit)) when {
             truck.kline -> KLine.ADDRS.map { (a, n) -> KLine.tx(a).toInt(16) to n }.distinctBy { it.second }
@@ -213,17 +251,17 @@ class FullScan(private val elm: ElmConnection) {
     fun scanOne(tx: String, name: String, bus: J1939.Survey? = null): SystemResult {
         if (tx == "OBD" || tx == "7E8") {
             val obd = ObdService(elm)
-            val list = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { obd.readDtcs(k) }.getOrElse { emptyList() } }
+            val got = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).map { k -> std(obd, k) }; val list = got.flatMap { it.first }
             // 코드가 안 왔으면, 정말 없는 건지 차가 답을 안 한 건지 확인해요
-            val state = if (list.isNotEmpty()) SystemResult.State.FAULT else if (runCatching { obd.readiness() }.getOrElse { emptyList() }.isEmpty()) SystemResult.State.NO_RESPONSE else SystemResult.State.OK
-            return SystemResult(tx, name, state, "OBD-II", list)
+            val state = if (list.isNotEmpty()) SystemResult.State.FAULT else if (runCatching { obd.readiness() }.getOrElse { emptyList() }.isEmpty()) SystemResult.State.NO_RESPONSE else if (got.any { !it.second }) SystemResult.State.ERROR else SystemResult.State.OK
+            return SystemResult(tx, name, state, "OBD-II", list, if (state == SystemResult.State.ERROR) UNREAD else null)
         }
         if (HeavyEcus.isJ1939(tx)) return runCatching {
             val sa = HeavyEcus.addr(tx)!!
             (bus ?: J1939.survey(elm, 1.2, ident = false)).nodes.firstOrNull { it.sa == sa }?.let { nodeResult(it).copy(name = name) } ?: SystemResult(tx, name, SystemResult.State.NO_RESPONSE, "J1939", emptyList())
         }.getOrElse { SystemResult(tx, name, SystemResult.State.ERROR, "J1939", emptyList(), it.message) }
         return runCatching {
-            val (proto, list) = if (KLine.isTx(tx)) KLine(elm).readDtcs(tx) else UdsService(elm).readDtcs(tx)
+            val (proto, list) = if (KLine.isTx(tx)) readSure(tx) { KLine(elm).readDtcs(tx) } else UdsService(elm).let { u -> readSure(tx) { m -> u.readDtcs(tx, m) } }
             // 방송도 하는 상용차 제어기면 방송 쪽 코드까지 한 줄로
             val more = HeavyEcus.sa(tx, elm.truck?.iso == true)?.takeIf { elm.truck?.j1939 != null }?.let { sa -> runCatching { (bus ?: J1939.survey(elm, 1.0, ident = false)).nodes.firstOrNull { it.sa == sa }?.codes() }.getOrNull() }.orEmpty().filter { d -> list.none { it.full == d.full } }
             udsResult(tx, name, proto + if (more.isEmpty()) "" else " + J1939", list + more)

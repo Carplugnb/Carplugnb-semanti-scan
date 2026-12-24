@@ -29,11 +29,45 @@ jobs:
         run: for i in 1 2 3; do gradle :core:selfTest --no-daemon && exit 0; sleep 30; done; exit 1
       - name: APK 빌드
         # 라이브러리 저장소가 잠깐 막힐 때(429)가 있어서 세 번까지 다시 해요
-        run: for i in 1 2 3; do gradle :app:assembleRelease --no-daemon && exit 0; sleep 60; done; exit 1
+        run: for i in 1 2 3; do gradle :app:assembleRelease -Pabi=arm64-v8a --no-daemon && exit 0; sleep 60; done; exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: semanti-scan-debug-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 지금 배포 중인 판 받기 (켜지는 시간 견주기)
+        run: curl -fsSL -o old.apk "https://github.com/${{ github.repository }}/releases/download/latest/semanti-scan.apk" || true
+      # 만든 파일을 그대로 깔아 켜 보고, 데모 차량으로 검색과 진단까지 되는 것만 내보내요. 에뮬레이터가 말썽일 수 있어서 두 번까지
+      - name: 배포할 파일 켜 보기
+        id: smoke
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/smoke.py app/build/outputs/apk/release/app-release.apk $(ls old.apk 2>/dev/null)
+      - name: 한 번 더 켜 보기
+        if: steps.smoke.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/smoke.py app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: smoke, path: "smoke-*.png", if-no-files-found: ignore }
       - name: 최신 APK를 공개 릴리스로 올리기 (태블릿에서 바로 받기)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

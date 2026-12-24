@@ -27,7 +27,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
       - name: APK 와 검사 APK 빌드
-        run: for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
+        run: for i in 1 2 3; do gradle -PtestRelease=true :app:assembleRelease :app:assembleReleaseAndroidTest --no-daemon && exit 0; sleep 60; done; exit 1
       - name: 디스크 자리 만들기
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk && df -h / | tail -1
       - name: KVM 켜기

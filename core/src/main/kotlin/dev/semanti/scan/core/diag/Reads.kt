@@ -108,7 +108,7 @@ object Reads {
     private fun codes(list: List<String>, elm: ElmConnection?, report: ScanReport?, kb: Kb): ReadOut {
         val c = list.first(); val kind = EngineKind.current
         val here = report?.takeIf { !it.silent }?.let { Collector.codesOf(it) } ?: elm?.let { e -> runCatching { val o = ObdService(e); (o.readDtcs(Dtc.Kind.STORED) + o.readDtcs(Dtc.Kind.PENDING)).map { CodeFact(it.code, it.full, it.state(), "7E0", "엔진", it.description) }.takeIf { it.isNotEmpty() || o.broadcast || o.readiness().isNotEmpty() } }.getOrNull() }
-        val fam = kb.familiesOf(c, kind).firstOrNull()
+        val fam = Cluster.about(kb, c, kind)
         val rows = mutableListOf(Row("뜻", DtcText.describe(c).take(80), null, if (DtcText.unsure(c)) "확실하지 않은 자료예요. 정비지침서로 확인하세요" else ""))
         here?.let { h -> rows += h.firstOrNull { it.code == c }?.let { Row("이 차", "지금 떠 있어요", Level.BAD, "${it.system} · ${it.state}") } ?: Row("이 차", "떠 있지 않아요", Level.OK) }
         fam?.let { f -> rows += Row("설명", f.desc); kb.drive(listOf(f.id))?.let { rows += Row("운행", it.label, if (it.level == "ok") Level.OK else if (it.level == "stop") Level.BAD else Level.WARN, it.text) }

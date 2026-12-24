@@ -1,7 +1,6 @@
 package dev.semanti.scan.core.heavy
 
 import dev.semanti.scan.core.elm.ElmConnection
-import dev.semanti.scan.core.elm.ResponseParser
 import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.uds.UdsResponse
@@ -23,6 +22,7 @@ class KLine(private val elm: ElmConnection) {
     }
 
     private fun open(tx: String) {
+        if (elm.lost) elm.revive()
         // J1939 를 듣다 왔으면 K라인으로 돌아와요
         elm.truck?.ask?.let { if (!it.isCan && elm.protocol != it) { elm.select(it); elm.command("ATAL") } }
         if (elm.header == tx) return
@@ -33,11 +33,12 @@ class KLine(private val elm: ElmConnection) {
     fun request(tx: String, hex: String, checkSafety: Boolean = true): UdsResponse = elm.exclusive {
         val payload = hex.hexToBytes(); val sid = payload[0].toInt() and 0xFF
         if (checkSafety) UdsSafety.check(payload).let { if (!it.allowed) throw SecurityException(it.reason) }
-        open(tx)
         val from = "%02X".format(addr(tx))
         repeat(4) { turn ->
-            val r = command(hex, 7_000)
-            val mine = ResponseParser.parse(r.lines, protocol).filter { it.source == from }
+            open(tx)
+            val (r, all) = request(hex, 7_000)
+            val mine = all.filter { it.source == from }
+            if (mine.isEmpty() && torn && turn < 2 && sid in UdsService.RESEND_OK) return@repeat
             mine.firstOrNull { it.data[0].toInt() and 0xFF == sid + 0x40 }?.let { return@exclusive UdsResponse(tx, from, hex, it.data, null) }
             val no = mine.lastOrNull { it.data.size >= 3 && it.data[0].toInt() and 0xFF == 0x7F } ?: return@exclusive UdsResponse(tx, from, hex, null, null, r.error ?: "응답 없음")
             val nrc = no.data[2].toInt() and 0xFF
@@ -56,8 +57,7 @@ class KLine(private val elm: ElmConnection) {
             if (hits.any { ADDRS[it] == ADDRS[a] }) return@forEachIndexed
             runCatching {
                 open(tx(a))
-                val r = command("3E01", 5_000)
-                if (ResponseParser.parse(r.lines, protocol).any { it.source == "%02X".format(a) }) hits += a
+                if (request("3E01", 5_000).second.any { it.source == "%02X".format(a) }) hits += a
             }
         }
         hits

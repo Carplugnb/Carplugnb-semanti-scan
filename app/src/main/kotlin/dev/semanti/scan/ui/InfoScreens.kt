@@ -117,7 +117,7 @@ fun DtcLookupScreen(activity: MainActivity) {
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
-            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · SPN 3251 · 촉매)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말") }, placeholder = { Text("P0420 · SPN 3251 · 촉매") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             var picking by remember { mutableStateOf(false) }; val near = listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 near.forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(b.label) }) }
@@ -129,12 +129,12 @@ fun DtcLookupScreen(activity: MainActivity) {
         LazyColumn(Modifier.weight(1f)) {
             if (q.isBlank()) item { EmptyBody("코드 앞자리만 넣어도 돼요", "앱 안 자료에서 찾아요(인터넷 필요 없음). 뜻을 모르는 제조사 코드는 '모름'이라고 나와요") }
             else if (hits.isEmpty() && !busy) item { val c = q.trim().uppercase()
-                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c) || dev.semanti.scan.core.j1939.SpnText.of(c) != null) { TableRow(0) { Text(c, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c) } } else EmptyBody("찾지 못했어요", "P0420 같은 코드, 상용차 SPN 번호, 부품 이름으로 찾을 수 있어요") }
+                if (Regex("[PCBU][0-3][0-9A-F]{3}").matches(c) || dev.semanti.scan.core.j1939.SpnText.of(c) != null) { TableRow(0) { Text(c, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c), Modifier.weight(1f)) }; Block { CodeKnowledge(c, brand) } } else EmptyBody("찾지 못했어요", "P0420 같은 코드, 상용차 SPN 번호, 부품 이름으로 찾을 수 있어요") }
             items(hits.size) { i -> val h = hits[i]
                 Column {
                     TableRow(i, selected = open == h.code, onClick = { open = if (open == h.code) null else h.code }) { Text(h.code, Modifier.width(col(88)), fontWeight = FontWeight.Medium); Text(term(h.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
                     Reveal(open == h.code) { Block {
-                        CodeKnowledge(h.code)
+                        CodeKnowledge(h.code, brand)
                         val v = AppGraph.currentVehicle.value; val b = remember(h.code, brand) { HkDtc.bulletins(h.code, brand, v?.model, v?.year) }
                         if (b.isNotEmpty()) { Text("제조사 기술회보 ${b.size}건 (미국 공개 원문)", style = MaterialTheme.typography.titleSmall)
                             b.take(5).forEach { t -> TextButton(onClick = { openWeb(activity, t.url) }) { Text("${t.number} · ${t.date} · ${t.cars.joinToString { it.label }.take(60)}", maxLines = 2, overflow = TextOverflow.Ellipsis) } } }
@@ -222,7 +222,7 @@ fun VehicleRecordsScreen() {
         FKey("고치기", Icons.Outlined.Edit, enabled = cur != null) { edit = cur },
         FKey("새 차 등록", Icons.Outlined.Add) { edit = VehicleRecord("v${System.currentTimeMillis()}") },
     )) {
-        Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (차량번호 · 차종 · 차대번호 · 메모)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+        Block { OutlinedTextField(q, { q = it }, label = { Text("차량 찾기") }, placeholder = { Text("차량번호 · 차종 · 차대번호 · 메모") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
         TableHead { HeadCell("차량", Modifier.weight(1f)); HeadCell("지난 진단", Modifier.weight(1f)) }
         if (shown.isEmpty()) EmptyBody("차량 기록이 없어요", "한 번 진단한 차는 차대번호로 저절로 등록돼요")
         shown.forEachIndexed { i, v ->

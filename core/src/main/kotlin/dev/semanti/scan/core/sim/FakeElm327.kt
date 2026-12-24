@@ -150,6 +150,9 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
 
     override fun close() {}
 
+    /** 전압이 떨어져 어댑터만 저절로 다시 켜진 것처럼: 설정을 다 잊고 인사말을 내보내요(블루투스는 붙은 채) */
+    @Synchronized fun reboot() { val s = at("Z", "ATZ"); out.write("$s\r\r>".toByteArray(Charsets.US_ASCII)) }
+
     private fun emit(lines: List<String>, cmd: String) {
         val sb = StringBuilder()
         if (echo) sb.append(cmd).append('\r')

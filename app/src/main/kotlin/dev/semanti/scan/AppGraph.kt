@@ -597,7 +597,7 @@ object AppGraph {
         elm?.let { knowUnits(it) }
         ensureSignalSet(r)
     }
-    fun deleteVehicle(id: String) { saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }
+    fun deleteVehicle(id: String) { UsualBook.forget(id, vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()); saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }
 
     // ── 소리 기준 녹음 ─────────────────────────────────────────
     private fun spFile2() = File(app.filesDir, "sound_profiles.json")

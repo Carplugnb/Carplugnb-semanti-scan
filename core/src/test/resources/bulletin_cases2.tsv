@@ -1,0 +1,68 @@
+# 제조사가 원인을 밝힌 기술회보(미국 도로교통안전국 NHTSA 가 공개하는 자료)에서 무작위로 뽑은 둘째 묶음. 앱의 답을 보기 전에 정답부터 적었어요. 고장코드와 제조사만 주고 앱이 진짜 원인을 몇 번째로 짚는지 봐요. 사실만 우리 말로 옮겼고, 마지막 칸은 NHTSA 문서 번호예요
+# 이름	제조사	연료	코드	진짜 원인	사실	문서
+프리우스C 15	TOYOTA	H	C1252,C1253,C1256,C1391	absecu|booster|mbc	브레이크 액추에이터 안쪽에서 브레이크액이 조금씩 샘	10252260
+라크로스 13	BUICK	G	P0011,P0014	ocv	캠 솔레노이드 거름망에 이물질	10053905
+익스플로러 18 펌프	FORD	G	P025A	_wire@fpump|fprelay	연료펌프 제어 모듈 커넥터가 덜 꽂힘	10137143
+라크로스 17 휴지	BUICK	G	P3409,P3433	_wire@vcd	실린더 휴지 솔레노이드 배선 이상	10190242
+브롱코스포츠 21	FORD	G	P130D	ground	점화코일 접지 볼트가 풀림	10205478
+F150 15 페달	FORD	G	P2122,P2123,P2124,P2125,P2127,P2128,P2138	_wire@pedal	가속 페달 센서 하네스가 잘못 지나가 눌림	10090975
+F250 20 10단	FORD	D	P07F7	tclutch	클러치 실린더 슬리브가 밀려 유압이 샘	10201636
+엑스페디션 22 연료계	FORD	G	P0460,P0461,P0463	_sensor@flevel	연료 잔량 센서 단선	10215369
+F150 21 에어댐	FORD	G	C0604	_act@*|_soft@*	에어댐 액추에이터 펌웨어	10237970
+라이트닝 22	FORD	E	P062F,P0887,P0A7F,U3012	ground|_power@relay	12V 배터리 케이블이나 접지가 풀림	10234138
+엣지 18	FORD	G	P04DB	pcv|wrongpart	맞지 않는 PCV 밸브가 들어 있음	10162078
+F150 17 환기	FORD	G	P04DB	pcv	환기 호스가 빠짐	10168795
+엑스페디션 18 펌프	FORD	G	P008A,P00C6,P025A,P025B,U0109	_wire@fpump|fprelay	연료펌프 제어 모듈 커넥터 접촉 불량	10210242
+실버라도 13	CHEVROLET	G	P0420	exleak	촉매 뒤 배기관 이음부 누설	10089319
+GV70 25	GENESIS	G	P059A	_act@gshutter	액티브 에어 플랩 센서 안쪽 납땜 불량	11012048
+CT200h 11	LEXUS	H	P0171,P0A0F,P3190,P3191	pcv|vleak	퍼지·PCV 호스가 스로틀 바디에서 빠짐	10111152
+크루즈 디젤 14	CHEVROLET	D	P24AE,P24AF,P24C6,P24C7	_sensor@pmsens	매연 센서 오염·손상	10130682
+엔클레이브 04	BUICK	G	P0008,P0009,P0016,P0017,P0018,P0019	tonering	크랭크축 톤 휠이 밀림	10111886
+익스플로러HV 20	FORD	H	P0A1E	drvmotor|inverter	벨트식 시동발전기 불량	10245358
+라크로스HV 16	BUICK	H	P0AFA	hvcell	고전압 배터리 안쪽 고장	10126923
+램2500 25	RAM	D	P2540	fair|ffilter	연료 필터 하우징에 공기가 참	11018605
+익스프레스 11	CHEVROLET	D	P2263	afilter	눈이 에어클리너에 쌓여 막힘	10075713
+트래버스 18	CHEVROLET	G	P0557	_sensor@bvac	부스터 진공 센서 회로판 불량	10134587
+브롱코 21 진공	FORD	G	P050F	booster|vleak	부스터 진공 호스 안쪽 막이 샘	10226759
+ATS 14	CADILLAC	G	P2138	_wire@pedal	가속 페달 센서 커넥터 접촉 저항	10079383
+CX70PHEV 24	MAZDA	H	P0D6D	accomp	전동 컴프레서 안쪽 단락	11034435
+실버라도 11	CHEVROLET	G	P0621,P0622	_wire@volt	발전기 하네스가 쓸려 단락	10113959
+F250 17 크랭크	FORD	D	P0193,P0335,P0532,P2454	_wire@vref|_wire@crank	크랭크 센서 배선 단락이 5V 선을 끌어내림	10095233
+브롱코 21 브레이크액	FORD	G	C0049	_wire@*	브레이크액 레벨 센서 커넥터 핀 불량	11038445
+F250 20 레일	FORD	D	P0088	railreg	왼쪽 레일의 압력 조절 밸브	10180372
+에스컬레이드 14 연료	CADILLAC	G	P018B,P2635	_sensor@lpfuel	연료 압력센서가 낮은 압력을 못 읽음	10114508
+레인저 24	FORD	G	U012D,U0284,U042E	can|modpow	그릴 셔터 커넥터 부식	11020050
+마하E 21	FORD	E	C2007,C2008,U0100,U0293	_wire@epb	주차브레이크 커넥터 부식	10210475
+F150 21 보조배터리	FORD	G	P2C44	ground|_wire@*|_power@*|_act@*	보조 배터리 차단기 접지 불량	10216962
+CTS 14 오일	CADILLAC	G	P06DD	oilpump	오일펌프 축 마모	10164789
+브롱코 25	FORD	G	C0563	bfluid	브레이크 계통에 공기가 남음	11031298
+익스플로러 18 MAP	FORD	G	P0107,P0108,P0109	maps	흡기압 센서 불량	10162063
+브롱코스포츠 20	FORD	G	P0420	cat	촉매 불량	10241542
+익스플로러 18 오일	FORD	G	P0521	wrongpart|_sensor@oilp	엔진 교체 뒤 규격이 다른 오일 압력 센서	10217832
+E150 21	FORD	G	P0455,P0457	cap	연료 캡이 덜 닫힘	10237971
+CX9 11 공연비	MAZDA	G	P219A,P219B	_wire@fimb	공연비 센서 선에 전기 잡음	10110994
+익스플로러 20 ABS	FORD	G	C0020	modpow|ground	ABS 모터 접지 볼트 접촉 불량	10186387
+쏘렌토 11 휠	KIA	G	C1206,C1211	wss	뒤 휠 센서 안으로 물이 들어감	10089353
+F250 17 녹스	FORD	D	P2209,U029D	_wire@noxs	NOx 센서 모듈 커넥터에 물	10094636
+쏘렌토 11 벤트	KIA	G	P0449,P2422	ccv|evhose	증발가스 환기 호스에 거미줄	10090167
+F250 11	FORD	D	P2459,P2463	shorttrip|dpfclog	저속·공회전 위주 운행으로 매연이 쌓임	10091205
+CX9 11 스로틀	MAZDA	G	P0123,P0222	_wire@etc	스로틀 신호선에 전기 잡음	10097313
+익스플로러 20 커넥터	FORD	G	P008A,P018C,P0451,P0455,P0456,P0496,P04F0	_wire@lpfuel|_wire@evpress|_wire@evpurge	연료탱크 쪽 커넥터 접촉 불량	10224335
+F150 21 덕트	FORD	G	P0299,P0301,P0302,P0303	afilter	오른쪽 에어클리너 출구 파이프가 막힘	10206848
+이쿼녹스 18	CHEVROLET	G	P0421	exleak	배기 클램프 조립 불량	10137585
+익스플로러 25	FORD	G	P0335,P033F	_wire@crank	제어기 커넥터 핀이 벌어짐	11028796
+익스플로러 20 휠	FORD	G	C0031,C0034,C0037,C003A	wsdirt|wring	휠 센서와 톤 링에 쇳가루	10186400
+소닉 12	CHEVROLET	G	P0101,P0171	vleak	에어클리너 출구 덕트 갈라짐	10126022
+앙코르 12	BUICK	G	P0446,P0455	evhose|ccv	캐니스터 안에 거미집	10140338
+NX 20	LEXUS	H	P013A	exleak	배기 매니폴드 개스킷 누설	10170195
+브롱코스포츠 21 통신	FORD	G	U012D,U0284,U042E	can|modpow	커넥터에 물이 들어감	10186646
+에스컬레이드 19	CADILLAC	G	P0101,P0689	_act@relay|_power@relay	점화 릴레이나 퓨즈 박스 단자 불량	10176315
+익스플로러 20 차축	FORD	G	C0631	_act@*	앞 차축 단속 액추에이터 불량	10234127
+브롱코스포츠 25	FORD	G	P226D	dpfs|wrongpart|_sensor@*	규격이 다른 차압센서가 들어 있음	11024548
+램2500 19	RAM	D	P203E	def	요소수가 덜 녹았거나 너무 많이 채움	11002802
+익스플로러 25 전압	FORD	G	U3003	_wire@volt	뒷문 모터에 물이 들어가 단락	11033260
+CX70PHEV 24 전원	MAZDA	H	U3003,U3008	batt	보조 배터리 불량	11032023
+쏘울 10	KIA	G	P0011,P0014,P0016,P0017	wrongpart|tonering	규격이 다른 캠 톤 휠	10212199
+머스탱 20	FORD	G	P1228	turbo|belt	슈퍼차저 구동부 일방향 클러치 불량	11000181
+F250 20 눈	FORD	D	P1548	afilter	눈이 에어클리너를 막음	10205480
+램2500 24	RAM	D	C2112	_wire@*	배선 이상	11019606

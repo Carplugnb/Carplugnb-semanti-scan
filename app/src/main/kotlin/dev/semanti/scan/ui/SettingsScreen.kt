@@ -170,7 +170,7 @@ private fun LinkPane(activity: MainActivity) {
         if (type == AdapterType.BT_CLASSIC) FKey("블루투스 설정", Icons.Outlined.Settings) { runCatching { activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }; tick++ } else null,
         if (type == AdapterType.BT_CLASSIC) FKey("목록 새로", Icons.Outlined.Refresh) { tick++ } else null,
         FKey("어댑터 맞춤", Icons.Outlined.Tune, enabled = c.busy == null) { link(true) },
-        FKey("통신 끊기", Icons.Outlined.BluetoothDisabled, enabled = c.connected) { AppGraph.disconnect() },
+        FKey("통신 끊기", Icons.Outlined.BluetoothDisabled, enabled = c.connected) { scope.launch(Dispatchers.IO) { AppGraph.disconnect() } },
     )) {
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AdapterType.entries.forEach { t -> PickChip(selected = type == t, onClick = { type = t; s.adapterType = t }, label = { Text(t.label) }) } } }
         StatusLine(c.busy, c.error)

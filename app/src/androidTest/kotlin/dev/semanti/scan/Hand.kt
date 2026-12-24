@@ -69,6 +69,8 @@ abstract class Hand {
         fun bottom(t: String) = spots(By.pkg(pkg).text(t)).filter { it.y > d.displayHeight * 0.72 }.maxByOrNull { it.y }
         val b = bottom(label) ?: run { Thread.sleep(600); bottom(label) }
         if (b != null) { hit(b); return }
+        // 무선을 끊고 붙이는 동안에는 기능키가 조금 늦게 바뀌어요
+        if (bottom("기능") == null) { val end = System.currentTimeMillis() + 5000; while (System.currentTimeMillis() < end) { Thread.sleep(300); bottom(label)?.let { hit(it); return } } }
         // 메뉴가 펼쳐지는 동안에는 자리가 움직이고, 뒤 화면의 긴 알림 글도 같은 말로 시작할 수 있어요
         fun item() = fresh(6000) { d.findObjects(By.pkg(pkg).textStartsWith(label)).filter { it.text.length <= label.length + 12 }.map { it.visibleCenter }.maxByOrNull { it.y } }
         hit(bottom("기능") ?: throw AssertionError("기능키 '$label' 가 없어요")); item(); Thread.sleep(400); hit(item() ?: throw AssertionError("'기능' 안에 '$label' 가 없어요"))

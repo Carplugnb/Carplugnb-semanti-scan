@@ -121,7 +121,7 @@ private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?
             else -> "아직 이 시스템을 검색하지 않았어요" to "아래 '재검색'을 눌러 주세요"
         }
     }
-    val err = r.systems.count { it.state == SystemResult.State.ERROR }; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
+    val err = r.missed.size; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
     val answered = r.okCount + r.faultCount
     return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요" + if (Volts.truck) "" else ". 24V 트럭·버스는 차종을 먼저 골라야 통신이 돼요"
         else "고장코드가 없습니다" to listOfNotNull("응답한 시스템 ${answered}개", if (err > 0) "읽기 실패 ${err}개" else null, if (skip > 0) "검색 안 함 ${skip}개" else null).joinToString(" · ")
@@ -212,8 +212,8 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                 (codeView || when (filter) { 1 -> st == SystemResult.State.FAULT || st == SystemResult.State.ERROR; 2 -> st == SystemResult.State.OK; 3 -> st == SystemResult.State.NO_RESPONSE || st == SystemResult.State.SKIPPED; else -> true }) &&
                     (group == null || SystemGroup.of(c.name, c.tx) == group) && matchQ(c) && (focusHex == null || c.tx.equals(focusHex, true))
             }
-            val obdSys = SystemResult("OBD", "표준 OBD (배출가스)", if (r.obdDtcs.isEmpty()) SystemResult.State.OK else SystemResult.State.FAULT, "OBD-II", r.obdDtcs.tidy())
-            val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty()) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || AppGraph.isEngine(focusHex))
+            val obdSys = r.obdSystem(r.obdDtcs.tidy())
+            val obdOk = (r.obdDtcs.isNotEmpty() || r.readiness.isNotEmpty() || r.obdUnread.isNotEmpty() && !r.silent) && (group == null || group == SystemGroup.POWERTRAIN) && (focusHex == null || AppGraph.isEngine(focusHex))
             val now = run.step.removeSuffix(" 고장코드")
             // 칸 표 안에 넣을 때는 표가 이미 여백을 주니까 따로 주지 않아요
             val chips: @Composable (Boolean) -> Unit = { codes ->
@@ -324,7 +324,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 답이 없었거나 못 읽은 시스템을 '고장코드 없음'이라고 하지 않아요
         if (dtcs.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val (big, small) = if (isObd) "고장코드 없음" to "" else emptyText(r, tx)
+            val (big, small) = if (!isObd) emptyText(r, tx) else if (r.obdUnread.isEmpty()) "고장코드 없음" to "" else "고장코드를 읽지 못했어요" to r.obdSystem().note.orEmpty()
             Text(big, style = MaterialTheme.typography.headlineSmall); if (small.isNotBlank()) Text(small, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }
@@ -381,7 +381,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         // 단추 아래에 붙는 답이 시트 밖에 있으면 안 나온 줄 알아요. 보이는 데까지 올려요
         val answer = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; LaunchedEffect(extra) { if (extra != null) { withFrameNanos { }; answer.bringIntoView() } }
         extra?.let { Text(it, Modifier.bringIntoViewRequester(answer), style = ty.bodyMedium) }
-        Bulletins(activity, d.code)
+        androidx.compose.runtime.CompositionLocalProvider(LocalFlush provides true) { Bulletins(activity, d.code) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.source(d.code) } + (notes[DtcText.key(d.code)]?.source?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = ty.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
             TextButton(onClick = { editing = true }) { Text(if (notes.containsKey(DtcText.key(d.code))) "설명 고치기" else "설명 적기") }
@@ -453,25 +453,26 @@ private fun UnsureCode(activity: MainActivity, d: Dtc) {
     } }
 }
 
-/** 이 코드에 대한 정비 지식: 계속 타도 되는지, 흔한 원인과 그 까닭 */
+/** 이 코드에 대한 정비 지식: 계속 타도 되는지, 흔한 원인과 그 까닭. brand = 지금 차가 아니라 고른 제조사의 코드로 볼 때 */
 @Composable
-fun CodeKnowledge(code: String) {
+fun CodeKnowledge(code: String, brand: dev.semanti.scan.core.vehicle.Brand? = null) {
     val kb = dev.semanti.scan.core.diag.Kb.default
     val kind = dev.semanti.scan.core.obd.EngineKind.current
-    val fam = remember(code, kind) { kb.familiesOf(code, kind).firstOrNull() }
+    fun <T> look(run: () -> T): T = if (brand == null) run() else dev.semanti.scan.core.obd.DtcText.forBrand(brand, run)
+    val fam = remember(code, kind, brand) { look { dev.semanti.scan.core.diag.Cluster.about(kb, code, kind) } }
     val cs = MaterialTheme.colorScheme
     if (fam != null) {
         Text(fam.desc, style = MaterialTheme.typography.bodyLarge)
         kb.drive(listOf(fam.id))?.let { Text("${it.label} · ${it.text}", style = MaterialTheme.typography.bodyMedium, color = if (it.level == "stop") cs.error else cs.onSurfaceVariant) }
-        Column {
+        androidx.compose.runtime.CompositionLocalProvider(LocalFlush provides true) { Column {
             TableHead { HeadCell("흔한 원인", Modifier.weight(0.9f)); HeadCell("왜 이런 코드가 뜨나", Modifier.weight(1.4f)) }
             fam.causes.entries.sortedByDescending { it.value }.take(4).forEachIndexed { i, (id, _) ->
                 val c = kb.causes.getValue(id)
                 TableRow(i, minHeight = 40.dp) { Text(term(c.name.replace("{t}", fam.target)), Modifier.weight(0.9f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(c.why, Modifier.weight(1.4f), style = MaterialTheme.typography.bodySmall) }
             }
-        }
+        } }
     }
-    NoteLinks(remember(code, kind) { dev.semanti.scan.core.diag.Craft.default.forCode(code, kb, kind).map { it.title } })
+    NoteLinks(remember(code, kind, brand) { look { dev.semanti.scan.core.diag.Craft.default.forCode(code, kb, kind).map { it.title } } })
     dev.semanti.scan.core.data.ObdEx.get(code)?.takeIf { it.causes.isNotEmpty() }?.let { info ->
         var open by remember(code) { mutableStateOf(false) }
         AssistChip(onClick = { open = !open }, label = { Text(if (open) "영문 참고자료 접기" else "영문 참고자료 ${info.causes.size}개 (OBDex)") })

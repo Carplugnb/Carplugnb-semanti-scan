@@ -82,7 +82,7 @@ fun TabStrip(tabs: List<String>, tab: Int, onTab: (Int) -> Unit) = BoxWithConstr
 }
 
 /** 글과 표의 좌우 여백. 카드 안에서는 카드 여백 16dp */
-val sidePad: androidx.compose.ui.unit.Dp @Composable get() = if (LocalOnCell.current) 16.dp else EDGE
+val sidePad: androidx.compose.ui.unit.Dp @Composable get() = if (LocalFlush.current) 0.dp else if (LocalOnCell.current) 16.dp else EDGE
 
 /** 안내 글 한 토막 */
 @Composable

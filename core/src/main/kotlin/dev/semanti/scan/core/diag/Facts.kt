@@ -42,6 +42,10 @@ data class Facts(
     val past: List<Past> = emptyList(), val trip: List<TripEvent> = emptyList(),
     /** 코드가 뜰 만큼은 아니지만 사람이 "이 값으로 원인 찾기"를 누른 고장들 */
     val look: Set<String> = emptySet(),
+    /** 답은 했는데 고장코드를 끝까지 못 읽은 곳. 여기에 고장이 있어도 몰라요 */
+    val missed: List<String> = emptyList(),
+    /** 이 차의 평소 값이나 같은 차종과 달라진 값([Usual]) */
+    val usual: List<Shift> = emptyList(),
 ) {
     /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
     val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
@@ -124,7 +128,7 @@ object Collector {
             val x = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
             return Facts(vehicle, EngineGuess.of(EngineKind.recordFuel()), displacementL, mileageKm, report?.let { codesOf(it) }.orEmpty(), adapterV = x, symptom = symptom, note = note)
         }
-        val rep = step("codes") { val r = report ?: scan?.invoke() ?: FullScan(elm).run(runCatching { o.readVin() }.getOrNull()); val n = codesOf(r).size; r to if (n == 0) "고장코드 없음" else "${n}개" }
+        val rep = step("codes") { val r = report ?: scan?.invoke() ?: FullScan(elm).run(runCatching { o.readVin() }.getOrNull()); val n = codesOf(r).size; r to (if (n == 0) "고장코드 없음" else "${n}개") + if (r.missed.isEmpty()) "" else " · 못 읽은 곳 ${r.missed.size}" }
         if (rep?.silent == true) onStep(Step("codes", "고장코드", State.FAIL, "답한 시스템이 없어요"))
         val codes = rep?.let { codesOf(it) }.orEmpty()
         val guess = runCatching { o.engineGuess() }.getOrDefault(EngineGuess.UNKNOWN)
@@ -151,7 +155,7 @@ object Collector {
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm
         return Facts(vehicle, guess, displacementL, odo, codes, ff?.dtc, ff?.values?.associate { it.def.key to it.value }.orEmpty(), idle, emptyMap(), misfireOf(m06.orEmpty()), m06.orEmpty(), v,
             (rep?.systems?.filter { it.state.answered }?.map { seat(it) }.orEmpty() + (if (rep?.readiness.isNullOrEmpty()) emptyList() else listOf("OBD"))).toSet(), rep?.systems?.filter { it.state == SystemResult.State.NO_RESPONSE }?.map { seat(it) }?.toSet().orEmpty(),
-            findings, symptom, note, secs)
+            findings, symptom, note, secs, missed = rep?.missed.orEmpty())
     }
 
     /**

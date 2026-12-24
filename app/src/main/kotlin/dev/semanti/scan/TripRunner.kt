@@ -60,7 +60,7 @@ object TripRunner {
         if (defs.none { it.key == "rpm" || it.key == "speed" }) error("이 차는 달리는 동안 볼 값(회전수·속도)을 보내지 않아요")
         fun codes(x: ObdService) = (runCatching { x.readDtcs(Dtc.Kind.STORED) }.getOrElse { emptyList() } + runCatching { x.readDtcs(Dtc.Kind.PENDING) }.getOrElse { emptyList() }).map { it.code }.toSet()
         val known = codes(o).toMutableSet(); val counts = kind.spark && e.protocol.isCan && runCatching { misses(o).isNotEmpty() }.getOrDefault(false)
-        val w = TripWatch(kind); val pace = PidPace(); val t0 = System.currentTimeMillis(); var shown = 0L; var silent = 0; var nextMiss = 25.0; var nextCode = 20.0
+        val w = TripWatch(kind); val pace = PidPace(); val t0 = System.currentTimeMillis(); var shown = 0L; var silent = 0; var nextMiss = 25.0; var nextCode = 20.0; var hurt = e.hurts
         AppGraph.demoCar?.demoDrive = true
         if (counts) w.misfire(0.0, misses(o))
         while (!stop) {
@@ -71,6 +71,7 @@ object TripRunner {
             val t = (System.currentTimeMillis() - t0) / 1000.0
             if (v.isEmpty()) { if (++silent == 6) state.update { it.copy(waiting = "차가 답하지 않아요. 키가 켜져 있는지 봐 주세요") }; nap(250); continue }
             if (silent >= 6) state.update { it.copy(waiting = null) }; silent = 0
+            if (link.hurts != hurt) { hurt = link.hurts; w.shaky(t) }
             val m = v.associate { it.def.key to it.value }; val got = ArrayList(w.feed(t, m))
             // 실화 수와 새 코드는 가끔만. 힘껏 달리는 중에는 다른 값을 놓치지 않게 미뤄요
             val calm = (m["load"] ?: 0.0) < 60

@@ -1,7 +1,10 @@
 package dev.semanti.scan.core.diag
 
+import dev.semanti.scan.core.data.HkDtc
+import dev.semanti.scan.core.data.MakerDtc
 import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.Jargon
+import dev.semanti.scan.core.vehicle.Brand
 
 /** 원인 하나. id 가 _ 로 시작하면 고장 묶음의 대상({t})에 따라 이름이 달라져요 */
 data class Cause(val id: String, val part: String, val kind: String, val name: String, val how: String, val perCyl: Boolean, val why: String = "",
@@ -10,7 +13,7 @@ data class Cause(val id: String, val part: String, val kind: String, val name: S
 }
 
 enum class FuelCond { ALL, SPARK, DIESEL, EV;
-    fun ok(k: EngineKind) = when (this) { ALL -> true; SPARK -> k.spark; DIESEL -> k == EngineKind.DIESEL; EV -> k == EngineKind.EV }
+    fun ok(k: EngineKind) = when (this) { ALL -> true; SPARK -> k.spark; DIESEL -> k == EngineKind.DIESEL; EV -> k == EngineKind.EV || k == EngineKind.HYBRID /* 고전압은 하이브리드에도 있어요 */ }
 }
 
 /** 고장 묶음(코드로 찾음) 또는 증상 묶음(말로 찾음) */
@@ -18,6 +21,8 @@ data class Family(val id: String, val title: String, val codes: List<Pair<String
                   val causes: Map<String, Double>, val words: List<String> = emptyList()) {
     val symptom get() = id.startsWith("s_")
     fun hits(code: String): Boolean = codes.any { (a, b) -> code[0] == a[0] && code >= a && code <= b }
+    /** 번호가 아니라 이름이나 공개 사전으로 찾은 코드도 이 묶음의 코드로 쳐요 */
+    fun with(more: Collection<String>): Family = more.filter { !hits(it) }.distinct().let { m -> if (m.isEmpty()) this else copy(codes = codes + m.map { it to it }) }
 }
 
 data class Outcome(val key: String, val label: String, val effects: Map<String, Double>, val normal: Boolean = false)
@@ -38,6 +43,9 @@ data class DiagTest(val id: String, val title: String, val cost: Int, val famili
 internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", "중립에 두고 주차 브레이크를 채운 뒤 가속").replace("기어를 P 에 두고", "중립에 두고 주차 브레이크를 채운 뒤").replace("P 단이나", "중립이나").replace("P 단에서", "중립에서")
     .replace("2000~2500rpm", "1500~2000rpm").replace("2500~3000rpm", "1800rpm 안팎").replace("2500rpm", "1800rpm")
 
+/** 제조사 전용 코드의 영문 이름 → 고장 묶음 */
+class NameRule(val family: String, private val words: Regex, private val not: Regex?) { fun fits(title: String) = words.containsMatchIn(title) && not?.containsMatchIn(title) != true }
+
 /** 손님 말 → 근거 */
 data class Say(val words: List<String>, val text: String, val effects: Map<String, Double>)
 
@@ -45,7 +53,7 @@ data class Say(val words: List<String>, val text: String, val effects: Map<Strin
 data class Drive(val level: String, val families: List<String>, val text: String) { val label get() = when (level) { "stop" -> "운행 금지"; "soon" -> "빨리 수리"; else -> "운행 가능" } }
 
 /** 진단 지식(diag_kb.txt) 읽기. 형식은 파일 맨 위에 적혀 있어요 */
-class Kb private constructor(private val carCauses: Map<String, Cause>, val families: List<Family>, private val carTests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>) {
+class Kb private constructor(private val carCauses: Map<String, Cause>, val families: List<Family>, private val carTests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>, private val names: List<NameRule>) {
     private val truckTests by lazy { carTests.map { it.heavy() } }
     private val truckCauses by lazy { carCauses.mapValues { (_, c) -> c.copy(how = heavyWords(c.how), fix = heavyWords(c.fix), after = heavyWords(c.after)) } }
     val tests: List<DiagTest> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckTests else carTests
@@ -62,7 +70,18 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     fun familiesOf(code: String, kind: EngineKind): List<Family> {
         val c = dev.semanti.scan.core.j1939.SpnMap.alias(code.trim().uppercase()).substringBefore('-')   // 상용차 코드는 같은 뜻의 P 코드로
         if (c.length != 5) return emptyList()
+        val b = dev.semanti.scan.core.obd.DtcText.now
+        // 제조사 전용 번호는 현대·기아 것만 번호로 적어 뒀어요. 다른 제조사는 같은 번호가 다른 뜻이라 공개된 이름으로 찾아요
+        if (b != null && MakerDtc.own(c) && !HkDtc.isHk(b)) return listOfNotNull(byName(c, b, kind))
+        if (dev.semanti.scan.core.obd.DtcText.gmWheel(c, b)) return listOf(byId.getValue("wss").with(listOf(c)))
         return families.filter { !it.symptom && it.fuel.ok(kind) && it.hits(c) }
+    }
+
+    /** 다른 제조사 전용 코드를 영문 이름으로 찾기("Torque Converter Clutch…" → 댐퍼 클러치). 이름을 확실히 모르면 null */
+    private fun byName(c: String, b: Brand, kind: EngineKind): Family? {
+        val hit = MakerDtc.get(c, b)?.takeIf { it.from != "OTHER" || b != Brand.MAZDA } ?: return null
+        val t = hit.title.lowercase(); val id = names.firstOrNull { it.fits(t) }?.family ?: return null
+        return listOf(id, TWIN[id]).firstNotNullOfOrNull { x -> byId[x]?.takeIf { it.fuel.ok(kind) } }?.with(listOf(c))
     }
 
     /** 손님이 적은 말에서 단서를 찾아요("비 오는 날 심해요" → 점화·배선 습기) */
@@ -105,6 +124,8 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
             if (t.outcomes.size < 2 && t.special != "resample") add("${t.id}: 결과가 ${t.outcomes.size}개")
         }
         families.forEach { used += it.causes.keys }
+        names.filter { it.family != "-" && it.family !in byId }.forEach { add("이름 표: 없는 묶음 ${it.family}") }
+        Common.ids().filter { it !in causes }.forEach { add("원인 문장 표: 없는 원인 $it") }; used += Common.ids()
         causes.values.filter { it.why.isBlank() }.forEach { add("원리 없음 ${it.id}") }
         causes.values.filter { it.fix.isBlank() || it.after.isBlank() }.forEach { add("조치 없음 ${it.id}") }
         causes.keys.filter { it !in used && it != "follow" }.forEach { add("안 쓰는 원인 $it") }
@@ -113,6 +134,8 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     }
 
     companion object {
+        /** 같은 고장인데 연료에 따라 따로 있는 묶음 */
+        private val TWIN = mapOf("misfire" to "misfired", "raillow" to "raillowd")
         private val JOSA = Regex("(으로|이랑|부터|은|는|이|가|을|를|의|에|도|만|로|랑|과|와)$")
         private val STOP = setOf("불량", "부족", "마모", "막힘", "손상", "고착", "누설", "오염", "열림", "닫힘", "엔진", "문제", "이상", "약함", "센서", "배선", "커넥터", "밸브", "모터", "오일")
         val default: Kb by lazy { parse(Kb::class.java.getResourceAsStream("/diag_kb.txt")!!.bufferedReader(Charsets.UTF_8).readText()) }
@@ -124,10 +147,11 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
 
         fun parse(text: String): Kb {
             val causes = LinkedHashMap<String, Cause>(); val fams = mutableListOf<Family>(); val tests = mutableListOf<DiagTest>()
-            var sec = ""; var fam: Family? = null; var test: DiagTest? = null; val drives = mutableListOf<Drive>(); val says = mutableListOf<Say>()
+            var sec = ""; var fam: Family? = null; var test: DiagTest? = null; val drives = mutableListOf<Drive>(); val says = mutableListOf<Say>(); val names = mutableListOf<NameRule>()
             fun flush() { fam?.let { fams += it }; fam = null; test?.let { t -> tests += if (t.even || t.outcomes.any { it.normal } || t.outcomes.isEmpty()) t else t.copy(outcomes = t.outcomes.dropLast(1) + t.outcomes.last().copy(normal = true)) }; test = null }
             text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { l ->
                 if (l.startsWith("[") && l.endsWith("]")) { flush(); sec = l.trim('[', ']'); return@forEach }
+                if (sec == "이름") { l.split(" | ").map { it.trim() }.let { c -> names += NameRule(c[0], Regex(c[1]), c.getOrNull(2)?.let { Regex(it) }) }; return@forEach }   // 정규식 안에 | 가 있어서 칸을 따로 나눠요
                 val c = l.split('|').map { it.trim() }
                 when (sec) {
                     "원인" -> c[0].let { raw -> val id = raw.removeSuffix("*"); causes[id] = Cause(id, c[1], c[2], c[3], c[4], raw.endsWith("*")) }
@@ -151,7 +175,7 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
                 }
             }
             flush()
-            return Kb(causes, fams, tests, drives, says)
+            return Kb(causes, fams, tests, drives, says, names)
         }
     }
 }

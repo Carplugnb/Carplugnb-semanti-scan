@@ -51,7 +51,10 @@ class ObdService(private val elm: ElmConnection) {
     /** 현재 값 응답에서 데이터만(41 PID … 또는 62 F4 PID …) */
     private fun now(m: EcuMessage, pid: Int): IntArray? = if (!wwh) body(m, 1, pid) else m.data.map { it.toInt() and 0xFF }.let { d -> if (d.size >= 3 && d[0] == 0x62 && d[1] == 0xF4 && d[2] == pid) d.drop(3).toIntArray() else null }
 
-    private fun req(hex: String, timeout: Long = elm.profile.commandTimeoutMs): List<EcuMessage> = elm.exclusive {
+    /** 답이 깨져서 끝까지 못 읽었어요. 받은 데까지로 '코드 없음'이라고 하면 안 될 때 써요 */
+    class Torn : ElmException("답이 중간에 깨졌어요")
+
+    private fun req(hex: String, timeout: Long = elm.profile.commandTimeoutMs, all: Boolean = false): List<EcuMessage> = elm.exclusive {
         useFunctionalAddressing()
         var (r, msgs) = request(hex, timeout)
         // 응답이 없으면 수신 필터가 안 풀린 건지 확인하고(클론 어댑터), 고쳤으면 한 번 더 물어요
@@ -64,6 +67,7 @@ class ObdService(private val elm: ElmConnection) {
         }
         val err = r.error
         if (err != null && !err.uppercase().contains("NO DATA")) throw ElmException("$hex: $err")
+        if (all && torn) throw Torn()
         msgs
     }
 
@@ -176,7 +180,7 @@ class ObdService(private val elm: ElmConnection) {
         if (wwh) {
             // 묶음 33 = 배출가스. 상태 08 확정 · 04 임시, 심각도 1E = 모든 등급. 영구 코드는 19 55
             val hex = when (kind) { Dtc.Kind.PENDING -> "194233041E"; Dtc.Kind.PERMANENT -> "195533"; else -> "194233081E" }
-            return req(hex).flatMap { m ->
+            return req(hex, all = true).flatMap { m ->
                 val d = m.data.map { it.toInt() and 0xFF }
                 when {
                     d.size > 6 && d[0] == 0x59 && d[1] == 0x42 -> dev.semanti.scan.core.uds.UdsService.parseWwh(m.data, m.source)
@@ -186,11 +190,11 @@ class ObdService(private val elm: ElmConnection) {
             }.distinctBy { it.ecu + it.full }
         }
         val service = when (kind) { Dtc.Kind.STORED -> 0x03; Dtc.Kind.PENDING -> 0x07; Dtc.Kind.PERMANENT -> 0x0A; else -> 0x03 }
-        val msgs = req("%02X".format(service))
+        val msgs = req("%02X".format(service), all = true)
         val can = elm.protocol.isCan
         val out = mutableListOf<Dtc>()
         for (m in msgs) {
-            val b = body(m, service, null) ?: continue
+            val b = body(m, service, null) ?: if (m.data.isNotEmpty() && m.data[0] != 0x7F.toByte()) throw Torn() else continue       // 묻지 않은 답: 글자가 바뀌었어요
             // CAN: 첫 바이트가 개수. CAN 아님: 프레임마다 3개씩, 개수 바이트 없음
             val bytes = if (can && b.isNotEmpty()) b.drop(1) else b.toList()
             var i = 0

@@ -326,7 +326,7 @@ object DiagnosticTools {
             Schema.obj("codes" to Schema.strList("DTCs, e.g. P0301"), required = listOf("codes"))) { a ->
             @Suppress("UNCHECKED_CAST") val codes = (a["codes"] as? List<Any?>).orEmpty().map { it.toString() }.take(15)
             codes.map { c ->
-                val b = dev.semanti.scan.core.data.HkDtc.bulletins(c, dev.semanti.scan.core.obd.DtcText.brand?.invoke()).take(5).map { it.toMap() }
+                val b = dev.semanti.scan.core.data.HkDtc.bulletins(c, dev.semanti.scan.core.obd.DtcText.now).take(5).map { it.toMap() }
                 (dev.semanti.scan.core.data.ObdEx.get(c)?.toMap()?.plus("korean" to dev.semanti.scan.core.obd.DtcText.describe(c))
                     ?: mapOf("code" to c, "korean" to dev.semanti.scan.core.obd.DtcText.describe(c), "korean_source" to dev.semanti.scan.core.obd.DtcText.source(c),
                         "note" to "OBDex 에 없는 코드(제조사 전용일 수 있어요)")) + (if (b.isEmpty()) emptyMap() else mapOf("bulletins" to b)) } })
