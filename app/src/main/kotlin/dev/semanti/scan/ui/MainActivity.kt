@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
             val dark by Ui.dark.collectAsStateWithLifecycle()
             ScanTheme(conn.brand, dark) { Root(this) }
         }
+        window.decorView.postDelayed({ dev.semanti.scan.DiagRunner.warm() }, 1200)
         askPermissions()
     }
 

@@ -381,7 +381,7 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         // 단추 아래에 붙는 답이 시트 밖에 있으면 안 나온 줄 알아요. 보이는 데까지 올려요
         val answer = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; LaunchedEffect(extra) { if (extra != null) { withFrameNanos { }; answer.bringIntoView() } }
         extra?.let { Text(it, Modifier.bringIntoViewRequester(answer), style = ty.bodyMedium) }
-        Bulletins(activity, d.code)
+        androidx.compose.runtime.CompositionLocalProvider(LocalFlush provides true) { Bulletins(activity, d.code) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(remember(d.code, notes) { dev.semanti.scan.core.obd.DtcText.source(d.code) } + (notes[DtcText.key(d.code)]?.source?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = ty.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
             TextButton(onClick = { editing = true }) { Text(if (notes.containsKey(DtcText.key(d.code))) "설명 고치기" else "설명 적기") }

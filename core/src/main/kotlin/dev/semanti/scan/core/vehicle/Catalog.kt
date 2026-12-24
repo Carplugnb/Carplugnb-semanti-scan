@@ -16,14 +16,16 @@ data class Generation(val brand: Brand, val model: String, val code: String, val
 }
 
 object Catalog {
+    /** 배기량 한 자리. 이 목록은 앱이 켜질 때 열려서, 느린 String.format 을 수백 번 부르지 않아요 */
+    private fun one(l: Double): String { val t = Math.round(l * 10).toInt(); return "${t / 10}.${t % 10}" }
     private fun g(b: Brand, model: String, code: String, from: Int, to: Int?, vararg e: Engine) = Generation(b, model, code, from, to, e.toList())
     private fun v24(b: Brand, model: String, code: String, from: Int, to: Int?, vararg e: Engine) = Generation(b, model, code, from, to, e.toList(), truck = true)
-    private fun gas(l: Double, cyl: Int = 4, code: String = "", label: String? = null) = Engine(label ?: "가솔린 %.1f".format(l), "가솔린", l, cyl, code)
-    private fun turbo(l: Double, cyl: Int = 4, code: String = "") = Engine("가솔린 %.1f 터보".format(l), "가솔린", l, cyl, code)
-    private fun diesel(l: Double, cyl: Int = 4, code: String = "") = Engine("디젤 %.1f".format(l), "디젤", l, cyl, code)
-    private fun lpg(l: Double, cyl: Int = 4, code: String = "") = Engine("LPG %.1f".format(l), "LPG", l, cyl, code)
-    private fun hev(l: Double, cyl: Int = 4, code: String = "", turbo: Boolean = false) = Engine("하이브리드 %.1f".format(l) + if (turbo) " 터보" else "", "하이브리드", l, cyl, code)
-    private fun phev(l: Double, cyl: Int = 4, code: String = "", turbo: Boolean = false) = Engine("플러그인 하이브리드 %.1f".format(l) + if (turbo) " 터보" else "", "하이브리드", l, cyl, code)
+    private fun gas(l: Double, cyl: Int = 4, code: String = "", label: String? = null) = Engine(label ?: "가솔린 ${one(l)}", "가솔린", l, cyl, code)
+    private fun turbo(l: Double, cyl: Int = 4, code: String = "") = Engine("가솔린 ${one(l)} 터보", "가솔린", l, cyl, code)
+    private fun diesel(l: Double, cyl: Int = 4, code: String = "") = Engine("디젤 ${one(l)}", "디젤", l, cyl, code)
+    private fun lpg(l: Double, cyl: Int = 4, code: String = "") = Engine("LPG ${one(l)}", "LPG", l, cyl, code)
+    private fun hev(l: Double, cyl: Int = 4, code: String = "", turbo: Boolean = false) = Engine("하이브리드 ${one(l)}" + if (turbo) " 터보" else "", "하이브리드", l, cyl, code)
+    private fun phev(l: Double, cyl: Int = 4, code: String = "", turbo: Boolean = false) = Engine("플러그인 하이브리드 ${one(l)}" + if (turbo) " 터보" else "", "하이브리드", l, cyl, code)
     private fun ev(label: String = "전기") = Engine(label, "전기", null, null)
     private fun fcev() = Engine("수소 연료전지", "수소", null, null)
     /** 천연가스 버스. 연료 묶음은 불꽃 점화 가스 엔진이라 LPG 와 같은 규칙을 써요 */

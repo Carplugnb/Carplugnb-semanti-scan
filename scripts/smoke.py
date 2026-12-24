@@ -48,6 +48,11 @@ def cold(n=6):
         if m: ms.append(int(m[1]))
     ms = sorted(ms[1:]) or [0]; return ms[len(ms) // 2]     # 첫 번은 깔고 나서 준비하느라 느려서 빼요
 
+def ready():
+    """안드로이드가 쉬는 동안(밤에 충전할 때) 해 두는 준비를 바로 시켜요. 며칠 쓴 기기에서 켜지는 시간이 이쪽이에요"""
+    sh(f"am start -W -n {PKG}/.ui.MainActivity"); time.sleep(12)     # 켜진 뒤 몇 초 있다가 시작 목록(baseline profile)이 등록돼요
+    sh(f"am force-stop {PKG}"); print("  준비:", sh(f"cmd package compile -m speed-profile -f {PKG}", t=300).strip()); return cold()
+
 def install(apk): 
     sh(f"pm uninstall {PKG}"); r = subprocess.run(["adb", "install", "-g", apk], capture_output=True, text=True)
     if "Success" not in r.stdout: raise SystemExit("설치 실패: " + r.stdout + r.stderr)
@@ -56,9 +61,9 @@ def main():
     new, old = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
     sh("settings put global hide_error_dialogs 1"); sh("svc power stayon true"); sh("wm size 1384x2210"); sh("wm density 320"); sh("settings put system accelerometer_rotation 0"); time.sleep(3)
     if old:
-        install(old); a = cold()
-    install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold()
-    print(f"켜지는 시간(가운데 값): {b}ms" + (f" · 견준 판 {a}ms" if old else ""))
+        install(old); a = cold(); a2 = ready()
+    install(new); adb("logcat", "-c"); adb("logcat", "-b", "crash", "-c"); b = cold(); b2 = ready()
+    print(f"켜지는 시간(가운데 값): 깐 직후 {b}ms · 기기가 준비를 마친 뒤 {b2}ms" + (f" / 견준 판 {a}ms · {a2}ms" if old else ""))
     see("고장코드 검색", 60); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); shot("home")
     tap("고장코드 검색"); see("엔진 ECM", 60); see("동안 검색했어요", 90); tap("고장코드", lowest=False); see("P0300"); shot("scan")   # 어댑터 맞춤 → 전체 검색 → 코드 설명 자료
     sh("input keyevent 4"); time.sleep(1.5); tap("AI 진단"); tap("방금 검색한 결과로", exact=False); see("원인", 90); time.sleep(4); shot("ai")   # 진단 지식과 정비 수첩

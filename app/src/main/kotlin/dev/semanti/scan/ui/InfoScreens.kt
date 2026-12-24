@@ -117,7 +117,7 @@ fun DtcLookupScreen(activity: MainActivity) {
         FKey("정비지침서", Icons.Outlined.Search) { Ui.openTool("manualweb") },
     ), scroll = false) {
         Block {
-            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말 (P0420 · SPN 3251 · 촉매)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(q, { q = it.take(40); open = null }, label = { Text("고장코드나 말") }, placeholder = { Text("P0420 · SPN 3251 · 촉매") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             var picking by remember { mutableStateOf(false) }; val near = listOf(Brand.HYUNDAI, Brand.KIA, Brand.GENESIS)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 near.forEach { b -> PickChip(selected = brand == b, onClick = { brand = b }, label = { Text(b.label) }) }
@@ -222,7 +222,7 @@ fun VehicleRecordsScreen() {
         FKey("고치기", Icons.Outlined.Edit, enabled = cur != null) { edit = cur },
         FKey("새 차 등록", Icons.Outlined.Add) { edit = VehicleRecord("v${System.currentTimeMillis()}") },
     )) {
-        Block { OutlinedTextField(q, { q = it }, label = { Text("찾기 (차량번호 · 차종 · 차대번호 · 메모)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+        Block { OutlinedTextField(q, { q = it }, label = { Text("차량 찾기") }, placeholder = { Text("차량번호 · 차종 · 차대번호 · 메모") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
         TableHead { HeadCell("차량", Modifier.weight(1f)); HeadCell("지난 진단", Modifier.weight(1f)) }
         if (shown.isEmpty()) EmptyBody("차량 기록이 없어요", "한 번 진단한 차는 차대번호로 저절로 등록돼요")
         shown.forEachIndexed { i, v ->
