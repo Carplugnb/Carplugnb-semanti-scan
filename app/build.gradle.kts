@@ -49,7 +49,8 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     // 라이브러리는 눌러 담아 받는 크기를 줄여요(설치할 때 풀려요). bouncycastle 의 양자내성 암호 자료(4MB)는 PDF 를 여는 데 안 써요
     packaging { resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "org/bouncycastle/pqc/**"); jniLibs.useLegacyPackaging = true }
-    lint { checkReleaseBuilds = false; abortOnError = false }
+    // 뺀 검사는 코틀린 2.4 에서 검사기 자체가 멈추는 것들이에요(코드 문제가 아님)
+    lint { checkReleaseBuilds = false; abortOnError = false; disable += setOf("FrequentlyChangingValue", "NullSafeMutableLiveData") }
     // 에뮬레이터 없이 화면을 그려 보는 검사(scripts/look.sh). 목록을 주지 않으면 돌지 않아요
     testOptions.unitTests { isIncludeAndroidResources = true; all { t ->
         t.maxHeapSize = "2g"; t.onlyIf { project.hasProperty("look") }; t.outputs.upToDateWhen { false }; t.testLogging.showStandardStreams = true

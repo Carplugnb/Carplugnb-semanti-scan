@@ -54,7 +54,7 @@ internal object TeslaFind {
         runCatching { m.associate(ask, object : CompanionDeviceManager.Callback() {
             // 안드로이드 13 부터는 onAssociationPending 이 이리로 와요. 창에서 고른 결과는 13 부터 onAssociationCreated 로, 12 에서는 창의 답으로 받아요
             @Deprecated("안드로이드 12 까지의 이름") override fun onDeviceFound(s: IntentSender) = a.openPicker(s) { ok, data -> if (Build.VERSION.SDK_INT < 33) got(if (ok) chosen(data) else null) else if (!ok) TeslaRunner.notFound(FAR) }
-            override fun onAssociationCreated(i: AssociationInfo) { val at = a.getSystemService(BluetoothManager::class.java)!!.adapter
+            @androidx.annotation.RequiresApi(33) override fun onAssociationCreated(i: AssociationInfo) { val at = a.getSystemService(BluetoothManager::class.java)!!.adapter
                 got((if (Build.VERSION.SDK_INT >= 34) i.associatedDevice?.bleDevice?.device else null) ?: i.deviceMacAddress?.let { at.getRemoteDevice(it.toString().uppercase()) }) }
             override fun onFailure(why: CharSequence?) { FieldLog.event("테슬라", "차 찾기 실패: $why"); TeslaRunner.notFound(FAR) }
         }, main) }.onFailure { FieldLog.event("오류", "차 찾기를 시작하지 못함: ${it.message}"); TeslaRunner.notFound("차 찾기를 시작하지 못했어요. 블루투스를 껐다 켜고 다시 해 주세요") }

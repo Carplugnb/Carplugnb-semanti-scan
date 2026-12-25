@@ -33,7 +33,7 @@ class MotionTest {
     private fun sh(c: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
     private fun ui(f: () -> Unit) = inst.runOnMainSync(f)
     private fun find(ms: Long = 40_000, f: () -> Point?): Point { val end = SystemClock.uptimeMillis() + ms
-        while (true) { inst.uiAutomation.clearCache(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) { runCatching { d.takeScreenshot(File(out, "fail-$name.png")); d.dumpWindowHierarchy(File(out, "fail-$name.xml")) }; throw AssertionError("누를 것을 못 찾았어요: $log") }; Thread.sleep(100) } }
+        while (true) { inst.freshTree(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) { runCatching { d.takeScreenshot(File(out, "fail-$name.png")); d.dumpWindowHierarchy(File(out, "fail-$name.xml")) }; throw AssertionError("누를 것을 못 찾았어요: $log") }; Thread.sleep(100) } }
     private fun act(what: String, wait: Long = 1100, f: () -> Unit) { log.append(SystemClock.uptimeMillis() - t0).append('\t').append(what).append('\n'); f(); Thread.sleep(wait) }
     private fun tap(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.minByOrNull { it.y } }; act(text, wait) { d.click(p.x, p.y) } }
     private fun key(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.maxByOrNull { it.y } }; act("키 $text", wait) { d.click(p.x, p.y) } }
@@ -74,7 +74,7 @@ class MotionTest {
 
     @Test fun m1_scanSheet() = film("m1_scan") { AppGraph.demoCar?.latencyMs = 60   // 진짜 블루투스 진단기만큼 느리게
         tap("고장코드 검색", 6000); tap("고장코드"); tap("P0300"); desc("크게"); desc("작게"); if (inst.targetContext.resources.configuration.screenWidthDp < 840) back()   // 넓은 화면은 상세가 옆 칸이라 닫을 게 없어요
-        tap("시스템"); tap("변속기 TCM", 1500); desc("닫기"); key("재검색", 250); inst.uiAutomation.clearCache(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
+        tap("시스템"); tap("변속기 TCM", 1500); desc("닫기"); key("재검색", 250); inst.freshTree(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
     }
 
     @Test fun m2_live() = film("m2_live") { tap("센서데이터 진단", 2500); desc("바 그래프", 1500); desc("그래프", 1500); desc("겹침", 1500); desc("텍스트"); tap("냉각수 온도"); back() }

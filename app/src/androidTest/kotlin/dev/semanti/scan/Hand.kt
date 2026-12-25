@@ -41,7 +41,7 @@ abstract class Hand {
 
     protected fun ui(f: () -> Unit) = inst.runOnMainSync(f)
     protected fun until(what: String, ms: Long = 15_000, why: () -> Any? = { null }, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!ok()) { if (System.currentTimeMillis() - t > ms) throw AssertionError("$what — ${ms / 1000}초를 기다려도 안 돼요" + (why()?.let { " ($it)" } ?: "")); Thread.sleep(120) } }
-    protected fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.uiAutomation.clearCache(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
+    protected fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.freshTree(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
     protected fun spots(s: BySelector): List<Point> = fresh(1500) { d.findObjects(s).map { it.visibleCenter }.ifEmpty { null } }.orEmpty()
     protected fun spot(s: BySelector, ms: Long): Point? = fresh(ms) { d.findObject(s)?.visibleCenter }
     protected fun hit(p: Point) { d.click(p.x, p.y); Thread.sleep(400) }
@@ -119,3 +119,6 @@ abstract class Hand {
         see("고장코드 검색", 30_000)
     }
 }
+
+/** 접근성 정보를 새로 읽게 해요. 안드로이드 13 까지는 그런 명령이 없어서, 같은 설정을 다시 넣어 묵은 것을 버리게 해요 */
+internal fun android.app.Instrumentation.freshTree() { if (android.os.Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache() else uiAutomation.run { serviceInfo = serviceInfo } }
