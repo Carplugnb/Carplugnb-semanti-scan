@@ -100,8 +100,8 @@ class Craft private constructor(val notes: List<CraftNote>) {
     }
 
     companion object {
-        private val EV = listOf("전기차", "하이브리드", "고전압", "LDC", "HSG", "레디", "절연", "완속", "급속 충전", "급속충전", "급속은", "급속만", "OBC", "ICCU", "인버터", "레졸버", "구동 모터", "회생제동", "충전구", "충전소", "PRA")
-        private val DIESEL = listOf("디젤", "경유", "DPF", "요소수", "SCR", "커먼레일", "레일 압력", "레일압", "예열")
+        private val EV = listOf("전기차", "하이브리드", "고전압", "LDC", "HSG", "레디", "절연", "완속", "급속 충전", "급속충전", "급속은", "급속만", "OBC", "ICCU", "인버터", "레졸버", "구동 모터", "회생제동", "충전구", "충전소", "1회 충전", "충전 주행", "PRA")
+        private val DIESEL = listOf("디젤", "경유", "DPF", "요소수", "SCR", "커먼레일", "레일 압력", "레일압", "예열", "저감장치", "저감 장치")
         /** 질문이 말하는 엔진 종류. 휘발유 차에 연결한 채 디젤을 물어도 디젤 글을 찾게 해요 */
         fun kindIn(question: String, now: EngineKind): EngineKind { val q = Jargon.hear(question)
             return if (DIESEL.any { q.contains(it, true) }) EngineKind.DIESEL else if (now == EngineKind.DIESEL && listOf("가솔린", "휘발유").any { it in q }) EngineKind.GASOLINE else now }

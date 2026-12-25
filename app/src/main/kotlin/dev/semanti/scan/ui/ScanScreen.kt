@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -87,8 +88,11 @@ private fun targetsHaveCodes(r: dev.semanti.scan.core.obd.ScanReport, focusHex: 
     if (focusHex == null) r.systems.any { it.dtcs.isNotEmpty() } || r.obdDtcs.isNotEmpty()
     else r.systems.any { it.tx.equals(focusHex, true) && it.dtcs.isNotEmpty() } || (AppGraph.isEngine(focusHex) && r.obdDtcs.isNotEmpty())
 
+/** 묻지 않고 들어서 안 것인지(테슬라) */
+internal fun heard(s: SystemResult) = s.protocol == dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL
+
 /** 시스템 상태를 스캐너에서 쓰는 말로(고장 n · 고장코드 없음 · 진단통신 실패 · 응답 없음) */
-fun systemStateText(s: SystemResult): String = when (s.state) {
+fun systemStateText(s: SystemResult): String = if (heard(s)) when (s.state) { SystemResult.State.FAULT -> "고장 ${s.dtcs.size}"; SystemResult.State.NO_RESPONSE -> "안 들림"; SystemResult.State.ERROR -> "못 들음"; else -> if (s.dtcs.isEmpty()) "정상" else "점검 ${s.dtcs.size}" } else when (s.state) {
     SystemResult.State.FAULT -> "고장 ${s.dtcs.size}"
     SystemResult.State.NO_RESPONSE -> "응답 없음"
     SystemResult.State.ERROR -> "진단통신 실패"
@@ -108,19 +112,20 @@ fun systemStateColor(s: SystemResult): androidx.compose.ui.graphics.Color = when
 fun GroupPill(g: SystemGroup) = Tag(g.letter.toString(), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
 
 @Composable
-fun DtcStateChip(d: Dtc) = StateTag(d.state())
+fun DtcStateChip(d: Dtc) = dev.semanti.scan.core.tesla.TeslaCheck.alertOf(d.code)?.let { JudgeTag(it.level) } ?: StateTag(d.state())
 
 /** 고장코드 표가 비었을 때 할 말. 응답이 없거나 못 읽은 시스템을 '고장코드 없음'이라고 하지 않아요 */
 private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?): Pair<String, String> {
     if (focusHex != null) {
         val s = r.systems.firstOrNull { it.tx.equals(focusHex, true) }
-        return when (s?.state) {
+        return if (s != null && heard(s)) when (s.state) { SystemResult.State.NO_RESPONSE -> "이 케이블로는 안 들려요"; SystemResult.State.ERROR -> "경고 신호를 못 들었어요"; else -> "떠 있는 경고가 없어요" } to (s.note ?: "") else when (s?.state) {
             SystemResult.State.OK, SystemResult.State.FAULT -> "고장코드가 없습니다" to (s.note ?: "")
             SystemResult.State.NO_RESPONSE -> "이 시스템이 응답하지 않았어요" to (s.note ?: "이 차에 없는 시스템이거나 전원·통신이 끊긴 거예요. IG ON 인지 확인하고 재검색하세요")
             SystemResult.State.ERROR -> "고장코드를 읽지 못했어요" to (s.note ?: "재검색해 보고, 계속 그러면 환경설정에서 어댑터 맞춤을 다시 해 주세요")
             else -> "아직 이 시스템을 검색하지 않았어요" to "아래 '재검색'을 눌러 주세요"
         }
     }
+    if (r.protocol == dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL) return "떠 있는 경고가 없어요" to listOfNotNull("경고 신호를 들은 제어기 ${r.systems.count { it.state.read }}개", if (r.missed.isEmpty()) null else "못 들은 제어기 ${r.missed.size}개", if (r.silentCount == 0) null else "다른 통신선이라 안 들리는 제어기 ${r.silentCount}개").joinToString(" · ")
     val err = r.missed.size; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
     val answered = r.okCount + r.faultCount
     return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요" + if (Volts.truck) "" else ". 24V 트럭·버스는 차종을 먼저 골라야 통신이 돼요"
@@ -140,20 +145,23 @@ fun CodeRow(i: Int, d: Dtc, system: String?, selected: Boolean = false, onClick:
         Text(what, style = ty.bodyMedium)
     } else {
         if (system != null && !narrow) Text(system, Modifier.width(col(130)).padding(end = 8.dp), style = ty.bodySmall, maxLines = 2)
-        Column(Modifier.width(col(96))) {
+        Column(Modifier.width(col(codeCol(d.code)))) {
             Text(d.cell, style = ty.titleMedium, maxLines = 2)
-            if (system != null && narrow) Text(system.substringBefore(" ("), Modifier.padding(end = 8.dp), style = ty.labelSmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (system != null && narrow) Text(system.substringBefore(" ("), Modifier.padding(end = 8.dp), style = ty.labelSmall, color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(what, Modifier.weight(1f).padding(end = 8.dp), style = ty.bodyMedium)
         Box(Modifier.width(col(56)), contentAlignment = Alignment.Center) { DtcStateChip(d) }
     }
 }
 
+/** 테슬라 경고 번호(VCFRONT_a183)는 길어서 칸을 넓혀요 */
+private fun codeCol(code: String) = if ('_' in code) 124 else 96
+
 /** CodeRow 의 머리글 */
 @Composable
-fun CodeHead(system: Boolean, name: String = "고장코드명", state: String = "상태") { if (!stackRows) TableHead {
+fun CodeHead(system: Boolean, name: String = "고장코드명", state: String = "상태", code: String = "") { if (!stackRows) TableHead {
     if (system && !narrowPane) HeadCell("시스템", Modifier.width(col(130)))
-    HeadCell("고장코드", Modifier.width(col(96))); HeadCell(name, Modifier.weight(1f)); HeadCell(state, Modifier.width(col(56)), TextAlign.Center)
+    HeadCell("고장코드", Modifier.width(col(codeCol(code)))); HeadCell(name, Modifier.weight(1f)); HeadCell(state, Modifier.width(col(56)), TextAlign.Center)
 } }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -171,8 +179,9 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
     // 시스템 기능 메뉴에서 '고장코드 진단'으로 들어왔으면 그 시스템만 다뤄요(검색·목록·소거 모두)
     val focusHex = focus?.first?.let { "%03X".format(it) }
     // 검색 중에는 볼 시스템을 미리 다 늘어놓고 끝나는 대로 제자리에서 채워요. 지난 결과와 섞이거나 칸이 튀지 않아요
+    val tesla = dev.semanti.scan.TeslaRunner.active
     val plan = if (run.running && focusHex == null) run.plan else emptyList()
-    val r = if (run.running && focusHex == null) dev.semanti.scan.core.obd.ScanReport(System.currentTimeMillis(), 0.0, null, "", emptyList(), emptyList(), run.live) else report
+    val r = if (run.running && focusHex == null && !tesla) dev.semanti.scan.core.obd.ScanReport(System.currentTimeMillis(), 0.0, null, "", emptyList(), emptyList(), run.live) else report
 
     /** 재검색: 지난번과 같은 방식(엔진만·선택·정밀)으로 */
     fun again() = ScanRunner.start(if (focus != null) ScanRunner.Request(only = setOf(focus.first), focus = focus) else ScanRunner.last.copy(focus = null).let { if (it.only != null && ScanRunner.last.focus != null) ScanRunner.Request() else it })
@@ -218,7 +227,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
             // 칸 표 안에 넣을 때는 표가 이미 여백을 주니까 따로 주지 않아요
             val chips: @Composable (Boolean) -> Unit = { codes ->
                 if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = if (shortWindow && !codes) 0.dp else EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!codes) listOf("전체 ${cells.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "응답 없음 ${r.silentCount}").forEachIndexed { i, l -> PickChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
+                    if (!codes) listOf("전체 ${cells.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "${if (tesla) "안 들림" else "응답 없음"} ${r.silentCount}").forEachIndexed { i, l -> PickChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
                     SystemGroup.entries.forEach { g -> PickChip(selected = group == g, onClick = { group = if (group == g) null else g }, label = { Text(g.label) }) }
                 }
             }
@@ -268,9 +277,9 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
                         suspend fun show() { if (open && hidden > 0.dp) ls.layoutInfo.run { visibleItemsInfo.firstOrNull { (it.key as? String)?.startsWith("$selected/$selCode/") == true }?.let { it.offset + it.size - (viewportEndOffset - afterContentPadding) }?.takeIf { it > 0 }?.let { ls.animateScrollBy(it.toFloat()) } } }
                         LaunchedEffect(open, selected, selCode) { withFrameNanos { }; show() }
                         SettleTop({ ls.firstVisibleItemIndex }, { show() }) { ls.scrollToItem(0) }
-                        if (!short) CodeHead(focusHex == null)
+                        if (!short) CodeHead(focusHex == null, code = codes.firstOrNull()?.second?.code.orEmpty())
                         LazyColumn(Modifier.weight(1f), ls, contentPadding = PaddingValues(bottom = pad)) {
-                            if (short) item(key = "chips") { chips(true); CodeHead(focusHex == null) }
+                            if (short) item(key = "chips") { chips(true); CodeHead(focusHex == null, code = codes.firstOrNull()?.second?.code.orEmpty()) }
                             if (codes.isEmpty() && !run.busy) item(key = "empty") { val (big, small) = if (query.isBlank()) emptyText(r, focusHex) else ("'$query' 에 맞는 코드가 없어요" to ""); EmptyBody(big, small) }
                             items(codes.size, key = { keys[it] }) { i -> val (s, d) = codes[i]
                                 Box(Modifier.animateItem()) { CodeRow(i, d, s.name.takeIf { focusHex == null }, selected == s.tx && selCode == d.full) { selected = s.tx; selCode = d.full } } }
@@ -292,16 +301,17 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
         // 바닥 기능키(스캐너와 같은 자리). 검색을 시작하면 같은 자리의 단추가 '중지'로 바뀌어요
         FunctionKeys(
             listOfNotNull(
-                if (run.running) FKey("중지", Icons.Outlined.Close, danger = true, main = true) { ScanRunner.stop() } else FKey(if (r == null) "검색" else "재검색", Icons.Outlined.Refresh, enabled = !run.busy, main = true) { if (!ScanRunner.justEnded) again() },
-                FKey(if (focusHex != null) "소거" else "전체 소거", Icons.Outlined.DeleteOutline, enabled = !run.busy && report != null && targetsHaveCodes(report!!, focusHex), hold = true, danger = true) { ScanRunner.clear(focus) },
+                if (run.running) FKey("중지", Icons.Outlined.Close, danger = true, main = true) { ScanRunner.stop() } else FKey(if (r == null) "검색" else if (tesla) "다시 듣기" else "재검색", Icons.Outlined.Refresh, enabled = !run.busy, main = true) { if (!ScanRunner.justEnded) again() },
+                FKey(if (focusHex != null) "소거" else "전체 소거", Icons.Outlined.DeleteOutline, enabled = !run.busy && report != null && targetsHaveCodes(report!!, focusHex), hold = true, danger = true) { ScanRunner.clear(focus) }.takeIf { !tesla },
                 FKey("AI 진단", Icons.Outlined.SmartToy, enabled = report != null && !run.busy) { dev.semanti.scan.DiagRunner.start(report = AppGraph.lastReport.value); Ui.openAi() },
                 FKey("센서데이터", Icons.AutoMirrored.Outlined.ShowChart) { Ui.openLive() },
-                FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.openTool("actuator") }.takeIf { !Volts.truck },
-                FKey("부가기능", Icons.Outlined.Build) { Ui.openTool("special") }.takeIf { !Volts.truck },
+                FKey("강제구동", Icons.Outlined.PowerSettingsNew) { Ui.openTool("actuator") }.takeIf { !Volts.truck && !tesla },
+                FKey("부가기능", Icons.Outlined.Build) { Ui.openTool("special") }.takeIf { !Volts.truck && !tesla },
+                FKey("테슬라 점검", Icons.Outlined.FactCheck) { Ui.openTool("tesla:1") }.takeIf { tesla },
             ),
-            listOf(
+            listOfNotNull(
                 FKey("찾기", Icons.Outlined.Search, selected = finding) { finding = !finding; if (!finding) query = "" },
-                FKey("전체 다시 검색", Icons.Outlined.Refresh, enabled = !run.busy) { ScanRunner.start(ScanRunner.Request()); if (focus != null) Ui.openScan(system = null) },
+                FKey("전체 다시 검색", Icons.Outlined.Refresh, enabled = !run.busy) { ScanRunner.start(ScanRunner.Request()); if (focus != null) Ui.openScan(system = null) }.takeIf { !tesla },
                 FKey("진단 리포트", Icons.Outlined.Description, enabled = report != null) { Ui.openTool("history:2") },
             ),
         )
@@ -320,22 +330,24 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
     val allDtcs: List<Dtc> = if (isObd) r.obdDtcs else sys!!.dtcs
     val dtcs = allDtcs.filter { it.full == only }.ifEmpty { allDtcs }
     val sysName = if (isObd) "표준 OBD" else sys!!.name
-    val grp = if (isObd) SystemGroup.POWERTRAIN else SystemGroup.of(sys!!.name, sys.tx)
+    val grp = if (isObd) SystemGroup.POWERTRAIN else SystemGroup.of(sys!!.name, sys.tx); val tesla = dev.semanti.scan.TeslaRunner.active
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 답이 없었거나 못 읽은 시스템을 '고장코드 없음'이라고 하지 않아요
         if (dtcs.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val (big, small) = if (!isObd) emptyText(r, tx) else if (r.obdUnread.isEmpty()) "고장코드 없음" to "" else "고장코드를 읽지 못했어요" to r.obdSystem().note.orEmpty()
             Text(big, style = MaterialTheme.typography.headlineSmall); if (small.isNotBlank()) Text(small, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        else if (isObd && r.obdUnread.isNotEmpty()) Text(r.obdSystem().note.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }
         // 스마트 링크: 이 시스템과 관련된 기능으로 바로 가기
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GroupPill(grp); Spacer(Modifier.width(8.dp))
                 Text(if (isObd) sysName else "$sysName · ${HeavyEcus.shown(sys!!.tx)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onRescan(if (isObd) "OBD" else sys!!.tx, sysName) }) { Text("이 시스템 재검색") }
+                TextButton(onClick = { onRescan(if (isObd) "OBD" else sys!!.tx, sysName) }) { Text(if (tesla) "다시 듣기" else "이 시스템 재검색") }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (tesla) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AssistChip(onClick = { Ui.openTool("tesla:1") }, label = { Text("테슬라 점검") }); AssistChip(onClick = { Ui.openLive() }, label = { Text("센서데이터 진단") }) }
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (isObd) AssistChip(onClick = { Ui.openTool("obd:0") }, label = { Text("정기검사·자기진단") })
                 AssistChip(onClick = { if (grp == SystemGroup.POWERTRAIN || Volts.truck) Ui.openLive() else Ui.openTool("signals:0") }, label = { Text("센서데이터 진단") })
                 if (!Volts.truck) AssistChip(onClick = { Ui.openTool("actuator") }, label = { Text("강제구동") })
@@ -343,7 +355,8 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
                 if (!isObd) AssistChip(onClick = { Ui.openTool("ecuinfo") }, label = { Text("시스템 사양") })
             }
         }
-        if (dtcs.isNotEmpty()) {
+        if (dtcs.isNotEmpty() && tesla) Text("고치면 저절로 사라져요. 그대로면 차 화면의 서비스 모드에서 같은 번호를 확인해요.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (dtcs.isNotEmpty()) {
             Text("소거 전에: 차속 0 · 시동 끔(IG ON) · 소거하면 자기진단 완료 표시도 초기화돼요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HoldButton("길게 눌러 이 시스템 소거") {
                 val t = if (isObd) 0x7E0 else sys!!.tx.toIntOrNull(16)
@@ -365,7 +378,8 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         Text(term(remember(d.code, notes) { d.description }, shop), style = ty.titleMedium)
         // 상태정보: 경고등, 이번 주행 진단, 상태 비트
         val st = listOfNotNull(d.milRequested?.let { if (it) "경고등 켜짐 요청" else "경고등 요청 없음" }, d.testIncompleteThisCycle?.let { if (it) "이번 주행 진단 아직 안 끝남" else "이번 주행 진단 끝남" }) + d.statusFlags()
-        if (st.isNotEmpty()) Text(st.joinToString(" · "), style = ty.bodySmall, color = cs.onSurfaceVariant)
+        val alert = remember(d.code) { dev.semanti.scan.core.tesla.TeslaCheck.alertOf(d.code) }
+        if (st.isNotEmpty() && alert == null) Text(st.joinToString(" · "), style = ty.bodySmall, color = cs.onSurfaceVariant)
         // 상용차 코드는 승용차에서 쓰는 P 코드로도 알려 줘요(지침서·부품상에서 찾기 쉽게)
         if (d.isSpn) dev.semanti.scan.core.j1939.SpnMap.alias(d.code).takeIf { it != d.code }?.let { Text("승용차 코드로는 $it 에 해당해요", style = ty.bodyMedium) }
         CodeKnowledge(d.code)
@@ -373,9 +387,9 @@ private fun CodeDetail(activity: MainActivity, d: Dtc, tx: String?, isObd: Boole
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { dev.semanti.scan.DiagRunner.start(report = AppGraph.lastReport.value); Ui.openAi() }) { Text("AI 진단") }
             if (isObd) OutlinedButton(onClick = { Ui.openTool("obd:2") }) { Text("고장상황 데이터") }
-            else if (tx != null && !d.isSpn && !dev.semanti.scan.core.heavy.KLine.isTx(tx)) OutlinedButton(onClick = { scope.launch { extra = "읽는 중…"; extra = withContext(Dispatchers.IO) { faultData(tx, d) } } }) { Text("고장상황 · 발생 횟수") }
+            else if (tx != null && !d.isSpn && alert == null && !dev.semanti.scan.core.heavy.KLine.isTx(tx)) OutlinedButton(onClick = { scope.launch { extra = "읽는 중…"; extra = withContext(Dispatchers.IO) { faultData(tx, d) } } }) { Text("고장상황 · 발생 횟수") }
             if (d.code.startsWith("P030")) OutlinedButton(onClick = { Ui.openTool("obd:3") }) { Text("실린더별 실화") }
-            OutlinedButton(onClick = { askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. 이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.") }) { Text("지침서에서 찾기") }
+            if (alert == null) OutlinedButton(onClick = { askBigAi(activity, "정비지침서 사이트에서 ${d.full} [${d.description}] 관련 고장 진단 절차와 규정값을 manual_browser 로 직접 찾아서 정리해 줘. 로그인은 내가 해 뒀어. 이 코드의 뜻을 찾으면 save_dtc_note 로 내 말로 쓴 한 줄 설명(80자 이내)과 출처(차종·연식)를 저장해 줘.") }) { Text("지침서에서 찾기") }
             TextButton(onClick = { openWeb(activity, "https://www.google.com/search?q=" + Uri.encode("${AppGraph.conn.value.brand.query} ${d.code}".trim())) }) { Text("웹에서 찾기") }
         }
         // 단추 아래에 붙는 답이 시트 밖에 있으면 안 나온 줄 알아요. 보이는 데까지 올려요
@@ -444,6 +458,7 @@ private fun UnsureCode(activity: MainActivity, d: Dtc) {
     }
     androidx.compose.material3.OutlinedCard { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("이 코드의 정확한 뜻이 앱 자료에 없어요.", style = ty.titleSmall)
+        if (dev.semanti.scan.TeslaRunner.active) Text("차 화면의 서비스 모드에서 같은 번호를 열면 테슬라가 적은 설명이 나와요.", style = ty.bodyMedium)
         guess?.let { g -> Text("AI 추정: $g", style = ty.titleMedium); Text("AI 가 기억하는 내용이라 틀릴 수 있어요. 정비지침서나 실제 점검으로 확인한 뒤 저장하세요.", style = ty.bodySmall, color = cs.onSurfaceVariant) }
         msg?.let { Text(it, style = ty.bodySmall, color = cs.onSurfaceVariant) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

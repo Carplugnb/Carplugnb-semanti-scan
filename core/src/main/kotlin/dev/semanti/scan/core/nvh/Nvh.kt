@@ -199,8 +199,10 @@ object NvhAnalyzer {
             "levelDbfs" to round1(Dsp.rmsDbfs(mono)), "levelNote" to "보정 안 된 상대값(dBFS)",
             "rpm" to rpmMean?.let { round1(it) }, "speedKmh" to speedKmh, "timing" to timing, "orderPeaks" to orderPeaks, "expectedOrders" to ords.map { mapOf("label" to it.label, "hz" to round1(it.expectedHz)) },
             "peaks" to peakList, "direction" to direction,
-        )
+        ) + if (mono.any { abs(it) > 1e-6f }) emptyMap() else mapOf("muted" to true, "note" to MUTED)
     }
+    /** 마이크 접근이 꺼져 있거나 다른 앱이 쓰는 중이면 안드로이드가 0 만 줘요. 조용한 것과 달라요 */
+    const val MUTED = "마이크에서 소리가 하나도 안 들어왔어요. 휴대폰 설정에서 마이크 접근이 꺼져 있거나 다른 앱이 마이크를 쓰고 있는지 봐 주세요"
 
     private fun band(hz: Double) = when {
         hz < 20 -> "초저역(진동에 가까움)"; hz < 200 -> "저역 웅웅·부밍"; hz < 1000 -> "중역 그르렁·덜덜"; hz < 4000 -> "고역 끽·휘잉(벨트·베어링)"; else -> "초고역 찍찍·쉭"

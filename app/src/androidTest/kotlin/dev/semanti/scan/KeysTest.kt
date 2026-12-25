@@ -13,6 +13,7 @@ import dev.semanti.scan.core.sim.FakeElm327
 import dev.semanti.scan.core.tools.ToolResult
 import dev.semanti.scan.ui.LiveState
 import dev.semanti.scan.ui.Tab
+import dev.semanti.scan.ui.Mode
 import dev.semanti.scan.ui.Ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,7 +112,10 @@ class KeysTest : Hand() {
     @Test fun k06_guidedRecording() {
         freshCar(); tool("nvh:0"); tap("공회전"); key("녹음 시작"); see("아래대로 준비하고"); tap("취소"); see("취소했어요")
         key("녹음 시작"); see("아래대로 준비하고"); tapTop("녹음 시작"); see("녹음 중"); until("안내 녹음 끝", 90_000) { GuidedCapture.phase.value == null }; Thread.sleep(800)
-        assertTrue("결과가 화면에 없어요", has("떨림") || has("소리") || has("못")); key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom == "s_idleshake" }
+        assertTrue("결과가 화면에 없어요", has("떨림") || has("소리") || has("못"))
+        // 시동 걸 때: 걸라고 할 때까지, 그리고 걸 때까지 기다려요. 다른 상황을 고르면 앞 결과는 사라져요
+        tap("시동 걸 때"); key("녹음 시작"); see("아래대로 준비하고"); tapTop("녹음 시작"); see("지금 시동을 거세요", 20_000); until("시동 녹음 끝", 90_000) { GuidedCapture.phase.value == null }; see("시동 흐름"); see("크랭킹 시간"); tap("공회전"); Thread.sleep(500)
+        key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom == "s_idleshake" }
     }
 
     @Test fun k07_soundCompare() {
@@ -143,7 +147,7 @@ class KeysTest : Hand() {
     @Test fun k10_actuatorDefinition() {
         freshCar(); AppGraph.saveActuators(emptyList()); tool("actuator"); key("정의 넣기"); see("구동 정의 넣기")
         type("""{"tests":[{"id":"fan_t","name":"냉각팬 구동(시험)","group":"냉각","ecu":"7E0","control":"2F123403FF","release":"2F123400","maxSeconds":3,"engine":"any"},{"id":"srs_t","name":"에어백 시험","group":"에어백","ecu":"7D2","control":"2F123403FF","release":"2F123400","maxSeconds":3}]}""")
-        tap("추가"); see("정의 2개 추가"); tapHas("에어백 시험"); see("실행 불가"); tapHas("냉각팬 구동(시험)"); key("시간 −"); see("2초"); key("시간 +"); see("3초"); hold("시작"); until("구동 끝", 30_000) { spots(By.pkg(pkg).text("완료")).isNotEmpty() }
+        tap("추가"); see("정의 2개를 넣었어요"); tapHas("에어백 시험"); see("실행 불가"); tapHas("냉각팬 구동(시험)"); key("시간 −"); see("2초"); key("시간 +"); see("3초"); hold("시작"); until("구동 끝", 30_000) { spots(By.pkg(pkg).text("완료")).isNotEmpty() }
         key("고른 정의 지우기"); until("정의 지우기") { AppGraph.actuators.value.none { it.id == "fan_t" } }; AppGraph.saveActuators(emptyList())
     }
 
@@ -247,7 +251,7 @@ class KeysTest : Hand() {
             try {
                 freshCar(); s.bridgeUrl = "http://127.0.0.1:${b.port}"; s.phoneToken = token; s.mcpSecret = "0123456789abcdef0123"; s.aiMode = "claude_app"; ui { Ui.openSettings("ai") }; see("Claude 앱 연결"); see("커넥터 주소 복사")
                 hit(spot(By.pkg(pkg).checkable(true), 5000)!!); val hello = b.wait(20_000) { it["type"] == "hello" }; assertTrue("다리에 안 붙어요: ${AppGraph.bridge.value.detail}", hello != null); assertTrue("도구가 모자라요", (hello!!["tools"] as List<*>).size > 50); see("Claude 가 이 기기의 진단기를 쓸 수 있어요")
-                val r = b.call("vehicle_info"); assertTrue("도구 답: $r", r != null && "KNAGT41AXM5123456" in r["text"].toString())
+                val r = b.call("vehicle_info"); assertTrue("도구 답: $r", r != null && "KNAGT41AXM5******" in r["text"].toString() && "123456" !in r["text"].toString())
                 val w = b.call("uds_request", mapOf("ecu" to "7E0", "payload" to "2EF19001")); assertTrue("쓰기를 막아야 해요: $w", w != null && w["isError"] == true)
                 // 앱을 뒤로 보내도 이어져야 해요(분할 화면에서 Claude 를 쓰는 동안)
                 d.pressHome(); Thread.sleep(2500); assertTrue("뒤에 있을 때 답이 없어요", b.call("vehicle_info") != null); open()
@@ -298,7 +302,7 @@ class KeysTest : Hand() {
                 Thread.sleep(700); val other = d.currentPackageName != pkg || d.hasObject(By.pkg("com.android.intentresolver")); val same = !other && shown() + Ui.place.value == before
                 val late = java.util.concurrent.CountDownLatch(1); android.os.Handler(android.os.Looper.getMainLooper()).post { late.countDown() }; assertTrue("$name 에서 '$label' 을 누르자 화면이 멈췄어요", late.await(8, java.util.concurrent.TimeUnit.SECONDS))
                 log.appendText("$name\t$label\t${if (other) "다른 앱" else if (same) "그대로" else "바뀜"}\t${System.currentTimeMillis() - t}ms\n"); if (same) dead += "$name · $label"
-                if (other) reopen(); if (GuidedCapture.phase.value != null) GuidedCapture.cancel(); if (ScanRunner.state.value.busy) { ScanRunner.stop(); until("검색 멈추기", 40_000) { !ScanRunner.state.value.busy } }
+                if (other) reopen(); if (Guiding.busy) { Guiding.halt(); until("재기 멈추기", 15_000) { !Guiding.busy } }; if (ScanRunner.state.value.busy) { ScanRunner.stop(); until("검색 멈추기", 40_000) { !ScanRunner.state.value.busy } }
                 if (TripRunner.state.value.running) { TripRunner.finish(); until("시운전 끝내기", 20_000) { !TripRunner.state.value.running } }; AppGraph.settings.tripVoice = "0"
             }
         }
@@ -311,5 +315,11 @@ class KeysTest : Hand() {
         "센서데이터" to { Ui.openLive() }, "AI 처음" to { DiagRunner.reset(); Ui.openAi() }, "전체 도구" to { Ui.openTools() }, t("obd:0"), t("obd:2"), t("obd:3"), t("obd:4")))
     @Test fun k31_everyKeyTools() = everyKey("keys-2.txt", listOf("trip", "battery", "nvh:0", "nvh:1", "nvh:2", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1").map { t(it) })
     @Test fun k32_everyKeyRecords() = everyKey("keys-3.txt", listOf("history:0", "history:1", "history:2", "repair", "vehicles").map { t(it) } + listOf(p("link") { AppGraph.settings.adapterType = AdapterType.DEMO }, p("car"), p("ai") { AppGraph.settings.aiMode = "" }, p("view"), p("log"), p("about")))
+    /** 일반인용 화면의 기능키도 모두. '전문가용' 키가 방식을 바꾸니 들어갈 때마다 일반인용으로 되돌려요 */
+    @Test fun k34_everyKeyEasy() {
+        fun e(name: String, go: () -> Unit): Pair<String, () -> Unit> = "쉬운 $name" to { Ui.setMode(Mode.EASY); go() }
+        try { everyKey("keys-5.txt", listOf(e("첫 화면") {}, e("증상 고르기") { DiagRunner.reset(); Ui.openAi() }, e("지금 상태") { Ui.openLive() }, e("배터리") { Ui.openTool("battery") }, e("정기검사") { Ui.openTool("obd:0") }, e("시운전") { Ui.openTool("trip") }, e("리콜") { Ui.openTool("recall") }, e("지난 점검") { Ui.openTool("history") }, e("막힌 화면") { Ui.openTool("signals") })) }
+        finally { ui { Ui.setMode(Mode.PRO) } }
+    }
     @Test fun k33_everyKeyVehicle() = everyKey("keys-4.txt", listOf("차종 선택" to { Ui.selectVehicle.value = true }), "vehicle")
 }

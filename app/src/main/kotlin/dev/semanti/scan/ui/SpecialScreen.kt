@@ -67,9 +67,9 @@ fun SpecialScreen() {
     var msg by remember { mutableStateOf<String?>(null) }
     var pick by remember { mutableStateOf<String?>(null) }; val rows = rememberLazyListState()
     // 넣은 정의는 목록 맨 위로 올라가요. 보던 자리에 가려지지 않게 맨 위로 가서 바로 펼쳐 줘요
-    fun add(list: List<SpecialFunction>) { AppGraph.saveSpecials((defs.filter { d -> list.none { it.id == d.id } } + list)); msg = "정의 ${list.size}개를 넣었어요"; pick = list.firstOrNull()?.category; scope.launch { rows.scrollToItem(0) } }
+    fun add(list: List<SpecialFunction>) { if (list.isEmpty()) error("정의를 찾지 못했어요. 형식을 확인해 주세요"); AppGraph.saveSpecials((defs.filter { d -> list.none { it.id == d.id } } + list)); msg = "정의 ${list.size}개를 넣었어요"; pick = list.firstOrNull()?.category; scope.launch { rows.scrollToItem(0) } }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { add(SpecialFunction.listFrom(Json.parse(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()))) }.onFailure { msg = "불러오기 실패: ${it.message}" }
+        if (uri != null) runCatching { add(SpecialFunction.listFrom(Json.parse(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }))) }.onFailure { msg = "불러오기 실패: ${it.message}" }
     }
 
     fun run(f: SpecialFunction) {
@@ -86,6 +86,9 @@ fun SpecialScreen() {
             running = null
         }
     }
+
+    // 확인을 기다리는 중에 화면을 떠나면 '아니오'로 끝내요(차 제어기를 붙잡은 채 기다리지 않게)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ask?.second?.complete(false) } }
 
     val G = dev.semanti.scan.core.special.SelfGuide
     val cs = MaterialTheme.colorScheme
@@ -188,6 +191,7 @@ fun SpecialScreen() {
         confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = { importing = false; runCatching { add(SpecialFunction.listFrom(Json.parse(paste))); paste = "" }.onFailure { msg = "형식 오류: ${it.message}" } }) { Text("추가") } },
         dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 
+    androidx.compose.runtime.LaunchedEffect(ask) { ask?.let { if (dev.semanti.scan.Guiding.voice.value) dev.semanti.scan.Voice.tell(it.first) } }
     ask?.let { (p, fut) ->
         AlertDialog(onDismissRequest = {},
             title = { Text("직접 해 주세요") },

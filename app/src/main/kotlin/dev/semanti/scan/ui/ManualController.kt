@@ -26,6 +26,7 @@ object ManualController : ManualBrowser {
     private val main = Handler(Looper.getMainLooper())
 
     private fun <T> onMain(timeoutS: Long = 10, block: (WebView, (T) -> Unit) -> Unit): T {
+        if (dev.semanti.scan.AppGraph.settings.manualAi != "1") throw IllegalStateException("정비지침서 사이트를 AI 가 보는 기능이 꺼져 있어요. 사용자가 정비지침서 화면에서 'AI 정리'를 한 번 눌러 허락해야 해요")
         if (paused.value) throw IllegalStateException("사용자가 AI 탐색을 멈춰 뒀어요")
         val w = web ?: openScreenAndWait()
         val out = AtomicReference<T>(); val latch = CountDownLatch(1)

@@ -57,12 +57,16 @@ fun ActuatorScreen() {
     var busy by remember { mutableStateOf<String?>(null) }
     var paste by rememberSaveable { mutableStateOf("") }
     val ctx = LocalContext.current
+    // 이름표(id)가 같으면 새로 넣은 정의로 바꿔요
+    fun add(list: List<ActuatorTest>): String { if (list.isEmpty()) error("정의를 찾지 못했어요. 형식을 확인해 주세요"); AppGraph.saveActuators((list + tests).distinctBy { it.id }); return "정의 ${list.size}개를 넣었어요" }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) log = listOf(runCatching {
-            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()
-            val list = ActuatorTest.listFrom(Json.parse(text)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); "정의 ${list.size}개를 불러왔어요"
+            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+            add(ActuatorTest.listFrom(Json.parse(text)))
         }.getOrElse { "불러오기 실패: ${it.message}" })
     }
+    /** 혼자 일할 때 보닛 앞에서도 언제 작동하는지 알게 */
+    fun cue(s: String) { if (dev.semanti.scan.Guiding.voice.value) when (s) { "구동 중" -> dev.semanti.scan.Voice.tell("지금 작동해요. 소리와 움직임을 확인하세요"); "끝" -> dev.semanti.scan.Voice.tell("끝났어요") } }
     fun run(label: String, block: (ActuatorRunner) -> ActuatorRunner.Result) {
         busy = label; log = listOf("$label 준비 중…"); dev.semanti.scan.FieldLog.event("강제구동", label)
         scope.launch {
@@ -86,7 +90,7 @@ fun ActuatorScreen() {
     val acts = (if (!truck && (focusHex == null || focusHex == "7E0" || allSystems)) ActuatorSafety.MODE08.map { t -> Act("m08_${t.tid}", t.name, "표준 시험 · ${t.note}", "정차 · IG ON", 0, null) { run(t.name) { it.runMode08(t.tid) } } } else emptyList()) +
         (builtIn + tests).filter { focusHex == null || allSystems || it.ecu.equals(focusHex, true) }.map { t ->
             val v = ActuatorSafety.check(t)
-            Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n) } }
+            Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n, ::cue) } }
         }
     val cur = acts.firstOrNull { it.id == pick }
     // 끝나면 표의 작동상태 칸에 결과를 남겨요
@@ -154,6 +158,6 @@ fun ActuatorScreen() {
             }
         },
         confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = {
-            log = listOf(runCatching { val list = ActuatorTest.listFrom(Json.parse(paste)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); paste = ""; "정의 ${list.size}개 추가" }.getOrElse { "형식 오류: ${it.message}" }); importing = false
+            log = listOf(runCatching { add(ActuatorTest.listFrom(Json.parse(paste))).also { paste = "" } }.getOrElse { "형식 오류: ${it.message}" }); importing = false
         }) { Text("추가") } }, dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 }

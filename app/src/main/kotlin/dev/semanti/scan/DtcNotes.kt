@@ -2,6 +2,7 @@ package dev.semanti.scan
 
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.json.str
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
@@ -29,7 +30,7 @@ object DtcNotes {
         val c = dev.semanti.scan.core.obd.DtcText.key(code)
         val m = if (text.isBlank()) notes.value - c else notes.value + (c to Note(text.trim().take(80), source.take(60), System.currentTimeMillis()))
         return runCatching {
-            file.writeText(Json.stringify(m.mapValues { (_, n) -> mapOf("text" to n.text, "source" to n.source, "at" to n.at) }))
+            file.put(Json.stringify(m.mapValues { (_, n) -> mapOf("text" to n.text, "source" to n.source, "at" to n.at) }))
             notes.value = m
             FieldLog.event("코드 설명", "$c ${if (text.isBlank()) "지움" else "저장 ($source)"}")
         }.isSuccess

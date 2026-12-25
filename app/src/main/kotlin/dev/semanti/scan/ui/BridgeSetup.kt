@@ -59,7 +59,8 @@ object BridgeSetup {
     }
 }
 
-private fun copySecret(ctx: Context, label: String, text: String) {
+/** 열쇠가 되는 값을 복사해요. 안드로이드 13 부터 화면에 내용이 미리 보이지 않게 표시해 둬요 */
+internal fun copySecret(ctx: Context, label: String, text: String) {
     val clip = ClipData.newPlainText(label, text)
     clip.description.extras = PersistableBundle().apply { putBoolean(if (android.os.Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
     ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)

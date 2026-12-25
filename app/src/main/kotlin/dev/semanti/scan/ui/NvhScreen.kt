@@ -1,7 +1,5 @@
 package dev.semanti.scan.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.semanti.scan.AppGraph
 import dev.semanti.scan.DiagRunner
@@ -56,7 +53,6 @@ fun NvhScreen(activity: MainActivity, start: Int? = null) {
     Tabbed(NTABS, tab, { tab = it }) { when (it) { 0 -> GuidedTab(activity); 1 -> SoundTab(activity); else -> VibTab() } }
 }
 
-private fun micOk(a: MainActivity) = ContextCompat.checkSelfPermission(a, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun GuidedTab(activity: MainActivity) {
@@ -67,12 +63,12 @@ private fun GuidedTab(activity: MainActivity) {
     val names = listOf("start" to "시동 걸 때", "idle" to "공회전", "rev" to "회전수 올릴 때", "drive" to "주행 중", "brake" to "제동할 때", "steering" to "핸들 돌릴 때")
     val req = remember(pick) { GuidePresets.build(pick) }
     ToolPage(keys = listOf(
-        FKey("녹음 시작", Icons.Outlined.PlayArrow, enabled = busy == null, main = true) { if (!micOk(activity)) activity.askMic() else { busy = "안내를 따라 주세요"; err = null
+        FKey("녹음 시작", Icons.Outlined.PlayArrow, enabled = busy == null, main = true) { activity.withMic { busy = "안내를 따라 주세요"; err = null; res = null
             scope.launch { val r = withContext(Dispatchers.IO) { runCatching { GuidedCapture.run(req) } }; busy = null; r.onSuccess { if (it["cancelled"] == true) err = it["reason"]?.toString() else res = it }.onFailure { err = it.message } } } },
         FKey("AI 진단", Icons.Outlined.SmartToy) { DiagRunner.start(symptom = when (pick) { "start" -> "s_startshake"; "idle" -> "s_idleshake"; "brake" -> "s_brakeshake"; "steering" -> "s_bump"; "drive" -> "s_drivenoise"; else -> "s_enginenoise" }); Ui.openAi() },
     )) {
-        TableHead { HeadCell("언제 나는 소리·떨림인가요", Modifier.weight(1f)); HeadCell("시간", Modifier.width(col(56))) }
-        names.forEachIndexed { i, (k, n) -> TableRow(i, selected = pick == k, onClick = { pick = k; res = null }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (pick == k) FontWeight.Medium else null); Text("${GuidePresets.build(k).seconds.toInt()}초", Modifier.width(col(56))) } }
+        TableHead { HeadCell("언제 나는 소리·떨림인가요", Modifier.weight(1f)) }
+        names.forEachIndexed { i, (k, n) -> TableRow(i, selected = pick == k, onClick = { pick = k; res = null }) { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (pick == k) FontWeight.Medium else null) } }
         StatusLine(busy, err)
         if (res == null) { PaneTitle("이렇게 해요"); req.steps.forEachIndexed { i, s -> TableRow(i) { Text("${i + 1}", Modifier.width(28.dp), fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary); Text(s, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } }
         res?.let { r ->
@@ -94,7 +90,8 @@ private fun GuidedTab(activity: MainActivity) {
 private fun Peaks(title: String, r: Map<String, Any?>, key: String) {
     TableHead { HeadCell("$title · 주파수", Modifier.weight(0.7f)); HeadCell("맞는 부품", Modifier.weight(1f)); HeadCell("세기", Modifier.width(col(64))) }
     val ps = r["peaks"].arr().map { it.obj() }
-    if (ps.isEmpty()) TableRow(0) { Text("두드러진 소리·떨림이 없어요") }
+    if (r["muted"] == true) TableRow(0) { Text(dev.semanti.scan.core.nvh.NvhAnalyzer.MUTED, color = MaterialTheme.colorScheme.error) }
+    else if (ps.isEmpty()) TableRow(0) { Text("두드러진 소리·떨림이 없어요") }
     ps.forEachIndexed { i, p -> TableRow(i, minHeight = 40.dp) { Text("${p["hz"]} Hz" + (p["band"]?.let { " · $it" } ?: ""), Modifier.weight(0.7f), fontWeight = FontWeight.Medium); Text((p["match"] as? String) ?: "차수와 안 맞음", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text("+${p[key]} dB", Modifier.width(col(64)), style = MaterialTheme.typography.bodyMedium) } }
 }
 
@@ -107,7 +104,7 @@ private fun SoundTab(activity: MainActivity) {
     var res by remember { mutableStateOf<Map<String, Any?>?>(null) }; var cmp by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var spot by remember { mutableStateOf<SoundProfile?>(null) }; var naming by remember { mutableStateOf(false) }
     ToolPage(keys = listOf(
-        FKey(if (busy != null) "듣는 중" else "녹음", Icons.Outlined.Mic, enabled = busy == null, main = true) { if (!micOk(activity)) activity.askMic() else { busy = "듣는 중… 기기를 움직이지 마세요"; err = null; cmp = null
+        FKey(if (busy != null) "듣는 중" else "녹음", Icons.Outlined.Mic, enabled = busy == null, main = true) { activity.withMic { busy = "듣는 중… 기기를 움직이지 마세요"; err = null; cmp = null
             scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.audio.captureAndAnalyze(sec.toDouble(), AppGraph.elm != null) } }; busy = null; r.onSuccess { res = it }.onFailure { err = it.message } } } },
         FKey("${sec}초", Icons.Outlined.Timer) { sec = when (sec) { 2 -> 4; 4 -> 8; else -> 2 } },
         FKey("기준 저장", Icons.Outlined.Save, enabled = res != null) { naming = true },
@@ -122,7 +119,7 @@ private fun SoundTab(activity: MainActivity) {
         cmp?.let { c -> PaneTitle("비교"); (c["verdict"] ?: c["closer"]?.let { "소리 나는 곳에 더 가까운 쪽: $it (${c["levelDeltaDb"]} dB 차이)" })?.let { Text(it.toString(), Modifier.padding(horizontal = sidePad, vertical = 8.dp), style = MaterialTheme.typography.titleMedium) }
             c["louderBands"].arr().map { it.obj() }.forEachIndexed { i, b -> KvRow(i, b["band"].toString(), "+${b["deltaDb"]} dB") }; c["warnings"].arr().forEach { Note(it.toString()) } }
         val r = res
-        if (r == null) EmptyBody("소리 나는 곳 가까이 기기를 두고 녹음하세요", "차가 연결돼 있으면 회전수·차속을 같이 읽어 엔진·바퀴 차수와 맞춰 봐요. 블루투스 이어폰을 무선 마이크로 쓸 수도 있어요(뜨겁거나 도는 부품 근처엔 두지 마세요)")
+        if (r == null) EmptyBody("소리 나는 곳 가까이 기기를 두고 녹음하세요", "차가 연결돼 있으면 회전수·차속을 같이 읽어 엔진·바퀴 차수와 맞춰 봐요. 블루투스 이어폰을 무선 마이크로 쓸 수도 있어요(뜨겁거나 도는 부품 근처엔 두지 마세요). 소리는 분석만 하고 저장하지 않아요")
         else {
             val ps = r["peaks"].arr().map { it.obj() }
             Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) { SpectrumBars(ps.map { (it["hz"] as Number).toDouble() to (it["db"] as Number).toDouble() }, Modifier.fillMaxWidth().height(128.dp).padding(16.dp)) }

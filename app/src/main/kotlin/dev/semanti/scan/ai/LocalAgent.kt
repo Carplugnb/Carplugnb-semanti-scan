@@ -73,6 +73,9 @@ object LocalAgent {
         engine?.let { e -> Thread { runCatching { e.close() } }.apply { isDaemon = true; start(); join(20_000) } }; engine = null; loadedId = null; withEyes = false
     }
 
+    /** 고른 모델을 바꾸거나 지웠을 때 앞 모델을 닫아요. 답을 만드는 중이면 멈추고 닫아야 해서 뒤에서 해요(화면이 굳지 않게) */
+    fun drop() { cancel(); Thread { synchronized(this) { if (loadedId != null && loadedId != AppGraph.settings.localModel) unload() } }.apply { isDaemon = true; start() } }
+
     private fun cpuKey(m: LocalModels.Model) = "${m.id}:${dev.semanti.scan.BuildConfig.VERSION_CODE}"
 
     /** 사람이 멈췄는지. 멈춘 것은 실패가 아니라서 다시 하거나 오류로 알리지 않아요 */
@@ -87,6 +90,7 @@ object LocalAgent {
         if (!(loadedId == m.id && engine != null)) onStatus?.invoke("모델 여는 중 · ${m.name} (처음 한 번 20초~1분)")
         stopped = false; load(ctx, m, ask.image != null)
         fun once(): String {
+            if (stopped) throw java.util.concurrent.CancellationException("멈췄어요")   // 모델을 여는 사이에 멈추기를 눌렀어요
             onStatus?.invoke("AI 가 생각하는 중 ($backendLabel)")
             return try { send(ask, ask.schema != null, onPartial) } catch (t: Throwable) {
                 if (ask.schema == null || stopped) throw t

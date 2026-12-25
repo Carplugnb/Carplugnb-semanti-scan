@@ -158,6 +158,8 @@ private fun VehicleInfo(system: String?, modifier: Modifier, fill: Boolean) {
         }
         // 다른 화면에 가 있어도 도는 일: 누르면 그 화면으로
         hunt.job?.takeIf { place.tool?.startsWith("signals") != true }?.let { j -> TextButton(onClick = { Ui.openTool("signals:${j.tab}") }) { Text("${j.label} ${(hunt.frac * 100).toInt()}%", maxLines = 1) } }
+        val tesla = dev.semanti.scan.core.tesla.TeslaCars.isTesla(veh); val key by dev.semanti.scan.TeslaRunner.state.collectAsStateWithLifecycle()
+        if (tesla && !c.connected) { TeslaChip(key, c.busy != null); return@Row }   // 블루투스로만 붙은 테슬라는 진단기가 없어도 연결된 거예요
         // 통신 칩: 이어져 있으면 전압까지 한 칸에 보여 줘서 좁은 폰에서도 차 이름이 잘리지 않아요
         val lost = !c.connected; val demo = AppGraph.demoCar != null; val busy = c.busy != null; val volt = c.voltage.takeIf { !lost }; val weak = volt != null && if (!Volts.truck) volt < 11.8 || volt > 16 else if (Volts.converted(volt)) volt < 11.0 else volt < 23.6 || volt > 30
         val (bg, fg) = when { weak || lost && !busy -> cs.errorContainer to cs.onErrorContainer; !lost && demo -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> Color.Transparent to cs.onSurface }
@@ -166,6 +168,14 @@ private fun VehicleInfo(system: String?, modifier: Modifier, fill: Boolean) {
             leadingIcon = { Icon(if (lost) Icons.Outlined.BluetoothDisabled else if (demo) Icons.Outlined.Science else Icons.Outlined.BluetoothConnected, if (lost) null else if (demo) "데모 차량에 연결됨" else "통신 연결됨", Modifier.size(AssistChipDefaults.IconSize)) },
             colors = AssistChipDefaults.assistChipColors(containerColor = bg, labelColor = fg, leadingIconContentColor = if (bg == Color.Transparent) cs.primary else fg), border = if (bg == Color.Transparent) AssistChipDefaults.assistChipBorder(true) else null)
     }
+}
+
+/** 진단기 없이 쓰는 테슬라의 통신 칩: 누르면 테슬라 연결 화면으로 */
+@Composable
+private fun TeslaChip(t: dev.semanti.scan.TeslaRunner.State, busy: Boolean) { val on = t.key == dev.semanti.scan.TeslaRunner.Key.ON; val cs = MaterialTheme.colorScheme; val demo = on && AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO
+    AssistChip(onClick = { Ui.openTool("tesla:0") }, modifier = Modifier.padding(start = 8.dp), label = { Text(if (on) (if (demo) "데모 " else "") + (t.snap.v("soc")?.let { "%.0f%%".format(it) } ?: "연결됨") else if (busy) "연결 중…" else "테슬라 연결", maxLines = 1) },
+        leadingIcon = { Icon(if (!on) Icons.Outlined.BluetoothDisabled else if (demo) Icons.Outlined.Science else Icons.Outlined.BluetoothConnected, null, Modifier.size(AssistChipDefaults.IconSize)) },
+        colors = AssistChipDefaults.assistChipColors(containerColor = if (demo) cs.tertiaryContainer else Color.Transparent, labelColor = if (demo) cs.onTertiaryContainer else cs.onSurface, leadingIconContentColor = if (demo) cs.onTertiaryContainer else cs.primary), border = if (demo) null else AssistChipDefaults.assistChipBorder(true))
 }
 
 // ─────────── 기능키 ───────────

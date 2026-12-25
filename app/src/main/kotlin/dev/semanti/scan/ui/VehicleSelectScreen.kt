@@ -85,7 +85,7 @@ fun saveAndApplyVehicle(picked: VehicleRecord) {
 fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    fun fresh() = VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = conn.brand, year = conn.modelYear)
+    fun fresh() = VehicleRecord("v${System.currentTimeMillis()}", vin = AppGraph.vinHere(), brand = conn.brand, year = conn.modelYear)
     // 지금 차를 다른 차로 바꾸는 경우가 많아서, 차종을 바꾸면 새 기록으로 만들어요(예전 기록을 덮어쓰지 않게)
     var r by remember { mutableStateOf(initial ?: fresh()) }
     var detail by remember { mutableStateOf(false) }
@@ -94,7 +94,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var finding by remember { mutableStateOf(false) }; var find by remember { mutableStateOf("") }
     fun edited(n: VehicleRecord): VehicleRecord = if (initial != null && n.id == initial.id && initial.model.isNotBlank() && (n.brand != initial.brand || n.model != initial.model))
-        VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = n.brand, model = n.model, generation = n.generation, year = n.year, engineLabel = n.engineLabel, fuel = n.fuel) else n
+        VehicleRecord("v${System.currentTimeMillis()}", vin = AppGraph.vinHere(), brand = n.brand, model = n.model, generation = n.generation, year = n.year, engineLabel = n.engineLabel, fuel = n.fuel) else n
 
     val gens = remember(r.brand, r.model) { Catalog.generations(r.brand, r.model) }
     val gen = gens.firstOrNull { it.code == r.generation }
@@ -166,7 +166,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
             FunctionKeys(listOf(
                 FKey("확인", Icons.Outlined.Check, enabled = r.brand != Brand.OTHER || r.model.isNotBlank(), main = true) { saveAndApplyVehicle(r); onDone() },
                 FKey(if (busy) "읽는 중" else "VIN 자동", Icons.Outlined.QrCodeScanner, enabled = !busy) {
-                    val vin = conn.vin ?: r.vin
+                    val vin = AppGraph.vinHere().ifBlank { r.vin }
                     if (vin.length != 17) msg = if (conn.connected) "차에서 차대번호를 못 읽었어요. '상세 입력'에서 17자리를 직접 넣을 수 있어요." else "통신을 연결하면 차대번호로 자동 선택해요. '상세 입력'에서 직접 넣어도 돼요."
                     else { busy = true; msg = "차대번호로 찾는 중…"; scope.launch {
                         val g = withContext(Dispatchers.IO) { runCatching { AppGraph.resolveVin(vin) }.getOrNull() }; busy = false
@@ -178,7 +178,7 @@ fun VehicleSelectScreen(initial: VehicleRecord?, onDone: () -> Unit) {
                         }
                     } }
                 },
-                FKey("초기화", Icons.Outlined.Refresh) { r = fresh().copy(brand = Brand.OTHER, year = null, vin = conn.vin ?: ""); step = 0; msg = null },
+                FKey("초기화", Icons.Outlined.Refresh) { r = fresh().copy(brand = Brand.OTHER, year = null); step = 0; msg = null },
                 FKey("상세 입력", Icons.Outlined.EditNote) { detail = true },
                 FKey("차량 기록", Icons.Outlined.History) { onDone(); Ui.openTool("vehicles") },
             ))

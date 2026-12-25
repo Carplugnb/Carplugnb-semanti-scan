@@ -46,12 +46,14 @@ data class Facts(
     val missed: List<String> = emptyList(),
     /** 이 차의 평소 값이나 같은 차종과 달라진 값([Usual]) */
     val usual: List<Shift> = emptyList(),
+    /** 테슬라에서 들은 것(표준 진단을 안 하는 차라 따로 담아요) */
+    val tesla: dev.semanti.scan.core.tesla.TeslaSnap? = null,
 ) {
     /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
     val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
     val kind get() = engine.kind
     /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
-    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()
+    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty() && tesla?.empty != false
     val rpm get() = idle["rpm"]?.avg
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
@@ -115,7 +117,7 @@ object Collector {
      * @param scan 전체 검색을 앱이 대신 할 때(진행 표시·기록 저장 포함). null 이면 직접 해요
      */
     fun collect(elm: ElmConnection, report: ScanReport?, vehicle: String = "", displacementL: Double? = null, mileageKm: Int? = null, symptom: String? = null, note: String = "",
-                seconds: Double = 8.0, stop: () -> Boolean = { false }, scan: (() -> ScanReport)? = null, onStep: (Step) -> Unit = {}): Facts {
+                seconds: Double = 8.0, stop: () -> Boolean = { false }, scan: (() -> ScanReport)? = null, waitS: Int = 0, skip: () -> Boolean = { false }, onGuide: (Guide?) -> Unit = {}, onStep: (Step) -> Unit = {}): Facts {
         val o = ObdService(elm)
         fun <T> step(id: String, block: () -> Pair<T, String>): T? {
             val title = PLAN.first { it.first == id }.second
@@ -138,18 +140,24 @@ object Collector {
         }
         var idle: Map<String, Stat> = emptyMap(); var findings: List<SensorDiagnosis.Finding> = emptyList(); var secs = 0.0
         if (stop()) onStep(Step("sensors", "센서 값", State.SKIP, SKIPPED)) else step("sensors") {
+            // 엔진이 멈춰 있으면 센서 값 대부분은 판정할 수 없어요. 시동이 안 걸리는 증상이 아니면 걸어 달라고 하고 기다려요
+            if (waitS > 0 && symptom !in Coach.NO_START) try {
+                Coach.running(elm, guess.kind, waitS, "센서 값은 시동이 걸려 있어야 판정할 수 있어요.", "그대로 두고 센서 읽기", stop, skip) { g -> onGuide(g); onStep(Step("sensors", "센서 값", State.RUN, if (g.act) "시동을 기다리는 중" else "가라앉기를 기다리는 중")) }
+            } finally { onGuide(null) }
             val defs = sensorDefs(o, guess.kind)
             val (s, sec) = sample(o, defs, seconds, stop) { p -> onStep(Step("sensors", "센서 값", State.RUN, "${(p * 100).toInt().coerceAtMost(100)}%")) }
             secs = sec; idle = s.mapNotNull { (k, v) -> Stat.of(v)?.let { k to it } }.toMap()
             findings = if (s.isEmpty()) emptyList() else SensorDiagnosis.analyze(s, sec, displacementL, guess)
             val bad = findings.count { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
-            Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else " · 모두 정상 범위"
+            // 시동이 꺼져 있거나 예열 전이면 판정하지 않은 값이 많아요. 본 것만큼만 말해요
+            val fine = findings.count { it.level == SensorDiagnosis.Level.OK }
+            Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else if (fine > 0) " · 판정한 ${fine}개 정상" else " · 아직 판정 못 함"
         }
         val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, if (stop()) SKIPPED else "CAN 차만 돼요")); null } else step("mode06") {
             val sup = o.supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted()
             val r = if (sup.isEmpty()) emptyList() else o.mode06(sup.take(40))
             val mis = misfireOf(r).values.sum()
-            r to if (r.isEmpty()) "이 차는 지원하지 않아요" else "시험 ${r.size}개" + (if (mis > 0) " · 실화 ${mis}회" else "") + r.count { !it.pass }.let { if (it > 0) " · 불합격 $it" else "" }
+            r to if (r.isEmpty()) "이 차는 지원하지 않아요" else "시험 ${r.count { it.done }}개" + (if (mis > 0) " · 실화 ${mis}회" else "") + r.count { !it.pass }.let { if (it > 0) " · 불합격 $it" else "" }
         }
         val v = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm
@@ -168,6 +176,12 @@ object Collector {
     /** 실린더별 실화 수(최근 10주행 평균 0B 와 이번 주행 0C 중 큰 값) */
     fun misfireOf(r: List<Mode06Result>, tid: Int? = null): Map<Int, Int> = r.filter { it.mid in 0xA2..0xAD && (if (tid == null) it.tid == 0x0B || it.tid == 0x0C else it.tid == tid) }
         .groupBy { it.mid - 0xA1 }.mapValues { (_, v) -> v.maxOf { it.value } }
+
+    /** 테슬라: 들은 값과 경고 번호로. 표준 진단처럼 묻지 않으니 이미 들은 것만 정리해요 */
+    fun tesla(s: dev.semanti.scan.core.tesla.TeslaSnap, vehicle: String, mileageKm: Int? = null, symptom: String? = null, note: String = "", seconds: Double = 0.0): Facts {
+        val c = dev.semanti.scan.core.tesla.TeslaCheck
+        return Facts(vehicle.ifBlank { "테슬라" }, EngineGuess(EngineKind.EV, "테슬라는 모두 전기차예요"), mileageKm = s.v("odo")?.toInt() ?: mileageKm, codes = c.codes(s), answered = s.heard, symptom = symptom, note = note, seconds = seconds, look = c.families(s), tesla = s, missed = c.unheard(s).map { dev.semanti.scan.core.tesla.TeslaAlerts.UNITS.getValue(it) })
+    }
 
     /** 증상만으로 시작할 때(차와 연결 안 됨) */
     fun offline(symptom: String?, note: String, vehicle: String, kind: EngineKind, codes: List<String> = emptyList()): Facts =

@@ -15,7 +15,7 @@ class TcpTransport(
     // apply 안에서 port 라고 쓰면 이 설정값이 아니라 소켓의 port(아직 0)가 돼요. 그래서 also 를 써요
     private val socket: Socket = socketFactory.createSocket().also { s ->
         try { s.tcpNoDelay = true; s.connect(InetSocketAddress(host, port), 5000) }
-        catch (e: IOException) { runCatching { s.close() }; throw ElmException("와이파이 진단기($host:$port)에 연결하지 못했어요. 이 기기가 진단기의 와이파이에 붙어 있는지, 주소와 포트가 맞는지 확인해 주세요") }
+        catch (e: Exception) { runCatching { s.close() }; throw ElmException("와이파이 진단기($host:$port)에 연결하지 못했어요. 이 기기가 진단기의 와이파이에 붙어 있는지, 주소와 포트가 맞는지 확인해 주세요") }
     }
     private val input = socket.getInputStream()
     private val output = socket.getOutputStream()

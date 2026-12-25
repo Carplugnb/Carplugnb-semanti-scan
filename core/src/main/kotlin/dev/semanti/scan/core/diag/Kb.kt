@@ -43,6 +43,12 @@ data class DiagTest(val id: String, val title: String, val cost: Int, val famili
 internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", "중립에 두고 주차 브레이크를 채운 뒤 가속").replace("기어를 P 에 두고", "중립에 두고 주차 브레이크를 채운 뒤").replace("P 단이나", "중립이나").replace("P 단에서", "중립에서")
     .replace("2000~2500rpm", "1500~2000rpm").replace("2500~3000rpm", "1800rpm 안팎").replace("2500rpm", "1800rpm")
 
+/** 현대·기아 전기차 기준으로 적은 부품 이름과 고전압 차단 방법을 테슬라에 맞게. 테슬라에는 뽑는 안전 플러그가 없어요 */
+internal fun teslaWords(s: String): String = TESLA_WORDS.fold(s) { t, (a, b) -> t.replace(a, b) }
+private val TESLA_WORDS = listOf("12V 충전 장치(LDC·ICCU)" to "저전압 충전(DC-DC)", "저전압 컨버터(LDC·ICCU)" to "DC-DC 컨버터", "LDC·ICCU" to "DC-DC", "12V 충전 장치" to "저전압 충전 장치", "안전 플러그를 빼고 5분 넘게 기다린 뒤" to "테슬라 정비지침서의 고전압 차단 절차를 마친 뒤",
+    "안전 플러그와 주황색" to "주황색", "안전 플러그 레버와 주황색" to "주황색", "안전 플러그 퓨즈와 릴레이" to "고전압 퓨즈와 릴레이", "인터록·안전 플러그 체결" to "인터록·커넥터 체결", "READY 상태에서" to "차를 켠 상태에서", "READY 에서" to "차를 켠 상태에서", "READY 가 정상으로 들어오는지" to "차가 정상으로 켜지는지", "READY 를 여러 번 켜고 끄며" to "차를 여러 번 재우고 깨우며",
+    "READY 를 켜고 꺼" to "차를 켜고 꺼", "하이브리드·전기차만 해당돼요. " to "", "(하이브리드는 한참 달리고)" to "", "12V 배터리" to "저전압 배터리", "13V 를 넘어야 해요" to "납산은 13V, 리튬은 15V 를 넘어야 해요", "13V 위로 오르는지" to "13V(리튬은 15V) 위로 오르는지", "센서데이터(제조사 항목)에서" to "'테슬라' 화면의 센서에서")
+
 /** 제조사 전용 코드의 영문 이름 → 고장 묶음 */
 class NameRule(val family: String, private val words: Regex, private val not: Regex?) { fun fits(title: String) = words.containsMatchIn(title) && not?.containsMatchIn(title) != true }
 
@@ -56,18 +62,27 @@ data class Drive(val level: String, val families: List<String>, val text: String
 class Kb private constructor(private val carCauses: Map<String, Cause>, val families: List<Family>, private val carTests: List<DiagTest>, private val drives: List<Drive>, private val says: List<Say>, private val names: List<NameRule>) {
     private val truckTests by lazy { carTests.map { it.heavy() } }
     private val truckCauses by lazy { carCauses.mapValues { (_, c) -> c.copy(how = heavyWords(c.how), fix = heavyWords(c.fix), after = heavyWords(c.after)) } }
-    val tests: List<DiagTest> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckTests else carTests
-    val causes: Map<String, Cause> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckCauses else carCauses
+    private val teslaTests by lazy { carTests.map { t -> t.copy(title = teslaWords(t.title), how = teslaWords(t.how), outcomes = t.outcomes.map { it.copy(label = teslaWords(it.label)) }) } }
+    private val teslaCauses by lazy { carCauses.mapValues { (_, c) -> c.copy(name = teslaWords(c.name), how = teslaWords(c.how), why = teslaWords(c.why), fix = teslaWords(c.fix), after = teslaWords(c.after)) } }
+    private val tesla get() = dev.semanti.scan.core.obd.DtcText.now == Brand.TESLA
+    val tests: List<DiagTest> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckTests else if (tesla) teslaTests else carTests
+    val causes: Map<String, Cause> get() = if (dev.semanti.scan.core.heavy.Volts.truck) truckCauses else if (tesla) teslaCauses else carCauses
     private val driveOf: Map<String, Drive> = drives.flatMap { d -> d.families.map { it to d } }.toMap()
     /** 계속 타도 되는지: 묶음 가운데 가장 급한 것 */
     fun drive(ids: Collection<String>): Drive? = ids.mapNotNull { driveOf[it] }.minByOrNull { listOf("stop", "soon", "ok").indexOf(it.level) }
-    val byId = families.associateBy { it.id }
+    private val carFamilies = families.associateBy { it.id }
+    private val teslaFamilies by lazy { carFamilies.mapValues { (_, f) -> f.copy(title = teslaWords(f.title), target = teslaWords(f.target), desc = teslaWords(f.desc)) } }
+    val byId: Map<String, Family> get() = if (tesla) teslaFamilies else carFamilies
     /** 이름으로 시험 찾기. "wiggle@cam" 처럼 묶음이 붙어 있으면 그 부품만 보는 시험이에요 */
     fun test(id: String): DiagTest? = if (id.startsWith(Replaced.ID)) Replaced.test(id, this) else tests.firstOrNull { it.id == id.substringBefore('@') }?.let { t -> id.substringAfter('@', "").let { f -> if (f.isEmpty()) t else t.scoped(f) } }
     val symptoms get() = families.filter { it.symptom }
+    /** 이 종류의 차에서 물어볼 증상. 전기차에는 시동·연기·변속 같은 엔진 증상을 빼고 전기차 증상을 넣어요 */
+    fun symptomsFor(kind: EngineKind): List<Family> = symptoms.filter { f -> if (kind != EngineKind.EV) f.fuel != FuelCond.EV else f.fuel == FuelCond.EV || f.fuel == FuelCond.ALL && f.id !in EV_NO && f.causes.filterKeys { it in Ranker.absent(EngineKind.EV) }.values.sum() < f.causes.values.sum() * 0.35 }
+    private val EV_NO = setOf("s_nocrank", "s_shift")
 
     /** 고장코드 → 묶음(엔진 종류에 맞는 것만) */
     fun familiesOf(code: String, kind: EngineKind): List<Family> {
+        dev.semanti.scan.core.tesla.TeslaCheck.alertOf(code)?.let { a -> return listOfNotNull(a.family?.let { byId[it] }?.with(listOf(code))) }   // 테슬라 경고 번호(BMS_a035)
         val c = dev.semanti.scan.core.j1939.SpnMap.alias(code.trim().uppercase()).substringBefore('-')   // 상용차 코드는 같은 뜻의 P 코드로
         if (c.length != 5) return emptyList()
         val b = dev.semanti.scan.core.obd.DtcText.now

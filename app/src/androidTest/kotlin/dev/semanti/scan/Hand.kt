@@ -8,6 +8,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import dev.semanti.scan.ui.FirstNotice
 import dev.semanti.scan.ui.MainActivity
 import dev.semanti.scan.ui.Ui
 import org.junit.Assert.assertTrue
@@ -25,15 +26,22 @@ abstract class Hand {
     protected val out = File(inst.targetContext.getExternalFilesDir(null), "walk").apply { mkdirs() }
 
     @get:Rule val onFail = object : TestWatcher() {
-        override fun failed(e: Throwable, desc: Description) { d.takeScreenshot(File(out, "FAIL_${desc.methodName}.png")); File(out, "FAIL_${desc.methodName}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
+        override fun failed(e: Throwable, desc: Description) = shoot(desc.methodName, e)
         override fun succeeded(desc: Description) { d.takeScreenshot(File(out, "ok_${desc.methodName}.png")) }
+    }
+
+    private fun shoot(name: String, e: Throwable) { d.takeScreenshot(File(out, "FAIL_${name}.png")); File(out, "FAIL_${name}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
+    /** 하던 일이 실패하면 그 순간의 화면을 남겨요. 뒷정리까지 실패해도 처음 실패한 까닭이 가려지지 않아요 */
+    protected fun tidy(name: String, after: () -> Unit, work: () -> Unit) {
+        try { work() } catch (e: Throwable) { runCatching { shoot(name + "_at", e) }; runCatching(after); throw e }
+        after()
     }
 
     // ── 손 ── (화면이 계속 새로 그려져서, 찾은 물건이 아니라 '자리'만 받아 바로 눌러요. 접근성 정보는 매번 새로 읽어요)
 
     protected fun ui(f: () -> Unit) = inst.runOnMainSync(f)
     protected fun until(what: String, ms: Long = 15_000, why: () -> Any? = { null }, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!ok()) { if (System.currentTimeMillis() - t > ms) throw AssertionError("$what — ${ms / 1000}초를 기다려도 안 돼요" + (why()?.let { " ($it)" } ?: "")); Thread.sleep(120) } }
-    protected fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.uiAutomation.clearCache(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
+    protected fun <T> fresh(ms: Long, f: () -> T?): T? { val end = System.currentTimeMillis() + ms; while (true) { inst.freshTree(); val r = try { f() } catch (_: StaleObjectException) { null }; if (r != null) return r; if (System.currentTimeMillis() > end) return null; Thread.sleep(150) } }
     protected fun spots(s: BySelector): List<Point> = fresh(1500) { d.findObjects(s).map { it.visibleCenter }.ifEmpty { null } }.orEmpty()
     protected fun spot(s: BySelector, ms: Long): Point? = fresh(ms) { d.findObject(s)?.visibleCenter }
     protected fun hit(p: Point) { d.click(p.x, p.y); Thread.sleep(400) }
@@ -43,6 +51,9 @@ abstract class Hand {
     /** 글자 그대로인 것을 눌러요. 화면 아래에 있으면 밀어 올려서 찾아요 */
     protected fun tap(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).text(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어서 누르지 못했어요"))
     protected fun tapHas(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 들어간 것이 화면에 없어요"))
+    /** 옆으로 밀리는 줄에서 찾아 눌러요. [beside] 는 그 줄에 지금 보이는 글 */
+    protected fun tapAcross(text: String, beside: String) { val y = (spot(By.pkg(pkg).text(beside), 10_000) ?: throw AssertionError("'$beside' 가 화면에 없어요")).y; val w = d.displayWidth
+        repeat(7) { spot(By.pkg(pkg).text(text), 500)?.let { hit(it); return }; d.swipe(w * 3 / 4, y, w / 4, y, 24); Thread.sleep(500) }; throw AssertionError("'$text' 가 옆으로 밀어도 없어요") }
     /** 목록의 줄 누르기: 글 적는 칸과 맨 위 차 이름 줄은 빼요 */
     protected fun tapRow(text: String, ms: Long = 6000) { val top = d.displayHeight * 0.16
         hit(fresh(ms) { d.findObjects(By.pkg(pkg).textContains(text)).filter { it.className != "android.widget.EditText" }.map { it.visibleCenter }.filter { it.y > top }.minByOrNull { it.y } } ?: throw AssertionError("'$text' 줄이 화면에 없어요")) }
@@ -83,6 +94,8 @@ abstract class Hand {
         Thread.sleep(500)
     }
     protected fun back() { d.pressBack(); Thread.sleep(700) }
+    /** 뒤로 눌러 닫은 창이 정말 닫혔는지. 창이 막 뜨는 중에 누른 '뒤로'는 느린 기기에서 사라질 때가 있어서 한 번 더 눌러요 */
+    protected fun gone(text: String) { for (i in 0 until 3) { if (!has(text)) return; Thread.sleep(800); if (has(text)) back() }; assertTrue("'$text' 창이 안 닫혀요", !has(text)) }
     protected fun home() { ui { Ui.selectVehicle.value = false; Ui.goHome() }; Thread.sleep(500) }
     protected fun tool(id: String) { ui { Ui.goHome(); Ui.openTool(id) }; Thread.sleep(700) }
     /** 다른 앱(보내기 창 등)이 떴다가 돌아오기 */
@@ -93,17 +106,24 @@ abstract class Hand {
         return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
 
     /** 지운 적 없는 새 데모 차량에 붙기 */
-    protected fun freshCar() { AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
+    protected fun freshCar() { Guiding.demoHands = true; if (Guiding.busy) { Guiding.halt(); until("하던 재기 멈추기", 15_000) { !Guiding.busy } }; AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
     protected fun scanned() { if (AppGraph.lastReport.value?.obdDtcs.isNullOrEmpty()) { freshCar(); ScanRunner.start(ScanRunner.Request()); until("고장코드 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null } } }
+
+    /** 권한 주기. 안드로이드 8 에는 검사용 명령이 없어서 셸로 줘요(없는 권한이면 그냥 넘어가요) */
+    private fun allow(p: String) { if (android.os.Build.VERSION.SDK_INT >= 28) runCatching { inst.uiAutomation.grantRuntimePermission(pkg, p) } else runCatching { android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand("pm grant $pkg $p")).use { it.readBytes() } } }
 
     /** 검사마다 먼저: 권한을 주고 앱을 새로 켜서 첫 화면까지. 처음 켜는 검사만 따로 해요 */
     @Before fun open() = ready()
     protected open fun ready() {
         Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0
-        listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { runCatching { inst.uiAutomation.grantRuntimePermission(pkg, "android.permission.$it") } }
+        listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { allow("android.permission.$it") }
+        FirstNotice.done(); AppGraph.settings.mode = "pro"   // 처음 안내와 쓰는 방식 고르기는 FirstRunTest 가 봐요. 일반인용은 m 검사들이
         inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
-        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.currentPackageName == pkg }; home()
+        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); if (d.hasObject(By.res("android", "aerr_restart"))) d.pressBack(); d.currentPackageName == pkg }; home()
         see("고장코드 검색", 30_000)
     }
 }
+
+/** 접근성 정보를 새로 읽게 해요. 안드로이드 13 까지는 그런 명령이 없어서, 같은 설정을 다시 넣어 묵은 것을 버리게 해요 */
+internal fun android.app.Instrumentation.freshTree() { if (android.os.Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache() else uiAutomation.run { serviceInfo = serviceInfo } }

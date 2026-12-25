@@ -40,9 +40,11 @@ import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TextFields
@@ -95,13 +97,14 @@ import kotlinx.coroutines.withContext
 private class Pane(val id: String, val title: String, val note: String, val icon: ImageVector)
 
 private val PANES = listOf(
+    Pane("mode", "쓰는 방식", "일반인용 · 전문가용", Icons.Outlined.Person),
     Pane("link", "통신 연결", "진단기 고르기 · 연결 · 어댑터 맞춤", Icons.Outlined.Bluetooth),
     Pane("car", "차량 정보", "차대번호 · 제조사 · 배기량", Icons.Outlined.DirectionsCar),
     Pane("ai", "AI", "쓸 AI 고르기 · 모델 받기 · Claude 앱 연결", Icons.Outlined.SmartToy),
-    Pane("view", "화면 · 용어", "밝기 · 현장용어", Icons.Outlined.TextFields),
+    Pane("view", "화면 · 용어", "밝기 · 말소리 · 현장용어", Icons.Outlined.TextFields),
     Pane("update", "업데이트", "새 버전 확인 · 받기 · 설치", Icons.Outlined.SystemUpdate),
     Pane("log", "현장 기록", "문제가 생겼을 때 기록 보내기", Icons.Outlined.History),
-    Pane("about", "앱 정보", "버전 · 데이터 출처", Icons.Outlined.Info),
+    Pane("about", "앱 정보", "버전 · 개인정보 · 데이터 출처", Icons.Outlined.Info),
 )
 
 fun settingsTitle(pane: String?): String = PANES.firstOrNull { it.id == pane }?.let { "환경설정 · ${it.title}" } ?: "환경설정"
@@ -113,7 +116,7 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
         val wide = Ui.wide
         val id = pane ?: if (wide) "link" else null
         val pick: @Composable (String) -> Unit = { p -> when (p) {
-            "link" -> LinkPane(activity); "car" -> CarPane(); "ai" -> AiPane(activity); "view" -> ViewPane(); "update" -> UpdatePane(activity); "log" -> LogPane(activity); else -> AboutPane(activity)
+            "mode" -> ModePane(); "link" -> LinkPane(activity); "car" -> CarPane(); "ai" -> AiPane(activity); "view" -> ViewPane(); "update" -> UpdatePane(activity); "log" -> LogPane(activity); else -> AboutPane(activity)
         } }
         if (id == null) PaneList() else if (wide) Tabbed(PANES.map { it.title }, PANES.indexOfFirst { it.id == id }.coerceAtLeast(0), { Ui.setPane(PANES[it].id) }) { pick(PANES[it].id) } else pick(id)
     }
@@ -123,7 +126,8 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
 private fun PaneList() = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     PANES.forEachIndexed { i, p -> TableRow(i, minHeight = 72.dp, onClick = { Ui.openSettings(p.id) }) {
         Icon(p.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(p.title, style = MaterialTheme.typography.bodyLarge); Text(p.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val words = Ui.easy && p.id == "view"   // 일반인용에는 현장용어가 없어요
+        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(if (words) "화면 · 말소리" else p.title, style = MaterialTheme.typography.bodyLarge); Text(if (words) "밝기 · 말로 알려 주기" else p.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     } }
 }
@@ -156,6 +160,7 @@ private fun LinkPane(activity: MainActivity) {
     fun ble() {
         // 안드로이드 11 까지는 위치 권한이 있어야 블루투스 LE 기기가 보여요
         if (Build.VERSION.SDK_INT < 31 && ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { activity.askPermissions(); return }
+        if (Build.VERSION.SDK_INT < 31 && activity.getSystemService(android.location.LocationManager::class.java)?.let { !androidx.core.location.LocationManagerCompat.isLocationEnabled(it) } == true) { found.clear(); none = "기기의 위치가 꺼져 있어서 찾지 못해요. 알림창에서 위치를 켜고 다시 찾아 주세요. 안드로이드 11 까지는 켜져 있어야 블루투스 LE 기기가 보여요"; return }
         val sc = adapter?.bluetoothLeScanner ?: run { tick++; return }; found.clear(); scanning = true; none = null
         val cb = object : ScanCallback() {
             // 이름은 처음엔 광고 안에만 있기도 해요
@@ -173,6 +178,7 @@ private fun LinkPane(activity: MainActivity) {
         FKey("통신 끊기", Icons.Outlined.BluetoothDisabled, enabled = c.connected) { scope.launch(Dispatchers.IO) { AppGraph.disconnect() } },
     )) {
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AdapterType.entries.forEach { t -> PickChip(selected = type == t, onClick = { type = t; s.adapterType = t }, label = { Text(t.label) }) } } }
+        if (Ui.easy && (type == AdapterType.DEMO || !c.connected)) EasyLinkHelp()
         StatusLine(c.busy, c.error)
         if (!allowed && type in setOf(AdapterType.BT_CLASSIC, AdapterType.BLE)) Block {
             Text("블루투스 권한이 없어서 진단기를 볼 수 없어요", color = MaterialTheme.colorScheme.error)
@@ -195,12 +201,13 @@ private fun LinkPane(activity: MainActivity) {
                 TableHead { HeadCell("블루투스 LE 진단기", Modifier.weight(1f)) }
                 val list = (found.toList() + listOf(s.bleName to s.bleAddress).filter { it.second.isNotBlank() && found.none { f -> f.second == it.second } }).sortedByDescending { OBD_NAME.containsMatchIn(it.first) }
                 if (list.isEmpty() && !off) EmptyBody(if (scanning) "찾는 중이에요" else none ?: "아래 '진단기 찾기'를 눌러 주세요", "차에 꽂고 키 ON 상태에서 찾으면 잘 보여요")
+                if (list.isNotEmpty()) none?.let { Note(it, error = true) }
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)
                 Line { SaveField("진단기 IP", s.wifiHost, Modifier.weight(1f)) { s.wifiHost = it }; SaveField("포트", s.wifiPort, Modifier.width(col(120)), number = true) { s.wifiPort = it } } }
             AdapterType.USB -> Block { Text("OTG 케이블로 USB ELM327 을 꽂아 주세요. FTDI · CH340 · CP210x · PL2303 칩을 지원해요.", style = MaterialTheme.typography.bodyMedium); SaveField("속도 (auto 또는 38400 등)", s.usbBaud, Modifier.widthIn(max = 260.dp)) { s.usbBaud = it } }
-            AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요. 차종 선택에서 24V 상용차를 고르면 가상 트럭으로 바뀌어요. 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
+            AdapterType.DEMO -> Note("차 없이 모든 화면을 써 볼 수 있는 가상 차량이에요. 차종 선택에서 24V 상용차를 고르면 가상 트럭으로, 테슬라를 고르면 가상 테슬라로 바뀌어요. 실제 차에 꽂을 때는 위에서 연결 방식을 바꾸세요.")
         }
         if (c.connected) { TableHead { HeadCell("연결 상태", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
             KvRow(0, "진단기", listOfNotNull(c.adapterLabel, AppGraph.elm?.version).filter { it.isNotBlank() }.joinToString(" · ")); KvRow(1, "통신 방식", c.protocol); KvRow(2, "차량 전압", c.voltage?.let { "%.1f V".format(it) } ?: "–")
@@ -245,6 +252,13 @@ private fun ViewPane() {
     ToolPage(keys = emptyList()) {
         TableHead { HeadCell("화면 밝기", Modifier.weight(1f)) }
         listOf("system" to "기기 설정 따라가기", "light" to "밝게", "dark" to "어둡게 (야간 작업)").forEachIndexed { i, (k, l) -> TableRow(i, selected = dark == k, onClick = { s.darkMode = k; Ui.dark.value = k }) { RadioButton(dark == k, null); Text(l, Modifier.padding(start = 8.dp)) } }
+        val guide by dev.semanti.scan.Guiding.voice.collectAsStateWithLifecycle(); var trip by remember { mutableStateOf(s.tripVoice == "1") }; val tripOn = { on: Boolean -> trip = on; s.tripVoice = if (on) "1" else "0" }
+        androidx.compose.runtime.LaunchedEffect(Unit) { dev.semanti.scan.Voice.warm() }; val deaf = unheard(); val ctx = androidx.compose.ui.platform.LocalContext.current
+        TableHead { HeadCell("말소리", Modifier.weight(1f)) }
+        TableRow(0, minHeight = 60.dp, onClick = { dev.semanti.scan.Guiding.setVoice(!guide) }) { Column(Modifier.weight(1f)) { Text("재는 동안 할 일을 말하기"); Text(deaf?.takeIf { guide } ?: "'지금 시동을 거세요', '발을 떼세요'처럼 할 일이 바뀔 때마다 말해요", style = MaterialTheme.typography.bodySmall, color = if (deaf != null && guide) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(guide, { dev.semanti.scan.Guiding.setVoice(it) }) }
+        if (guide && deaf != null && dev.semanti.scan.Voice.noKorean) TableRow(1, onClick = { openOut(ctx, android.content.Intent("com.android.settings.TTS_SETTINGS"), "이 기기의 설정 앱에서 '글자 읽어주기'를 찾아 주세요") }) { Text("기기의 목소리 설정 열기", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary) }
+        TableRow(1, minHeight = 60.dp, onClick = { tripOn(!trip) }) { Column(Modifier.weight(1f)) { Text("시운전 중에 말하기"); Text("잡은 이상과 다음에 할 일을 말해요. 끄면 신호음만 내요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(trip, { tripOn(it) }) }
+        if (Ui.easy) return@ToolPage   // 일반인용은 늘 쉬운 말로 보여 줘요
         TableHead { HeadCell("용어", Modifier.weight(1f)) }
         TableRow(0, minHeight = 60.dp, onClick = { setShopTerms(!shop) }) { Column(Modifier.weight(1f)) { Text("현장용어 덧붙이기"); Text("고장코드 설명과 AI 답에 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(shop, { setShopTerms(it) }) }
     }
@@ -314,7 +328,7 @@ private fun LogPane(activity: MainActivity) {
         TableHead { HeadCell("기록", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "모인 기록", "${size / 1024}KB", note = "최대 약 8MB, 오래된 것부터 지워져요")
         TableRow(1, minHeight = 56.dp) { Column(Modifier.weight(1f)) { Text("기록 남기기"); Text("차와 주고받은 통신과 앱에서 일어난 일을 이 기기에만 남겨요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(on, { on = it; s.fieldLog = if (it) "1" else "0"; FieldLog.enabled = it }) }
-        Note("차에서 이상한 순간에 위쪽 카메라 단추를 누르면 그 시점이 기록에 표시돼요. 끝나고 '기록 보내기'를 누르세요. 비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 들어가요.")
+        Note("차에서 이상한 순간에 위쪽 카메라 단추를 누르면 그 시점이 기록에 표시돼요. 끝나고 '기록 보내기'를 누르세요. 비밀번호 · API 키 · 차량번호 · 메모는 들어가지 않고, 차대번호는 뒤 6자리를 가려요.")
     }
 }
 
@@ -323,17 +337,21 @@ private fun LogPane(activity: MainActivity) {
 @Composable
 private fun AboutPane(activity: MainActivity) {
     fun open(u: String) = openWeb(activity, u)
-    var licenses by remember { mutableStateOf(false) }
-    ToolPage(keys = listOf(FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses },
+    var licenses by remember { mutableStateOf(false) }; var privacy by remember { mutableStateOf(Ui.shotOpt.value == "privacy") }
+    InnerBack(licenses || privacy) { licenses = false; privacy = false }
+    ToolPage(keys = listOf(FKey("개인정보", Icons.Outlined.PrivacyTip, selected = privacy) { privacy = !privacy; licenses = false },
+        FKey("오픈소스", Icons.Outlined.Description, selected = licenses) { licenses = !licenses; privacy = false },
         FKey("소스 코드", Icons.AutoMirrored.Outlined.OpenInNew) { open(REPO) }, FKey("문제 알리기", Icons.AutoMirrored.Outlined.OpenInNew) { open("$REPO/issues") })) {
+        if (privacy) { PrivacyPage(); return@ToolPage }
         if (licenses) { Note("이 앱은 아래 프로그램과 자료를 써요. 누르면 라이선스 전문이 열려요."); LicenseList(); return@ToolPage }
         TableHead { HeadCell("앱", Modifier.weight(1f)); HeadCell("", Modifier.weight(1f)) }
         KvRow(0, "Semanti Scan", BuildConfig.VERSION_NAME, note = "Semanti Labs · Apache-2.0"); KvRow(1, "기기", "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
-        KvRow(2, "오픈소스 라이선스", "프로그램 · 자료 · AI 모델", onClick = { licenses = true })
+        KvRow(2, "개인정보", "어디에 남고 언제 밖으로 나가는지", onClick = { privacy = true }); KvRow(3, "오픈소스 라이선스", "프로그램 · 자료 · AI 모델", onClick = { licenses = true })
         TableHead { HeadCell("알아 두세요", Modifier.weight(1f)) }
         Note("원인 후보와 점검 순서는 앱에 든 정비 규칙이 계산한 추정이에요. 부품을 바꾸기 전에 확인 시험을 하고, 규정값은 그 차 정비지침서를 따르세요.")
         Note("AI 진단의 소견과 답은 생성형 인공지능이 써요. 틀릴 수 있으니 값과 부품을 직접 확인하세요.")
-        Note("찍은 사진은 지금 고른 AI 에게만 가요. 기기 안 AI 면 밖으로 나가지 않아요. 말로 묻기는 기기에 든 음성 인식을 쓰는데, 기기 안에서 알아듣지 못하는 기기에서는 소리가 그 음성 서비스로 갈 수 있어요.")
+        Note("차 주인이 직접 할 수 있는 정비는 자동차관리법 시행규칙 별표 9에 정해져 있어요. 엔진 안쪽, 변속기, 조향, 고전압, 배출가스 장치는 정비업소에 맡기세요.")
+        Note("앱의 진단과 리포트는 점검·정비명세서, 중고차 성능·상태점검기록부, 자동차검사를 대신하지 않아요. 앱은 제어기의 소프트웨어나 설정을 바꾸지 않아요.")
         Note("자동차 제조사 · ELM327 제조사 · Anthropic 과는 관계가 없어요. 회사와 제품 이름은 맞는 차와 기기를 알려 주려고만 써요.")
     }
 }

@@ -13,6 +13,7 @@ adb shell settings put global hide_error_dialogs 1
 adb shell wm size 1384x2210; adb shell wm density 320
 adb shell svc bluetooth enable
 adb forward tcp:35000 tcp:35000
+adb forward tcp:35001 tcp:35001
 sleep 30
 find /tmp "${XDG_RUNTIME_DIR:-/tmp}" "${TMPDIR:-/tmp}" -maxdepth 1 -name 'netsim*' 2>/dev/null | sort -u | while read -r f; do echo "$f"; case "$f" in *.ini) cat "$f";; esac; done
 python3 scripts/bt_dongle.py > walk/dongle.txt 2>&1 &

@@ -33,11 +33,13 @@ class MotionTest {
     private fun sh(c: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
     private fun ui(f: () -> Unit) = inst.runOnMainSync(f)
     private fun find(ms: Long = 40_000, f: () -> Point?): Point { val end = SystemClock.uptimeMillis() + ms
-        while (true) { inst.uiAutomation.clearCache(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) { runCatching { d.takeScreenshot(File(out, "fail-$name.png")); d.dumpWindowHierarchy(File(out, "fail-$name.xml")) }; throw AssertionError("누를 것을 못 찾았어요: $log") }; Thread.sleep(100) } }
+        while (true) { inst.freshTree(); try { f() } catch (_: StaleObjectException) { null }?.let { return it }; if (SystemClock.uptimeMillis() > end) { runCatching { d.takeScreenshot(File(out, "fail-$name.png")); d.dumpWindowHierarchy(File(out, "fail-$name.xml")) }; throw AssertionError("누를 것을 못 찾았어요: $log") }; Thread.sleep(100) } }
     private fun act(what: String, wait: Long = 1100, f: () -> Unit) { log.append(SystemClock.uptimeMillis() - t0).append('\t').append(what).append('\n'); f(); Thread.sleep(wait) }
     private fun tap(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.minByOrNull { it.y } }; act(text, wait) { d.click(p.x, p.y) } }
     private fun key(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.maxByOrNull { it.y } }; act("키 $text", wait) { d.click(p.x, p.y) } }
     private fun desc(text: String, wait: Long = 1100) { val p = find { d.findObject(By.pkg(pkg).desc(text))?.visibleCenter }; act(text, wait) { d.click(p.x, p.y) } }
+    /** 화면 아래에 숨어 있으면 보일 때까지 밀어 올려요 */
+    private fun reveal(text: String) { Thread.sleep(500); repeat(4) { inst.freshTree(); if (d.findObject(By.pkg(pkg).text(text)) != null) return; act("밀어 올리기", 700) { d.swipe(d.displayWidth / 2, d.displayHeight * 6 / 10, d.displayWidth / 2, d.displayHeight * 4 / 10, 25) } } }
     private fun back(wait: Long = 1100) = act("뒤로", wait) { d.pressBack() }
 
     private fun film(n: String, f: () -> Unit) {
@@ -64,7 +66,7 @@ class MotionTest {
     @Before fun open() {
         Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0
         listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { runCatching { inst.uiAutomation.grantRuntimePermission(pkg, "android.permission.$it") } }
-        AppGraph.settings.adapterType = AdapterType.DEMO
+        AppGraph.settings.adapterType = AdapterType.DEMO; dev.semanti.scan.ui.FirstNotice.done(); AppGraph.settings.mode = "pro"
         inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); ui { Ui.selectVehicle.value = false; Ui.goHome() }   // 앞 녹화가 도중에 끝나도 첫 화면부터
         // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
         find(40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.findObject(By.pkg(pkg).text("고장코드 검색"))?.visibleCenter }; if (!AppGraph.conn.value.connected) AppGraph.connect(false); ui { Ui.goHome() }; Thread.sleep(1500)
@@ -74,7 +76,7 @@ class MotionTest {
 
     @Test fun m1_scanSheet() = film("m1_scan") { AppGraph.demoCar?.latencyMs = 60   // 진짜 블루투스 진단기만큼 느리게
         tap("고장코드 검색", 6000); tap("고장코드"); tap("P0300"); desc("크게"); desc("작게"); if (inst.targetContext.resources.configuration.screenWidthDp < 840) back()   // 넓은 화면은 상세가 옆 칸이라 닫을 게 없어요
-        tap("시스템"); tap("변속기 TCM", 1500); desc("닫기"); key("재검색", 250); inst.uiAutomation.clearCache(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
+        tap("시스템"); tap("변속기 TCM", 1500); desc("닫기"); key("재검색", 250); inst.freshTree(); d.findObjects(By.pkg(pkg).text("중지")).map { it.visibleCenter }.maxByOrNull { it.y }?.let { p -> act("중지", 1500) { d.click(p.x, p.y) } }; back()
     }
 
     @Test fun m2_live() = film("m2_live") { tap("센서데이터 진단", 2500); desc("바 그래프", 1500); desc("그래프", 1500); desc("겹침", 1500); desc("텍스트"); tap("냉각수 온도"); back() }
@@ -85,7 +87,7 @@ class MotionTest {
 
     @Test fun m4_ai() { AppGraph.demoCar?.latencyMs = 15; if (AppGraph.lastReport.value?.stopped != false) { ScanRunner.start(ScanRunner.Request()); val end = SystemClock.uptimeMillis() + 60_000; while (AppGraph.lastReport.value?.stopped != false && SystemClock.uptimeMillis() < end) Thread.sleep(200) }
         ui { DiagRunner.reset() }
-        film("m4_ai") { tap("AI 진단"); tap("방금 검색한 결과로", 2500); key("건너뛰기", 3000); tap("공회전에서만 희박해요", 1500); key("되돌리기", 1500); act("다른 문제", 1200) { val p = find { d.findObject(By.pkg(pkg).textStartsWith("2. "))?.visibleCenter }; d.click(p.x, p.y) }; back() }
+        film("m4_ai") { tap("AI 진단"); tap("방금 검색한 결과로", 2500); key("건너뛰기", 3000); reveal("공회전에서만 희박해요"); tap("공회전에서만 희박해요", 1500); key("되돌리기", 1500); act("다른 문제", 1200) { val p = find { d.findObject(By.pkg(pkg).textStartsWith("2. "))?.visibleCenter }; d.click(p.x, p.y) }; back() }
     }
 
     @Test fun m5_pickCar() = film("m5_car") { key("차종 선택", 1500); tap("현대"); act("쏘나타") { val p = find { d.findObject(By.pkg(pkg).textStartsWith("쏘나타"))?.visibleCenter }; d.click(p.x, p.y) }; desc("닫기"); key("환경설정"); tap("화면 · 용어"); back(); back() }

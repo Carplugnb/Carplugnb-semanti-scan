@@ -50,34 +50,40 @@ fun TripScreen() {
     var voice by remember { mutableStateOf(AppGraph.settings.tripVoice == "1") }
     val shown = if (st.running || st.ended) st.events else emptyList()
     ToolPage(keys = listOf(
-        if (st.running) FKey("끝내기", Icons.Outlined.Stop, danger = true) { TripRunner.finish() } else FKey(if (st.ended) "다시 감시" else "감시 시작", Icons.Outlined.PlayArrow, main = shown.isEmpty()) { TripRunner.start() },
-        FKey(if (voice) "말로 알림 켬" else "말로 알림 끔", if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, selected = voice) { voice = !voice; AppGraph.settings.tripVoice = if (voice) "1" else "0"; if (voice) Voice.say("이상이 생기면 이렇게 말해 줄게요") else Voice.hush() },
+        if (st.running) FKey("끝내기", Icons.Outlined.Stop, danger = true) { TripRunner.finish() } else FKey(if (Ui.easy) (if (st.ended) "다시 지켜보기" else "지켜보기 시작") else if (st.ended) "다시 감시" else "감시 시작", Icons.Outlined.PlayArrow, main = shown.isEmpty()) { TripRunner.start() },
+        FKey(if (voice) "말로 알림 켬" else "말로 알림 끔", if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, selected = voice) { voice = !voice; AppGraph.settings.tripVoice = if (voice) "1" else "0"; if (voice) Voice.say("이상이 생기거나 다음에 할 일이 있으면 이렇게 말해 줄게요") else Voice.hush() },
         // 이상을 잡고 끝났으면 다음 할 일은 원인 찾기예요
-        FKey("AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
+        FKey(if (Ui.easy) "원인 찾기" else "AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
     )) {
-        if (!st.running && !st.ended && st.error == null) EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 만지지 마세요.")
+        if (!st.running && !st.ended && st.error == null) if (Ui.easy) EmptyBody("'지켜보기 시작'을 누르고 평소처럼 달리세요", "달리는 동안 앱이 차를 지켜보다가 이상한 순간을 잡아 둬요. 화면은 볼 필요가 없어요. 이상이 생기면 말로 알려 드려요. 값을 읽기만 하고 차를 바꾸지 않아요") else EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 가리고, 멈추면 다시 보여요.")
         if (st.running || st.ended) Now(st)
         StatusLine(st.waiting, st.error)
         if (shown.isNotEmpty()) Events("잡은 이상 ${shown.size}", shown)
-        else if (st.ended) Note(if (st.covered.all { it.second }) "잡은 이상이 없어요. 여러 상황에서 달려 봤으니 달리는 중의 고장은 아닐 가능성이 커요." else "잡은 이상이 없어요. 아직 안 해 본 상황(${st.covered.filter { !it.second }.joinToString("·") { it.first }})이 있어서 이상이 없다고 말하기는 일러요.")
+        else if (st.ended) Note(if (st.covered.all { it.second }) "잡은 이상이 없어요. 여러 상황에서 달려 봤으니 달리는 중의 고장은 아닐 가능성이 커요." else "잡은 이상이 없어요. 아직 안 해 본 상황(${st.covered.filter { !it.second }.joinToString("·") { easySpot(it.first) }})이 있어서 이상이 없다고 말하기는 일러요.")
         if (!st.running) { val old = if (st.ended) past.drop(1) else past
-            if (old.isNotEmpty()) { PaneTitle("지난 시운전"); old.forEach { Old(it) } } }
+            if (old.isNotEmpty()) { PaneTitle(if (Ui.easy) "지난번에 지켜본 것" else "지난 시운전"); old.forEach { Old(it) } } }
     }
 }
 
-/** 지금 상태와 해 본 상황 */
+/** 잡은 이상의 이름. 일반인용은 쉬운 말로 */
+private fun easyTrip(e: TripEvent) = if (Ui.easy) dev.semanti.scan.core.diag.Plain.default.trip(e.kind, e.title) else e.title
+private fun easySpot(name: String) = if (Ui.easy && name == "공회전") "서 있기" else name
+private fun easyWhen(cond: String) = Regex("(\\d+)km/h").find(cond)?.groupValues?.get(1)?.toIntOrNull()?.let { if (it < 3) "서 있을 때" else "시속 ${it}km로 달릴 때" } ?: "달리는 동안"
+
+/** 지금 상태와 해 본 상황, 다음에 할 것 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Now(st: TripRunner.State) = Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (st.running) (if (st.events.isEmpty()) "지켜보고 있어요" else "이상 ${st.events.size}가지를 잡았어요") else "시운전을 마쳤어요", style = MaterialTheme.typography.headlineSmall, color = if (st.events.any { it.severe }) cs.error else cs.onSurface)
+        Text(if (st.running) (if (st.events.isEmpty()) "지켜보고 있어요" else "이상 ${st.events.size}가지를 잡았어요") else if (Ui.easy) "지켜보기를 마쳤어요" else "시운전을 마쳤어요", style = MaterialTheme.typography.headlineSmall, color = if (st.events.any { it.severe }) cs.error else cs.onSurface)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure("시간", clock(st.seconds)); Figure("거리", "%.1fkm".format(st.km))
             if (st.running) { st.speed?.let { Figure("속도", "${it}km/h") }; st.rpm?.let { Figure("회전수", "${it}rpm") } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { st.covered.forEach { (name, done) ->
-            Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, if (done) "해 봤어요" else "아직", Modifier.size(20.dp), tint = if (done) cs.ok else cs.outline); Text(name, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = if (done) cs.onSurface else cs.onSurfaceVariant) } } }
+            Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, if (done) "해 봤어요" else "아직", Modifier.size(20.dp), tint = if (done) cs.ok else cs.outline); Text(easySpot(name), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = if (done) cs.onSurface else cs.onSurfaceVariant) } } }
+        if (st.running && st.covered.isNotEmpty()) Text(dev.semanti.scan.core.diag.Trip.next(st.covered) ?: "볼 것은 다 봤어요. 끝낼 때까지 계속 지켜볼게요", style = MaterialTheme.typography.bodyLarge)
     }
 }
 @Composable
@@ -90,10 +96,10 @@ private fun Events(title: String, list: List<TripEvent>) {
     var open by remember { mutableStateOf<String?>(null) }; val cs = MaterialTheme.colorScheme
     PaneTitle(title)
     list.forEachIndexed { i, e -> androidx.compose.runtime.key(e.kind) { Column {
-        TableRow(i, minHeight = 64.dp, onClick = { open = if (open == e.kind) null else e.kind }) {
+        TableRow(i, minHeight = 64.dp, onClick = if (Ui.easy) null else ({ open = if (open == e.kind) null else e.kind })) {   // 그래프는 센서 이름을 알아야 읽을 수 있어서 전문가용에만
             Column(Modifier.weight(1f).padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-                Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (e.severe) FontWeight.Medium else null, color = if (e.severe) cs.error else cs.onSurface)
-                Text(listOf(e.value, e.cond).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                Text(easyTrip(e), style = MaterialTheme.typography.bodyLarge, fontWeight = if (e.severe) FontWeight.Medium else null, color = if (e.severe) cs.error else cs.onSurface)
+                Text(if (Ui.easy) easyWhen(e.cond) else listOf(e.value, e.cond).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             }
             Column(Modifier.width(col(64)), horizontalAlignment = Alignment.End) { Text(clock(e.at), style = MaterialTheme.typography.labelLarge); if (e.times > 1) Text("${e.times}번", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant) }
         }
@@ -119,6 +125,6 @@ private fun num(v: Double) = if (kotlin.math.abs(v) < 20) "%.1f".format(v) else 
 private fun Old(s: TripRunner.Saved) {
     var open by remember(s.at) { mutableStateOf(false) }
     val day = remember(s.at) { SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(Date(s.at)) }
-    KvRow(0, day, if (s.events.isEmpty()) "이상 없음" else "이상 ${s.events.size}", note = listOf(s.car, "${clock(s.seconds)} · %.1fkm".format(s.km)).filter { it.isNotBlank() }.joinToString(" · "), onClick = { open = !open })
-    Reveal(open) { Column { if (s.events.isEmpty()) Note("해 본 상황: " + s.covered.filter { it.second }.joinToString("·") { it.first }.ifBlank { "거의 없음" }) else Events("잡은 이상", s.events); TextButton(onClick = { TripRunner.delete(s.at) }, Modifier.padding(horizontal = 8.dp)) { Text("이 기록 지우기") } } }
+    KvRow(0, day, if (s.events.isNotEmpty()) "이상 ${s.events.size}" else if (s.covered.any { it.second }) "잡은 이상 없음" else "판단하기 짧음", note = listOf(s.car, "${clock(s.seconds)} · %.1fkm".format(s.km)).filter { it.isNotBlank() }.joinToString(" · "), onClick = { open = !open })
+    Reveal(open) { Column { if (s.events.isEmpty()) Note("해 본 상황: " + s.covered.filter { it.second }.joinToString("·") { easySpot(it.first) }.ifBlank { "거의 없음" }) else Events("잡은 이상", s.events); TextButton(onClick = { TripRunner.delete(s.at) }, Modifier.padding(horizontal = 8.dp)) { Text("이 기록 지우기") } } }
 }

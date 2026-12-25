@@ -29,7 +29,7 @@ jobs:
         run: for i in 1 2 3; do gradle :core:selfTest --no-daemon && exit 0; sleep 30; done; exit 1
       - name: APK 빌드
         # 라이브러리 저장소가 잠깐 막힐 때(429)가 있어서 세 번까지 다시 해요
-        run: for i in 1 2 3; do gradle :app:assembleRelease -Pabi=arm64-v8a --no-daemon && exit 0; sleep 60; done; exit 1
+        run: for i in 1 2 3; do gradle :app:assembleRelease -Pabi=arm64-v8a,armeabi-v7a --no-daemon && exit 0; sleep 60; done; exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: semanti-scan-debug-apk

@@ -78,6 +78,25 @@ class BtTest : Hand() {
         try { AppGraph.settings.btAddress = "00:11:22:33:44:55"; key("통신 연결"); until("없는 진단기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.error?.contains("진단기에 연결하지 못했어요") == true } }; see("시동 키를 ON") } finally { AppGraph.settings.btAddress = old }
     }
 
+    /** 테슬라: 진단기 없이 시스템 창으로 차를 찾고, 카드 키로 읽기 전용 열쇠를 등록하고, 값을 읽어요. 다음부터는 찾지도 등록하지도 않고 바로 붙어요 */
+    @Test fun b05_tesla() {
+        val vin = "LRWYGCEK5MC123456"; val radio = FakeTeslaRadio(35001, dev.semanti.scan.core.sim.FakeTeslaKey(vin, tapMs = 3000)); val t = TeslaRunner.state; val K = TeslaRunner.Key.entries.associateBy { it.name }
+        try {
+            AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.BT_CLASSIC; TeslaKeys.forget(vin)
+            ui { dev.semanti.scan.ui.saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("btT", plate = "123가4568", brand = dev.semanti.scan.core.vehicle.Brand.TESLA, model = "모델 Y", year = 2021, fuel = "전기", vin = vin)); Ui.goHome() }
+            tap("테슬라 연결"); see("차 옆에서"); tap("블루투스 연결")
+            val yes = fresh(60_000) { d.findObject(By.res("com.android.companiondevicemanager:id/btn_positive"))?.takeIf { it.isEnabled }?.visibleCenter } ?: throw AssertionError("기기 고르기 창이 안 떴어요: ${t.value.key} ${t.value.keyError}"); d.takeScreenshot(java.io.File(out, "tesla-1-find.png")); hit(yes)
+            until("차에 붙기", 60_000, { t.value.keyError }) { t.value.key == K["NEED"] }; tap("열쇠 등록"); see("지금 카드 키를 대 주세요"); d.takeScreenshot(java.io.File(out, "tesla-2-card.png"))
+            until("카드 키로 등록", 60_000, { t.value.keyError }) { t.value.key == K["ON"] }; until("값 읽기", 40_000, { t.value.keyError }) { t.value.snap.v("soc") == 62.0 && t.value.snap.v("tp_rr") != null }
+            see("62.0"); d.takeScreenshot(java.io.File(out, "tesla-3-on.png")); key("점검"); see("공기압"); ui { Ui.openTool("tesla:2") }; see("충전량")
+            // 차에서 멀어지면 알려 주고, 돌아와서 누르면 바로 붙어요
+            ui { Ui.openTool("tesla:0") }; radio.drop(); until("끊긴 걸 알아채기", 30_000) { t.value.key == K["NONE"] }; see("끊겼어요"); tap("블루투스 연결"); until("찾기·등록 없이 다시 붙기", 60_000, { t.value.keyError }) { t.value.key == K["ON"] }
+            // 차 화면에서 열쇠를 지우면 다시 등록하라고 해요
+            tap("블루투스 끊기"); until("끊기") { t.value.key == K["NONE"] }; radio.car.forget(); tap("블루투스 연결"); until("지워진 열쇠", 60_000, { t.value.keyError }) { t.value.key == K["NEED"] }
+            assertEquals("읽기 말고 다른 것을 시켰어요", 0, radio.car.refused); assertEquals("위치를 물었어요", 0, radio.car.askedPlace)
+        } finally { TeslaRunner.dropKey(); radio.close(); ui { dev.semanti.scan.ui.saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("btK", brand = dev.semanti.scan.core.vehicle.Brand.KIA, model = "K5", year = 2021, fuel = "가솔린")) } }
+    }
+
     /** 차 옆에 인터넷이 없어도 똑같이 붙고, 검색하고, 진단해요(온라인 조회를 기다리느라 늦어지면 안 돼요) */
     @Test fun b04_noInternet() {
         listOf("wifi", "data").forEach { d.executeShellCommand("svc $it disable") }; Thread.sleep(3000)

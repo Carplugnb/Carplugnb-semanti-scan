@@ -89,19 +89,23 @@ private fun MakerTab() {
     var onlySys by remember(sysHex) { mutableStateOf(sysHex != null) }
     var onlyAlive by remember { mutableStateOf(AppGraph.signalAlive.value != null) }
     val picked = SigState.picked
-    val readings = remember { mutableStateMapOf<String, SignalSet.Reading>() }
+    val carKey by AppGraph.carKey.collectAsStateWithLifecycle()
+    val readings = remember(ss, carKey) { mutableStateMapOf<String, SignalSet.Reading>() }   // 앞 차나 앞 정의로 읽은 값을 이어 보여 주지 않아요
+    LaunchedEffect(ss) { ss?.find("")?.mapTo(HashSet()) { (c, s) -> "${c.key}/${s.id}" }?.let { all -> picked.retainAll(all) } }
     var live by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var naming by remember { mutableStateOf(false) }
     val set = ss
-    LaunchedEffect(live, picked.toList()) {
+    LaunchedEffect(live, picked.toList(), readings) {
         if (!live) return@LaunchedEffect
+        var mute = 0
         while (isActive) {
             val st = AppGraph.signalSet.value; val e = AppGraph.elm
             if (st == null || e == null) { err = "진단기가 연결되지 않았어요"; live = false; break }
             val wanted = st.find("").filter { (c, s) -> "${c.key}/${s.id}" in picked }
-            withContext(Dispatchers.IO) { runCatching { st.read(UdsService(e), wanted) } }.onSuccess { rs -> rs.forEach { readings[it.signal.id] = it } }.onFailure { err = it.message }
+            withContext(Dispatchers.IO) { runCatching { st.read(UdsService(e), wanted) } }.onSuccess { rs -> rs.forEach { readings[it.signal.id] = it }
+                if (rs.any { it.value != null }) { mute = 0; err = null } else if (++mute == 3) err = "고른 항목에 차가 답하지 않아요. 키가 켜져 있는지 보고, '응답 확인'으로 이 차에서 되는 항목을 찾아보세요" }.onFailure { err = it.message }
             delay(250)
         }
     }
@@ -135,15 +139,15 @@ private fun MakerTab() {
                 TableRow(i, selected = on, onClick = { if (on) picked -= id else if (picked.size < 24) picked += id }) {
                     Checkbox(on, null, Modifier.width(col(44)))
                     Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(ko, style = MaterialTheme.typography.bodyLarge); Text("${s.name} · ${c.hdr} ${c.request}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
-                    Text(readings[s.id]?.let { r -> (r.text ?: r.value?.let { "%.2f".format(it).removeSuffix(".00") } ?: "–") + " " + SignalSet.unitLabel(s.fmt.unit) } ?: "", Modifier.width(col(120)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
+                    Text(readings[s.id]?.let { r -> r.text ?: r.value?.let { "%.2f".format(it).removeSuffix(".00") + " " + SignalSet.unitLabel(s.fmt.unit) } ?: "–" } ?: "", Modifier.width(col(120)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                 }
             }
             item { Note("데이터: OBDb (github.com/OBDb, CC BY-SA 4.0). 이름은 영문을 자동 번역한 거예요. '응답 확인'을 하면 이 차에서 실제로 되는 것만 남아요.") }
         }
     }
     if (naming) { var repo by remember { mutableStateOf(AppGraph.settings.obdbRepo) }
-        AlertDialog(onDismissRequest = { naming = false }, properties = STAY, title = { Text("차종 정의 직접 받기") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("차종을 고르면 저절로 받아요. 다른 정의를 써 보려면 OBDb 저장소 이름을 넣으세요."); OutlinedTextField(repo, { repo = it }, placeholder = { Text("Kia-EV6") }, singleLine = true) } },
-            confirmButton = { Button(onClick = { naming = false; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.downloadSignalSet(repo) } }; msg = if (r.isSuccess) "'$repo' 정의를 받았어요" else null; err = r.exceptionOrNull()?.let { "받지 못했어요: ${it.message}" } } }) { Text("받기") } }, dismissButton = { TextButton(onClick = { naming = false }) { Text("취소") } }) }
+        AlertDialog(onDismissRequest = { naming = false }, properties = STAY, title = { Text("차종 정의 직접 받기") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("차종을 고르면 저절로 받아요. 다른 정의를 써 보려면 OBDb 저장소 이름을 넣으세요. 비우고 받으면 차종에 맞는 것으로 돌아가요."); OutlinedTextField(repo, { repo = it }, placeholder = { Text("Kia-EV6") }, singleLine = true) } },
+            confirmButton = { Button(onClick = { naming = false; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { AppGraph.downloadSignalSet(repo) } }; msg = if (r.isSuccess) (if (repo.isBlank()) "차종에 맞는 정의로 돌아갔어요" else "'$repo' 정의를 받았어요") else null; err = r.exceptionOrNull()?.let { "받지 못했어요: ${it.message}" } } }) { Text("받기") } }, dismissButton = { TextButton(onClick = { naming = false }) { Text("취소") } }) }
 }
 
 // ─────────── 항목 찾기 ───────────
@@ -165,7 +169,7 @@ private fun FindTab() {
         if (busy) FKey("멈추기", Icons.Outlined.Stop, danger = true) { SensorHunt.stop() } else FKey("찾기 시작", Icons.Outlined.Search, enabled = txOk && hunt.job == null, main = true) { SensorHunt.find(tx, mode) },
         FKey("뜻 추정", Icons.Outlined.Lightbulb, enabled = hunt.job == null && hits.isNotEmpty()) { SensorHunt.guess() })) {
         Block {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(tx, { SigState.tx = it.uppercase().trim().take(8) }, label = { Text("제어기 주소") }, singleLine = true, keyboardOptions = CODE_KEYS, enabled = !busy, isError = !txOk, modifier = Modifier.widthIn(max = col(140)))
                 (vehicle?.ecus.orEmpty().ifEmpty { listOf("7E0", "7E1", "7D1", "7A0") }).take(12).forEach { a -> PickChip(selected = tx == a, enabled = !busy, onClick = { SigState.tx = a }, label = { Text(a) }) }
             }

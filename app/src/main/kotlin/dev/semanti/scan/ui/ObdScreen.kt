@@ -39,12 +39,13 @@ import dev.semanti.scan.core.obd.SensorDiagnosis.Level
 private object ObdState {
     var tab by mutableIntStateOf(0)
     var ready by mutableStateOf<List<Readiness>?>(null); var cycle by mutableStateOf<List<Readiness>>(emptyList()); var dtcs by mutableStateOf<List<Dtc>>(emptyList())
+    /** 끝까지 못 읽은 고장코드 종류. 비어 있지 않으면 '없음'이 아니라 '모름'이에요 */ var unread by mutableStateOf<List<String>>(emptyList())
     var freeze by mutableStateOf<List<ObdService.FreezeFrame>?>(null)
     var tests by mutableStateOf<List<Mode06Result>?>(null); var o2 by mutableStateOf<List<Map<String, Any?>>>(emptyList())
     var info by mutableStateOf<List<Map<String, Any?>>?>(null)
     /** 어느 차에서 읽은 값인지. 차를 바꿔 꽂으면 앞 차의 판정을 보여 주지 않게 비워요 */
     var car = ""
-    fun of(key: String) { if (car == key) return; car = key; ready = null; cycle = emptyList(); dtcs = emptyList(); freeze = null; tests = null; o2 = emptyList(); info = null }
+    fun of(key: String) { if (car == key) return; car = key; ready = null; cycle = emptyList(); dtcs = emptyList(); unread = emptyList(); freeze = null; tests = null; o2 = emptyList(); info = null }
 }
 
 /** OBD-II 진단: 모든 차에 공통인 표준 진단. 정기검사 준비 · 자기진단 · 고장상황 · 온보드 시험 · 차량 정보 */
@@ -65,54 +66,67 @@ fun ObdScreen(start: Int? = null) {
         scope.readCar({ e -> val o = ObdService(e)
             when (t) {
                 0, 1 -> { val r = o.readiness(); val c = runCatching { o.readiness(thisCycle = true) }.getOrElse { emptyList() }
-                    val d = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { o.readDtcs(k) }.getOrElse { emptyList() } }; { s.ready = r; s.cycle = c; s.dtcs = d } }
+                    val d = o.allDtcs(ready = r); { s.ready = r; s.cycle = c; s.dtcs = d.list; s.unread = d.unread } }
                 2 -> { val f = o.freezeFrame(); { s.freeze = f } }
                 3 -> if (e.protocol.isCan) { val m = o.mode06(); { s.tests = m; s.o2 = emptyList() } } else { val x = o.o2Tests(); { s.o2 = x; s.tests = emptyList() } }
                 else -> { val i = o.vehicleInfo(); { s.info = i } }
             }
         }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it(); if (again) Ui.snack("다시 읽었어요") }.onFailure { err = it.message } }
     }
-    OpenTab(start) { s.tab = it }
+    val easy = Ui.easy; OpenTab(if (easy) 0 else start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
     LaunchedEffect(s.tab, car) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 
-    Tabbed(OTABS, s.tab, { s.tab = it; err = null }) { t -> ToolPage(
-        keys = listOf(
+    val page: @Composable (Int) -> Unit = { t -> ToolPage(
+        keys = if (easy) listOf(FKey(if (AppGraph.elm == null) "연결하고 보기" else "다시 보기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(again = true) }) else listOf(
             FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(again = true) },
             FKey("고장코드 화면", Icons.Outlined.Search) { Ui.openScan(ScanRunner.Request(quick = true), null) },
             FKey("OBD 소거", Icons.Outlined.DeleteOutline, enabled = busy == null && !run.busy && s.dtcs.isNotEmpty(), hold = true, danger = true) {
-                if (AppGraph.lastReport.value == null) err = "소거 전에 고장코드를 한 번 검색해 주세요(지우기 전 기록을 남겨요)" else ScanRunner.clear(0x7E0 to "표준 OBD") { _, _ -> s.ready = null; s.dtcs = emptyList() }
+                if (AppGraph.lastReport.value == null) err = "소거 전에 고장코드를 한 번 검색해 주세요(지우기 전 기록을 남겨요)" else ScanRunner.clear(0x7E0 to "표준 OBD") { _, _ -> s.ready = null; s.dtcs = emptyList(); s.unread = emptyList() }
             },
         ) + (if (t == 3) listOf(FKey("불합격만", Icons.Outlined.FilterList, selected = failOnly) { failOnly = !failOnly }) else emptyList()),
     ) {
         // 사라지는 탭에는 새 탭이 읽는 중이라는 줄을 끼워 넣지 않아요(내용이 밀려 보여요)
         val here = t == s.tab; StatusLine((busy ?: run.step.takeIf { run.clearing }).takeIf { here }, (err ?: run.error).takeIf { here }, run.message.takeIf { here })
         when (t) {
-            0 -> Inspection(s.ready, s.dtcs)
+            0 -> Inspection(s.ready, s.dtcs, s.unread)
             1 -> Monitors(s.ready, s.cycle)
             2 -> Freeze(s.freeze)
             3 -> Tests(s.tests, s.o2, failOnly)
             else -> Info(s.info)
         }
     } }
+    // 일반인용은 정기검사 하나만 봐요
+    if (easy) page(0) else Tabbed(OTABS, s.tab, { s.tab = it; err = null }, page)
 }
 
 @Composable
-private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>) {
+private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>, unread: List<String>) {
     if (ready == null) { EmptyBody("시동을 켜거나 키를 ON 으로 두고 읽어 주세요", "경고등 · 고장코드 · 자기진단 완료 여부로 정기검사 통과 가능성을 봐요"); return }
-    val v = Emission.check(ready, dtcs); val cs = MaterialTheme.colorScheme
-    val (bg, fg) = when (v.level) { "pass" -> cs.okContainer to cs.onOkContainer; "warn" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
+    val v = Emission.check(ready, dtcs, unread); val cs = MaterialTheme.colorScheme
+    val (bg, fg) = when (v.level) { "pass" -> cs.okContainer to cs.onOkContainer; "warn", "unknown" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
     Callout(bg, fg) {
         Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall)
-        v.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        (if (Ui.easy) dev.semanti.scan.core.diag.Plain.default.inspection(v, ready, dtcs) else v.reasons).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
+    if (Ui.easy) { EasyInspection(dtcs, unread); return }
     CodeHead(false, "내용", "종류")
     val list = dtcs.tidy()
-    if (list.isEmpty() && v.level != "unknown") TableRow(0) { Text("고장코드 없음", style = MaterialTheme.typography.bodyLarge) }
+    if (list.isEmpty() && ready.isNotEmpty()) TableRow(0) { Text(if (unread.isEmpty()) "고장코드 없음" else "고장코드를 끝까지 못 읽었어요", style = MaterialTheme.typography.bodyLarge) }
     list.forEachIndexed { i, d -> CodeRow(i, d, null) }
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")
     if (dtcs.any { it.kind == Dtc.Kind.PERMANENT }) Note("영구 코드는 소거해도 안 지워져요. 고친 뒤 차가 스스로 정상이라고 확인하면 없어져요")
     Note("검사 기준은 나라·연식·연료마다 달라요. 이건 미리 보기예요.")
+}
+
+/** 일반인용: 남은 고장 기록을 쉬운 말로 */
+@Composable
+private fun EasyInspection(dtcs: List<Dtc>, unread: List<String>) {
+    val p = dev.semanti.scan.core.diag.Plain.default; val list = dtcs.filter { it.kind != Dtc.Kind.PENDING }.distinctBy { it.code }
+    if (list.isNotEmpty()) TableHead { HeadCell("검사에 걸리는 고장 기록", Modifier.weight(1f)) }
+    list.forEachIndexed { i, d -> TableRow(i, minHeight = 64.dp) { Column(Modifier.weight(1f)) { Text(p.code(d.code).title, style = MaterialTheme.typography.bodyLarge); Text(d.code + (if (d.kind == Dtc.Kind.PERMANENT) " · 고친 뒤 며칠 타면 저절로 없어져요" else ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+    if (list.isEmpty()) Note(if (unread.isEmpty()) "검사에 걸리는 고장 기록은 없어요." else "고장 기록을 끝까지 못 읽었어요. 다시 봐 주세요.")
+    Note("검사장은 이것 말고도 등, 타이어, 브레이크, 매연을 함께 봐요. 기준은 연식과 연료마다 달라서, 이건 미리 보기예요.")
 }
 
 @Composable
@@ -155,20 +169,19 @@ private fun Tests(list: List<Mode06Result>?, o2: List<Map<String, Any?>>, failOn
     if (list.isEmpty()) { EmptyBody("이 차는 온보드 시험 값을 주지 않아요"); return }
     val shown = list.filter { !failOnly || !it.pass }
     // 좁은 폰은 값과 범위 칸을 줄이고, 글씨까지 키웠으면 이름 아래로 내려요
-    val narrow = narrowWindow; val stack = stackRows; val wv = if (narrow) col(56) else col(72); val wr = if (narrow) col(96) else col(110)
-    Text("시험 ${list.size}개 · 불합격 ${list.count { !it.pass }}개", Modifier.padding(horizontal = sidePad).padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+    val narrow = narrowWindow; val stack = stackRows; val wv = if (narrow) col(68) else col(88); val wr = if (narrow) col(96) else col(110)
+    Text("시험 ${list.count { it.done }}개 · 불합격 ${list.count { !it.pass }}개" + list.count { !it.done }.let { if (it == 0) "" else " · 아직 안 돌린 시험 ${it}개" }, Modifier.padding(horizontal = sidePad).padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
     if (!stack) TableHead { HeadCell("시험", Modifier.weight(1f)); HeadCell("값", Modifier.width(wv)); HeadCell("합격 범위", Modifier.width(wr)); HeadCell("판정", Modifier.width(col(48))) }
     if (shown.isEmpty()) EmptyBody("불합격한 시험이 없어요")
     shown.forEachIndexed { i, m ->
-        val near = m.pass && minOf(m.value - m.min, m.max - m.value).toDouble() / (m.max - m.min).coerceAtLeast(1) < 0.1 && m.mid !in 0xA1..0xAD
         // 실화 수는 합격 범위가 0~65535 라 늘 '정상'으로 나와요. 세어진 수로 봐요
         val miss = m.mid in 0xA1..0xAD && (m.tid == 0x0B || m.tid == 0x0C)
-        val range = if (miss) "적을수록 좋음" else "${m.min}~${m.max}"
+        val range = if (miss) "적을수록 좋음" else m.range; val value = if (miss) "${m.value}" else m.text
         TableRow(i) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(Mode06Names.mid(m.mid), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(Mode06Names.tid(m.mid, m.tid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (stack) Text("${m.value} · $range", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
-            if (!stack) { Text("${m.value}", Modifier.width(wv), fontWeight = FontWeight.Medium); Text(range, Modifier.width(wr), style = MaterialTheme.typography.bodyMedium) }
-            LevelText(if (!m.pass) Level.BAD else if (near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(col(48)))
+                if (stack) Text("$value · $range", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
+            if (!stack) { Text(value, Modifier.width(wv), fontWeight = FontWeight.Medium); Text(range, Modifier.width(wr), style = MaterialTheme.typography.bodyMedium) }
+            LevelText(if (!m.done && !miss) null else if (!m.pass) Level.BAD else if (m.near || (miss && m.value >= 10)) Level.WARN else Level.OK, Modifier.width(col(48)))
         }
     }
 }

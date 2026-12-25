@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안드로이드 12 부터: 차량번호 · 차대번호가 든 기록과 API 키를 구글 백업에 올리지 않아요. 새 기기로 바로 옮길 때는 몇 GB 짜리 AI 모델만 빼고 따라가요 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="models" />
+        <!-- 테슬라 열쇠는 이 기기의 보안 저장소로 잠가 둬서 옮겨도 못 열어요 -->
+        <exclude domain="file" path="tesla" />
+    </device-transfer>
+</data-extraction-rules>

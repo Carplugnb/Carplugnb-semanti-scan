@@ -1,5 +1,6 @@
 package dev.semanti.scan.core.bridge
 
+import dev.semanti.scan.core.agent.Outgoing
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.obj
 import dev.semanti.scan.core.json.str
@@ -35,14 +36,14 @@ class BridgeProtocol(
                 onLog("AI 요청: $name")
                 executor.execute {
                     val r = tools.call(name, args)
-                    send(Json.stringify(mapOf("type" to "result", "id" to id, "text" to r.text, "isError" to r.isError)))
+                    send(Json.stringify(mapOf("type" to "result", "id" to id, "text" to Outgoing.clean(r.text), "isError" to r.isError)))   // 차대번호 뒤쪽과 차량번호는 기기를 떠나지 않아요
                 }
             }
             "welcome" -> onLog("다리가 도구 목록을 받았어요")
         }
     }
 
-    fun status(map: Map<String, Any?>) = send(Json.stringify(mapOf("type" to "status", "status" to map)))
+    fun status(map: Map<String, Any?>) = send(Json.stringify(mapOf("type" to "status", "status" to Outgoing.clean(map as Any?))))
     fun ping() = send("""{"type":"ping"}""")
     fun shutdown() = executor.shutdownNow()
 
@@ -56,6 +57,9 @@ class BridgeProtocol(
             Before explaining a check or repair, read shop_notes (the app's shop notebook) and talk like a senior mechanic to a junior at the car: what to check first, how to check it by hand and what each result means, then the usual wrong replacement. No textbook definitions first.
             4. When a cause is settled, explain the repair, then call record_diagnosis once.
             Use full_scan by itself only when the user just wants the codes; the other tools are for detail. Answer in Korean and keep it short. If a value could not be read, say so. Never invent prices or specification values: tell the user to check the service manual.
+            A Tesla does not answer OBD or UDS: read it with tesla_read (diagnose works too), and never tell the user to clear its warnings or touch orange high-voltage wiring.
+            The VIN tail and the plate are hidden on purpose: do not ask for them.
+            ${dev.semanti.scan.core.diag.Limits.AI}
             Clearing codes, actuator tests and special functions need the user's explicit OK and a press-and-hold approval on the device. If tools fail, call bridge_status.
         """.trimIndent()
     }

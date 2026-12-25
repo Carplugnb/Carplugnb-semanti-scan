@@ -28,18 +28,24 @@ object Router {
     )
     private fun has(t: String, vararg w: String) = w.any { it in t }
 
-    fun symptomOf(text: String, kb: Kb = Kb.default): Family? {
-        val t = Jargon.hear(text).lowercase()
-        return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + parts.zipWithNext().sumOf { (a, b) -> if (near(t, a, b)) 3L else 1L }.toInt() else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+    fun symptomOf(text: String, kb: Kb = Kb.default, kind: EngineKind = EngineKind.current): Family? {
+        // "안걸려요"처럼 붙여 쓴 말도 "안 걸려요"로 읽어요
+        val t = Jargon.hear(text).lowercase().replace(NOT, "안 ")
+        return kb.symptomsFor(kind).map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + parts.zipWithNext().sumOf { (a, b) -> if (near(t, a, b)) 3L else 1L }.toInt() else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
+    private val NOT = Regex("(?<![가-힣])안(?=걸|돼|되|나가|나와|켜|꺼|잡|들|먹|시원|바뀌|올라|서|움직|돌|나)")
     /** a 뒤 얼마 안 가서 b 가 나오는지. "떨리다가 시동이 꺼져요"의 떨림은 시동 걸 때 떨리는 게 아니에요 */
     private fun near(t: String, a: String, b: String): Boolean { var i = t.indexOf(a); while (i >= 0) { val j = t.indexOf(b, i + a.length); if (j in 0..(i + a.length + 16)) return true; i = t.indexOf(a, i + 1) }; return false }
 
     private val HOW = Regex("어떻게\\s?(확인|봐|보|재|찾|알|갈라|가르|구분|구별|해|하|고쳐|고치|풀|빼|조여|조이|끼|맞춰|읽)|(확인|점검|측정|구분|교환|푸|빼|재|찾|보|읽)(하)?(는)?\\s?(법|방법|순서|요령)|뭐\\s?부터|뭘?\\s?먼저|무엇부터|어디부터|" +
         "(갈|바꾸|교환하|고치|넣|닦|재생하|지우|때우|채우|쓰|하)(으|기만 하)?면\\s?(돼|되|끝|될|낫|괜찮)|(해|써|타|섞어|갈아|넣어|달아|만져|지워|빼|재사용해|코딩|맵핑|등록)도?\\s?(돼|되|괜찮|가능)|차이|원리|몇\\s?(도|토크|볼트|옴|퍼센트|%|v|bar|mm|키로|년)|얼마로\\s?조|언제\\s?(갈|교환|바꿔)|주기|불량(이야|인가|이에요|일까)|고장(이야|인가|이에요|일까)|" +
+        // "코일이 고장 나면 왜 떨려?"는 이 차의 증상이 아니라 까닭을 묻는 말이에요
+        "(고장\\s?이?\\s?나|막히|새|닳|나가|끊어지|오래되|낡으|약해지|늘어나)면\\s?\\S{0,6}\\s?(왜|어떻게|뭐가|무슨|어떤|어디)|" +
         "왜\\s?(또|자꾸)|또\\s?(나갔|나가|떴|왔|고장|터)|그대로(야|예요|네|인데|임)|(갈|바꿨|교환했|고쳤|지웠|갈아 봤)(았)?는데", RegexOption.IGNORE_CASE)
     /** 차를 새로 읽기보다 정비 방법을 묻는 말인지("디스크 갈면 끝나?", "베어링 소리인지 어떻게 갈라?"). 증상만 말한 것("시동 걸 때 떨려")은 아니에요 */
     fun how(text: String): Boolean = HOW.containsMatchIn(text)
+    /** "경고등 끄는 방법" · "체크등 좀 꺼 줘". 저절로 꺼졌다는 말은 아니에요 */
+    private val LIGHT_OFF = Regex("(경고등|체크등|엔진등)(을|를)?\\s?(좀\\s?)?(끄|꺼\\s?줘)")
     private val CARE = Regex("언제\\s?(쯤\\s?)?(갈|교환|교체|바꿔|바꾸)|주기|수명|몇\\s?(만|천)?\\s?(키로|km|킬로|년|개월|달)\\s?(마다|에|쯤|정도|타|써|쓰|가)|섞어|언제까지", RegexOption.IGNORE_CASE)
     /** 이 차의 값이 아니라 관리 상식을 묻는 말인지("플러그 몇 키로에 갈아?", "배터리 몇 년 써?") */
     fun care(text: String): Boolean = CARE.containsMatchIn(text)
@@ -50,11 +56,12 @@ object Router {
     }
 
     fun route(text: String, kb: Kb = Kb.default): Route? {
-        val t = Jargon.hear(text).lowercase().trim(); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text)
+        // '매연저감장치'는 매연이 나온다는 말이 아니라 DPF 예요
+        val t = Jargon.hear(text).lowercase().trim().replace(Regex("(디젤\\s?)?매연\\s?(저감\\s?(장치)?|필터)"), "dpf"); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text) + dev.semanti.scan.core.tesla.TeslaAsk.codes(text)
         val pids = WORDS.filter { (_, w) -> w.any { it in t } }.mapNotNull { Pids.find(it.first) }
         val ask = has(t, "얼마", "몇", "정상", "어때", "괜찮", "보여", "알려", "재 줘", "재줘", "읽어", "확인", "봐", "?", "나와")
         return when {
-            has(t, "지워", "소거", "삭제", "없애", "리셋", "초기화") && (codes.isNotEmpty() || has(t, "코드", "경고등", "고장", "체크등")) -> Route(Need.CLEAR, codes)
+            has(t, "지워", "소거", "삭제", "없애", "리셋", "초기화") && (codes.isNotEmpty() || has(t, "코드", "경고등", "고장", "체크등")) || LIGHT_OFF.containsMatchIn(t) -> Route(Need.CLEAR, codes)
             has(t, "강제구동", "강제 구동", "강제작동", "액추에이터", "작동시켜", "돌려 봐", "돌려봐", "켜 봐", "켜봐") -> Route(Need.ACTUATOR)
             has(t, "dpf 재생", "강제 재생", "학습", "영점", "엠비티", "코딩", "블리딩", "에어빼기", "에어 빼기", "오일 리셋", "서비스 리셋") -> Route(Need.SPECIAL)
             has(t, "리콜", "무상수리", "무상 수리") -> Route(Need.RECALL)

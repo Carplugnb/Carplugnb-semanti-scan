@@ -276,6 +276,10 @@ object SelfTest {
         val bt = dev.semanti.scan.core.obd.BatteryTest.analyze((0..60).map { i -> val t = i * 250L
             t to when { t < 3000 -> 12.55; t < 4500 -> 9.9 + (t % 500) / 1000.0; else -> 14.2 } })
         check("배터리 시험 판정", bt.rest == 12.55 && bt.crankMin != null && bt.crankMin!! < 10.5 && bt.running!! > 14.0 && bt.findings.none { it.level == SensorDiagnosis.Level.BAD }, bt.toMap())
+        fun bats(end: Int, v: (Int) -> Double) = dev.semanti.scan.core.obd.BatteryTest.analyze((0..end / 250).map { i -> i * 250L to v(i * 250) })
+        check("배터리 시험: 시동 직후의 낮은 전압은 고장으로 보지 않고, 오래 두어도 낮으면 말함", bats(7000) { if (it < 4000) 12.6 else if (it < 5000) 10.3 else 12.5 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.INFO &&
+            bats(15000) { if (it < 4000) 12.6 else if (it < 5000) 10.3 else 12.6 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.WARN && bats(15000) { if (it < 4000) 12.4 else if (it < 5000) 10.1 else 11.8 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.BAD)
+        check("배터리 시험: 시동이 걸린 채 재면 '충분해요'라고 하지 않음", bats(5000) { 14.1 }.findings.first().let { it.level == SensorDiagnosis.Level.INFO && "막 끈" in it.detail })
         val btLive = dev.semanti.scan.core.obd.BatteryTest.record(elm, 0.5)
         check("배터리 전압 기록(ATRV)", btLive.size >= 2, btLive.size)
         val html = dev.semanti.scan.core.report.ReportHtml.render(report.toMap(), "기아 K5")
@@ -571,7 +575,7 @@ object SelfTest {
             val noStart = dev.semanti.scan.core.nvh.StartAnalysis.analyze(tr(1000 to 200, 1500 to 210, 2000 to 190, 2500 to 200))
             check("시동 분석: 안 걸림", noStart["ok"] == false && noStart["note"].toString().contains("안 걸렸어요"))
             val g = dev.semanti.scan.core.nvh.GuidePresets.build("start", listOf("세타2 엔진이면 시동 직후 엔진 아래쪽 소리도 들어 보세요"))
-            check("안내 녹음: 시동 기본 안내·신호", g.cues.first().text.contains("시동") && g.vibration && g.steps.size == 4 && g.seconds in 2.0..10.0)
+            check("안내 녹음: 시동 기본 안내·신호", g.cues.first().text.contains("시동") && g.vibration && g.steps.size == 5 && g.seconds in 2.0..10.0)
             check("안내 녹음: 모르는 상황·주행은 동승자", dev.semanti.scan.core.nvh.GuidePresets.build("what").situation == "custom" && dev.semanti.scan.core.nvh.GuidePresets.build("drive").needsHelper)
             if (S.simpleName == null) error("")
         }
@@ -851,8 +855,8 @@ object SelfTest {
             check("진단 중 '뭐부터 봐' → 1위 원인의 장", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).first().title == "코일 바꿔 끼우기", adv.notesFor("그래서 뭐부터 봐?", dv, null, 2, ds).map { it.title })
             // 방법을 묻는 말과 증상만 말한 것 가르기
             val rt = dev.semanti.scan.core.diag.Router
-            val asks = listOf("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?", "베어링 소리인지 타이어 소리인지 어떻게 갈라", "디피에프 막혔대 강제재생하면 돼?", "실화 3번만 나서 코일 갈았는데 그대로야", "터보 갈았는데 석 달만에 또 나갔어", "발전기 전압이 12.8인데 불량이야?", "흡기 누설 어떻게 찾아", "하이브리드 배터리 만지기 전에 뭐부터 해", "헤드볼트 재사용해도 돼?", "인젝터 교환했는데 코딩해야 돼?", "릴레이 살아있는지 확인하는 법", "휠너트 몇 토크로 조여", "코드 지우면 돼?", "에어컨 가스만 넣으면 돼?", "시동 안 걸리는데 뭐부터 봐?")
-            val says = listOf("시동 걸 때 떨려", "배터리 괜찮아?", "냉각수 온도 정상이야?", "경고등 켜졌어 왜 그래?", "브레이크 밟으면 핸들이 떨려", "에어컨이 안 시원해", "차 상태 좀 봐줘", "코드 지워줘", "공회전에서 부조가 심해", "P0171이 뭐야?", "DPF 재생 해줘")
+            val asks = listOf("브레이크 밟으면 핸들 떨려 디스크 갈면 끝나?", "베어링 소리인지 타이어 소리인지 어떻게 갈라", "디피에프 막혔대 강제재생하면 돼?", "실화 3번만 나서 코일 갈았는데 그대로야", "터보 갈았는데 석 달만에 또 나갔어", "발전기 전압이 12.8인데 불량이야?", "흡기 누설 어떻게 찾아", "하이브리드 배터리 만지기 전에 뭐부터 해", "헤드볼트 재사용해도 돼?", "인젝터 교환했는데 코딩해야 돼?", "릴레이 살아있는지 확인하는 법", "휠너트 몇 토크로 조여", "코드 지우면 돼?", "에어컨 가스만 넣으면 돼?", "시동 안 걸리는데 뭐부터 봐?", "점화코일이 고장 나면 왜 차가 떨려요?", "서모스탯 고장나면 어떻게 돼?")
+            val says = listOf("시동 걸 때 떨려", "배터리 괜찮아?", "냉각수 온도 정상이야?", "경고등 켜졌어 왜 그래?", "브레이크 밟으면 핸들이 떨려", "에어컨이 안 시원해", "차 상태 좀 봐줘", "코드 지워줘", "공회전에서 부조가 심해", "P0171이 뭐야?", "DPF 재생 해줘", "브레이크 밟으면 왜 떨려?", "시동이 안 걸려요")
             check("방법을 묻는 말은 수첩으로", asks.all { rt.how(it) }, asks.filter { !rt.how(it) })
             check("증상·값 읽기는 그대로 차에서", says.none { rt.how(it) }, says.filter { rt.how(it) })
             check("방법을 묻는 질문마다 수첩이 있음", asks.all { adv.notesFor(it, null, null, 2).isNotEmpty() }, asks.filter { adv.notesFor(it, null, null, 2).isEmpty() })
@@ -979,6 +983,9 @@ object SelfTest {
             limit = 10; val before = a.history.size; val err = runCatching { a.ask("또") }.exceptionOrNull()
             check("그래도 안 되면 까닭을 말하고, 못 답한 질문은 안 남김", err is dev.semanti.scan.core.agent.AiError.TooLong && "새 진단" in err.message!! && a.history.none { it is Turn.User && it.text == "또" } && a.history.size <= before, err?.message)
             limit = 100_000; check("그다음 질문은 다시 답함", a.ask("다시") == "답", seen)
+            var turns = 0; val had = a.history.size; val sent = calls; a.halted = { ++turns > 1 }   // 첫 답을 받고 나서 사람이 멈추기를 눌렀어요
+            val cut = runCatching { a.ask("오래 걸리는 질문") }.exceptionOrNull(); a.halted = { false }
+            check("멈추기를 누르면 도구를 쓰지 않고, 멈춘 질문은 안 남김", cut is java.util.concurrent.CancellationException && calls == sent + 1 && a.history.size == had && a.ask("이어서") == "답", "$cut · ${calls - sent}번")
             check("AI 오류를 할 일로 바꿔 말함", "키" in E.of("Claude API", 401, """{"error":{"message":"invalid x-api-key"}}""").message!! && "모델" in E.of("집 컴퓨터 AI", 404, """{"error":"model not found"}""").message!! && "조금 뒤" in E.of("Claude API", 529, "").message!!)
         }
         run {
@@ -992,6 +999,10 @@ object SelfTest {
         }
 
         SmartTest.run(::check)
+        CoachTest.run(::check)
+        PlainTest.run(::check)
+        LegalTest.run(::check)
+        TeslaTest.run(::check)
         println("== 글자를 흘리는 진단기"); noiseTests(::check)
 
         println("\n결과: 통과 $pass, 실패 $fail")

@@ -79,7 +79,9 @@ fun EcuInfoScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     fun read(t: List<String>) {
         busy = "읽는 중…"; err = null
-        scope.readCar({ e -> t.forEachIndexed { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { HeavyEcus.ident(e, x) }.getOrElse { emptyList() }; scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to r } } }) { r -> busy = null; err = r.exceptionOrNull()?.message }
+        // 못 읽은 것과 '답하지 않는 제어기'를 섞지 않아요
+        scope.readCar({ e -> t.mapIndexedNotNull { i, x -> busy = "읽는 중 ${i + 1}/${t.size}"; val r = runCatching { HeavyEcus.ident(e, x) }; r.onSuccess { v -> scope.launch(Dispatchers.Main) { got.removeAll { it.first == x }; got += x to v } }; if (r.isFailure) list.firstOrNull { it.first == x }?.second ?: x else null } }) { r ->
+            busy = null; err = r.exceptionOrNull()?.message ?: r.getOrNull()?.takeIf { it.isNotEmpty() }?.let { "읽지 못한 시스템: ${it.take(4).joinToString()}${if (it.size > 4) " 등 ${it.size}개" else ""}. 진단기 연결을 보고 다시 읽어 주세요" } }
     }
     LaunchedEffect(Unit) { if (AppGraph.elm != null && place.system != null) read(listOf(tx)) }
     ToolPage(keys = listOf(FKey("읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(listOf(tx)) }, FKey("전체 읽기", Icons.Outlined.SelectAll, enabled = busy == null) { read(list.map { it.first }) })) {
@@ -150,7 +152,7 @@ fun DtcLookupScreen(activity: MainActivity) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecallScreen(activity: MainActivity) {
-    val conn by AppGraph.conn.collectAsStateWithLifecycle()
+    val conn by AppGraph.conn.collectAsStateWithLifecycle(); val vin = conn.vin ?: AppGraph.currentVehicle.value?.vin?.ifBlank { null }
     val scope = rememberCoroutineScope()
     var brand by rememberSaveable { mutableStateOf(conn.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand?.takeIf { it != Brand.OTHER } ?: Brand.HYUNDAI) }; val make = brand.en.uppercase()
     var model by rememberSaveable { mutableStateOf(AppGraph.currentVehicle.value?.takeIf { it.brand == brand }.let { dev.semanti.scan.core.vehicle.VinResolve.usName(it) }) }
@@ -168,15 +170,16 @@ fun RecallScreen(activity: MainActivity) {
             busy = null
         }
     }
-    ToolPage(keys = listOf(
+    ToolPage(keys = listOfNotNull(
         FKey("국내 리콜", Icons.Outlined.ContentCopy, main = true) {
-            conn.vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
+            vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
             openWeb(activity, KoreaRecall.URL)
         },
-        FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() },
+        FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() }.takeIf { !Ui.easy },
     )) {
         PaneTitle("국내 리콜 · 무상수리")
-        Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (conn.vin != null) " 차대번호는 복사해 뒀으니 붙여 넣으세요." else " 차대번호로 조회해요.")
+        Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (vin != null) " 차대번호를 복사해 드리니 거기에 붙여 넣으세요." else " 차대번호로 조회해요.")
+        if (Ui.easy) { Note("리콜은 제조사가 공짜로 고쳐 주는 거예요. 대상이면 그 회사 서비스센터에 전화해서 예약하세요."); return@ToolPage }
         PaneTitle("미국 리콜 · 소비자 결함 신고 (NHTSA)")
         Block {
             var picking by remember { mutableStateOf(false) }
@@ -194,7 +197,7 @@ fun RecallScreen(activity: MainActivity) {
             @Suppress("UNCHECKED_CAST") val recalls = r["recalls"] as List<Map<String, Any?>>
             @Suppress("UNCHECKED_CAST") val cp = r["complaints"] as Map<String, Any?>
             TableHead { HeadCell("리콜 ${recalls.size}건", Modifier.weight(1f)) }
-            if (recalls.isEmpty()) TableRow(0) { Text("없음") }
+            if (recalls.isEmpty()) TableRow(0) { Text("이 이름과 연식으로 나온 리콜이 없어요. 모델 이름이 미국에서 쓰는 영어 이름과 다르면 못 찾아요", style = MaterialTheme.typography.bodyMedium) }
             recalls.forEachIndexed { i, x -> TableRow(i) { Column { Text("${x["component"]} · ${x["campaign"]}", fontWeight = FontWeight.Medium); Text("${x["summary"] ?: ""}\n조치: ${x["remedy"] ?: "-"}", style = MaterialTheme.typography.bodySmall, maxLines = 6) } } }
             TableHead { HeadCell("소비자 신고 ${cp["total"]}건 중 거른 것 ${cp["matched"]}건", Modifier.weight(1f)) }
             @Suppress("UNCHECKED_CAST") (cp["topComponents"] as List<Map<String, Any?>>).takeIf { it.isNotEmpty() }?.let { tc -> Note("신고가 많은 부위: " + tc.joinToString(" · ") { "${it["component"]} ${it["count"]}" }) }

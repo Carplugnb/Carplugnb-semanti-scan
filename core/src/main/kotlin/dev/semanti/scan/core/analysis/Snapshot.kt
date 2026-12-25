@@ -63,7 +63,7 @@ object Snapshot {
             "modelYear" to vin?.let { runCatching { Vin.decode(it).modelYear }.getOrNull() }, "protocol" to elm.protocol.label,
             "batteryV" to runCatching { elm.batteryVoltage() }.getOrNull(), "displacementL" to displacementL)
         onStep("고장코드")
-        out["dtcs"] = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { obd.readDtcs(k) }.getOrElse { emptyList() } }.map { it.toMap() }
+        obd.allDtcs(ready = runCatching { obd.readiness() }.getOrElse { emptyList() }).let { c -> out["dtcs"] = c.list.map { it.toMap() }; if (c.unread.isNotEmpty()) out["dtcsUnread"] = c.unread }
         onStep("레디니스")
         out["readinessSinceClear"] = runCatching { obd.readiness().map { it.toMap() } }.getOrNull()
         out["readinessThisDrive"] = runCatching { obd.readiness(thisCycle = true).map { it.toMap() } }.getOrNull()
@@ -74,7 +74,7 @@ object Snapshot {
             out["mode06"] = runCatching {
                 val all = obd.mode06()
                 val misfire = all.filter { it.mid in 0xA2..0xAD && it.tid == 0x0B && it.value > 0 }.map { mapOf("cylinder" to it.mid - 0xA1, "count" to it.value) }
-                val flagged = all.filter { m -> !m.pass || (m.max > m.min && minOf(m.value - m.min, m.max - m.value).toDouble() / (m.max - m.min) < 0.1) && m.mid !in 0xA1..0xAD }
+                val flagged = all.filter { m -> !m.pass || m.near }
                 mapOf("tests" to all.size, "failedOrNearLimit" to flagged.map { it.toMap() }, "misfirePerCylinder" to misfire)
             }.getOrNull()
         }

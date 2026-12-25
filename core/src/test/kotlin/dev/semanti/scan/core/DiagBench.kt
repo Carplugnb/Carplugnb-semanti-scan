@@ -54,13 +54,16 @@ object DiagBench {
         .filter { cause !in Ranker.absent(it) }.ifEmpty { if (cause in Ranker.HV_ONLY) listOf(EngineKind.HYBRID) else emptyList() }
 
     fun facts(f: Family, cause: String, kind: EngineKind): Facts {
-        val diesel = kind == EngineKind.DIESEL; val code = f.codes.firstOrNull()?.first?.let { if (f.id == "misfire" || f.id == "misfired") (if (cause in ONE_CYL) "P0303" else "P0300") else it }
+        val diesel = kind == EngineKind.DIESEL; val code = f.codes.firstOrNull()?.first?.let { if (f.id == "misfire" || f.id == "misfired") (if (cause in ONE_CYL) "P0303" else "P0300") else it } ?: ALERT[f.id]
         val mis = if (f.id in setOf("misfire", "misfired", "s_idleshake", "s_startshake")) when (cause) { in ONE_CYL -> mapOf(1 to 1, 2 to 0, 3 to 84, 4 to 2); in SPREAD -> mapOf(1 to 21, 2 to 18, 3 to 26, 4 to 19); else -> mapOf(1 to 0, 2 to 1, 3 to 0, 4 to 0) } else emptyMap()
         val noRun = f.id in setOf("s_nocrank", "s_nostart", "start", "immo")
         return Facts("시험차", EngineGuess(kind, "시험"), if (diesel) 2.2 else 2.0, 90_000, listOfNotNull(code?.let { CodeFact(it, it, "확정", "7E0", "엔진 ECM", DtcText.describe(it)) }),
             idle = if (noRun) mapOf("ecu_voltage" to st(if (cause == "batt" || cause == "parasit") 11.8 else 12.6)) else mark(cause, if (diesel) DIESEL else SPARK, diesel), misfire = mis, adapterV = if (noRun) (if (cause == "batt") 11.8 else 12.6) else 14.1,
             answered = setOf("7E0", "7E1", "7D1", "7A0", "7C6", "7D4"), symptom = f.id.takeIf { f.symptom }, seconds = 8.0)
     }
+
+    /** 고장코드로는 안 오고 테슬라 경고 번호로만 오는 묶음 */
+    private val ALERT = mapOf("tlow" to "VCSEC_a228")
 
     /** 진짜 원인을 아는 정비사의 답. 그 원인을 드러내는 결과가 있으면 그것, 없으면 정상 */
     fun oracle(t: DiagTest, key: String, noise: Random? = null): Outcome? {

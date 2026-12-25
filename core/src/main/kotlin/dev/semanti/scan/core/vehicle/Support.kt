@@ -20,7 +20,7 @@ object Support {
         if (r == null || r.brand == Brand.OTHER || Catalog.isTruck(r)) return null
         val y = r.year ?: Catalog.find(r.brand, r.model, r.generation)?.to
         return when {
-            r.brand == Brand.TESLA -> "테슬라는 표준 OBD-II 에 답하지 않아서 이 진단기로는 대부분 연결되지 않아요."
+            r.brand == Brand.TESLA -> "테슬라는 표준 OBD-II 에 답하지 않아요. 첫 화면의 '테슬라 연결'에서 블루투스나 어댑터 케이블로 연결해 주세요."
             y != null && y < 1996 -> "1996년 이전 차는 표준 OBD-II 가 없는 경우가 많아 연결되지 않을 수 있어요."
             y != null && y <= 2006 && r.brand in EUROPE_OLD -> "2007년쯤 이전 ${r.brand.label}는 엔진 표준 진단만 돼요. 나머지 제어기는 옛 K라인 방식이라 이 진단기로는 못 읽어요."
             y != null && r.brand == Brand.VOLVO && oldVolvo(r, y) -> "이 볼보는 엔진 표준 진단만 돼요. 나머지 제어기는 볼보만의 옛 통신 방식이라 이 진단기로는 못 읽어요."

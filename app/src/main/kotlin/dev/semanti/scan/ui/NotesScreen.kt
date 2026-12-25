@@ -80,7 +80,7 @@ internal fun NotesTab() {
             modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE).padding(bottom = 4.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PickChip(area.isEmpty(), { area = "" }, { Text("전체") })
-            c?.areas?.forEach { a -> PickChip(area == a, { area = if (area == a) "" else a }, { Text(a) }) }
+            c?.areas?.forEach { a -> PickChip(area == a, { area = if (area == a) "" else a }, { Text(a) }, Modifier.shown(area == a)) }
         }
     }
     ToolPage(scroll = false, keys = listOfNotNull(

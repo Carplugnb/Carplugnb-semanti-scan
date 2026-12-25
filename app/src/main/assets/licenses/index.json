@@ -184,6 +184,20 @@
      "license": "MIT",
      "text": "mit-ovms.txt",
      "note": "전기차 4종 등화 시험 요청값"
+    },
+    {
+     "name": "model3dbc",
+     "by": "Josh Wardell",
+     "license": "MIT",
+     "text": "mit-model3dbc.txt",
+     "note": "테슬라 모델 3·Y 통신 신호의 자리와 배율"
+    },
+    {
+     "name": "vehicle-command",
+     "by": "Tesla, Inc.",
+     "license": "Apache-2.0",
+     "text": "apache-2.0.txt",
+     "note": "테슬라가 공개한 블루투스 통신 규격. 이 앱의 코드는 규격을 보고 새로 썼고, 테슬라와 관계가 없어요"
     }
    ]
   },

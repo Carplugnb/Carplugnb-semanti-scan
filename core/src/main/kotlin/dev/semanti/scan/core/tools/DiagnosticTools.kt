@@ -31,6 +31,8 @@ interface VehicleHost {
     fun soundCompare(baseLabel: String?): Map<String, Any?>? = null
     /** 안내 녹음: 화면에 녹음 방법을 띄우고 사용자가 시작하면 소리·진동·회전수를 기록. 지원 안 하면 null */
     fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? = null
+    /** 배터리 시험을 화면과 말소리로 하나씩 안내하며 재기. 화면이 없으면 null — 그러면 도구가 정한 시간 동안 재기만 해요 */
+    fun batteryTest(): Map<String, Any?>? = null
     /** 스캔 기록 저장소 */
     val history: dev.semanti.scan.core.history.ScanHistory? get() = null
     /** 시운전 감시 기록(최근 것부터). 앱이 아니면 비어 있어요 */
@@ -49,6 +51,8 @@ interface VehicleHost {
     val httpGet: dev.semanti.scan.core.data.Nhtsa.Get? get() = null
     /** 말투: true 면 정비소 현장용어 */
     val shopTerms: Boolean get() = false
+    /** 일반인용으로 쓰는 중인지. true 면 부품을 움직이거나 학습값을 바꾸는 도구를 거절하고, 진단 결과에 누구에게 말하는지를 붙여요 */
+    val owner: Boolean get() = false
     /** AI 진단 기록 저장(정비 기록에서 채점해요). 저장소가 없으면 false */
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
     /** 제조사 고장코드 한 줄 설명을 이 기기에 저장(다음부터 화면에 그대로 나와요) */
@@ -59,6 +63,8 @@ interface VehicleHost {
     val vin: String? get() = null
     /** 앱의 고장코드 검색: 고른 제조사와 지난번에 찾아 둔 제어기를 쓰고, 화면과 기록에도 남아요. 앱이 아니면 null — 그러면 도구가 스스로 훑어요 */
     fun scan(quick: Boolean, deep: Boolean): dev.semanti.scan.core.obd.ScanReport? = null
+    /** 테슬라에서 읽은 것(배터리·센서·경고·판정). 테슬라가 아니거나 앱이 아니면 null. fresh 면 지금 다시 들어요 */
+    fun tesla(fresh: Boolean): Map<String, Any?>? = null
     /** 사용자 PID */
     fun customPids(): List<dev.semanti.scan.core.obd.CustomPid> = emptyList()
     /** 불러온 특수 기능 정의 */
@@ -171,6 +177,7 @@ object DiagnosticTools {
             "Run one actuator test from actuator_list (by id, or mode08 tid). Needs on-device press-and-hold approval within 60 s, vehicle stopped, correct engine state; output is auto-released after at most the defined seconds. Explain to the user what will move/turn on before asking.",
             Schema.obj("id" to Schema.str("Test id from actuator_list"), "mode08_tid" to Schema.str("Hex TID for a mode 08 test, e.g. 01"),
                 "seconds" to Schema.int("Run time (≤ test maximum)", 1, 30), "reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
+            if (host.owner) throw SecurityException(dev.semanti.scan.core.diag.Plain.PRO_ONLY)
             val runner = dev.semanti.scan.core.actuator.ActuatorRunner(elm())
             val tid = a.str("mode08_tid")?.toIntOrNull(16)
             if (tid != null) {
@@ -215,10 +222,8 @@ object DiagnosticTools {
             Schema.obj("kinds" to Schema.strList("Any of stored, pending, permanent. Default: all three."))) { a ->
             val kinds = a["kinds"].arr().map { it.toString() }.ifEmpty { listOf("stored", "pending", "permanent") }
             val o = obd()
-            kinds.flatMap { k ->
-                val kind = when (k) { "pending" -> Dtc.Kind.PENDING; "permanent" -> Dtc.Kind.PERMANENT; else -> Dtc.Kind.STORED }
-                runCatching { o.readDtcs(kind) }.getOrElse { emptyList() }
-            }.map { it.toMap() }
+            val c = o.allDtcs(kinds.map { k -> when (k) { "pending" -> Dtc.Kind.PENDING; "permanent" -> Dtc.Kind.PERMANENT; else -> Dtc.Kind.STORED } }.distinct(), runCatching { o.readiness() }.getOrElse { emptyList() })
+            c.list.map { it.toMap() }.let { l -> if (c.unread.isEmpty()) l else mapOf("codes" to l, "unread" to c.unread, "note" to "Some kinds could not be read to the end. Do not say there are no codes; ask to check the adapter and read again.") }
         })
 
         reg.add(ToolSpec("obd_readiness", "레디니스",
@@ -242,6 +247,12 @@ object DiagnosticTools {
             mapOf("ecu" to a.str("ecu"), "code" to code, "description" to dev.semanti.scan.core.obd.DtcText.describe(code),
                 "snapshot" to dev.semanti.scan.core.uds.UdsExtras.snapshot(uds(), a.str("ecu")!!, code, ftb),
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
+
+        reg.add(ToolSpec("tesla_read", "테슬라 읽기",
+            "Tesla only. Teslas do not answer OBD-II, so full_scan reads warning numbers here and every other OBD/UDS tool is refused. Returns everything the app has heard so far, read-only: battery (cell spread, health, isolation, contactors), charging, 12V/16V system, cooling, motors, tyres, doors; the app's findings with thresholds already applied; and active alerts with their public numbers (BMS_a035). " +
+                "Values come from the published Bluetooth key protocol and/or from listening on an adapter cable. fresh=true listens again (up to a minute). Never suggest touching orange high-voltage wiring; send that work to trained staff.",
+            Schema.obj("fresh" to Schema.bool("Listen again now instead of using what was already heard (default false)"))) { a ->
+            host.tesla(a.bool("fresh") == true) ?: mapOf("note" to "The selected vehicle is not a Tesla, or nothing has been read yet. Ask the user to pick the car and open the Tesla screen to connect.") })
 
         reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
             "Raw SAE J1939 view of a heavy truck/bus. NOT the first step: when a 24 V commercial vehicle is selected (or the adapter reads over 16 V) the app already finds its protocol by itself, and full_scan, sensor_diagnose, data_capture, clear tools and diagnose all work on it like on a car (codes look like 'SPN 3251 FMI 0'). Use this for lamps, component IDs or every broadcasting module. If the user has not connected yet, warn in Korean: heavy vehicles are 24 V and a 12 V-only adapter can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Listens to broadcasts and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",
@@ -271,6 +282,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("special_run", "부가기능 실행",
             "Run one loaded special function by id. Needs on-device press-and-hold approval, vehicle stopped, correct engine state and battery voltage; any step that needs a human action (e.g. turn the wheel) asks for another on-device approval. Explain what will happen and what the user must do before calling.",
             Schema.obj("id" to Schema.str("Definition id from special_list"), "reason" to Schema.str("Why (shown on the approval card)"), required = listOf("id")), risky = true) { a ->
+            if (host.owner) throw SecurityException(dev.semanti.scan.core.diag.Plain.PRO_ONLY)
             val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 부가기능 id: ${a.str("id")}")
             val v = dev.semanti.scan.core.special.Special.check(f); if (!v.ok) throw SecurityException(v.reason)
             if (!gate.request("부가기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
@@ -371,13 +383,14 @@ object DiagnosticTools {
         var desk: dev.semanti.scan.core.diag.DiagSession? = null   // 화면이 없는 곳(시험·서버)에서 쓰는 진단 한 건
         reg.add(ToolSpec("diagnose", "진단 흐름",
             "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
-            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live and the tablet tells the user what to do, one step at a time, in big text and by voice) | undo. " +
+            "start and measure wait for the user (switch the key on, start the engine, press the pedal). pending=true means they are still doing it: say what it is waiting for and call again with the same arguments. " +
             "If a part was already replaced, answer with test='swap:<causes.key>' and outcome=same (no change) or fixed. " +
             "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
             Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
                 "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->
             val act = (a["action"] as? String ?: "start").trim().lowercase()
-            host.diagnose(act, a) ?: run {
+            val out = host.diagnose(act, a) ?: run {
                 val kb = dev.semanti.scan.core.diag.Kb.default
                 fun need() = desk ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
                 when (act) {
@@ -396,7 +409,8 @@ object DiagnosticTools {
                     else -> need()
                 }
                 desk!!.toMap()
-            } })
+            }
+            if (host.owner) out + mapOf("audience" to dev.semanti.scan.core.diag.Plain.AUDIENCE) else out })
 
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +
@@ -420,8 +434,8 @@ object DiagnosticTools {
             "Pre-check for a periodic emissions/OBD inspection: MIL state, confirmed/permanent DTCs and incomplete readiness monitors, with a pass/warn/fail estimate. Rules differ by country, model year and fuel — present it as a pre-check.",
             Schema.obj()) { _ ->
             val o = obd()
-            val dtcs = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { o.readDtcs(k) }.getOrElse { emptyList() } }
-            dev.semanti.scan.core.obd.Emission.check(o.readiness(), dtcs).toMap() + mapOf("pendingCodes" to dtcs.filter { it.kind == Dtc.Kind.PENDING }.map { it.code }) })
+            val ready = o.readiness(); val read = o.allDtcs(ready = ready); val dtcs = read.list
+            dev.semanti.scan.core.obd.Emission.check(ready, dtcs, read.unread).toMap() + mapOf("pendingCodes" to dtcs.filter { it.kind == Dtc.Kind.PENDING }.map { it.code }) })
 
         reg.add(ToolSpec("obd_o2_test", "O2 센서 시험 (Mode 05)",
             "Oxygen sensor monitor test results (mode 05) for older non-CAN vehicles: switch voltages and times per sensor. On CAN vehicles use obd_mode06 instead.",
@@ -435,8 +449,11 @@ object DiagnosticTools {
                 mapOf("id" to p.id, "name" to p.name, "unit" to p.unit) + runCatching { mapOf("value" to Math.round(p.read(elm()) * 1000) / 1000.0) }.getOrElse { mapOf("error" to it.message) } } })
 
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
-            "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",
-            Schema.obj("seconds" to Schema.int("Recording length in seconds", 5, 30))) { a ->
+            "Battery, starter and charging test. The tablet itself tells the user what to do, one step at a time, in big text and by voice (switch the engine off, wait, start it NOW, leave it idling), and moves on when it sees them do it in the voltage and RPM, so do not count seconds for them: just tell them to sit in the driver's seat and follow the tablet. " +
+            "Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements, or why it could not finish. Returns pending=true when the user is still getting ready: call it again to get the result. Sends nothing to the car. " +
+            "Without the tablet screen it only records for N seconds.",
+            Schema.obj("seconds" to Schema.int("Only without the tablet screen: recording length in seconds", 5, 30))) { a ->
+            host.batteryTest()?.let { return@ToolSpec it }
             val secs = ((a["seconds"] as? Number)?.toDouble() ?: 15.0).coerceIn(5.0, 30.0)
             dev.semanti.scan.core.obd.BatteryTest.analyze(dev.semanti.scan.core.obd.BatteryTest.record(elm(), secs)).toMap() })
 
@@ -562,8 +579,8 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("guided_capture", "안내 녹음 (시동·공회전·주행 소리/떨림)",
             "Use this for noise, shake or vibration complaints (e.g. 'shakes when starting'). It shows the user step-by-step instructions on the tablet " +
-            "(where to place the device, what to do and when, with big on-screen cues like 'start the engine now'), waits until they press start, then records sound, " +
-            "accelerometer vibration and live RPM together and returns the analysis. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
+            "(where to place the device) and waits until they press start. Then the tablet says what to do and when ('start the engine now', 'raise it slowly to 2,500 rpm'), waits until it sees or hears them do it, and records sound, " +
+            "accelerometer vibration and live RPM together. Do not count seconds for them. Returns pending=true when the user is still getting ready: call it again with the same situation to get the result. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
             "Add 'extra_steps' for car-specific advice (short Korean sentences). drive/brake need a passenger to hold the tablet. Returns cancelled=true if the user cancels.",
             Schema.obj("situation" to Schema.str("start / idle / rev / drive / brake / steering / custom", dev.semanti.scan.core.nvh.GuidePresets.SITUATIONS),
                 "extra_steps" to Schema.strList("Extra instructions to show (Korean, short)"),
@@ -584,7 +601,7 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("adapter_log", "통신 기록",
             "Show the last raw ELM327 traffic lines (commands and replies) for debugging odd results.",
-            Schema.obj("lines" to Schema.int("How many lines (max 200)", 1, 200))) { a -> elm().log.tail((a.int("lines") ?: 40).coerceIn(1, 200)) })
+            Schema.obj("lines" to Schema.int("How many lines (max 200)", 1, 200))) { a -> dev.semanti.scan.core.agent.Outgoing.cleanLog(elm().log.tail((a.int("lines") ?: 40).coerceIn(1, 200))) })
 
         return reg
     }

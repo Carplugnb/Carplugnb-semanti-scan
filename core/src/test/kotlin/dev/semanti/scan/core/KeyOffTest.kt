@@ -84,4 +84,9 @@ fun keyOffTests(check: (String, Boolean, Any?) -> Unit) {
     ok("표준 OBD 를 안 하는 차: 전체 검색이 됨", FullScan(e3).run(null).let { r -> !r.silent && r.systems.count { it.state.answered } >= 7 })
     ev.ignition = false; val e4 = ElmConnection(ev); AdapterCalibrator(e4).run("OBD 안 하는 차"); ok("못 찾으면 자동 찾기로 돌려놓음", !e4.findCar() && e4.busUnknown && !e4.heard)
     ev.ignition = true; ok("그 뒤 키를 켜면 찾음", e4.findCar() && !e4.busUnknown)
+
+    // 붙은 뒤에 키를 껐다 켜기: 통신 방식을 잃지 않고 꺼진 것과 켜진 것을 알아채요
+    val key = FakeElm327(); val e7 = ElmConnection(key); AdapterCalibrator(e7).run("껐다 켜는 차"); val p7 = e7.protocol; val a7 = e7.answers(); key.ignition = false; val b7 = e7.answers(); val t7 = System.currentTimeMillis(); e7.answers(); val took = System.currentTimeMillis() - t7; key.ignition = true
+    ok("답하던 차가 꺼졌다 켜진 것을 앎", a7 && !b7 && e7.answers() && e7.protocol == p7 && FullScan(e7).run(null).systems.count { it.state.answered } >= 7, "$a7 $b7 ${took}ms ${e7.protocol}")
+    ev.ignition = true; val c4 = e4.answers(); ev.ignition = false; val d4 = e4.answers(); ev.ignition = true; ok("표준 OBD 를 안 하는 차도 켜져 있는지 앎", c4 && !d4 && e4.answers() && FullScan(e4).run(null).systems.count { it.state.answered } >= 7, "$c4 $d4")
 }

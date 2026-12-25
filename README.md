@@ -15,11 +15,21 @@
 
 Screens, order and wording follow a workshop scan tool: pick the car → pick a system → read codes → watch live data → run a test → clear. The UI is Korean.
 
+### For everyday drivers and for technicians
+
+You choose once at the first start and can switch any time in the settings. Both modes share the same diagnosis and records, so switching does not read the car again.
+
+- **일반인용 (everyday)** — one button, *내 차 점검*, reads the whole car and first answers "can I drive it now?". Then, in everyday Korean: what is wrong, what the suspected part does and how big the repair is, what you can try without tools, and a sentence to say at the workshop. It also has live status, a battery check, drive-and-watch, an inspection preview, recalls and past checks. Functions that send commands to the car are hidden, and refused when an AI asks for them; the AI answers in plain words too. Common questions ("can I keep driving?", "a yellow light came on", "my battery is flat") are answered without an AI, and dangerous ones (smoke, a burning smell, brakes that do not hold) are answered first, before any model runs.
+- **전문가용 (technician)** — the scan-tool screens with everything described below.
+
+The plain wording is one file, [`plain_kb.txt`](core/src/main/resources/plain_kb.txt): names and meanings for 128 faults, 27 symptoms and 162 causes, and the answers to common questions. Better words are welcome.
+
 ### Diagnosis that reads the car before it talks
 
 *AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. Values the app measures only narrow the list; a cause counts as confirmed after a hands-on check, and then the screen shows the repair, what to replace with it and how to verify it. It starts from the codes or from the customer's words ("shakes on cold start", Korean shop slang included), and every step works without any AI.
 
 - **Parts already replaced** — write "swapped the coil, no change" in the customer note, or open a cause and tap *이미 바꾸거나 고쳐 봤어요*: that part drops down the list and its wiring and control unit move up.
+- **Tells you what to do, and when** — tests that need a hand (stop the engine, start it now, hold 2,500 rpm, let go) show one big instruction at a time and say it aloud. The app does not count seconds: it watches voltage, RPM and the pedal, or listens when there is no adapter, and moves on when you have done it. If the key is off it asks for it and carries on by itself.
 - **Test-drive watch** — while a passenger watches, the app follows fuel trims, temperatures, voltage, rail pressure, misfires and sensor signals that cut out for a moment, records the moment something goes wrong, says it aloud, and starts the diagnosis from that moment; a connected AI can read the recording too. The app suggests it for faults that come and go. It keeps running with the screen off.
 - **Its own normal** — every diagnosis keeps the healthy warm-idle values of the car on the device. The next one is compared with what this car usually shows, or, for a new car, with healthy cars of the same model, so a drift is noticed even while the reading is still inside the general range.
 - **Photo and voice** — ask with a photo of a spark plug or a connector (needs an AI that reads images), or ask by voice and hear the answer.
@@ -37,7 +47,7 @@ The AI sits on top of that evidence. How much it is trusted with depends on the 
 | Claude API or a home server (llama.cpp, Ollama, any OpenAI-compatible) | The above, plus reading more from the car by itself with read-only tools |
 | Claude app over MCP | Every tool through the bridge, starting from the diagnosis on the tablet |
 
-**Shop notebook.** The app ships 291 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
+**Shop notebook.** The app ships 296 short notes (Korean) covering the scope of Korea's master automotive technician exam — engine, fuel and ignition, diesel, electrical, high voltage, driveline, brakes, chassis, inspection limits, body, and how to diagnose. Each one is written in the order a technician works: the bottom line, what to check first and what each result means, the usual wrong replacement, judgement values, and why. Small models remember this material unreliably, so for every question the app looks up the matching note and has the model answer from it. The same notes open from the ranked causes, from a fault code, and from a searchable tab. The figures are typical values; a service manual wins.
 
 Scores on multiple-choice questions written for this project (not the official exam; questions and runner in [`scripts/ai_exam`](scripts/ai_exam)):
 
@@ -63,6 +73,8 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 - **Battery and charging** (rest, cranking and charging voltage), **sound and vibration** (peaks matched to engine and wheel orders with live rpm and speed, before/after and spot A/B comparison, Bluetooth earbuds as a probe mic), **system information** (part numbers, software, Mode 09).
 - **24 V trucks and buses** — pick a Hyundai or Kia truck or bus (Mighty, Mega Truck, Pavise, Xcient, County, Universe, Granbird and others) and the app finds what the vehicle speaks (OBD-II, WWH-OBD for Euro VI, SAE J1939 broadcasts or K-line), then code scan, clearing, live data and guided diagnosis work as on a car. SPN + FMI codes are explained; air pressure, AdBlue and gearbox values are included. Tested on simulated trucks only, **not yet on a real one**. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; a 12 V-only adapter burns out.**
 
+- **Tesla** — Teslas do not answer OBD-II, so there are two read-only ways in. **Bluetooth, no adapter:** the app pairs with the owner's card key as a monitoring-only key ([published protocol](https://github.com/teslamotors/vehicle-command)) and reads charge, range, tyres, temperatures and doors; not for Model S/X built before 2021. **Adapter cable + your ELM327:** the app listens to the car's own bus and shows every cell voltage, battery health, isolation resistance, the 12 V/16 V system, coolant flow and active alert numbers with plain explanations (Model 3/Y, and S/X from 2021; older S/X show battery values only). The cable differs by model year and the app names it. Steering and brake (ABS) alerts and tyre pressures sit on another bus the cable does not carry; Bluetooth gives the pressures. Nothing is sent to the car over the cable. Checked against Tesla's own vehicle-side code, public signal definitions and recorded Model S logs, **not yet on a real car**.
+
 ### Which cars work
 
 | | Engine (generic OBD-II) | Other control units (ABS, airbag, gearbox, body…) |
@@ -70,7 +82,8 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 | Hyundai/Kia/Genesis · Renault/Nissan/Mitsubishi · Toyota/Lexus · Honda · Ford/Mazda/Jaguar Land Rover · Volvo/Polestar (from about 2007) · VW group (from about 2004) · GM/Opel · Peugeot/Citroën · Jeep/Chrysler/Fiat · BMW/MINI (from about 2007) · Mercedes · MG (52 makers) | Yes | Asked directly from the maker's address table (5–30 s) |
 | Other makers (KG Mobility, Subaru, Suzuki, BYD, GWM, Geely, Chery, Tata…) | Yes | Found by sweeping every address on the first scan (about a minute), then remembered for that car. Names come from the unit itself or are marked as guesses |
 | European cars older than the years above | Mostly | No — older K-line or proprietary protocols an ELM327 cannot speak |
-| Cars before 1996, Tesla | Mostly not | No |
+| Tesla | No OBD-II; see the Tesla section above | Battery, sensors and alert numbers through the adapter cable |
+| Cars before 1996 | Mostly not | No |
 
 The address tables come from public sources and were **checked on simulated cars of each maker, not on real ones yet**. A [vehicle report](.github/ISSUE_TEMPLATE/vehicle-report.md) from a real car is the most useful contribution.
 
@@ -79,7 +92,7 @@ Out of reach for an ELM327: comfort units that live only on GM's single-wire CAN
 ### Reference and records
 
 - Offline code lookup (~9,500 generic codes from OBDex), Korean and US recalls, unit converter, calculators, abbreviations, and an optional glossary of Korean shop slang.
-- **Service manuals** — search inside your own PDFs, or log in to a manufacturer site yourself. Only a page you explicitly share goes to the AI; nothing is crawled or stored. Respect each site's terms.
+- **Service manuals** — search inside your own PDFs, or log in to a manufacturer site yourself. Only a page you explicitly share goes to the AI, and only after a one-time notice about the site's terms; nothing is crawled or stored.
 - Scan history with before/after comparison, diagnosis history with a per-model scoreboard, printable report, repair log verified by a re-scan, and records per vehicle.
 
 ### Connection
@@ -100,6 +113,15 @@ Diagnostics can change a car's state, so the app is deliberately conservative:
 - **No screen can write values into a control unit (`2E`, `3D`)**. Article 35(2) of Korea's Motor Vehicle Management Act (in force since 2025-08-14) bans arbitrary changes to software that can affect safe driving, so even special-function definitions you load yourself cannot contain a write.
 - Actuator tests (UDS `0x2F`) are separate from the AI's read-only list: short-term adjustment `03` only, matching release `00` always sent afterwards, max 30 s, SRS blocked, press-and-hold to start.
 - Clearing codes is a separate tool that needs **a 1.2-second press-and-hold on the tablet** within 60 s, and refuses when vehicle speed is above zero.
+- Questions about work that Korean law bans (removing or fooling emission devices, changing the odometer, lifting a speed limiter, bypassing an immobilizer) are never answered with a method; the app explains why and offers to find the fault instead (`Limits`).
+- The screen is covered while the car is moving. Reading and recording continue, and the screen comes back when the car stops or when someone other than the driver taps to lift the cover (`Driving`).
+
+## Privacy and law
+
+- Plates, VINs and records stay on the device. Nothing reaches the author; there are no ads and no analytics, and nothing goes into Google backup.
+- Text sent to the Claude API or the Claude app has the last six VIN characters, plates, phone numbers and e-mail addresses hidden (`Outgoing`). Exported field logs hide the last six VIN characters too, also inside the raw frames. Photos are not altered.
+- The app lists what leaves the device, when and to whom, under 환경설정 › 앱 정보 › 개인정보.
+- The laws the app was checked against, and what still needs a person, are in [docs/LEGAL.md](docs/LEGAL.md) (Korean). It is not legal advice.
 
 ## Repository layout
 

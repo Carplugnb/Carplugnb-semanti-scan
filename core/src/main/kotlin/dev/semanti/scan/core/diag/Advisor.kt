@@ -35,7 +35,8 @@ object Advisor {
         if (f.note.isNotBlank()) appendLine("손님 말: ${f.note.take(160)}")
         appendLine("[차에서 읽은 값]")
         v.problem.codes.take(6).forEach { appendLine("- 고장코드 ${it.code} ${it.desc.take(50)} (${it.state})") }
-        if (v.problem.codes.isEmpty()) appendLine(if (f.codes.isEmpty() && f.answered.isNotEmpty()) "- 고장코드 없음" else "- 이 증상과 이어지는 고장코드 없음")
+        if (v.problem.codes.isEmpty()) appendLine(if (f.codes.isEmpty() && f.answered.isNotEmpty()) (if (f.missed.isEmpty()) "- 고장코드 없음" else "- 읽은 곳에는 고장코드 없음") else "- 이 증상과 이어지는 고장코드 없음")
+        if (f.missed.isNotEmpty()) appendLine("- 고장코드를 끝까지 못 읽은 곳: ${f.missed.take(4).joinToString(", ")}. 여기에 고장이 있는지는 몰라요")
         v.evidence.take(maxEv).forEach { appendLine("- ${it.text.replace(" — ", ", ")}") }
         v.done.forEachIndexed { i, (t, o) -> appendLine("- 확인 시험 '${t.title}' 결과: ${o.label}" + v.doneDetail.getOrElse(i) { "" }.let { if (it.isBlank()) "" else " ($it)" }) }
         val others = s.problems.filter { it.id != v.problem.id }.flatMap { it.codes }.map { it.code }.distinct().take(5)
@@ -54,8 +55,9 @@ object Advisor {
     /**
      * 소견 부탁. 실제 모델로 재 보니 E2B 이하는 후보 순서를 자주 뒤집어서(값이 정상인데 고장으로 읽음) 순서는 규칙에 맡기고 설명만 시켜요.
      * 3 이상(E4B·Claude 등)은 후보 고르기까지 맡기고 그 표를 조금 반영해요.
+     * @param owner 일반인용: 설명을 차 주인이 알아듣는 말로 쓰게 해요
      */
-    fun opinion(s: DiagSession, v: ProblemView, smart: Int): AiAsk {
+    fun opinion(s: DiagSession, v: ProblemView, smart: Int, owner: Boolean = false): AiAsk {
         val next = v.tests.firstOrNull()?.takeIf { !v.settled }
         if (smart <= 2) {
             val user = buildString {
@@ -74,7 +76,7 @@ object Advisor {
                     else "위 순서를 그대로 따라. 1위 원인이 왜 가장 의심되는지, 다음 확인으로 무엇이 갈리는지 해요체 세 문장으로 써. 숫자는 위에 있는 것만 써.\n말투 예: \"왼쪽 앞바퀴 센서가 제일 의심돼요. 다른 바퀴는 속도가 같이 나오는데 여기만 0으로 나오거든요. 센서를 닦아 보고 그대로면 배선을 봐야 해요.\"")
             }
             val props = linkedMapOf<String, Any?>("summary" to mapOf("type" to "string", "maxLength" to (if (smart == 1) 240 else 340)))
-            return AiAsk("너는 손님에게 차 상태를 설명하는 자동차 정비사야. 아래 적힌 내용만 쓰고, 적혀 있지 않은 값이나 부품을 지어내지 마. 한국어로 써.", user,
+            return AiAsk("너는 손님에게 차 상태를 설명하는 자동차 정비사야. 아래 적힌 내용만 쓰고, 적혀 있지 않은 값이나 부품을 지어내지 마. 한국어로 써." + (if (owner) " $EASY" else ""), user,
                 mapOf("type" to "object", "properties" to props, "required" to props.keys.toList(), "additionalProperties" to false), if (smart == 1) 240 else 360)
         }
         val l = letters(v, 6)
@@ -83,8 +85,9 @@ object Advisor {
             appendLine("[원인 후보와 앱이 계산한 의심 정도]"); appendLine(l.joinToString("\n") { (k, c) -> "$k. ${c.name} ${c.pct}%" })
             next?.let { appendLine("[다음 확인] ${it.title}") }
             v.note?.let { appendLine("[참고] $it") }
+            if (owner) s.kb.drive(v.problem.families.map { it.id })?.let { appendLine("[계속 타도 되나] ${it.label}: ${it.text}") }
             appendLine()
-            append("정상이라고 적힌 값은 고장 근거로 쓰지 마. 후보 가운데 가능성 높은 순서로 ${minOf(3, l.size)}개를 골라 이유를 읽은 값의 숫자로 써. summary 에는 1위가 왜 의심되고 무엇으로 가를지 정비사가 손님에게 말하듯 해요체 세 문장으로 써.")
+            append("정상이라고 적힌 값은 고장 근거로 쓰지 마. 후보 가운데 가능성 높은 순서로 ${minOf(3, l.size)}개를 골라 이유를 읽은 값의 숫자로 써. summary 에는 1위가 왜 의심되고 무엇으로 가를지 정비사가 손님에게 말하듯 해요체 세 문장으로 써." + (if (owner) " summary 는 지금 타도 되는지부터 말해. $EASY" else ""))
         }
         val schema: Map<String, Any?> = mapOf("type" to "object", "properties" to linkedMapOf(
             "top" to mapOf("type" to "array", "minItems" to 1, "maxItems" to minOf(3, l.size), "items" to mapOf("type" to "object",
@@ -152,9 +155,9 @@ object Advisor {
      * 사진 보기. 지금 하던 확인(플러그 빼서 보기, 패드 보기…)이 있으면 그 결과 가운데 어느 것으로 보이는지 고르게 해요.
      * 사진에서 안 보이는 것을 짐작으로 채우면 헛교환이 되니, 안 보이면 안 보인다고 하게 해요.
      */
-    fun photo(s: DiagSession?, v: ProblemView?, q: String, test: NextTest?, smart: Int, image: ByteArray): AiAsk {
+    fun photo(s: DiagSession?, v: ProblemView?, q: String, test: NextTest?, smart: Int, image: ByteArray, owner: Boolean = false): AiAsk {
         val opts = test?.test?.outcomes?.filter { it.effects.isNotEmpty() }.orEmpty().mapIndexed { i, o -> ('A' + i).toString() to o }
-        val sys = "너는 정비소에서 사진을 같이 보는 자동차 정비사야. 사진에 실제로 보이는 것만 말해. 흐리거나 안 보이면 안 보인다고 하고, 어디를 어떻게 다시 찍으면 되는지 말해. 보이지 않는 부품이나 숫자를 지어내지 마. 한국어 해요체로 짧게 써."
+        val sys = "너는 정비소에서 사진을 같이 보는 자동차 정비사야. 사진에 실제로 보이는 것만 말해. 흐리거나 안 보이면 안 보인다고 하고, 어디를 어떻게 다시 찍으면 되는지 말해. 보이지 않는 부품이나 숫자를 지어내지 마. 한국어 해요체로 짧게 써." + (if (owner) " $EASY" else "")
         val user = buildString {
             if (s != null && v != null) { val f = s.facts; appendLine("차: ${f.vehicle}"); appendLine("지금 보는 문제: ${v.problem.title}" + v.problem.codes.take(4).joinToString("") { " · ${it.code}" }); appendLine("의심 순서: " + v.shown.take(3).joinToString(", ") { it.name }) }
             if (opts.isNotEmpty()) { appendLine("지금 하는 확인: ${test!!.title} — ${test.test.how}"); appendLine("고를 수 있는 결과:"); opts.forEach { (l, o) -> appendLine("$l. ${o.label}") }; appendLine("Z. 이 사진으로는 알 수 없음") }
@@ -225,15 +228,31 @@ object Advisor {
         "적혀 있지 않은 숫자·고장코드·가격이나 네 경력을 지어내지 마. 모르면 모른다고 해."
     private const val PLAIN = "너는 자동차 정비사를 돕는 진단 보조야. 아래에 적힌 내용이 이 차에서 방금 읽은 진짜 값과 정비 지식이야. 그 내용만으로 질문에 바로 답해. 적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
 
-    /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값, notes = 읽힐 정비 수첩 */
+    /** 일반인용: 차를 조금 아는 차 주인에게 하는 말 */
+    private const val EASY = "읽는 사람은 정비사가 아니라 차를 조금 아는 차 주인이야. 부품 이름을 처음 쓸 때는 무슨 일을 하는 부품인지 짧게 풀어 말하고 약어와 영어는 쓰지 마. 부품을 빼거나 배선을 만지거나 차 밑에 들어가라고 하지 마."
+    private const val OWNER = "너는 차 주인의 질문에 답하는 친절한 정비사야. 아래에 적힌 값과 정비 지식이 근거야. 그 내용만으로 답해.\n첫 문장은 물어본 것에 대한 결론이야. " +
+        "차 주인이 공구 없이 해 볼 수 있는 일과 정비소에 맡길 일을 나눠 말해. $EASY\n적혀 있지 않은 숫자·고장코드·가격을 지어내지 마. 모르면 모른다고 해. 해요체로 세 문장 안에 답해."
+    /** 일반인용에서 AI 에게 주는 이 차 이야기: 화면에 보여 준 말 그대로라 답과 화면이 어긋나지 않아요 */
+    private fun ownerBlock(s: DiagSession, v: ProblemView, repair: Boolean): String = buildString {
+        val p = Plain.default; val c = p.card(s, v)
+        appendLine(factsBlock(s, v, 3))
+        appendLine("[화면에 보여 준 결과] ${c.title}. ${c.text}"); appendLine("[지금 타도 되나] ${c.urgency.title}. ${c.ride}")
+        if (c.suspects.isNotEmpty()) appendLine("[의심되는 곳] " + c.suspects.joinToString(" / ") { "${it.part.name}: ${it.part.text} (${it.part.sizeWord}, ${it.level})" })
+        c.tries.forEach { appendLine("[차 주인이 해 볼 것] ${it.text}") }; p.next(v, 1).forEach { (_, k) -> appendLine("[차 주인이 할 수 있는 확인] ${k.title}: ${k.how}") }
+        if (repair || v.settled) appendLine("[정비소에서 고치는 법] ${v.top.fix}")
+        appendLine("[정비소에서 할 말] ${p.ask(v, c)}")
+    }.trimEnd()
+
+    /** 이 차 이야기를 하는 질문·답. read = 질문 때문에 방금 읽은 값, notes = 읽힐 정비 수첩, owner = 일반인용 */
     fun question(s: DiagSession?, v: ProblemView?, q: String, reading: ReadOut?, car: String, smart: Int, before: List<Pair<String, String>> = emptyList(), kb: Kb = Kb.default, manual: List<Pair<String, String>> = emptyList(),
-                 notes: List<CraftNote> = notesFor(q, v, reading, smart, s)): AiAsk {
+                 notes: List<CraftNote> = notesFor(q, v, reading, smart, s), owner: Boolean = false): AiAsk {
         // 이치를 묻는 말인데 이 차가 그 값을 안 보내면 '못 읽음'은 빼고 지식으로만 답해요
         val read = reading?.takeUnless { it.nothing && asksWhy(q) }
         // 고치는 법은 물어봤거나 원인이 정해졌을 때만 넣어요(작은 모델은 글이 짧아야 덜 헷갈려요)
         val repair = asksRepair(q)
         val user = buildString {
-            if (s != null && v != null) {
+            if (owner && s != null && v != null) appendLine(ownerBlock(s, v, repair))
+            else if (s != null && v != null) {
                 appendLine(factsBlock(s, v, if (smart >= 2) 6 else 3))
                 appendLine("[앱이 계산한 원인 순서]"); v.shown.take(3).forEachIndexed { i, c -> appendLine("${i + 1}위 ${c.name} ${c.pct}%" + if (smart >= 2) " · 원리: ${c.why} · 확인: ${c.how}" else if (i == 0) " · 확인: ${c.how}" else "") }
                 if (repair || v.settled) appendLine("[1위를 고치는 법] ${v.top.fix}. 고친 뒤에는 ${v.top.after}")
@@ -262,7 +281,7 @@ object Advisor {
             // 작은 모델은 맨 끝에 적힌 말을 제일 잘 지켜요
             DONE.find(q)?.groupValues?.get(1)?.let { append("\n(${josa(it, "은", "는")} 이미 새것으로 갈았어. $it 말고 그다음에 볼 것을 순서대로 말해)") }
         }
-        return AiAsk(if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
+        return AiAsk(if (owner) OWNER else if (notes.isNotEmpty()) SHOP else PLAIN, user, null, if (notes.isNotEmpty()) 340 else 280)
     }
     private fun kindOf(q: String, s: DiagSession?): EngineKind = Craft.kindIn(q, s?.facts?.kind ?: EngineKind.current)
 

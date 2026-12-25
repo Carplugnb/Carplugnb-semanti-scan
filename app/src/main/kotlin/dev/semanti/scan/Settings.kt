@@ -23,6 +23,7 @@ class Settings(ctx: Context) {
     var bridgeUrl by str("bridgeUrl"); var phoneToken by str("phoneToken"); var mcpSecret by str("mcpSecret")
     var manualVin by str("manualVin")                  // 자동으로 못 읽을 때 직접 넣은 차대번호
     var brandOverride by str("brandOverride")          // Brand.name 또는 빈 값(VIN 자동)
+    var obdbFor by str("obdbFor")                      // 직접 받은 확장 센서 정의를 쓰는 차(차량 기록 id)
     var obdbRepo by str("obdbRepo")                    // 예: Kia-K5
     var aiBackend by str("aiBackend", "anthropic")     // anthropic | openai | local
     var aiMode by str("aiMode", "")                    // "" (아직 안 고름) | claude_app | in_app
@@ -43,7 +44,13 @@ class Settings(ctx: Context) {
     var truckSeen by str("truckSeen", "")              // 24V 안내를 마지막으로 본 차량 기록 id
     var truckQuiet by str("truckQuiet", "")            // "1" 이면 24V 안내를 다시 띄우지 않아요
     var nvhOffsetMs by str("nvhOffsetMs", "0")        // 소리 분석: 소리와 데이터 시간차 직접 보정(ms)      // 수리 기록에 쓰는 차종 이름(직접 입력)
-    var tripVoice by str("tripVoice", "0")             // 시운전에서 잡은 이상을 말로 알리기
+    var noticeSeen by str("noticeSeen")                  // 처음 안내를 읽었는지(안내의 판)
+    var manualAi by str("manualAi")                      // "1" 이면 정비지침서 사이트를 AI 에게 보여 줘도 돼요
+    var voiceOut by str("voiceOut")                      // "1" 이면 말소리를 기기 밖의 음성 서비스로 보내도 돼요
+    var tripVoice by str("tripVoice", "1")             // 시운전에서 잡은 이상과 다음에 할 일을 말로 알리기
+    var guideVoice by str("guideVoice", "1")           // 재는 동안 할 일("지금 시동을 거세요")을 말로 알리기
+    var mode by str("mode")                            // easy(일반인용) | pro(전문가용). 비어 있으면 아직 안 고름
+    val easy get() = mode == "easy"
     var darkMode by str("darkMode", "system")
     var termStyle by str("termStyle", "standard")
     var manualSites by str("manualSites", "")         // 정비지침서 사이트 목록(JSON) — 비어 있으면 기본값     // standard | shop (정비소 현장용어)         // system | light | dark
