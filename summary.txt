@@ -1,0 +1,9 @@
+== walk/ai-qwen25-1_5b.txt
+  ok a01_download
+  ok a02_ask
+  ok a03_diagnoseAndAsk
+  ok a04_stop
+  ok a05_photo
+  ok a06_easy
+  결과: 6개 됨, 0개 안 됨
+ALL OK
