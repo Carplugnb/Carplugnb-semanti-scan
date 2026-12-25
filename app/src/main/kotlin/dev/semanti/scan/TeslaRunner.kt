@@ -119,10 +119,11 @@ object TeslaRunner {
     fun pair() {
         val c = car ?: return; val p = pipe ?: return; val vin = c.vin; if (state.value.key != Key.NEED) return
         state.update { it.copy(key = Key.PAIRING, keyError = null, left = 60) }; stopKey = false; val me = turn.get()
+        fun tell(t: String) { if (Guiding.voice.value) Voice.tell(t) }; tell("지금 카드 키를 차 안의 카드 읽는 자리에 대 주세요")
         thread(name = "tesla-pair", isDaemon = true) {
             try {
-                c.pair(60, { stopKey }) { s -> if (s != state.value.left) state.update { it.copy(left = s) } }
-                keep(vin, true); FieldLog.event("테슬라", "읽기 전용 열쇠 등록됨"); state.update { it.copy(key = Key.ON) }
+                c.pair(60, { stopKey }) { s -> if (s != state.value.left) { state.update { it.copy(left = s) }; if (s == 45 || s == 25) tell("카드 키를 대고, 차 화면에서 확인을 눌러 주세요") } }
+                keep(vin, true); FieldLog.event("테슬라", "읽기 전용 열쇠 등록됨"); tell("열쇠가 등록됐어요"); state.update { it.copy(key = Key.ON) }
                 readLoop(c, p, fresh = true); idle(p)
             } catch (e: TeslaException) { if (e.kind == TeslaException.Kind.LOST) fail(e, me) else if (turn.get() == me) state.update { it.copy(key = Key.NEED, keyError = e.message.takeIf { !stopKey }) } } catch (e: Throwable) { fail(e, me) }
         }

@@ -343,21 +343,29 @@ fun LiveScreen(activity: MainActivity) {
         }.onFailure { Ui.snack("저장은 됐지만 보내기 창을 못 열었어요: ${it.message}"); dev.semanti.scan.FieldLog.event("오류", "녹화 보내기: ${it.message}") }
     }
     // 녹화 중에 다른 탭으로 가도 녹화가 사라지지 않게, 화면을 떠날 때 지금까지를 저장해요
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (recording) stopRecording(share = false) } }
+    val left = remember { booleanArrayOf(false) }   // 화면을 떠났으면 재던 센서 진단도 그만둬요(결과를 보여 줄 데가 없어요)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { left[0] = true; if (recording) stopRecording(share = false) } }
     fun runDiag() {
-        diagRunning = true; diag = null; Ui.snack("10초 동안 값을 모아 판정해요. 시동을 켠 채 그대로 두세요")
+        diagRunning = true; diag = null
         scope.launch {
             val res = withContext(Dispatchers.IO) {
+                var ses: dev.semanti.scan.Guiding.Session? = null; var halt = false; var cold = false; val plan = listOf("시동 걸기", "10초 그대로 두기"); fun quit() = halt || left[0]
                 runCatching {
                     val e = AppGraph.elm ?: error("어댑터가 연결되지 않았어요")
+                    AppGraph.wakeCar(e, "센서 진단", "키를 켜고 시동을 걸어 주세요", stopped = ::quit)
+                    ses = dev.semanti.scan.Guiding.open("센서 진단", "live", stop = { halt = true }, skip = { cold = true })
                     val guess = runCatching { ObdService(e).engineGuess() }.getOrDefault(engine)
                     val keys = SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { d -> supported.any { it.pid == d.pid } }
+                    // 시동이 꺼져 있으면 값 대부분은 판정할 수 없어요. 걸릴 때까지 기다렸다가 모아요
+                    dev.semanti.scan.core.diag.Coach.running(e, guess.kind, 90, "센서 값은 시동이 걸려 있어야 판정할 수 있어요.", plan[1], ::quit, { cold }) { ses?.show(it) }
                     val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis()
-                    while (System.currentTimeMillis() - t0 < 10_000) ObdService.engineOnly(ObdService(e).readPids(keys)).forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                    while (System.currentTimeMillis() - t0 < 10_000 && !quit()) { ObdService.engineOnly(ObdService(e).readPids(keys)).forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                        val dt = System.currentTimeMillis() - t0; ses?.show(dev.semanti.scan.core.diag.Guide(plan, 1, "그대로 두세요", "10초 동안 값을 모아 판정해요. 페달은 밟지 마세요", key = "hold", progress = dt / 10_000.0, left = ((10_000 - dt) / 1000 + 1).toInt().coerceAtLeast(1))) }
+                    if (quit()) error("멈췄어요")
                     // 값이 하나도 안 왔으면 '시동이 꺼졌다'고 짐작하지 않고, 못 읽었다고 말해요
                     if (s.isEmpty()) error("차가 값을 보내지 않아요. 시동(IG ON)과 진단기를 확인하고 다시 해 주세요")
                     SensorDiagnosis.analyze(s, (System.currentTimeMillis() - t0) / 1000.0, AppGraph.settings.displacementL.toDoubleOrNull(), guess)
-                }.getOrElse { listOf(SensorDiagnosis.Finding("판정하지 못했어요", SensorDiagnosis.Level.INFO, it.message ?: "값을 읽지 못했어요", "")) }
+                }.getOrElse { listOf(SensorDiagnosis.Finding("판정하지 못했어요", SensorDiagnosis.Level.INFO, it.message ?: "값을 읽지 못했어요", "")) }.also { ses?.close(if (quit()) null else if (it.first().item == "판정하지 못했어요") "판정하지 못했어요. 화면을 봐 주세요" else "다 봤어요. 결과는 화면에 있어요") }.takeIf { !quit() }
             }
             diag = res; diagRunning = false
         }

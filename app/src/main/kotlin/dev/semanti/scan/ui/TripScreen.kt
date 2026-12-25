@@ -51,7 +51,7 @@ fun TripScreen() {
     val shown = if (st.running || st.ended) st.events else emptyList()
     ToolPage(keys = listOf(
         if (st.running) FKey("끝내기", Icons.Outlined.Stop, danger = true) { TripRunner.finish() } else FKey(if (st.ended) "다시 감시" else "감시 시작", Icons.Outlined.PlayArrow, main = shown.isEmpty()) { TripRunner.start() },
-        FKey(if (voice) "말로 알림 켬" else "말로 알림 끔", if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, selected = voice) { voice = !voice; AppGraph.settings.tripVoice = if (voice) "1" else "0"; if (voice) Voice.say("이상이 생기면 이렇게 말해 줄게요") else Voice.hush() },
+        FKey(if (voice) "말로 알림 켬" else "말로 알림 끔", if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, selected = voice) { voice = !voice; AppGraph.settings.tripVoice = if (voice) "1" else "0"; if (voice) Voice.say("이상이 생기거나 다음에 할 일이 있으면 이렇게 말해 줄게요") else Voice.hush() },
         // 이상을 잡고 끝났으면 다음 할 일은 원인 찾기예요
         FKey("AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
     )) {
@@ -65,7 +65,7 @@ fun TripScreen() {
     }
 }
 
-/** 지금 상태와 해 본 상황 */
+/** 지금 상태와 해 본 상황, 다음에 할 것 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Now(st: TripRunner.State) = Panel(Modifier.fillMaxWidth().padding(horizontal = EDGE)) {
@@ -78,6 +78,7 @@ private fun Now(st: TripRunner.State) = Panel(Modifier.fillMaxWidth().padding(ho
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { st.covered.forEach { (name, done) ->
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, if (done) "해 봤어요" else "아직", Modifier.size(20.dp), tint = if (done) cs.ok else cs.outline); Text(name, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = if (done) cs.onSurface else cs.onSurfaceVariant) } } }
+        if (st.running && st.covered.isNotEmpty()) Text(dev.semanti.scan.core.diag.Trip.next(st.covered) ?: "볼 것은 다 봤어요. 끝낼 때까지 계속 지켜볼게요", style = MaterialTheme.typography.bodyLarge)
     }
 }
 @Composable

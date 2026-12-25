@@ -61,6 +61,8 @@ object Ui {
     /** 스캐너의 '뒤로' */
     fun back() { forward = false; now.value = trail.removeLastOrNull() ?: Place() }
     fun goHome() { trail.clear(); forward = false; now.value = Place() }
+    /** 제조사가 다른 차로 바뀌면, 들어가 있던 앞 차의 시스템(주소)에서 나와요 */
+    fun leaveSystem() { val p = now.value; if (p.system == null) return; if (p.tab == Tab.HOME) goHome() else { trail.clear(); now.value = p.copy(system = null) } }
     /** 화면 안에서 한 단계 들어가 있으면(상세 시트, 고치는 글) 앱 바의 화살표도 거기부터 닫아요 */
     internal val inner = ArrayList<() -> Unit>()
     fun up() { inner.lastOrNull()?.invoke() ?: back() }

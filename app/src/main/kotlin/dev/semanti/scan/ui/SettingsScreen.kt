@@ -248,6 +248,10 @@ private fun ViewPane() {
     ToolPage(keys = emptyList()) {
         TableHead { HeadCell("화면 밝기", Modifier.weight(1f)) }
         listOf("system" to "기기 설정 따라가기", "light" to "밝게", "dark" to "어둡게 (야간 작업)").forEachIndexed { i, (k, l) -> TableRow(i, selected = dark == k, onClick = { s.darkMode = k; Ui.dark.value = k }) { RadioButton(dark == k, null); Text(l, Modifier.padding(start = 8.dp)) } }
+        val guide by dev.semanti.scan.Guiding.voice.collectAsStateWithLifecycle(); var trip by remember { mutableStateOf(s.tripVoice == "1") }; val tripOn = { on: Boolean -> trip = on; s.tripVoice = if (on) "1" else "0" }
+        TableHead { HeadCell("말소리", Modifier.weight(1f)) }
+        TableRow(0, minHeight = 60.dp, onClick = { dev.semanti.scan.Guiding.setVoice(!guide) }) { Column(Modifier.weight(1f)) { Text("재는 동안 할 일을 말하기"); Text("'지금 시동을 거세요', '발을 떼세요'처럼 할 일이 바뀔 때마다 말해요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(guide, { dev.semanti.scan.Guiding.setVoice(it) }) }
+        TableRow(1, minHeight = 60.dp, onClick = { tripOn(!trip) }) { Column(Modifier.weight(1f)) { Text("시운전 중에 말하기"); Text("잡은 이상과 다음에 할 일을 말해요. 끄면 신호음만 내요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(trip, { tripOn(it) }) }
         TableHead { HeadCell("용어", Modifier.weight(1f)) }
         TableRow(0, minHeight = 60.dp, onClick = { setShopTerms(!shop) }) { Column(Modifier.weight(1f)) { Text("현장용어 덧붙이기"); Text("고장코드 설명과 AI 답에 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(shop, { setShopTerms(it) }) }
     }

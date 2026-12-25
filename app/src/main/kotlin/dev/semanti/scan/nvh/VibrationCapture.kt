@@ -30,6 +30,23 @@ class VibrationCapture(private val ctx: Context) {
             })
     }
 
+    /**
+     * 켜 두고 있다가 끝나면 그중 한 구간만 분석해요. 안내 녹음은 사람이 시동을 걸 때까지 얼마나 걸릴지 모르고,
+     * 기다리는 동안의 떨림(발소리, 문 닫기, 기기 진동)이 섞이면 안 돼요. 센서가 없거나 느리면 null
+     */
+    fun tape(): Tape? = accel?.takeIf { info()["available"] == true }?.let { Tape(it) }
+    inner class Tape(a: Sensor) : SensorEventListener {
+        private val q = ArrayDeque<Vibration.Sample>(); private var shift = Long.MAX_VALUE
+        init { sm!!.registerListener(this, a, SensorManager.SENSOR_DELAY_FASTEST) }
+        // 센서의 시계는 기기마다 달라서, 가장 빨리 도착한 값으로 System.nanoTime 과의 차이를 맞춰요
+        @Synchronized override fun onSensorChanged(e: SensorEvent) { shift = minOf(shift, System.nanoTime() - e.timestamp); q.addLast(Vibration.Sample(e.timestamp, e.values[0], e.values[1], e.values[2])); while (q.last().tNs - q.first().tNs > 30_000_000_000L) q.removeFirst() }
+        override fun onAccuracyChanged(s: Sensor?, acc: Int) {}
+        fun drop() { sm?.unregisterListener(this) }
+        @Synchronized fun stop(fromNs: Long, toNs: Long, rpm: Double?, speed: Double?): Map<String, Any?> { drop()
+            val cut = q.filter { it.tNs + shift in fromNs..toNs }
+            return Vibration.analyze(cut, rpm, speed, AppGraph.settings.cylinders.toIntOrNull() ?: 4, AppGraph.settings.tireCircM.toDoubleOrNull() ?: 2.0) + mapOf("sensor" to info()) }
+    }
+
     fun capture(seconds: Double): Map<String, Any?> {
         val a = accel ?: throw IllegalStateException("이 기기에는 가속도 센서가 없어요")
         val samples = Collections.synchronizedList(mutableListOf<Vibration.Sample>())

@@ -111,7 +111,10 @@ class KeysTest : Hand() {
     @Test fun k06_guidedRecording() {
         freshCar(); tool("nvh:0"); tap("공회전"); key("녹음 시작"); see("아래대로 준비하고"); tap("취소"); see("취소했어요")
         key("녹음 시작"); see("아래대로 준비하고"); tapTop("녹음 시작"); see("녹음 중"); until("안내 녹음 끝", 90_000) { GuidedCapture.phase.value == null }; Thread.sleep(800)
-        assertTrue("결과가 화면에 없어요", has("떨림") || has("소리") || has("못")); key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom == "s_idleshake" }
+        assertTrue("결과가 화면에 없어요", has("떨림") || has("소리") || has("못"))
+        // 시동 걸 때: 걸라고 할 때까지, 그리고 걸 때까지 기다려요. 다른 상황을 고르면 앞 결과는 사라져요
+        tap("시동 걸 때"); key("녹음 시작"); see("아래대로 준비하고"); tapTop("녹음 시작"); see("지금 시동을 거세요", 20_000); until("시동 녹음 끝", 90_000) { GuidedCapture.phase.value == null }; see("시동 흐름"); see("크랭킹 시간"); tap("공회전"); Thread.sleep(500)
+        key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom == "s_idleshake" }
     }
 
     @Test fun k07_soundCompare() {
@@ -298,7 +301,7 @@ class KeysTest : Hand() {
                 Thread.sleep(700); val other = d.currentPackageName != pkg || d.hasObject(By.pkg("com.android.intentresolver")); val same = !other && shown() + Ui.place.value == before
                 val late = java.util.concurrent.CountDownLatch(1); android.os.Handler(android.os.Looper.getMainLooper()).post { late.countDown() }; assertTrue("$name 에서 '$label' 을 누르자 화면이 멈췄어요", late.await(8, java.util.concurrent.TimeUnit.SECONDS))
                 log.appendText("$name\t$label\t${if (other) "다른 앱" else if (same) "그대로" else "바뀜"}\t${System.currentTimeMillis() - t}ms\n"); if (same) dead += "$name · $label"
-                if (other) reopen(); if (GuidedCapture.phase.value != null) GuidedCapture.cancel(); if (ScanRunner.state.value.busy) { ScanRunner.stop(); until("검색 멈추기", 40_000) { !ScanRunner.state.value.busy } }
+                if (other) reopen(); if (Guiding.busy) { Guiding.halt(); until("재기 멈추기", 15_000) { !Guiding.busy } }; if (ScanRunner.state.value.busy) { ScanRunner.stop(); until("검색 멈추기", 40_000) { !ScanRunner.state.value.busy } }
                 if (TripRunner.state.value.running) { TripRunner.finish(); until("시운전 끝내기", 20_000) { !TripRunner.state.value.running } }; AppGraph.settings.tripVoice = "0"
             }
         }

@@ -191,6 +191,7 @@ fun SpecialScreen() {
         confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = { importing = false; runCatching { add(SpecialFunction.listFrom(Json.parse(paste))); paste = "" }.onFailure { msg = "형식 오류: ${it.message}" } }) { Text("추가") } },
         dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 
+    androidx.compose.runtime.LaunchedEffect(ask) { ask?.let { if (dev.semanti.scan.Guiding.voice.value) dev.semanti.scan.Voice.tell(it.first) } }
     ask?.let { (p, fut) ->
         AlertDialog(onDismissRequest = {},
             title = { Text("직접 해 주세요") },

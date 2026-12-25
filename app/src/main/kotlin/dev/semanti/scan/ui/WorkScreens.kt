@@ -65,6 +65,8 @@ fun ActuatorScreen() {
             add(ActuatorTest.listFrom(Json.parse(text)))
         }.getOrElse { "불러오기 실패: ${it.message}" })
     }
+    /** 혼자 일할 때 보닛 앞에서도 언제 작동하는지 알게 */
+    fun cue(s: String) { if (dev.semanti.scan.Guiding.voice.value) when (s) { "구동 중" -> dev.semanti.scan.Voice.tell("지금 작동해요. 소리와 움직임을 확인하세요"); "끝" -> dev.semanti.scan.Voice.tell("끝났어요") } }
     fun run(label: String, block: (ActuatorRunner) -> ActuatorRunner.Result) {
         busy = label; log = listOf("$label 준비 중…"); dev.semanti.scan.FieldLog.event("강제구동", label)
         scope.launch {
@@ -88,7 +90,7 @@ fun ActuatorScreen() {
     val acts = (if (!truck && (focusHex == null || focusHex == "7E0" || allSystems)) ActuatorSafety.MODE08.map { t -> Act("m08_${t.tid}", t.name, "표준 시험 · ${t.note}", "정차 · IG ON", 0, null) { run(t.name) { it.runMode08(t.tid) } } } else emptyList()) +
         (builtIn + tests).filter { focusHex == null || allSystems || it.ecu.equals(focusHex, true) }.map { t ->
             val v = ActuatorSafety.check(t)
-            Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n) } }
+            Act(t.id, t.name, listOf(t.group, t.ecu, t.source).filter { it.isNotBlank() }.joinToString(" · "), when (t.engine) { "on" -> "정차 · 시동 ON"; "off" -> "정차 · 엔진 정지"; else -> "정차" }, t.maxSeconds, if (v.ok) null else v.reason) { n -> run(t.name) { it.run(t, n, ::cue) } }
         }
     val cur = acts.firstOrNull { it.id == pick }
     // 끝나면 표의 작동상태 칸에 결과를 남겨요

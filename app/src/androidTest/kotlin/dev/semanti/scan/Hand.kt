@@ -94,6 +94,8 @@ abstract class Hand {
         Thread.sleep(500)
     }
     protected fun back() { d.pressBack(); Thread.sleep(700) }
+    /** 뒤로 눌러 닫은 창이 정말 닫혔는지. 창이 막 뜨는 중에 누른 '뒤로'는 느린 기기에서 사라질 때가 있어서 한 번 더 눌러요 */
+    protected fun gone(text: String) { for (i in 0 until 3) { if (!has(text)) return; Thread.sleep(800); if (has(text)) back() }; assertTrue("'$text' 창이 안 닫혀요", !has(text)) }
     protected fun home() { ui { Ui.selectVehicle.value = false; Ui.goHome() }; Thread.sleep(500) }
     protected fun tool(id: String) { ui { Ui.goHome(); Ui.openTool(id) }; Thread.sleep(700) }
     /** 다른 앱(보내기 창 등)이 떴다가 돌아오기 */
@@ -104,7 +106,7 @@ abstract class Hand {
         return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
 
     /** 지운 적 없는 새 데모 차량에 붙기 */
-    protected fun freshCar() { AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
+    protected fun freshCar() { Guiding.demoHands = true; if (Guiding.busy) { Guiding.halt(); until("하던 재기 멈추기", 15_000) { !Guiding.busy } }; AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("데모 차량에 연결하지 못했어요: ${AppGraph.conn.value.error}", AppGraph.conn.value.connected) }
     protected fun scanned() { if (AppGraph.lastReport.value?.obdDtcs.isNullOrEmpty()) { freshCar(); ScanRunner.start(ScanRunner.Request()); until("고장코드 검색", 60_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value != null } } }
 
     /** 권한 주기. 안드로이드 8 에는 검사용 명령이 없어서 셸로 줘요(없는 권한이면 그냥 넘어가요) */
@@ -118,7 +120,7 @@ abstract class Hand {
         FirstNotice.done()   // 처음 안내는 FirstRunTest 가 봐요
         inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
-        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); d.currentPackageName == pkg }; home()
+        until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); if (d.hasObject(By.res("android", "aerr_restart"))) d.pressBack(); d.currentPackageName == pkg }; home()
         see("고장코드 검색", 30_000)
     }
 }

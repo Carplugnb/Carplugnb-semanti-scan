@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
                 val s = shot.removePrefix("dark:").removePrefix("truck:").removePrefix("tesla:").substringBefore('#')
                 val opt = shot.substringAfter('#', ""); Ui.shotOpt.value = opt
+                shotGuide?.close(); shotGuide = null; if (opt != "measure") dev.semanti.scan.Guiding.halt(); dev.semanti.scan.GuidedCapture.phase.value = null; if (opt.startsWith("coach-")) shotCoach(s, opt.substringAfter('-'))
                 Ui.selectVehicle.value = opt == "select"; AppGraph.truckNotice.value = if (opt == "notice") AppGraph.currentVehicle.value else null
                 val sys = if (opt == "system") AppGraph.systems(AppGraph.conn.value.brand).first() else null
                 Ui.jump(when {
@@ -131,6 +132,24 @@ class MainActivity : ComponentActivity() {
         if (opt == "key") { t.connectKey(); wait(5) { t.state.value.key == dev.semanti.scan.TeslaRunner.Key.NEED }; t.pair(); wait(12) { t.state.value.keyAt > 0 } }
     }
 
+    /** 화면 촬영용: 재는 동안의 안내 한 장면. 그 화면에 안내 자리가 없으면 위에 떠요 */
+    private fun shotCoach(screen: String, what: String) {
+        val C = dev.semanti.scan.core.diag.Coach; val crank = dev.semanti.scan.core.diag.CrankCoach.PLAN; val rev = listOf("시동 걸기", "2,200~2,900rpm 맞추기", "8초 유지하기", "발 떼기"); val d = dev.semanti.scan.DiagRunner
+        fun g(plan: List<String>, at: Int, say: String, more: String = "", act: Boolean = false, progress: Double? = null, left: Int? = null, rpm: Int? = null, band: IntRange? = null, value: String = "", skip: String? = null) = dev.semanti.scan.core.diag.Guide(plan, at, say, more, act, "", progress, left, rpm, band, value, false, skip)
+        val guide = when (what) {
+            "off" -> g(crank, 0, "시동을 꺼 주세요", "꺼지면 저절로 다음으로 넘어가요. 키는 켜 둬도, 빼도 괜찮아요", act = true, value = "14.1 V")
+            "start" -> g(crank, 2, "지금 시동을 거세요", "걸 때까지 기다려요. ${C.START}", act = true, value = "12.5 V")
+            "charge" -> g(crank, 3, "걸렸어요. 그대로 두세요", "충전 전압을 재고 있어요", progress = 0.55, left = 4, value = "14.1 V")
+            "rev" -> g(rev, 1, "가속 페달을 밟아 2,500rpm 에 맞추세요", C.PARK, act = true, rpm = 1310, band = 2200..2900, value = "단기 연료 보정 +4.7%")
+            "hold" -> g(rev, 2, "좋아요. 그대로 유지하세요", "이만큼만 밟고 있으면 돼요", progress = 0.4, left = 5, rpm = 2480, band = 2200..2900, value = "단기 연료 보정 +1.6%")
+            else -> g(listOf("시동 걸기", "그대로 두고 센서 읽기"), 0, "시동을 걸어 주세요", "센서 값은 시동이 걸려 있어야 판정할 수 있어요. ${C.START}", act = true, rpm = 0, skip = "시동 없이 보기")
+        }
+        val seat = when { screen == "tool:battery" -> "battery"; screen == "tool:nvh:0" -> "guided"; screen == "ai" -> "diag"; else -> "float" }
+        if (seat == "guided") dev.semanti.scan.GuidedCapture.phase.value = dev.semanti.scan.GuidedCapture.Phase.Recording(dev.semanti.scan.core.nvh.GuidePresets.build("start"))
+        shotGuide = runCatching { dev.semanti.scan.Guiding.open(if (seat == "float") "센서 진단" else "재기", seat, {}, {}) }.getOrNull()?.also { it.show(guide) }
+        if (seat == "diag") lifecycleScope.launch(Dispatchers.IO) { while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(100); Thread.sleep(1_200); val t = dev.semanti.scan.core.diag.Kb.default.test("trim_2500")!!; d.state.value.view?.let { v -> d.state.value = d.state.value.copy(measuring = dev.semanti.scan.DiagRunner.Measuring(v.problem.id, t, t.title)) } }
+    }
+
     @Volatile private var seeding = false
     /** 화면 촬영용: 진단을 미리 돌려 둬요 */
     private fun shotDiag(opt: String) {
@@ -147,6 +166,8 @@ class MainActivity : ComponentActivity() {
                 fun car(map: Double, thr: Double) = d.state.value.session!!.facts.let { f -> f.copy(codes = emptyList(), usual = emptyList(), findings = emptyList(), misfire = emptyMap(), freezeDtc = null, freeze = emptyMap(), idle = f.idle + mapOf("map" to st(map), "throttle" to st(thr), "stft1" to st(0.5), "ltft1" to st(1.5))) }
                 val was = (1..3).mapNotNull { i -> u.shot(car(31.0 + i % 2, 14.0), "A", "K5", now - i * 9 * 86_400_000L) }; val f = if (opt == "usual") car(43.0, 21.0) else car(32.0, 14.0)
                 d.state.value = d.state.value.copy(session = dev.semanti.scan.core.diag.DiagSession(f.copy(usual = u.compare(f, was, "A", "K5", now))), problem = null); seeding = false }
+            // 앱이 재는 시험을 막 시작한 모습(아무도 페달을 밟지 않은 채)
+            "measure" -> if (!seeding) lifecycleScope.launch(Dispatchers.IO) { seeding = true; dev.semanti.scan.Guiding.demoHands = false; d.reset(); d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(100); Thread.sleep(1_500); val t = dev.semanti.scan.core.diag.Kb.default.test("trim_2500")!!; d.measure(t, t.title); Thread.sleep(20_000); seeding = false }
             "stall" -> d.start(symptom = "s_stall", note = "달리다가 가끔 꺼져요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }
@@ -163,8 +184,21 @@ class MainActivity : ComponentActivity() {
         ActivityCompat.requestPermissions(this, need.toTypedArray(), 1)
     }
 
-    fun askMic() = ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 2)
+    private var afterMic: (() -> Unit)? = null
+    /** 마이크를 쓰는 일: 허락을 받으면 이어서 바로 시작해요. 한 번 더 누르게 하지 않아요 */
+    fun withMic(then: () -> Unit) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { then(); return }
+        afterMic = then; ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 2)
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults); if (requestCode != 2 || grantResults.isEmpty()) return
+        val then = afterMic; afterMic = null
+        if (grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) then?.invoke()
+        else Ui.snack(if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.RECORD_AUDIO)) "마이크를 허용해야 소리를 들을 수 있어요" else "마이크 권한이 꺼져 있어요. 기기 설정의 앱 권한에서 켜 주세요")
+    }
 }
+
+private var shotGuide: dev.semanti.scan.Guiding.Session? = null
 
 /** 앱 바에 쓰는 제목. 설정 안쪽은 넓은 화면에선 탭이, 폰에선 이름만으로 어디인지 알 수 있어서 짧게 써요 */
 private fun barTitle(p: Place): String = if (p.tab == Tab.SETTINGS && Ui.wide) "환경설정" else titleOf(p).removePrefix("환경설정 · ")
@@ -184,7 +218,7 @@ private fun KeepAwake() {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.LaunchedEffect(view) {
         while (true) {
-            val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null || dev.semanti.scan.TripRunner.state.value.running
+            val working = dev.semanti.scan.Guiding.busy || dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null || dev.semanti.scan.TripRunner.state.value.running
             val rest = (if (Ui.place.value.tab == Tab.LIVE) 60 else 10) * 60_000L
             view.keepScreenOn = (AppGraph.conn.value.connected || dev.semanti.scan.TeslaRunner.state.value.on) && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
             kotlinx.coroutines.delay(5000)
@@ -202,6 +236,9 @@ fun Root(activity: MainActivity) {
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
     FirstNoticeDialog(activity)   // 처음 켰을 때 한 번
     androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
+    // 다른 차로 바뀌면 화면이 들고 있던 앞 차의 결과를 버리고, 제조사까지 다르면 앞 차의 시스템에서도 나와요
+    val swap by AppGraph.swaps.collectAsStateWithLifecycle(); val brand = car?.brand?.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER }; val lastBrand = remember { arrayOf(brand) }
+    androidx.compose.runtime.LaunchedEffect(brand) { if (brand != null) { if (lastBrand[0] != null && lastBrand[0] != brand) Ui.leaveSystem(); lastBrand[0] = brand } }
     val atRoot = place == Place()
     Ui.wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 760
     androidx.activity.compose.BackHandler(enabled = !atRoot && !picking) { Ui.back() }
@@ -214,7 +251,7 @@ fun Root(activity: MainActivity) {
         val shown = remember { arrayOf(place.screen) }
         if (shown[0] != place.screen) { if (Ui.forward) holder.removeState(place.screen); shown[0] = place.screen }
         AnimatedContent(place, contentKey = { it.screen }, transitionSpec = { Motion.screen(Ui.forward, shift) }, label = "screen") { p ->
-            CompositionLocalProvider(LocalKeySlot provides slot, LocalScreen provides ScreenRef(p.screen, p.screen == place.screen)) { holder.SaveableStateProvider(p.screen) {
+            CompositionLocalProvider(LocalKeySlot provides slot, LocalScreen provides ScreenRef(p.screen, p.screen == place.screen)) { holder.SaveableStateProvider(p.screen) { androidx.compose.runtime.key(swap) {
                 when (p.tab) {
                     // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
                     Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
@@ -223,8 +260,9 @@ fun Root(activity: MainActivity) {
                     Tab.AI -> DiagScreen(activity)
                     Tab.SETTINGS -> SettingsScreen(activity, p.tool)
                 }
-            } }
+            } } }
         }
+        CoachFloat(Modifier.align(Alignment.TopCenter))
         Snacks(Modifier.align(Alignment.BottomCenter))
     } } }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize()) {

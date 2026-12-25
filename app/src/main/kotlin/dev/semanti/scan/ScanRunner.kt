@@ -53,7 +53,7 @@ object ScanRunner {
         try {
             val e = AppGraph.link()
             state.update { it.copy(step = "차와 통신 확인") }
-            AppGraph.ensureCar(e)
+            AppGraph.wakeCar(e, "고장코드 검색", stopped = { stop })
             val brand = AppGraph.conn.value.brand.takeIf { it != Brand.OTHER } ?: AppGraph.currentVehicle.value?.brand
             // 이 차에 구조상 없는 제어기(전기차 엔진, 수동차 TCU 등)는 묻지 않아요. 정밀 스캔은 전부 훑어요
             val cands = AppGraph.systems(brand ?: Brand.OTHER); val car = e.truck == null

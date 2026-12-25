@@ -31,6 +31,8 @@ interface VehicleHost {
     fun soundCompare(baseLabel: String?): Map<String, Any?>? = null
     /** 안내 녹음: 화면에 녹음 방법을 띄우고 사용자가 시작하면 소리·진동·회전수를 기록. 지원 안 하면 null */
     fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? = null
+    /** 배터리 시험을 화면과 말소리로 하나씩 안내하며 재기. 화면이 없으면 null — 그러면 도구가 정한 시간 동안 재기만 해요 */
+    fun batteryTest(): Map<String, Any?>? = null
     /** 스캔 기록 저장소 */
     val history: dev.semanti.scan.core.history.ScanHistory? get() = null
     /** 시운전 감시 기록(최근 것부터). 앱이 아니면 비어 있어요 */
@@ -377,7 +379,8 @@ object DiagnosticTools {
         var desk: dev.semanti.scan.core.diag.DiagSession? = null   // 화면이 없는 곳(시험·서버)에서 쓰는 진단 한 건
         reg.add(ToolSpec("diagnose", "진단 흐름",
             "The workshop diagnosis engine. START HERE for any 'what is wrong' question: it scans codes, reads sensors, freeze frame and on-board tests, groups codes into problems, ranks likely causes with evidence, and proposes the next check that best separates them. " +
-            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live; the user must follow the on-screen instruction) | undo. " +
+            "action=start (optional symptom text, note = customer's words) | state | answer (problem, test, outcome from nextTests.outcomes) | measure (problem, test with byApp=true: the app measures it live and the tablet tells the user what to do, one step at a time, in big text and by voice) | undo. " +
+            "start and measure wait for the user (switch the key on, start the engine, press the pedal). pending=true means they are still doing it: say what it is waiting for and call again with the same arguments. " +
             "If a part was already replaced, answer with test='swap:<causes.key>' and outcome=same (no change) or fixed. " +
             "Ask the user to do manual checks one at a time, then send the outcome with answer. You may disagree with the ranking: say why, using the values.",
             Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
@@ -441,8 +444,11 @@ object DiagnosticTools {
                 mapOf("id" to p.id, "name" to p.name, "unit" to p.unit) + runCatching { mapOf("value" to Math.round(p.read(elm()) * 1000) / 1000.0) }.getOrElse { mapOf("error" to it.message) } } })
 
         reg.add(ToolSpec("battery_test", "배터리·시동·충전 시험",
-            "Record adapter voltage for N seconds (default 15). Ask the user to start with the engine OFF and crank the engine a few seconds after the tool starts. Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements. Sends nothing to the car.",
-            Schema.obj("seconds" to Schema.int("Recording length in seconds", 5, 30))) { a ->
+            "Battery, starter and charging test. The tablet itself tells the user what to do, one step at a time, in big text and by voice (switch the engine off, wait, start it NOW, leave it idling), and moves on when it sees them do it in the voltage and RPM, so do not count seconds for them: just tell them to sit in the driver's seat and follow the tablet. " +
+            "Returns resting voltage, minimum cranking voltage, cranking time and charging voltage with judgements, or why it could not finish. Returns pending=true when the user is still getting ready: call it again to get the result. Sends nothing to the car. " +
+            "Without the tablet screen it only records for N seconds.",
+            Schema.obj("seconds" to Schema.int("Only without the tablet screen: recording length in seconds", 5, 30))) { a ->
+            host.batteryTest()?.let { return@ToolSpec it }
             val secs = ((a["seconds"] as? Number)?.toDouble() ?: 15.0).coerceIn(5.0, 30.0)
             dev.semanti.scan.core.obd.BatteryTest.analyze(dev.semanti.scan.core.obd.BatteryTest.record(elm(), secs)).toMap() })
 
@@ -568,8 +574,8 @@ object DiagnosticTools {
 
         reg.add(ToolSpec("guided_capture", "안내 녹음 (시동·공회전·주행 소리/떨림)",
             "Use this for noise, shake or vibration complaints (e.g. 'shakes when starting'). It shows the user step-by-step instructions on the tablet " +
-            "(where to place the device, what to do and when, with big on-screen cues like 'start the engine now'), waits until they press start, then records sound, " +
-            "accelerometer vibration and live RPM together and returns the analysis. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
+            "(where to place the device) and waits until they press start. Then the tablet says what to do and when ('start the engine now', 'raise it slowly to 2,500 rpm'), waits until it sees or hears them do it, and records sound, " +
+            "accelerometer vibration and live RPM together. Do not count seconds for them. Returns pending=true when the user is still getting ready: call it again with the same situation to get the result. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
             "Add 'extra_steps' for car-specific advice (short Korean sentences). drive/brake need a passenger to hold the tablet. Returns cancelled=true if the user cancels.",
             Schema.obj("situation" to Schema.str("start / idle / rev / drive / brake / steering / custom", dev.semanti.scan.core.nvh.GuidePresets.SITUATIONS),
                 "extra_steps" to Schema.strList("Extra instructions to show (Korean, short)"),

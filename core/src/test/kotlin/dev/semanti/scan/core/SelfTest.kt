@@ -575,7 +575,7 @@ object SelfTest {
             val noStart = dev.semanti.scan.core.nvh.StartAnalysis.analyze(tr(1000 to 200, 1500 to 210, 2000 to 190, 2500 to 200))
             check("시동 분석: 안 걸림", noStart["ok"] == false && noStart["note"].toString().contains("안 걸렸어요"))
             val g = dev.semanti.scan.core.nvh.GuidePresets.build("start", listOf("세타2 엔진이면 시동 직후 엔진 아래쪽 소리도 들어 보세요"))
-            check("안내 녹음: 시동 기본 안내·신호", g.cues.first().text.contains("시동") && g.vibration && g.steps.size == 4 && g.seconds in 2.0..10.0)
+            check("안내 녹음: 시동 기본 안내·신호", g.cues.first().text.contains("시동") && g.vibration && g.steps.size == 5 && g.seconds in 2.0..10.0)
             check("안내 녹음: 모르는 상황·주행은 동승자", dev.semanti.scan.core.nvh.GuidePresets.build("what").situation == "custom" && dev.semanti.scan.core.nvh.GuidePresets.build("drive").needsHelper)
             if (S.simpleName == null) error("")
         }
@@ -999,6 +999,7 @@ object SelfTest {
         }
 
         SmartTest.run(::check)
+        CoachTest.run(::check)
         LegalTest.run(::check)
         TeslaTest.run(::check)
         println("== 글자를 흘리는 진단기"); noiseTests(::check)

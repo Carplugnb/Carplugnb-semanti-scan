@@ -152,8 +152,9 @@ object AppGraph {
         }
         override fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 안내 녹음을 할 수 있어요")
-            return GuidedCapture.run(req)
+            return LongTask.run("capture ${req.situation}") { GuidedCapture.run(req) }
         }
+        override fun batteryTest(): Map<String, Any?>? = if (TeslaRunner.active) null else BatteryRunner.forAi()
         override fun soundCompare(baseLabel: String?): Map<String, Any?>? {
             val base = soundProfiles.value.let { l -> if (baseLabel.isNullOrBlank()) l.maxByOrNull { it.at } else l.firstOrNull { it.label == baseLabel } } ?: return null
             val now = audio.lastProfile("방금 녹음") ?: return null
@@ -298,12 +299,16 @@ object AppGraph {
 
     /** 지금 붙은 차를 가리키는 값: 차대번호, 모르면 연결마다 다른 값. 앞 차에서 읽은 것을 이 차의 것으로 보여 주지 않는 데 써요 */
     val carKey = MutableStateFlow("")
+    /** 다른 차로 바뀔 때마다 늘어나요. 화면이 들고 있던 앞 차의 결과(배터리 시험, 제어기 사양 등)를 새로 시작하게 해요 */
+    val swaps = MutableStateFlow(0)
     /** 다른 차에 꽂았으면 앞 차의 결과를 비워요. 남겨 두면 앞 차의 고장코드로 이 차를 보거나 소거하게 돼요(진단 기록에는 남아 있어요) */
     private fun leaveOldCar(e: ElmConnection, vin: String?) {
         val r = lastReport.value
         // 차대번호를 견줄 수 없으면 오래된 결과만 비워요(같은 차에 다시 붙은 것일 수 있어서)
         if (r != null && (if (vin != null && r.vin != null) vin != r.vin else System.currentTimeMillis() - r.startedAt > 20 * 60_000)) lastReport.value = null
-        DiagRunner.leaveOldCar(vin, sure = vin != null && dev.semanti.scan.core.vehicle.VinReader.valid(carKey.value) && carKey.value != vin)
+        val other = vin != null && dev.semanti.scan.core.vehicle.VinReader.valid(carKey.value) && carKey.value != vin
+        if (other) { BatteryRunner.reset(); swaps.update { it + 1 }; dev.semanti.scan.ui.Ui.snack("다른 차에 꽂혔어요. 앞 차의 결과는 '진단 기록'에 있어요") }
+        DiagRunner.leaveOldCar(vin, sure = other)
         carKey.value = vin ?: "link" + System.identityHashCode(e)
     }
 
@@ -326,6 +331,30 @@ object AppGraph {
             // 어댑터 맞춤 화면에 남아 있던 '통신하지 못했어요'도 바로잡아요
             conn.update { c -> c.copy(steps = c.steps.map { s -> when (s.index) { 6 -> s.copy(detail = e.protocol.label, state = CalibrationStep.State.OK); 7 -> if (c.vin != null) s.copy(detail = c.vin, state = CalibrationStep.State.OK) else s; else -> s } }) }
         } finally { conn.update { it.copy(busy = null) } }
+    }
+
+    /**
+     * 차가 답하지 않으면 키를 켜 달라고 하고, 켜면 저절로 이어 가요. 알려 주고 그만두면 켜고 와서 다시 눌러야 해요.
+     * [waitS]초를 기다려도 안 켜면 [ensureCar] 처럼 까닭을 말하고 그만둬요. 처음에 답하던 차도 그사이 키를 껐을 수 있어서 한 번 물어봐요.
+     * @param say 할 일 한마디 · @param skip 차 없이도 할 수 있는 일이면 건너뛰는 단추
+     */
+    fun wakeCar(e: ElmConnection, title: String, say: String = "키를 켜 주세요", seat: String = "wake", waitS: Int = 60, skip: String? = null, stopped: () -> Boolean = { false }) {
+        // 상용차는 통신을 찾는 데만 수십 초가 걸리고, 듣기만 하는 연결은 물어볼 수 없어요
+        if (e.listenOnly || Volts.truck) { ensureCar(e); return }
+        fun up() = if (knownCar === e) runCatching { e.answers() }.getOrDefault(false) else runCatching { ensureCar(e) }.isSuccess
+        if (up()) return
+        if (dev.semanti.scan.core.vehicle.Support.limit(currentVehicle.value) != null) error(noAnswer())   // 원래 답하지 않는 차예요
+        var quit = false; val ses = Guiding.open(title, seat, stop = { quit = true }, skip = { quit = true })
+        try {
+            val end = System.currentTimeMillis() + waitS * 1000L
+            while (System.currentTimeMillis() < end && !quit && !stopped()) {
+                if (e.dead) error("진단기와 연결이 끊겼어요. 다시 연결하고 해 주세요")
+                ses.show(dev.semanti.scan.core.diag.Guide(listOf("키 켜기", "차에서 읽기"), 0, say, "차가 아직 답하지 않아요. 켜면 저절로 이어서 읽어요. ${dev.semanti.scan.core.diag.Coach.KEY}", act = true, key = "wake", skip = skip))
+                if (up()) { conn.update { it.copy(error = null) }; return }
+                Thread.sleep(300)
+            }
+        } finally { ses.close() }
+        conn.update { it.copy(error = noAnswer()) }; error(noAnswer())
     }
 
     /** 차가 답하지 않을 때 할 말. 고른 차가 원래 안 되는 차면 그 까닭도 */
@@ -462,7 +491,7 @@ object AppGraph {
     /** 새로 고르는 차에 붙일 차대번호: 지금 꽂혀 있는 차의 것이나, 아직 어느 차에도 안 붙은 직접 넣은 것. 떠난 차의 것을 붙이면 앞 차의 기록을 다음 차로 덮어쓰게 돼요 */
     fun vinHere(): String = conn.value.let { c -> c.vin?.takeIf { v -> c.connected || c.vinSource == TYPED && vehicles.value.none { it.vin == v } } }.orEmpty()
 
-    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false; Driving.reset() }
+    fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); Guiding.halt(); close(); lost = false; Driving.reset() }
     private fun close() { TeslaRunner.detach(); elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
 
     /** 현장 기록 보내기에 붙는 상황 정보(비밀번호·API 키·차량번호·메모는 넣지 않아요) */
@@ -667,9 +696,13 @@ object AppGraph {
         if (!keepConnection && (truck != Volts.truck || hop)) {
             // 승용차 ↔ 24V 상용차 ↔ 테슬라로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
             val linked = elm != null; if (linked) disconnect(); if (hop) TeslaRunner.reset()
-            Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true)
+            Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true); BatteryRunner.reset(); swaps.update { it + 1 }
             if (linked) kotlin.concurrent.thread(name = "reconnect") { connect(false) }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
+        // 앞 차에 붙어 있는 채로 다른 차를 골랐어요. 고른 차는 지금 꽂혀 있지 않으니 연결을 놓아서, 앞 차에서 읽은 것이 고른 차의 기록에 남지 않게 해요
+        // (데모 차는 여러 차종을 둘러보는 것이라 그대로 둬요)
+        val here = conn.value.let { c -> c.vin?.takeIf { c.connected && c.vinSource != TYPED && c.vinSource != FROM_RECORD } }
+        if (!keepConnection && !hop && elm != null && here != null && r.vin != here && before?.id != r.id && (demoCar == null || demoVin != null)) { disconnect(); dev.semanti.scan.ui.Ui.snack("앞 차와의 연결을 끊었어요. 이 차에 꽂고 연결해 주세요") }
         if (before != null && before.id != r.id) freshCar()
         if (r.model.isNotBlank()) settings.vehicleModel = r.model
         r.displacementL?.let { settings.displacementL = it.toString() }
@@ -683,7 +716,7 @@ object AppGraph {
             // 꽂기 전에 다음 차를 고른 거예요. 앞 차의 차대번호·고장코드·읽은 값을 이 차의 것으로 보이지 않게 해요(앞 차의 결과는 진단 기록에 남아 있어요)
             if (elm == null) {
                 conn.update { it.copy(vin = r.vin.ifBlank { null }, vinSource = if (r.vin.isBlank()) null else FROM_RECORD, modelYear = r.year) }
-                if (before != null && before.id != r.id && (r.vin.isBlank() || r.vin != before.vin)) { lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true); carKey.value = "pick" + r.id }
+                if (before != null && before.id != r.id && (r.vin.isBlank() || r.vin != before.vin)) { lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true); carKey.value = "pick" + r.id; BatteryRunner.reset(); swaps.update { it + 1 } }
             }
         }
         elm?.let { knowUnits(it) }

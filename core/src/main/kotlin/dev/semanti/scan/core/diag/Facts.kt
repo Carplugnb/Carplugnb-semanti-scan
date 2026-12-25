@@ -117,7 +117,7 @@ object Collector {
      * @param scan 전체 검색을 앱이 대신 할 때(진행 표시·기록 저장 포함). null 이면 직접 해요
      */
     fun collect(elm: ElmConnection, report: ScanReport?, vehicle: String = "", displacementL: Double? = null, mileageKm: Int? = null, symptom: String? = null, note: String = "",
-                seconds: Double = 8.0, stop: () -> Boolean = { false }, scan: (() -> ScanReport)? = null, onStep: (Step) -> Unit = {}): Facts {
+                seconds: Double = 8.0, stop: () -> Boolean = { false }, scan: (() -> ScanReport)? = null, waitS: Int = 0, skip: () -> Boolean = { false }, onGuide: (Guide?) -> Unit = {}, onStep: (Step) -> Unit = {}): Facts {
         val o = ObdService(elm)
         fun <T> step(id: String, block: () -> Pair<T, String>): T? {
             val title = PLAN.first { it.first == id }.second
@@ -140,6 +140,10 @@ object Collector {
         }
         var idle: Map<String, Stat> = emptyMap(); var findings: List<SensorDiagnosis.Finding> = emptyList(); var secs = 0.0
         if (stop()) onStep(Step("sensors", "센서 값", State.SKIP, SKIPPED)) else step("sensors") {
+            // 엔진이 멈춰 있으면 센서 값 대부분은 판정할 수 없어요. 시동이 안 걸리는 증상이 아니면 걸어 달라고 하고 기다려요
+            if (waitS > 0 && symptom !in Coach.NO_START) try {
+                Coach.running(elm, guess.kind, waitS, "센서 값은 시동이 걸려 있어야 판정할 수 있어요.", "그대로 두고 센서 읽기", stop, skip) { g -> onGuide(g); onStep(Step("sensors", "센서 값", State.RUN, if (g.act) "시동을 기다리는 중" else "가라앉기를 기다리는 중")) }
+            } finally { onGuide(null) }
             val defs = sensorDefs(o, guess.kind)
             val (s, sec) = sample(o, defs, seconds, stop) { p -> onStep(Step("sensors", "센서 값", State.RUN, "${(p * 100).toInt().coerceAtMost(100)}%")) }
             secs = sec; idle = s.mapNotNull { (k, v) -> Stat.of(v)?.let { k to it } }.toMap()

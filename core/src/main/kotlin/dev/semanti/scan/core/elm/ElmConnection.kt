@@ -416,6 +416,15 @@ class ElmConnection(
         hit
     }
 
+    /** 아까 답하던 차가 지금도 답하는지(그사이 키를 껐는지). 찾아 둔 통신 방식은 그대로 두고 물어만 봐요. 표준 OBD 를 안 하는 차는 제어기에 직접 물어요 */
+    fun answers(units: List<Int> = UNITS): Boolean = lock.withLock {
+        if (busUnknown) return@withLock findCar()
+        for (i in 0 until 2) if (runCatching { useFunctionalAddressing(); request("0100").second.isNotEmpty() }.getOrDefault(false)) return@withLock true
+        if (!protocol.isCan || protocol.is29bit || !profile.extendedDiagnostics) return@withLock false
+        units.any { tx -> runCatching { val rx = "%03X".format(tx + 8); setHeader("%03X".format(tx)); setRxFilter(rx); request("3E00").second.any { it.source.equals(rx, true) } }.getOrDefault(false) }
+            .also { runCatching { useFunctionalAddressing() } }
+    }
+
     /** 통신 방식 번호(ATDPN)를 제대로 안 알려 주는 어댑터: 응답 머리글 모양으로 알아봐요 */
     private fun guessBus(lines: List<String>) {
         if (!busUnknown) return

@@ -35,6 +35,11 @@ object Trip {
         }
     }
 
+    /** 아직 안 해 본 상황 가운데 다음에 할 것. 달리는 동안에는 화면을 못 보니 말로도 알려 줘요. 다 해 봤으면 null */
+    fun next(covered: List<Pair<String, Boolean>>): String? = when (covered.firstOrNull { !it.second }?.first) {
+        "공회전" -> "시동을 건 채 20초쯤 그대로 서 있어 주세요"; "시내" -> "이제 평소처럼 1분쯤 달려 주세요"
+        "고속" -> "빠른 길이 있으면 시속 80 넘게 30초쯤 달려 주세요. 제한 속도는 지켜 주세요"; "힘껏 가속" -> "앞이 트인 안전한 곳에서 한 번 힘 있게 가속해 주세요"; else -> null }
+
     /** 시운전 동안 볼 값. 앞의 것은 매번, 뒤의 것은 가끔 읽어요 */
     fun fast(k: EngineKind) = if (k == EngineKind.DIESEL) listOf("rpm", "speed", "load", "ecu_voltage", "map", "rail_cmd", "rail_act", "frp", "boost_cmd", "boost_act", "oil_press", "air_brake1", "air_brake2")
         else if (k == EngineKind.EV) listOf("speed", "ecu_voltage") else listOf("rpm", "speed", "load", "stft1", "map", "ecu_voltage")
@@ -79,7 +84,7 @@ class TripWatch(private val kind: EngineKind) {
     var maxSpeed = 0.0; private set
     /** 어떤 상황까지 달려 봤는지. 안 해 본 상황은 이상이 없다고 말할 수 없어요 */
     private val seen = LinkedHashMap<String, Double>()
-    fun covered(): List<Pair<String, Boolean>> = listOf("공회전" to 20.0, "시내" to 60.0, "고속" to 30.0, "힘껏 가속" to 5.0).map { (k, need) -> k to ((seen[k] ?: 0.0) >= need) }
+    fun covered(): List<Pair<String, Boolean>> = (if (kind == EngineKind.EV) listOf("시내" to 60.0, "고속" to 30.0) else listOf("공회전" to 20.0, "시내" to 60.0, "고속" to 30.0, "힘껏 가속" to 5.0)).map { (k, need) -> k to ((seen[k] ?: 0.0) >= need) }
 
     private fun f0(v: Double) = "%.0f".format(v)
     private fun cond(): String = listOfNotNull(last["speed"]?.let { "${f0(it)}km/h" }, last["rpm"]?.takeIf { kind != EngineKind.EV }?.let { "${f0(it)}rpm" }, last["load"]?.let { "부하 ${f0(it)}%" }, last["coolant"]?.let { "냉각수 ${f0(it)}℃" }).joinToString(" · ")

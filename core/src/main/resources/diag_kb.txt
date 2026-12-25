@@ -1769,11 +1769,11 @@ trim_2500 | 2500rpm 에서 연료 보정 비교 | 1 | lean,rich,misfire,maf,cat,
 > richidle = 공회전에서만 농후해요 | purge:1.4 injleak:1.6 pcv:1.2 railreg:-0.6
 > richall = 회전수를 올려도 농후해요 | railreg:1.4 maf:1.2 o2f:0.6 purge:-0.8
 > ok = 두 구간 모두 정상이에요 | vleak:-1.4 pcv:-1 lpump:-1.2 maf:-1 ffilter:-1 injleak:-1.2 purge:-1
-charge_load | 전기를 켜고 충전 전압 재기 | 1 | volt,overv,s_battery,s_stall,ldc,can,ecu | - rpm=600-3500 hold=8 | 시동을 켠 채 전조등·열선·송풍기를 최대로 켜 주세요. 앱이 전압을 재요
+charge_load | 전기를 켜고 충전 전압 재기 | 1 | volt,overv,s_battery,s_stall,ldc,can,ecu | - rpm=600-3500 hold=8 | 시동을 건 채로 해요. 앱이 말하면 전조등·열선·송풍기를 최대로 켜 주세요. 켜진 채로 충전 전압을 재요
 > bad = 충전 전압이 낮아요 | alt:2.6 belt:1.4 ground:0.8 ibs:0.6 hvsupply:2.4 parasit:-1 batt:-0.6
 > high = 충전 전압이 너무 높아요 | alt:3.4
 > ok = 충전은 정상이에요 | alt:-3 belt:-1.8 hvsupply:-2.6 ibs:-0.8 batt:0.8 parasit:0.8
-crank_volt | 시동 걸 때 전압 재기 | 1 | volt,s_nocrank,s_hardstart,s_battery,s_startshake,s_nostart,abs,mdps,ecu,epb,ldc | - special=crank | 시동을 끈 상태에서 시작해요. 측정이 시작되면 3초 뒤 시동을 걸어 주세요
+crank_volt | 시동 걸 때 전압 재기 | 1 | volt,s_nocrank,s_hardstart,s_battery,s_startshake,s_nostart,abs,mdps,ecu,epb,ldc | - special=crank | 시동을 거는 동안 배터리 전압이 얼마나 떨어지는지 봐요. 앱이 말하면 시동을 끄고, 다시 말하면 걸어 주세요. 걸 때까지 기다려요
 > bad = 크랭킹 전압이 뚝 떨어져요 | batt:2.4 ground:1 starter:0.6
 > weak = 조금 약해요 | batt:1 ground:0.4
 > ok = 배터리·시동 전압은 좋아요 | batt:-2.4 ground:-1.6 starter:-0.6
@@ -1782,7 +1782,7 @@ misfire_now | 실화 수 다시 재기 | 1 | misfire,coilckt,injckt,s_idleshake 
 > one = 한 실린더에서만 계속 늘어요 | coil:0.8 plug:0.7 inj:0.6 comp:0.4 vleak:-0.8 lpump:-1
 > many = 여러 실린더에서 늘어요 | vleak:0.8 lpump:0.8 egro:0.4 purge:0.4 coil:-0.6 comp:-0.4
 > none = 지금은 실화가 없어요 | coilw:0.5 plug:-0.3 comp:-1.2
-throttle_sweep | 페달 천천히 밟아 보기 | 1 | etc,pedal,s_lowpower,s_stall | - special=sweep | 시동을 끄고 IG ON 만 하세요. 측정이 시작되면 가속 페달을 끝까지 천천히 밟았다가 떼 주세요
+throttle_sweep | 페달 천천히 밟아 보기 | 1 | etc,pedal,s_lowpower,s_stall | - special=sweep | 시동을 끄고 키만 켠 채로 해요. 앱이 말하면 가속 페달을 끝까지 천천히 밟았다가 떼 주세요
 > gap = 중간에 값이 튀거나 끊겨요 | _sensor:2 etc:1.4 _wire:1.4
 > stuck = 페달은 움직이는데 스로틀이 안 따라와요 | etc:2.6 thr:0.8 _wire:0.6
 > ok = 매끄럽게 따라와요 | etc:-1.8 _sensor:-1.6 _wire:-0.5
@@ -1800,7 +1800,7 @@ dpf_2500 | 회전수를 올려 DPF 차압 보기 | 1 | dpf,dpfs,s_lowpower,s_fue
 > zero = 회전수를 올려도 0 근처예요 | dpfs:2.2 dpfclog:-1 dpfash:-1
 sensor_again | 센서 다시 재기(10초) | 1 | thermo,ect,lean,rich,s_idleshake,s_fuel,raillowd | - special=resample | 공회전으로 두면 앱이 센서를 다시 재고 근거를 새로 계산해요
 > done = 새 값으로 다시 계산했어요 |
-listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 화면 안내대로 두고 시동을 걸면 소리·떨림·회전수를 같이 재요
+listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 기기를 안내된 곳에 두고, 앱이 말할 때 시동을 걸면 소리·떨림·회전수를 같이 재요
 > long = 크랭킹이 길어요 | batt:0.8 lpump:0.8 injleak:0.6 glow:0.8 fair:0.5 mount:-0.6
 > swing = 걸린 뒤 회전수가 출렁여요 | plug:0.8 coil:0.7 inj:0.7 injleak:0.7 thr:0.5 mount:-0.8
 > body = 회전수는 고른데 떨림만 커요 | mount:2.4 coil:-0.8 plug:-0.8 inj:-0.8

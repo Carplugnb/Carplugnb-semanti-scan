@@ -55,7 +55,7 @@ object TripRunner {
     fun finish() { stop = true }
 
     private fun drive() {
-        val e = AppGraph.link(); AppGraph.ensureCar(e)
+        val e = AppGraph.link(); AppGraph.wakeCar(e, "시운전 감시", "시동을 걸어 주세요", waitS = 90, stopped = { stop })
         val o = ObdService(e); val kind = o.engineGuess().kind; val live = runCatching { o.liveDefs() }.getOrElse { emptyList() }.map { it.key }.toSet()
         val defs = (Trip.fast(kind) + Trip.slow(kind)).distinct().filter { live.isEmpty() || it in live }.mapNotNull { Pids.find(it) }
         if (defs.none { it.key == "rpm" || it.key == "speed" }) error("이 차는 달리는 동안 볼 값(회전수·속도)을 보내지 않아요")
@@ -65,6 +65,7 @@ object TripRunner {
         val w = TripWatch(kind); val pace = PidPace(); val t0 = System.currentTimeMillis(); var shown = 0L; var silent = 0; var nextMiss = 25.0; var nextCode = 20.0; var hurt = e.hurts
         AppGraph.demoCar?.demoDrive = true
         if (counts) w.misfire(0.0, misses(o))
+        var told = -1
         while (!stop) {
             val link = AppGraph.elm
             if (link == null || link.dead) { state.update { it.copy(waiting = "진단기와 연결이 끊겨서 다시 붙이는 중이에요") }; runCatching { AppGraph.connect(false) }; if (AppGraph.elm == null) nap(2_000); continue }
@@ -83,7 +84,9 @@ object TripRunner {
                 codes(x)?.let { twice -> val real = fresh.filter { it in twice }; if (real.isNotEmpty()) { known = was + real; w.codes(t, real)?.let { got += it } } } } } }
             got.filter { it.times == 1 }.forEach { alert(it) }
             if (System.currentTimeMillis() - shown > 250 || got.isNotEmpty()) { shown = System.currentTimeMillis()
-                state.update { it.copy(waiting = null, seconds = t, km = w.distanceKm, speed = m["speed"]?.toInt() ?: it.speed, rpm = m["rpm"]?.toInt() ?: it.rpm, events = w.events, covered = w.covered()) } }
+                state.update { it.copy(waiting = null, seconds = t, km = w.distanceKm, speed = m["speed"]?.toInt() ?: it.speed, rpm = m["rpm"]?.toInt() ?: it.rpm, events = w.events, covered = w.covered()) }
+                // 다음에 할 것을 한 번씩만. 이상을 알리는 말과 겹치면 다음 차례에 해요
+                val c = w.covered(); val n = c.count { it.second }; if (n != told && got.isEmpty() && !Voice.state.value.speaking) { val next = Trip.next(c); if (AppGraph.settings.tripVoice == "1") Voice.tell(if (next == null) "볼 것은 다 봤어요. 끝낼 때까지 계속 지켜볼게요" else (if (told < 0) "지켜보고 있어요. " else "됐어요. ") + next); told = n } }
         }
         if (w.seconds > 5) save(Saved(System.currentTimeMillis(), carName(), AppGraph.conn.value.vin, w.seconds, w.distanceKm, w.covered(), w.events))
         state.update { it.copy(seconds = w.seconds, km = w.distanceKm, events = w.events, covered = w.covered()) }
@@ -100,7 +103,7 @@ object TripRunner {
     private fun alert(e: TripEvent) {
         FieldLog.event("시운전", "잡음: ${e.title} ${e.value} (${e.cond})")
         runCatching { AppGraph.app.getSystemService(android.os.Vibrator::class.java)?.vibrate(android.os.VibrationEffect.createOneShot(if (e.severe) 500 else 200, 200)) }
-        if (AppGraph.settings.tripVoice == "1") Voice.say(e.title + (if (e.severe) ". 안전한 곳에서 확인하세요" else ""))
+        if (AppGraph.settings.tripVoice == "1") Voice.tell(e.title + (if (e.severe) ". 안전한 곳에서 확인하세요" else ""))
         else runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 90).let { t -> t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300); Thread { Thread.sleep(600); t.release() }.start() } }
     }
 }

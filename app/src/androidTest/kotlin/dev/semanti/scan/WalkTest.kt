@@ -92,7 +92,7 @@ class WalkTest : Hand() {
     @Test fun b03_symptomStart() {
         scanned(); ui { DiagRunner.reset() }; tap("AI 진단"); type("미션 스베루 나요"); see("변속할 때 울컥거리거나 미끄러져요' 로 볼게요"); type("아침에 시동 걸 때 덜덜 떨려요"); see("시동 걸 때 떨려요' 로 볼게요"); tap("이 증상으로 진단"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
         assertTrue(DiagRunner.state.value.session!!.problems.any { p -> p.families.any { it.id == "s_startshake" } }); see("손님 말"); key("손님 설명"); see("손님에게 보낼 설명"); back()
-        key("새 진단"); see("다시 검색하고 진단"); key("AI 바꾸기"); see("쓸 AI"); back(); see("손님 말")
+        gone("손님에게 보낼 설명"); key("새 진단"); see("다시 검색하고 진단"); key("AI 바꾸기"); see("쓸 AI"); back(); see("손님 말")
     }
 
     /** 이미 바꾼 부품: 물어보다가 말해도, 원인을 펼쳐서 눌러도 순위에 반영돼요 */
@@ -140,9 +140,18 @@ class WalkTest : Hand() {
             freshCar(); ui { DiagRunner.reset() }; DiagRunner.start(symptom = symptom); until("$symptom 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600)
             val v = DiagRunner.state.value.view!!; val t = v.tests.firstOrNull { it.test.id == id }; if (symptom == "s_nostart") assertTrue("$id 시험을 권하지 않아요: ${v.tests.map { it.test.id }}", t != null)
             val test = t?.test ?: dev.semanti.scan.core.diag.Kb.default.test(id)!!; val title = t?.title ?: test.title; DiagRunner.measure(test, title); see(title)
-            until("$id 재기", 90_000, { DiagRunner.state.value.measuring?.let { it.fail ?: it.live } }) { DiagRunner.state.value.measuring == null }; assertEquals(want, DiagRunner.state.value.view!!.done.last().second.key)
+            until("$id 재기", 90_000, { DiagRunner.state.value.measuring?.let { it.fail ?: Guiding.now.value?.guide } }) { DiagRunner.state.value.measuring == null }; assertEquals(want, DiagRunner.state.value.view!!.done.last().second.key)
         }
-        try { measured("s_nostart", "crank_rpm", "ok"); measured("s_lowpower", "koeo_map", "ok") } finally { ui { DiagRunner.reset() } }
+        try { measured("s_nostart", "crank_rpm", "ok"); measured("s_lowpower", "koeo_map", "ok"); measured("s_lowpower", "throttle_sweep", "ok"); measured("s_battery", "crank_volt", "ok") } finally { ui { DiagRunner.reset() } }
+    }
+
+    /** 시동이 꺼진 채 진단을 누르면 센서를 읽을 차례에 걸어 달라고 해요. 걸면 이어서 읽고, 안 걸고 볼 수도 있어요 */
+    @Test fun b11_askToStart() {
+        scanned(); val off = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; fun done() = DiagRunner.state.value.phase == DiagRunner.Phase.RESULT
+        try {
+            ui { DiagRunner.reset(); Ui.openAi() }; AppGraph.demoCar!!.demoEngine = off; DiagRunner.start(); see("시동을 걸어 주세요", 40_000); until("시동을 걸고 진단", 60_000) { done() }; assertTrue("시동을 건 뒤의 값이 아니에요", DiagRunner.state.value.session!!.facts.running)
+            Guiding.demoHands = false; ui { DiagRunner.reset() }; AppGraph.demoCar!!.demoEngine = off; DiagRunner.start(); tap("시동 없이 보기", 40_000); until("시동 없이 진단", 40_000) { done() }; assertTrue("끈 채로 읽지 않았어요", !DiagRunner.state.value.session!!.facts.running)
+        } finally { Guiding.demoHands = true; AppGraph.demoCar?.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.RUN; ui { DiagRunner.reset() } }
     }
 
     // ── 시운전 감시 ──
@@ -181,7 +190,8 @@ class WalkTest : Hand() {
         ui { Ui.goHome(); Ui.openLive() }; Thread.sleep(500); key("저장데이터"); see("저장데이터 분석"); tapHas("기아_"); see("를 열었어요"); assertTrue(LiveState.paused); key("시작"); ui { LiveState.group = null; LiveState.selected = listOf("rpm", "coolant") }
     }
 
-    @Test fun c03_sensorDiagnosis() { freshCar(); ui { Ui.openLive() }; Thread.sleep(800); key("센서 진단(10초)"); see("센서 진단 결과", 30_000); tap("닫기") }
+    @Test fun c03_sensorDiagnosis() { freshCar(); ui { Ui.openLive() }; Thread.sleep(800); key("센서 진단(10초)"); see("그대로 두세요"); see("센서 진단 결과", 30_000); tap("닫기")
+        AppGraph.demoCar!!.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; key("센서 진단(10초)"); see("시동을 걸어 주세요"); see("센서 진단 결과", 40_000); tap("닫기") }
 
     // ── OBD-II · 배터리 · 소리 ──
 
@@ -189,7 +199,19 @@ class WalkTest : Hand() {
         freshCar(); tap("OBD-II"); see("떨어질 수 있어요", 15_000); tap("자기진단"); see("실화"); tap("고장상황"); see("그때 값", 15_000); tap("온보드 시험"); see("촉매", 20_000); key("불합격만"); see("불합격한 시험이 없어요"); tap("차량 정보"); see("보정 ID", 15_000)
     }
 
-    @Test fun d02_battery() { freshCar(); tool("battery"); see("진단 단자 전압"); key("15초 동안"); key("25초 동안"); key("측정 시작"); see("크랭킹", 25_000); see("판정") }
+    /** 할 일이 차례대로, 한 번씩, 제때 나오는지. 데모 차의 손은 안내에만 반응해서 하나라도 빠지면 끝나지 않아요 */
+    @Test fun d02_battery() {
+        freshCar(); tool("battery"); see("진단 단자 전압"); Guiding.spoken.clear(); key("측정 시작"); see("시동을 꺼 주세요"); see("지금 시동을 거세요", 25_000); see("크랭킹 최저 전압", 40_000); see("판정")
+        assertEquals(listOf("시동을 꺼 주세요", "그대로 두세요. 아직 걸지 않아요", "지금 시동을 거세요", "걸렸어요. 그대로 두세요", "다 쟀어요"), Guiding.spoken.toList())
+        // 다른 화면으로 가도 안내가 따라오고, 거기서도 멈출 수 있어요
+        try { Guiding.demoHands = false; key("측정 시작"); see("시동을 꺼 주세요"); ui { Ui.goHome() }; see("배터리 · 시동 시험"); see("시동을 꺼 주세요"); tap("멈추기"); until("멈추기", 8000) { !BatteryRunner.state.value.running && !Guiding.busy } } finally { Guiding.demoHands = true }
+    }
+
+    /** AI 가 시킨 시험: 어느 화면을 보고 있든 할 일이 떠요. 결과는 AI 에게 돌아가고 배터리 화면에도 남아요 */
+    @Test fun d04_batteryByAi() {
+        freshCar(); home(); var r: dev.semanti.scan.core.tools.ToolResult? = null; val job = kotlin.concurrent.thread { r = AppGraph.tools.call("battery_test", emptyMap()) }
+        see("지금 시동을 거세요", 25_000); job.join(60_000); assertTrue("AI 에게 간 결과: $r", r != null && !r!!.isError && "크랭킹 최저 전압" in r!!.text); tool("battery"); see("크랭킹 최저 전압")
+    }
 
     @Test fun d03_soundAndVibration() {
         freshCar(); tool("nvh:2"); val can = AppGraph.vibration.info()["available"] == true; if (can) { key("8초"); key("15초"); key("진동 재기"); until("진동 재기", 25_000) { has("측정 조건") || has("못") } }
@@ -396,11 +418,14 @@ class WalkTest : Hand() {
         AppGraph.demoKeyOff = true; AppGraph.lastReport.value = null
         try {
             AppGraph.disconnect(); AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.connect(false); assertTrue("진단기 연결", AppGraph.conn.value.connected); home(); see("차가 답하지 않아요"); see("다시 찾기")
-            tap("고장코드 검색"); until("답이 없다고 알려 주기", 40_000) { ScanRunner.state.value.error != null }; see("차가 답하지 않아요"); assertEquals("답이 없던 검색은 결과로 남기지 않아요", null, AppGraph.lastReport.value)
+            // 키를 켜 달라고 하고 기다려요. 멈추면 까닭을 말하고, 결과로 남기지 않아요
+            Guiding.demoHands = false; tap("고장코드 검색"); see("키를 켜 주세요", 40_000); tap("멈추기"); until("답이 없다고 알려 주기", 40_000) { ScanRunner.state.value.error != null }; see("차가 답하지 않아요"); assertEquals("답이 없던 검색은 결과로 남기지 않아요", null, AppGraph.lastReport.value)
             tool("obd"); see("차가 답하지 않아요"); ui { LiveState.data.clear(); Ui.goHome(); Ui.openLive() }; see("차가 답하지 않아요")
             AppGraph.demoCar!!.ignition = true
             until("키를 켠 뒤 저절로 값이 나오기", 40_000) { LiveState.data["rpm"]?.isNotEmpty() == true }; assertTrue("차대번호까지 이어서 읽기", AppGraph.conn.value.vin != null); home(); until("알림 닫기", 5000) { !has("차가 답하지 않아요") }
             tap("고장코드 검색"); until("키를 켠 뒤 검색", 60_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }; assertTrue("ABS·에어백까지 찾기", AppGraph.lastReport.value!!.systems.count { it.state.answered } >= 7)
+            // 붙은 뒤에 키를 껐어도: 켜 달라고 하고, 켜면 다시 누르지 않아도 이어서 검색해요
+            AppGraph.demoCar!!.ignition = false; AppGraph.lastReport.value = null; Guiding.demoHands = true; ScanRunner.start(ScanRunner.Request()); see("키를 켜 주세요", 40_000); until("켜자마자 이어서 검색", 90_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }
         } finally { AppGraph.demoKeyOff = false; freshCar(); AppGraph.lastReport.value = null }
     }
 
@@ -410,12 +435,24 @@ class WalkTest : Hand() {
         fun pull() { (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeElm327).unplugged = true }
         try {
             AppGraph.demoVin = "KMHL14JA5MA098765"; pull(); until("뽑힌 걸 알아채기", 20_000) { !AppGraph.conn.value.connected }; home(); see("진단기와 연결이 끊겼어요"); tap("다시 연결")
-            until("다른 차에 붙기", 40_000) { AppGraph.conn.value.let { it.connected && it.vin == AppGraph.demoVin && it.busy == null } }; assertEquals("앞 차의 결과가 남아 있어요", null, AppGraph.lastReport.value)
+            until("다른 차에 붙기", 40_000) { AppGraph.conn.value.let { it.connected && it.vin == AppGraph.demoVin && it.busy == null } }; see("다른 차에 꽂혔어요"); assertEquals("앞 차의 결과가 남아 있어요", null, AppGraph.lastReport.value)
             ui { Ui.goHome(); Ui.openScan(null, null) }; see("아직 검색한 적이 없어요"); tool("obd:4"); see("KMHL14JA5MA098765", 20_000)
             // 센서데이터를 보다가 끊기면 저절로 다시 붙어요
             ui { Ui.goHome(); Ui.openLive() }; until("값", 30_000) { LiveState.data["rpm"]?.isNotEmpty() == true }; pull(); val at = System.currentTimeMillis()
             until("저절로 다시 붙어 값이 이어지기", 50_000) { LiveState.lastValue > at + 1000 && AppGraph.conn.value.connected }
         } finally { AppGraph.demoVin = null; freshCar(); AppGraph.lastReport.value = null }
+    }
+
+    /** 떼고 나서 꽂기 전에 다음 차를 고르기: 앞 차의 사양 · 고장코드 · 차대번호가 남지 않고, 앞 차의 기록도 그대로예요 */
+    @Test fun t05_nextCar() {
+        scanned(); val car = AppGraph.currentVehicle.value!!; val vin = AppGraph.conn.value.vin!!; fun blanks() = spots(By.pkg(pkg).text("–")).size
+        tidy("t05_nextCar", { ui { AppGraph.applyVehicle(car) }; freshCar(); AppGraph.lastReport.value = null }) {
+            tool("ecuinfo"); see("읽은 항목"); val none = blanks(); key("전체 읽기"); until("시스템 사양 읽기", 60_000) { !has("읽는 중") && blanks() < none }
+            AppGraph.disconnect(); ui { dev.semanti.scan.ui.saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("walkN", vin = AppGraph.vinHere(), brand = car.brand, model = "모하비", year = 2012)) }
+            see("고장코드 검색을 한 번 하면"); until("앞 차의 사양 비우기", 5000, { blanks() }) { blanks() >= 2 }
+            ui { Ui.goHome(); Ui.openScan(null, null) }; see("아직 검색한 적이 없어요"); ui { Ui.goHome(); Ui.openSettings("car") }; see("모하비"); assertTrue("앞 차의 차대번호가 남아 있어요", !has(vin))
+            assertEquals("앞 차의 기록이 바뀌었어요", car.model, AppGraph.vehicles.value.first { it.vin == vin }.model)
+        }
     }
 
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */

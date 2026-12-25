@@ -52,7 +52,7 @@ object DiagRunner {
     /** 질문·답 한 줄. read = 답하려고 방금 차에서 읽은 값, go = 눌러서 갈 화면, notes = 답에 쓴 정비 수첩 제목 */
     data class Line(val mine: Boolean, val text: String, val read: ReadOut? = null, val go: Pair<String, String>? = null, val model: String = "", val odd: List<String> = emptyList(), val seconds: Double = 0.0, val notes: List<String> = emptyList(),
                     /** 물을 때 같이 보여 준 사진 */ val photo: ByteArray? = null, /** 사진이 가리키는 확인 결과(시험 이름표 → 결과). 사람이 눌러야 답이 돼요 */ val pick: Triple<String, String, String>? = null)
-    data class Measuring(val problem: String, val test: DiagTest, val title: String, val live: Measure.Live? = null, val fail: String? = null)
+    data class Measuring(val problem: String, val test: DiagTest, val title: String, val fail: String? = null)
 
     data class State(
         val phase: Phase = Phase.IDLE, val steps: List<Collector.Step> = emptyList(), val scanStep: String = "", val scanFrac: Float = 0f,
@@ -72,6 +72,10 @@ object DiagRunner {
     /** 화면에 보여 준 마지막 문답(다른 화면에 다녀와도 다시 옮기지 않게) */
     @Volatile var shownLine: Line? = null
     @Volatile private var stop = false
+    /** 센서를 읽기 전에 시동이 걸리기를 기다리는 시간(초) */
+    private const val WAIT = 90
+    /** '시동 없이 보기'를 눌렀는지 */
+    @Volatile private var cold = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var agent: AgentLoop? = null; private var agentKey = ""
 
@@ -99,9 +103,13 @@ object DiagRunner {
     /** 차량 기록의 연료로 본 차 종류. 적혀 있지 않으면 마지막으로 읽어서 안 종류 */
     fun kindOf(v: dev.semanti.scan.core.vehicle.VehicleRecord?): EngineKind = EngineKind.ofFuel(v?.fuel) ?: EngineKind.current
 
+    /** 센서를 읽기 전에 시동이 꺼져 있으면 걸어 달라고 부탁하는 안내. 끝나면(null) 닫아요 */
+    private class Ask { private var ses: Guiding.Session? = null
+        fun show(g: dev.semanti.scan.core.diag.Guide?) { if (g == null) { ses?.close(); ses = null } else (ses ?: Guiding.open("AI 진단", "diag", stop = { skip() }, skip = { cold = true }).also { ses = it }).show(g) } }
+
     @Synchronized
     private fun startNow(symptom: String?, note: String, report: ScanReport?): DiagSession? {
-        stop = false
+        stop = false; cold = false
         val sym = symptom ?: note.takeIf { it.isNotBlank() }?.let { Router.symptomOf(it, kind = kindOf(AppGraph.currentVehicle.value))?.id }
         val id = System.currentTimeMillis()
         state.update { State(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }, chat = it.chat, id = id) }
@@ -114,7 +122,7 @@ object DiagRunner {
             if (TeslaRunner.active) return@runCatching tesla(car, km, sym, note, report)
             val e = runCatching { AppGraph.link() }.getOrNull()
             // 키를 끈 채 붙어 있으면 다시 찾아봐요. 그래도 답이 없으면 증상을 고른 때만 증상으로 이어 가요
-            if (e != null) runCatching { AppGraph.ensureCar(e) }.onFailure { if (sym == null && report == null) throw it }
+            if (e != null) runCatching { AppGraph.wakeCar(e, "AI 진단", if (sym in dev.semanti.scan.core.diag.Coach.NO_START) "키를 켜 주세요" else "키를 켜고 시동을 걸어 주세요", "diag", skip = "차 없이 보기".takeIf { sym != null || report != null }, stopped = { stop }) }.onFailure { if (sym == null && report == null) throw it }
             if (e == null) {
                 // 차 없이도 증상·지난 코드로는 볼 수 있어요
                 val codes = (report ?: AppGraph.lastReport.value)
@@ -122,7 +130,7 @@ object DiagRunner {
                 val f = Collector.offline(sym, note, car, EngineGuess.of(v?.fuel).kind).copy(codes = codes?.let { Collector.codesOf(it) }.orEmpty(), mileageKm = km)
                 state.update { it.copy(steps = listOf(Collector.Step("codes", "차와 연결 안 됨", Collector.State.FAIL, "읽은 값 없이 증상만으로 봐요"))) }
                 f
-            } else Collector.collect(e, report?.takeIf { it === AppGraph.lastReport.value } ?: freshReport(), car, AppGraph.settings.displacementL.toDoubleOrNull(), km, sym, note, stop = { stop },
+            } else Collector.collect(e, report?.takeIf { it === AppGraph.lastReport.value } ?: freshReport(), car, AppGraph.settings.displacementL.toDoubleOrNull(), km, sym, note, stop = { stop }, waitS = WAIT, skip = { cold }, onGuide = Ask()::show,
                 scan = { ScanRunner.run(ScanRunner.Request()) { t, f -> state.update { it.copy(scanStep = t, scanFrac = f) } } }) { st ->
                 state.update { s -> s.copy(steps = s.steps.map { if (it.id == st.id) st else it }) }
             }
@@ -185,44 +193,26 @@ object DiagRunner {
         val s = state.value.session ?: return Measure.Result(null, "진단을 먼저 시작해 주세요")
         stop = false
         state.update { it.copy(measuring = Measuring(pid, test, title)) }
-        val assist = demoAssist(test)
+        var ses: Guiding.Session? = null
         val r = runCatching {
             if (Measure.needsCapture(test)) {
-                if (androidx.core.content.ContextCompat.checkSelfPermission(AppGraph.app, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) Measure.Result(null, "마이크 권한이 필요해요. 권한을 허용하고 다시 눌러 주세요")
+                if (androidx.core.content.ContextCompat.checkSelfPermission(AppGraph.app, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) Measure.Result(null, "마이크 권한이 필요해요. '다시 재기'를 누르고 허용해 주세요")
                 else Measure.capture(test, GuidedCapture.run(GuidePresets.build(test.special!!.substringAfter(':'))))
-            } else Measure.run(AppGraph.elm ?: error("진단기가 연결되지 않았어요"), test, s.facts, { stop }, { l -> state.update { it.copy(measuring = it.measuring?.copy(live = l)) } })
+            } else { ses = Guiding.open(title, "diag", stop = ::stopMeasure); Measure.run(AppGraph.link(), test, s.facts, { stop }, { g -> ses?.show(g) }, relink = { BatteryRunner.relink { stop } }) }
         }.getOrElse { Measure.Result(null, it.message ?: "재지 못했어요") }
-        assist?.interrupt()
-        if (r.outcome == null) state.update { it.copy(measuring = it.measuring?.copy(live = null, fail = r.detail)) } else apply(pid, test, r.outcome!!, r.detail, r.facts)
+        ses?.close(if (stop) null else if (r.outcome == null) "못 쟀어요. 화면을 봐 주세요" else "다 쟀어요. " + test.outcomes.firstOrNull { it.key == r.outcome }?.label.orEmpty())
+        if (r.outcome == null) state.update { it.copy(measuring = it.measuring?.copy(fail = r.detail)) } else apply(pid, test, r.outcome!!, r.detail, r.facts)
         return r
     }
     fun stopMeasure() { stop = true; GuidedCapture.cancel(); state.update { if (it.measuring?.fail != null) it.copy(measuring = null) else it } }
-
-    /** 데모 차량은 사람이 밟아 주지 않으니 회전수·시동을 흉내 내요 */
-    private fun demoAssist(t: DiagTest): Thread? {
-        val car = AppGraph.demoCar ?: return null
-        return kotlin.concurrent.thread(name = "demo-assist") {
-            try {
-                Thread.sleep(1500)
-                when {
-                    t.special == "crank" -> { car.demoRest(); Thread.sleep(2000); car.demoCrank() }
-                    t.special?.startsWith("koeo") == true || t.special == "cold" || t.special == "hold" -> { car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; Thread.sleep(120_000) }
-                    t.special == "crankrpm" -> { car.demoRest(); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.OFF; Thread.sleep(2500); car.demoCrank(); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.CRANK; Thread.sleep(1500); car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.RUN }
-                    t.special == "snap" -> { Thread.sleep(1500); repeat(3) { car.demoPedal = 60.0; Thread.sleep(700); car.demoPedal = 0.0; Thread.sleep(2200) } }
-                    t.special == "sweep" -> { for (i in 0..20) { car.demoPedal = i * 5.0; Thread.sleep(150) }; for (i in 20 downTo 0) { car.demoPedal = i * 5.0; Thread.sleep(120) } }
-                    (t.rpm?.first ?: 0) > 1500 -> { for (i in 1..8) { car.demoPedal = i * 5.0; Thread.sleep(120) }; Thread.sleep(60_000) }
-                }
-            } catch (_: InterruptedException) {} finally { car.demoPedal = 0.0; car.demoEngine = dev.semanti.scan.core.sim.DemoCar.Engine.RUN }
-        }
-    }
 
     /** 센서만 다시 재서 근거를 새로 계산해요(답한 시험은 그대로) */
     fun resample() {
         val s = state.value.session ?: return; val e = AppGraph.elm ?: return say("진단기가 연결되지 않았어요")
         if (state.value.phase == Phase.READING) return
         scope.launch {
-            stop = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
-            val f = runCatching { AppGraph.ensureCar(e); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
+            stop = false; cold = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
+            val f = runCatching { AppGraph.wakeCar(e, "AI 진단", "키를 켜고 시동을 걸어 주세요", "diag", stopped = { stop }); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }, waitS = WAIT, skip = { cold }, onGuide = Ask()::show) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
             state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel).copy(look = s.facts.look)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
             save()
         }
@@ -465,12 +455,14 @@ object DiagRunner {
         fun ses() = state.value.session ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
         fun test() = Kb.default.test(a["test"].toString()) ?: throw IllegalArgumentException("없는 시험이에요: ${a["test"]}")
         when (action) {
+            // 시동을 기다리거나 안내대로 따라 하는 동안은 오래 걸려요
             "start" -> { val note = listOfNotNull(a["symptom"] as? String, a["note"] as? String).joinToString(" ").trim()
-                startNow(null, note, null) ?: throw IllegalStateException(state.value.error ?: "진단을 시작하지 못했어요") }
+                return LongTask.run("start $note") { startNow(null, note, null) ?: throw IllegalStateException(state.value.error ?: "진단을 시작하지 못했어요"); ses().toMap() } }
             "answer" -> { ses(); val t = test(); val o = t.outcomes.firstOrNull { it.key == a["outcome"] || it.label == a["outcome"] } ?: throw IllegalArgumentException("결과는 ${t.outcomes.joinToString { it.key + "=" + it.label }} 가운데 하나예요")
                 apply(a["problem"] as? String ?: ses().problems.first().id, t, o.key, "") }
             "measure" -> { ses(); val t = test(); if (!t.auto) throw IllegalArgumentException("앱이 재는 시험이 아니에요. 사용자에게 부탁하고 action=answer 로 넣어 주세요")
-                val r = measureNow(a["problem"] as? String ?: ses().problems.first().id, t, t.title); if (r.outcome == null) return mapOf("measured" to false, "reason" to r.detail) }
+                val pid = a["problem"] as? String ?: ses().problems.first().id
+                return LongTask.run("measure $pid ${t.id}") { val r = measureNow(pid, t, t.title); if (r.outcome == null) mapOf("measured" to false, "reason" to r.detail) else ses().toMap() } }
             "undo" -> undo()
             else -> ses()
         }

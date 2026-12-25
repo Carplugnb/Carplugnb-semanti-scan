@@ -76,6 +76,12 @@ class SwapTest {
         // 6. 직접 넣은 차대번호: 아는 차면 그 차로, 모르는 것이면 새 차로. 다른 차를 고르면 그 차에 붙지 않아요
         AppGraph.setManualVin("KNAKN811BCA654321"); assertEquals("nextB", cur()?.id); AppGraph.setManualVin("KNAFK4A67F5123456"); assertEquals(null, cur()); assertEquals("KNAFK4A67F5123456", AppGraph.vinHere())
         AppGraph.applyVehicle(car(vin)); assertEquals("", st.manualVin); AppGraph.demoKeyOff = true; AppGraph.connect(false); assertEquals(vin, AppGraph.conn.value.vin); AppGraph.disconnect(); AppGraph.demoKeyOff = false
+        // 7. 앞 차에 붙어 있는 채로 다른 차를 고르면 연결을 놓고, 그대로 다시 붙으면 꽂혀 있는 차로 돌아와요
+        AppGraph.demoVin = vin; AppGraph.connect(false); assertEquals(vin, cur()?.vin); val swaps = AppGraph.swaps.value
+        AppGraph.applyVehicle(AppGraph.vehicles.value.first { it.id == "nextB" }); assertEquals("앞 차에 붙은 채예요", "false KNAKN811BCA654321", AppGraph.conn.value.let { "${it.connected} ${it.vin}" }); assertEquals(swaps + 1, AppGraph.swaps.value)
+        AppGraph.connect(false); assertEquals("K5 $vin", cur()?.let { "${it.model} ${it.vin}" }); assertEquals("모하비", car("KNAKN811BCA654321").model)
+        // 붙어 있는 차의 차종을 고쳐 고르는 것은 같은 차라 끊지 않아요
+        saveAndApplyVehicle(VehicleRecord("fixA", vin = AppGraph.vinHere(), brand = Brand.KIA, model = "K5 하이브리드", year = 2021)); assertTrue(AppGraph.conn.value.connected); assertEquals("K5 하이브리드", car(vin).model); AppGraph.demoVin = null; AppGraph.disconnect()
     }
 
     @Test fun whileConnecting() {

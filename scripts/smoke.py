@@ -27,7 +27,8 @@ def find(word, exact=False): return [n for n in nodes() if (word == n[0] if exac
 def see(word, secs=40):
     end = time.time() + secs
     while time.time() < end:
-        if [n for n in nodes() if n[4] == "android" and n[0] in ("Wait", "대기")]: sh("input keyevent 4")   # 시스템의 '응답 없음' 창만. 코드 목록에도 '대기'가 있어요
+        # 시스템의 '응답 없음'·'중지됨' 창만(에뮬레이터의 런처가 꺼질 때가 있어요). 코드 목록에도 '대기'가 있고, 우리 앱이 꺼진 것은 dead() 가 잡아요
+        if [n for n in nodes() if n[4] == "android" and (n[0] in ("Wait", "대기", "Open app again") or "has stopped" in n[0])]: sh("input keyevent 4"); time.sleep(1)
         ok = [n for n in nodes() if n[0] == "확인했어요"]     # 처음 안내. 옛 판에서 올라온 사람에게도 한 번 나와요
         if ok: sh(f"input tap {ok[0][2]} {ok[0][3]}"); print("  처음 안내를 읽었어요"); time.sleep(1.5); continue
         f = find(word)

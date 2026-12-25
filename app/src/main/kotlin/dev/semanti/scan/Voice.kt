@@ -23,18 +23,23 @@ object Voice {
     private val main = Handler(Looper.getMainLooper())
 
     // ── 말하기 ──
-    private var tts: TextToSpeech? = null; @Volatile private var ready: Boolean? = null; private var waiting: String? = null
-    /** 글을 소리로. 기기에 한국어 목소리가 없으면 false 로 알려 줘요 */
-    fun say(text: String, flush: Boolean = true) { main.post {
-        val t = tts
-        if (t == null) { waiting = text; tts = TextToSpeech(AppGraph.app) { s -> val ok = s == TextToSpeech.SUCCESS && (tts?.setLanguage(Locale.KOREAN) ?: -2) >= TextToSpeech.LANG_AVAILABLE; ready = ok
+    private var tts: TextToSpeech? = null; @Volatile private var ready: Boolean? = null; private var waiting: String? = null; private var soft = false
+    /** 글을 소리로. 기기에 한국어 목소리가 없으면 화면에 알려 줘요 */
+    fun say(text: String, flush: Boolean = true) { main.post { make(); when (ready) { true -> speak(text, flush); false -> none(); null -> { waiting = text; soft = false } } } }
+    /** 재는 동안의 짧은 안내. 한국어 목소리가 없는 기기에서는 신호음을 내서 화면을 보게 해요 */
+    fun tell(text: String) { main.post { make(); when (ready) { true -> speak(text, true); false -> beep(); null -> { waiting = text; soft = true } } } }
+    /** 말할 준비를 미리 해요. 처음에는 1~2초 걸려서, 그때 가서 하면 첫 안내가 늦게 나와요 */
+    fun warm() { main.post { make() } }
+    private fun make() { if (tts != null) return
+        tts = runCatching { TextToSpeech(AppGraph.app) { s -> main.post {
+            val ok = s == TextToSpeech.SUCCESS && (runCatching { tts?.setLanguage(Locale.KOREAN) }.getOrNull() ?: -2) >= TextToSpeech.LANG_AVAILABLE; ready = ok
             tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(id: String?) { state.update { it.copy(speaking = true) } }
                 override fun onDone(id: String?) { state.update { it.copy(speaking = false) } }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) { state.update { it.copy(speaking = false) } } })
-            waiting?.let { w -> waiting = null; if (ok) speak(w, true) else state.update { it.copy(error = "이 기기에 한국어 목소리가 없어요. 설정의 '글자 읽어주기'에서 받을 수 있어요") } } } }
-        else if (ready == true) speak(text, flush) else waiting = text
-    } }
+            waiting?.let { w -> waiting = null; if (ok) speak(w, true) else if (soft) beep() else none() } } } }.getOrNull(); if (tts == null) ready = false }
+    private fun none() = state.update { it.copy(error = "이 기기에 한국어 목소리가 없어요. 설정의 '글자 읽어주기'에서 받을 수 있어요") }
+    private fun beep() { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80).let { t -> t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 200); main.postDelayed({ t.release() }, 600) } } }
     private fun speak(text: String, flush: Boolean) { val t = clean(text)
         // 길면 문장마다 나눠 넣어요. 한 번에 넣을 수 있는 길이가 정해져 있어요
         t.split(Regex("(?<=[.!?。])\\s+")).filter { it.isNotBlank() }.forEachIndexed { i, s -> tts?.speak(s.take(3500), if (flush && i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "s$i") } }

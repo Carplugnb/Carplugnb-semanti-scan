@@ -196,6 +196,7 @@ private fun Warn(t: String) = Card(colors = CardDefaults.cardColors(containerCol
 private fun ReadingPane(st: DiagRunner.State) {
     val scan by dev.semanti.scan.ScanRunner.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        CoachSeat("diag", Modifier.fillMaxWidth().padding(horizontal = sidePad))
         TableHead { HeadCell("차에서 읽는 것", Modifier.weight(1f)); HeadCell("결과", Modifier.weight(1.2f)) }
         st.steps.forEachIndexed { i, s ->
             val run = s.state == Collector.State.RUN
@@ -219,7 +220,7 @@ private fun ReadingPane(st: DiagRunner.State) {
                 Text(d.cell, Modifier.width(col(96)), fontWeight = FontWeight.Medium); Text(d.description, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(s.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
         }
-        Text("시동을 걸어 둔 채 기다리면 센서 근거까지 같이 봐요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("시동이 꺼져 있으면 센서를 읽을 차례에 걸어 달라고 알려 드려요.", Modifier.padding(horizontal = sidePad, vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -405,7 +406,7 @@ private fun Check(activity: MainActivity, st: DiagRunner.State, v: ProblemView) 
         // 답하면 카드가 다음 확인으로 바뀌어요. 이전 질문이 사라진 다음 새 질문이 나타나서 다른 질문인 줄 알 수 있어요
         Swap(Triple(st, v, cur), if (m != null) "재기 ${m.test.id}" else if (v.settled && pick == null) "결론" else "확인 ${cur?.test?.id}") { (x, w, t) ->
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                x.measuring?.let { Measuring(it, x); return@Column }
+                x.measuring?.let { Measuring(activity, it); return@Column }
                 if (w.settled) {
                     Text(w.top.name + (if (w.top.confirmed) " — 원인으로 확인됐어요" else " — 거의 확실해요"), style = MaterialTheme.typography.titleMedium)
                     if (!w.top.confirmed) Labeled("확인", w.top.how)
@@ -449,7 +450,8 @@ private fun TestCard(activity: MainActivity, t: NextTest) {
     if (t.test.auto) {
         val block = Measure.blocked(t.test, conn.connected, dev.semanti.scan.core.obd.EngineKind.current)
         if (block != null) Text(block, color = cs.error, style = MaterialTheme.typography.bodyMedium)
-        Button(enabled = block == null, onClick = { if (Measure.needsCapture(t.test)) activity.askMic(); DiagRunner.measure(t.test, t.title) }) { Text("측정 시작") }
+        Button(enabled = block == null, onClick = { again(activity, t.test, t.title) }) { Text("측정 시작") }
+        if (block == null && t.test.special != "resample") Text("누르면 할 일을 하나씩 크게 보여 주고 말로도 알려 드려요. 늦게 해도 기다려요.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
         Text("직접 확인했다면 결과를 고르세요", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
     }
     t.test.outcomes.filter { !(t.test.auto && it.effects.isEmpty()) }.forEach { o ->
@@ -458,20 +460,20 @@ private fun TestCard(activity: MainActivity, t: NextTest) {
 }
 
 @Composable
-private fun Measuring(m: DiagRunner.Measuring, st: DiagRunner.State) {
-    val cs = MaterialTheme.colorScheme; val l = m.live
+private fun Measuring(activity: MainActivity, m: DiagRunner.Measuring) {
+    val cs = MaterialTheme.colorScheme; val now by dev.semanti.scan.Guiding.now.collectAsStateWithLifecycle()
     Text(m.title, style = MaterialTheme.typography.titleMedium)
     if (m.fail != null) {
         Text(m.fail, color = cs.error, style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { DiagRunner.measure(m.test, m.title) }) { Text("다시 재기") }; OutlinedButton(onClick = { DiagRunner.stopMeasure() }) { Text("닫기") } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { again(activity, m.test, m.title) }) { Text("다시 재기") }; OutlinedButton(onClick = { DiagRunner.stopMeasure() }) { Text("닫기") } }
         return
     }
-    Text(l?.message ?: m.test.how, style = MaterialTheme.typography.headlineSmall, color = if (l?.phase == Measure.Phase.WAIT) cs.tertiary else cs.primary)
-    l?.rpm?.let { r -> Row(verticalAlignment = Alignment.Bottom) { Text("$r", style = MaterialTheme.typography.displaySmall); Text(" rpm" + (l.band?.let { "  ·  ${it.first}~${it.last} 유지" } ?: ""), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyLarge) } }
-    if (!l?.value.isNullOrBlank()) Text(l!!.value, style = MaterialTheme.typography.bodyLarge)
-    Progress((l?.progress ?: 0.0).toFloat())
-    OutlinedButton(onClick = { DiagRunner.stopMeasure() }) { Text("멈추기") }
+    CoachSeat("diag", Modifier.fillMaxWidth())
+    // 첫 안내가 나오기 전(차에 무엇이 있는지 보는 동안)
+    if (now?.session?.seat != "diag") { Text(term(m.test.how), style = MaterialTheme.typography.bodyLarge); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()); OutlinedButton(onClick = { DiagRunner.stopMeasure() }) { Text("멈추기") } }
 }
+/** 소리를 듣는 시험이면 마이크 허락부터 받고 재요 */
+private fun again(activity: MainActivity, t: dev.semanti.scan.core.diag.DiagTest, title: String) { if (Measure.needsCapture(t)) activity.withMic { DiagRunner.measure(t, title) } else DiagRunner.measure(t, title) }
 
 @Composable
 private fun Done(v: ProblemView) {
