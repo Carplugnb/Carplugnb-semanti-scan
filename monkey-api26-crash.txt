@@ -1,0 +1,23 @@
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.Parcel.readException(Parcel.java:1943)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.Parcel.readException(Parcel.java:1889)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.net.wifi.IWifiManager$Stub$Proxy.setWifiEnabled(IWifiManager.java:1263)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at com.android.commands.svc.WifiCommand.run(WifiCommand.java:55)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at com.android.commands.svc.Svc.main(Svc.java:41)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:284)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: Error reporting crash
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.BinderProxy.transactNative(Native Method)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.BinderProxy.transact(Binder.java:748)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:123)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.os.ServiceManager.getService(ServiceManager.java:56)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.app.ActivityManager$1.create(ActivityManager.java:4214)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.app.ActivityManager$1.create(ActivityManager.java:4212)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.util.Singleton.get(Singleton.java:34)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at android.app.ActivityManager.getService(ActivityManager.java:4207)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:115)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1068)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1063)
+12-25 23:11:00.869  5560  5560 E AndroidRuntime: 	at java.lang.Thread.dispatchUncaughtException(Thread.java:1953)

@@ -1,0 +1,57 @@
+--------- beginning of main
+12-25 23:09:58.440 E/zygote64( 4863): The String#value field is not present on Android versions >= 6.0
+12-25 23:09:59.134 E/BluetoothAdapter( 1776): Bluetooth binder is null
+12-25 23:09:59.222 E/GmsClient( 2169): unable to connect to service: com.google.android.gms.auth.key.retrieval.service.START on com.google.android.gms
+--------- beginning of system
+12-25 23:10:01.234 E/ActivityThread( 2628): Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-25 23:10:01.240 E/Tee     ( 2628): Incorrect start position: startPosition: 2143643647, mBufferBegin: 0, mBufferEnd: 475520
+12-25 23:10:02.436 E/SurfaceFlinger( 1399): ro.sf.lcd_density must be defined as a build property
+12-25 23:10:02.462 E/ContentStoreEUAS( 2628): Failed to commit the deferred actions
+12-25 23:10:02.608 E/QueryController( 4940): Got null root node from accessibility - Retrying...
+12-25 23:10:04.440 E/memtrack( 1626): Couldn't load memtrack module
+12-25 23:10:05.445 E/BluetoothAdapter( 1776): Bluetooth binder is null
+12-25 23:10:05.449 E/BluetoothAdapter( 1776): Bluetooth binder is null
+12-25 23:10:05.458 E/BluetoothAdapter( 1776): Bluetooth binder is null
+12-25 23:10:05.903 E/TaskPersister( 1626): File error accessing recents directory (directory doesn't exist?).
+12-25 23:10:12.473 E/memtrack( 1626): Couldn't load memtrack module
+12-25 23:10:14.404 E/WakeLock( 2169): IntentOp:.chimera.container.InitConfigOperation ** IS FORCE-RELEASED ON TIMEOUT **
+12-25 23:10:14.910 E/memtrack( 1626): Couldn't load memtrack module
+12-25 23:10:17.225 E/memtrack( 1626): Couldn't load memtrack module
+12-25 23:10:17.244 E/memtrack( 1626): Couldn't load memtrack module
+12-25 23:10:19.928 E/SurfaceFlinger( 1399): size mismatch (1080, 2400) > (2560, 1800)
+12-25 23:10:20.071 E/ActivityThread( 2628): Failed to find provider info for com.google.android.apps.gsa.testing.ui.audio.recorded
+12-25 23:10:20.140 E/SurfaceFlinger( 1399): size mismatch (1080, 2400) > (2560, 1800)
+12-25 23:10:20.400 E/cklt    ( 1776): *~*~*~ Channel {0} was not shutdown properly!!! ~*~*~*
+12-25 23:10:20.400 E/cklt    ( 1776):     Make sure to call shutdown()/shutdownNow() and wait until awaitTermination() returns true.
+12-25 23:10:20.400 E/cklt    ( 1776): java.lang.RuntimeException: ManagedChannel allocation site
+12-25 23:10:20.400 E/cklt    ( 1776): 	at ckls.<init>(:com.google.android.gms@202414023@20.24.14 (040800-319035315):3)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at cklt.<init>(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at ckfk.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):21)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at sjo.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):29)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at sjo.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):52)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at bjxj.call(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at bjvu.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):1)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at soy.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):12)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at soy.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):7)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1162)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:636)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at sux.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-25 23:10:20.400 E/cklt    ( 1776): 	at java.lang.Thread.run(Thread.java:764)
+12-25 23:10:20.401 E/cklt    ( 1776): *~*~*~ Channel {0} was not shutdown properly!!! ~*~*~*
+12-25 23:10:20.401 E/cklt    ( 1776):     Make sure to call shutdown()/shutdownNow() and wait until awaitTermination() returns true.
+12-25 23:10:20.401 E/cklt    ( 1776): java.lang.RuntimeException: ManagedChannel allocation site
+12-25 23:10:20.401 E/cklt    ( 1776): 	at ckls.<init>(:com.google.android.gms@202414023@20.24.14 (040800-319035315):3)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at cklt.<init>(:com.google.android.gms@202414023@20.24.14 (040800-319035315):2)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at ckfk.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):21)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at sjo.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):29)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at sjo.a(:com.google.android.gms@202414023@20.24.14 (040800-319035315):52)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at bjxj.call(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at bjvu.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):1)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at soy.b(:com.google.android.gms@202414023@20.24.14 (040800-319035315):12)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at soy.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):7)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1162)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:636)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at sux.run(:com.google.android.gms@202414023@20.24.14 (040800-319035315):0)
+12-25 23:10:20.401 E/cklt    ( 1776): 	at java.lang.Thread.run(Thread.java:764)
+12-25 23:10:20.456 E/BeaconBle( 1776): Missing BluetoothAdapter [CONTEXT service_id=111 ]
+12-25 23:10:20.529 E/BeaconBle( 1776): Scan couldn't start for Places [CONTEXT service_id=111 ]
