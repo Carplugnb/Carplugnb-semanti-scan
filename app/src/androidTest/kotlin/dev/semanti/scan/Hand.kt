@@ -26,8 +26,15 @@ abstract class Hand {
     protected val out = File(inst.targetContext.getExternalFilesDir(null), "walk").apply { mkdirs() }
 
     @get:Rule val onFail = object : TestWatcher() {
-        override fun failed(e: Throwable, desc: Description) { d.takeScreenshot(File(out, "FAIL_${desc.methodName}.png")); File(out, "FAIL_${desc.methodName}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
+        override fun failed(e: Throwable, desc: Description) = shoot(desc.methodName, e)
         override fun succeeded(desc: Description) { d.takeScreenshot(File(out, "ok_${desc.methodName}.png")) }
+    }
+
+    private fun shoot(name: String, e: Throwable) { d.takeScreenshot(File(out, "FAIL_${name}.png")); File(out, "FAIL_${name}.txt").writeText("${e.message}\n화면: ${Ui.place.value}\n" + fresh(3000) { d.findObjects(By.pkg(pkg)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() } }.orEmpty().filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
+    /** 하던 일이 실패하면 그 순간의 화면을 남겨요. 뒷정리까지 실패해도 처음 실패한 까닭이 가려지지 않아요 */
+    protected fun tidy(name: String, after: () -> Unit, work: () -> Unit) {
+        try { work() } catch (e: Throwable) { runCatching { shoot(name + "_at", e) }; runCatching(after); throw e }
+        after()
     }
 
     // ── 손 ── (화면이 계속 새로 그려져서, 찾은 물건이 아니라 '자리'만 받아 바로 눌러요. 접근성 정보는 매번 새로 읽어요)
@@ -44,6 +51,9 @@ abstract class Hand {
     /** 글자 그대로인 것을 눌러요. 화면 아래에 있으면 밀어 올려서 찾아요 */
     protected fun tap(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).text(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 화면에 없어서 누르지 못했어요"))
     protected fun tapHas(text: String, ms: Long = 6000) = hit(spot(By.pkg(pkg).textContains(text), ms) ?: scrollTo(text) ?: throw AssertionError("'$text' 가 들어간 것이 화면에 없어요"))
+    /** 옆으로 밀리는 줄에서 찾아 눌러요. [beside] 는 그 줄에 지금 보이는 글 */
+    protected fun tapAcross(text: String, beside: String) { val y = (spot(By.pkg(pkg).text(beside), 10_000) ?: throw AssertionError("'$beside' 가 화면에 없어요")).y; val w = d.displayWidth
+        repeat(7) { spot(By.pkg(pkg).text(text), 500)?.let { hit(it); return }; d.swipe(w * 3 / 4, y, w / 4, y, 24); Thread.sleep(500) }; throw AssertionError("'$text' 가 옆으로 밀어도 없어요") }
     /** 목록의 줄 누르기: 글 적는 칸과 맨 위 차 이름 줄은 빼요 */
     protected fun tapRow(text: String, ms: Long = 6000) { val top = d.displayHeight * 0.16
         hit(fresh(ms) { d.findObjects(By.pkg(pkg).textContains(text)).filter { it.className != "android.widget.EditText" }.map { it.visibleCenter }.filter { it.y > top }.minByOrNull { it.y } } ?: throw AssertionError("'$text' 줄이 화면에 없어요")) }

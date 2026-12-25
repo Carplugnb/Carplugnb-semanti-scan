@@ -1531,6 +1531,10 @@ srs_wire | 에어백 배선만 따로 재기 | 3 | srs | - | 에어백 작업 �
 hv_cells | 셀 전압 차이 보기 | 1 | hvbat,hviso,hvtemp,s_evcharge,s_evrange,s_evpower | - | 센서데이터(제조사 항목)나 제조사 장비에서 가장 높은 셀과 낮은 셀 전압을 비교해요. 가속과 충전 중에도 봐요
 > 한 셀이나 모듈만 뚝 떨어져요 | hvcell:3.8 _wire:-0.6
 > 모두 비슷해요 | hvcell:-2.8 _wire:0.6 hvcool:0.4
+hv_balance | 끝까지 충전하고 쉰 뒤 셀 차이 다시 보기 | 1 | hvbat | 전기 | 완속으로 끝까지 충전하고(하이브리드는 한참 달리고) 세 시간쯤 세워 둔 뒤 셀 전압 차이와 가장 낮은 셀의 번호를 다시 봐요. 절연이나 릴레이 고장이 함께 떠 있으면 충전하지 말고 건너뛰어요
+> 같은 셀이 여전히 낮아요 | hvcell:3.2 _wire:-0.6 hvcool:-0.4
+>* 차이가 거의 없어졌어요 | hvcell:-2.2 _soft:1 hvcool:0.4
+> 가장 낮은 셀이 볼 때마다 달라요 | _wire:2.4 _ecu:0.8 hvcell:-1.6
 hv_cool | 배터리 온도와 냉각 펌프 확인 | 1 | hvbat,charge,hvrelay,motorinv,hvcoolf,hvtemp,s_evcharge,s_evpower | - | 냉각수 양을 보고, 키를 켜거나 충전할 때 전동 워터펌프가 도는지와 배터리 온도를 봐요
 > 펌프가 안 돌거나 온도가 높아요 | hvcool:3.8
 > 잘 돌고 온도도 정상이에요 | hvcool:-2.8

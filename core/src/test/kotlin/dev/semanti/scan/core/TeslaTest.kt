@@ -180,6 +180,11 @@ object TeslaTest {
             val l = TeslaCheck.look(s); check("테슬라: 위험한 것이 맨 앞에", l.takeWhile { it.level == 3 }.size >= 4 && l.any { "절연" in it.title && it.level == 3 } && l.any { "릴레이가 붙음" in it.title }, l.map { "${it.level} ${it.title}" })
             val ses = DiagSession(Collector.tesla(s, "모델 Y")); check("테슬라: 절연 문제는 운행 금지", ses.all().any { v -> v.problem.families.any { it.id == "hviso" } && ses.kb.drive(v.problem.families.map { it.id })?.level == "stop" }, null)
         }
+        // 고장을 하나씩만 넣어 첫 원인과 할 일을 봐요
+        val first = mapOf("cell" to "hvcell", "iso" to "hviso", "lv" to "hvsupply", "dcdc" to "hvsupply", "coolant" to "hvcool", "tire" to "tleak", "weld" to "hvcont", "hvil" to "hvil", "pump" to "_act")
+        val got = first.keys.associateWith { f -> var r: Pair<String, List<String>> = "" to emptyList(); listen(FakeTesla.Kind.Y2021, setOf(f)) { _, _, s -> val x = DiagSession(Collector.tesla(s, "모델 Y")); r = x.all().first().top.id to x.all().flatMap { v -> v.tests.map { it.test.id } } }; r }
+        check("테슬라: 고장 하나하나의 첫 원인이 맞고 다음 할 일이 있음", first.all { (f, c) -> got.getValue(f).let { it.first == c && it.second.isNotEmpty() } }, got.map { "${it.key} ${it.value.first} ${it.value.second.size}" })
+        check("테슬라: 위험한 것이 떠 있으면 끝까지 충전해 보라고 하지 않음", "hv_balance" in got.getValue("cell").second && "hv_balance" !in got.getValue("weld").second, got.getValue("weld").second)
         val calm = TeslaSnap(TeslaCan.Body.M3, mapOf("cell_diff" to TVal(9.0), "cell_max" to TVal(3.85), "cell_min" to TVal(3.841), "soc" to TVal(62.0), "pack_a" to TVal(1.0), "iso" to TVal(3000.0), "lv_v" to TVal(13.6), "dcdc" to TVal(s = "작동 중")))
         check("테슬라: 멀쩡한 차는 문제가 없음", TeslaCheck.look(calm).none { it.level > 0 } && DiagSession(Collector.tesla(calm, "")).problems.isEmpty(), TeslaCheck.look(calm).filter { it.level > 0 }.map { it.title })
         val drive = calm.copy(values = calm.values + mapOf("cell_diff" to TVal(56.0), "pack_a" to TVal(80.0), "speed" to TVal(60.0))); check("테슬라: 달리는 중의 셀 차이는 고장이라 하지 않음", TeslaCheck.look(drive).none { it.level > 0 }, null)

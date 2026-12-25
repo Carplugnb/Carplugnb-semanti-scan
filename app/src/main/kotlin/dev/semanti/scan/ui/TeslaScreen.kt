@@ -156,7 +156,7 @@ private fun ColumnScope.KeyWay(activity: MainActivity, vin: String?, ways: Tesla
         Key.NONE -> {
             val known = remember(vin, t.key) { TeslaRunner.paired() }
             if (known) Text("이 기기는 이 차에 등록돼 있어요. 차 옆에서 누르면 바로 붙어요.", style = ty.bodyMedium)
-            else Steps("차 옆에서 '블루투스 연결'을 눌러요", "'열쇠 등록'을 누르고 카드 키를 차 안의 카드 읽는 자리에 대요", "차 화면에 뜨는 창에서 확인을 눌러요")
+            else Steps("차 옆에서 '블루투스 연결'을 누르고, S 로 시작하는 기기가 뜨면 허용해요", "'열쇠 등록'을 누르고 카드 키를 차 안의 카드 읽는 자리에 대요", "차 화면에 뜨는 창에서 확인을 눌러요")
             if (!allowed) Button(onClick = { activity.askPermissions(); tick++ }) { Text("블루투스 권한 허용") }
             else Button(onClick = { if (vin == null) askVin() else if (TeslaRunner.needFind()) TeslaFind.start(activity, vin) else TeslaRunner.connectKey() }) { Icon(Icons.Outlined.Bluetooth, null, Modifier.padding(end = 8.dp)); Text("블루투스 연결") }
             // 기억한 주소로 안 붙으면 처음부터 다시 찾는 길을 바로 보여 줘요

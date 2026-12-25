@@ -57,6 +57,7 @@ class BridgeProtocol(
             Before explaining a check or repair, read shop_notes (the app's shop notebook) and talk like a senior mechanic to a junior at the car: what to check first, how to check it by hand and what each result means, then the usual wrong replacement. No textbook definitions first.
             4. When a cause is settled, explain the repair, then call record_diagnosis once.
             Use full_scan by itself only when the user just wants the codes; the other tools are for detail. Answer in Korean and keep it short. If a value could not be read, say so. Never invent prices or specification values: tell the user to check the service manual.
+            A Tesla does not answer OBD or UDS: read it with tesla_read (diagnose works too), and never tell the user to clear its warnings or touch orange high-voltage wiring.
             The VIN tail and the plate are hidden on purpose: do not ask for them.
             ${dev.semanti.scan.core.diag.Limits.AI}
             Clearing codes, actuator tests and special functions need the user's explicit OK and a press-and-hold approval on the device. If tools fail, call bridge_status.

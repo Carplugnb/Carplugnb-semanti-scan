@@ -45,7 +45,7 @@ internal fun heavyWords(s: String) = s.replace("기어를 P 에 두고 가속", 
 
 /** 현대·기아 전기차 기준으로 적은 부품 이름과 고전압 차단 방법을 테슬라에 맞게. 테슬라에는 뽑는 안전 플러그가 없어요 */
 internal fun teslaWords(s: String): String = TESLA_WORDS.fold(s) { t, (a, b) -> t.replace(a, b) }
-private val TESLA_WORDS = listOf("12V 충전 장치(LDC·ICCU)" to "저전압 충전(DC-DC)", "저전압 컨버터(LDC·ICCU)" to "DC-DC 컨버터", "LDC·ICCU" to "DC-DC", "안전 플러그를 빼고 5분 넘게 기다린 뒤" to "테슬라 정비지침서의 고전압 차단 절차를 마친 뒤",
+private val TESLA_WORDS = listOf("12V 충전 장치(LDC·ICCU)" to "저전압 충전(DC-DC)", "저전압 컨버터(LDC·ICCU)" to "DC-DC 컨버터", "LDC·ICCU" to "DC-DC", "12V 충전 장치" to "저전압 충전 장치", "안전 플러그를 빼고 5분 넘게 기다린 뒤" to "테슬라 정비지침서의 고전압 차단 절차를 마친 뒤",
     "안전 플러그와 주황색" to "주황색", "안전 플러그 레버와 주황색" to "주황색", "안전 플러그 퓨즈와 릴레이" to "고전압 퓨즈와 릴레이", "인터록·안전 플러그 체결" to "인터록·커넥터 체결", "READY 상태에서" to "차를 켠 상태에서", "READY 에서" to "차를 켠 상태에서", "READY 가 정상으로 들어오는지" to "차가 정상으로 켜지는지", "READY 를 여러 번 켜고 끄며" to "차를 여러 번 재우고 깨우며",
     "READY 를 켜고 꺼" to "차를 켜고 꺼", "하이브리드·전기차만 해당돼요. " to "", "12V 배터리" to "저전압 배터리", "13V 를 넘어야 해요" to "납산은 13V, 리튬은 15V 를 넘어야 해요", "13V 위로 오르는지" to "13V(리튬은 15V) 위로 오르는지", "센서데이터(제조사 항목)에서" to "'테슬라' 화면의 센서에서")
 

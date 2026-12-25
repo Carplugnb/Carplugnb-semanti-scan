@@ -69,7 +69,7 @@ object TeslaCheck {
         if ("lv_sensor" in s.flags) o += TFind(1, "저전압 배터리 센서 이상", "음극 단자의 센서 커넥터를 봐요", "ldc", w("_wire" to 0.6), "lv_sensor")
 
         // 냉각
-        if (s.s("cool_level") == "모자람") o += TFind(2, "냉각수가 모자람", "새는 곳을 찾고 규격 냉각수를 채운 뒤 공기를 빼요. 배터리 안쪽 누수면 절연도 떨어져요", "hvcoolf", w("coolow" to 2.4, "hvcool" to 0.6), "cool_level")
+        if (s.s("cool_level") == "모자람") o += TFind(2, "냉각수가 모자람", "새는 곳을 찾고 규격 냉각수를 채운 뒤 공기를 빼요. 배터리 안쪽 누수면 절연도 떨어져요", "hvcoolf", w("coolow" to 2.4, "hvcool" to 2.6, "_wire" to -0.8, "_act" to -0.6), "cool_level")
         for ((k, n) in listOf("bat" to "배터리", "pt" to "모터")) { val now = s.v("flow_$k"); val goal = s.v("flow_${k}_goal")
             if (now != null && goal != null && goal >= 4) o += if (now < goal * 0.6) TFind(2, "$n 쪽 냉각수 흐름이 모자람", "목표 ${f1(goal)} L/분인데 ${f1(now)} L/분이에요. 냉각수 양, 공기, 펌프 순서로 봐요", "ecpump", w("_act" to 1.2, "coolow" to 0.8, "hvcool" to 0.8, "_wire" to 0.3), "flow_$k") else TFind(0, "$n 쪽 냉각수가 잘 돎", "${f1(now)} / 목표 ${f1(goal)} L/분", null, w("_act@ecpump" to -1.4, "_act@hvcoolf" to -1.2, "hvcool" to -0.8, "coolow" to -0.6), "flow_$k") }
         if (s.s("radiator") == "열을 못 식힘") o += TFind(1, "라디에이터가 열을 못 식힘", "앞쪽 셔터, 팬, 먼지 막힘을 봐요", "hvcoolf", w("_act" to 0.8, "hvcool" to 0.6), "radiator")
@@ -101,7 +101,7 @@ object TeslaCheck {
     private val COOL = listOf("hvcoolf", "ecpump")
 
     /** 앱이 이미 재서 사람이 또 할 필요가 없는 시험 */
-    fun known(testId: String, s: TeslaSnap): Boolean = when (testId) { "hv_cells" -> s.v("cell_diff") != null; "hv_cool" -> s.v("flow_bat") != null && s.v("bat_max") != null; "hv_bus" -> s.s("contactor") != null; "ldc_out", "charge_load" -> s.v("dcdc_v") != null; /* 이 앱은 테슬라 경고를 지울 수 없어요 */ "clear_back", "charge_clear" -> true; else -> false }
+    fun known(testId: String, s: TeslaSnap): Boolean = when (testId) { "hv_cells" -> s.v("cell_diff") != null; "hv_cool" -> s.v("flow_bat") != null && s.v("bat_max") != null; "hv_bus" -> s.s("contactor") != null; "ldc_out", "charge_load" -> s.v("dcdc_v") != null; /* 이 앱은 테슬라 경고를 지울 수 없어요 */ "clear_back", "charge_clear" -> true; /* 위험한 것이 떠 있으면 충전해 보라고 하지 않아요 */ "hv_balance" -> s.alerts.any { it.level == 3 } || look(s).any { it.level == 3 }; else -> false }
 
     /** 진단에 넣을 고장코드. 알림(0)은 빼고, 점검(1)는 지금 고장으로 치지 않아요 */
     fun codes(s: TeslaSnap): List<CodeFact> = s.alerts.filter { it.level >= 2 || it.level == 1 && it.family != null }.map { CodeFact(it.code, it.code, if (it.level >= 2) "현재" else "기록", it.module, it.unit, it.text) }

@@ -188,8 +188,9 @@ object TeslaRunner {
             }
         } catch (e: Throwable) { if (bus === b) { FieldLog.event("오류", "테슬라 듣기: ${e.message}"); state.update { it.copy(busy = null, frac = null, error = e.message) } } }
     }
-    private fun put(b: TeslaBus) { val s = b.snap(); state.update { it.copy(busAt = System.currentTimeMillis(), snap = TeslaSnap(s.body, it.snap.values.filterValues { v -> v.ble } + s.values, s.cells, s.flags, s.alerts, s.heard, s.alertsAt)) }
-        s.s("vin")?.let { v -> AppGraph.teslaVin(v) } }
+    /** 끊거나 다른 차를 고른 뒤에 늦게 온 값은 버려요. 그대로 두면 앞 테슬라가 다시 골라져요 */
+    private fun put(b: TeslaBus) { if (bus !== b) return; val s = b.snap(); state.update { it.copy(busAt = System.currentTimeMillis(), snap = TeslaSnap(s.body, it.snap.values.filterValues { v -> v.ble } + s.values, s.cells, s.flags, s.alerts, s.heard, s.alertsAt)) }
+        s.s("vin")?.let { v -> AppGraph.teslaVin(v) { bus === b } } }
 
     /** 값 한 바퀴 + 경고 한 바퀴 */
     private fun hear(b: TeslaBus, stop: () -> Boolean, onStep: (String, Float) -> Unit) {
@@ -204,6 +205,7 @@ object TeslaRunner {
         val b = bus ?: error(state.value.error ?: if (state.value.key == Key.ON) KEY_ONLY else "어댑터 케이블에 꽂은 진단기를 먼저 연결해 주세요")
         val t0 = System.currentTimeMillis()
         busLock.withLock { try { hear(b, stop) { t, f -> onStep(t, f); state.update { it.copy(busy = t, frac = f) } } } finally { state.update { it.copy(busy = null, frac = null) } } }
+        if (bus !== b) error(AppGraph.conn.value.error ?: "연결이 바뀌어서 듣기를 멈췄어요")
         val cut = stop(); val s = state.value.snap
         if (!cut && s.body == TeslaCan.Body.SX) error("이 연식의 모델 S·X 는 경고 번호를 내보내는 자리가 공개돼 있지 않아요. 배터리와 센서 값은 '테슬라' 화면에 있어요")
         if (!cut && (s.heard.isEmpty() || s.alertsAt < t0)) error(TeslaBus.SLEEPING)
