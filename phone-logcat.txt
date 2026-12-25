@@ -1,0 +1,1303 @@
+--------- beginning of main
+12-25 23:09:23.732 E/AuthPII ( 5390): [GoogleAccountDataServiceImpl] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/account.capabilities https://www.googleapis.com/auth/account.service_flags
+12-25 23:09:23.732 E/AuthPII ( 5390): zkj: Long live credential not available.
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lfk.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lfq.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at ldx.l(:com.google.android.gms@225014047@22.50.14 (190800-499278674):47)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lcz.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):24)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lde.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lgd.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lgd.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lcg.hasFeatures(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.accounts.AbstractAccountAuthenticator$Transport.hasFeatures(AbstractAccountAuthenticator.java:312)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.accounts.IAccountAuthenticator$Stub.onTransact(IAccountAuthenticator.java:345)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at arlh.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at alqf.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):17)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.execTransactInternal(Binder.java:1184)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.execTransact(Binder.java:1143)
+12-25 23:09:23.732 E/AuthPII ( 5390): Message is Long live credential not available.
+12-25 23:09:23.732 E/AuthPII ( 5390): zkj: Long live credential not available.
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lfk.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lfq.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at ldx.l(:com.google.android.gms@225014047@22.50.14 (190800-499278674):47)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lcz.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):24)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lde.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lgd.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lgd.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at lcg.hasFeatures(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.accounts.AbstractAccountAuthenticator$Transport.hasFeatures(AbstractAccountAuthenticator.java:312)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.accounts.IAccountAuthenticator$Stub.onTransact(IAccountAuthenticator.java:345)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at arlh.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at alqf.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):17)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.execTransactInternal(Binder.java:1184)
+12-25 23:09:23.732 E/AuthPII ( 5390): 	at android.os.Binder.execTransact(Binder.java:1143)
+12-25 23:09:23.816 E/AuthPII ( 5390): [GoogleAccountDataServiceImpl] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/account.capabilities https://www.googleapis.com/auth/account.service_flags
+12-25 23:09:23.816 E/AuthPII ( 5390): zkj: Long live credential not available.
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lfk.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lfq.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at ldx.l(:com.google.android.gms@225014047@22.50.14 (190800-499278674):47)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lcz.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):24)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lde.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lgd.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lgd.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at lcg.hasFeatures(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.accounts.AbstractAccountAuthenticator$Transport.hasFeatures(AbstractAccountAuthenticator.java:312)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.accounts.IAccountAuthenticator$Stub.onTransact(IAccountAuthenticator.java:345)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at arlh.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at alqf.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):17)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.os.Binder.execTransactInternal(Binder.java:1184)
+12-25 23:09:23.816 E/AuthPII ( 5390): 	at android.os.Binder.execTransact(Binder.java:1143)
+12-25 23:09:23.819 E/AuthPII ( 5390): Message is Long live credential not available.
+12-25 23:09:23.819 E/AuthPII ( 5390): zkj: Long live credential not available.
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lfk.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lfq.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at ldx.l(:com.google.android.gms@225014047@22.50.14 (190800-499278674):47)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lcz.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):24)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lde.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lgd.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lgd.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at lcg.hasFeatures(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.accounts.AbstractAccountAuthenticator$Transport.hasFeatures(AbstractAccountAuthenticator.java:312)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.accounts.IAccountAuthenticator$Stub.onTransact(IAccountAuthenticator.java:345)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at arlh.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.os.Binder.transact(Binder.java:1064)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at alqf.onTransact(:com.google.android.gms@225014047@22.50.14 (190800-499278674):17)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.os.Binder.execTransactInternal(Binder.java:1184)
+12-25 23:09:23.819 E/AuthPII ( 5390): 	at android.os.Binder.execTransact(Binder.java:1143)
+12-25 23:09:24.297 E/HwDetectorWithState( 1532): a: 3
+12-25 23:09:24.446 E/HwDetectorWithState( 1532): a: 3
+12-25 23:09:24.903 E/system_server(  517): No package ID 7f found for ID 0x7f08048c.
+12-25 23:09:24.903 E/system_server(  517): No package ID 7f found for ID 0x7f1403a9.
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): Retrieving snapshot for com.google.android.gm#com.google.android.gm_Hub failed
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at pqq.j(PG:7)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at pbv.a(PG:2)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at pbv.k(PG:2)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at pbv.g(Unknown Source:4)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at edh.run(PG:6)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:25.358 E/PhenotypeFlagCommitter( 5680): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:25.621 E/HwDetectorWithState( 1532): a: 3
+12-25 23:09:25.924 E/FirebaseCrash( 5680): Failed to load crash reporting
+12-25 23:09:25.924 E/FirebaseCrash( 5680): awwf: oth: No acceptable module found. Local version is 0 and remote version is 0.
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at awvv.call(PG:14)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): Caused by: oth: No acceptable module found. Local version is 0 and remote version is 0.
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at otl.d(PG:84)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	at awvv.call(PG:10)
+12-25 23:09:25.924 E/FirebaseCrash( 5680): 	... 4 more
+12-25 23:09:25.945 E/FirebaseCrash( 5680): Failed waiting for crash api to load.
+12-25 23:09:25.945 E/FirebaseCrash( 5680): java.lang.InterruptedException
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.util.concurrent.locks.AbstractQueuedSynchronizer.doAcquireSharedNanos(AbstractQueuedSynchronizer.java:1065)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.util.concurrent.locks.AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1358)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.util.concurrent.CountDownLatch.await(CountDownLatch.java:278)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at com.google.firebase.crash.FirebaseCrash.a(PG:1)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at awvq.run(Unknown Source:2)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:25.945 E/FirebaseCrash( 5680): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:26.831 E/QueryController( 5861): Got null root node from accessibility - Retrying...
+12-25 23:09:27.082 E/HWComposer(  409): getSupportedContentTypes: getSupportedContentTypes failed for display 4619827259835644672: Unsupported (8)
+12-25 23:09:27.357 E/MDD     ( 5000): FileGroupManager: Trying to add expired group webref-model-local-index.
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): Failed to add file group
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): arhp
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at arnq.a(PG:86)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at bchu.run(PG:4)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at aosz.run(PG:1)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at aosl.run(PG:2)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at aory.run(PG:3)
+12-25 23:09:27.358 E/PhFileGroupPop( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:28.132 E/system_server(  517): No package ID 7f found for ID 0x7f08048c.
+12-25 23:09:28.132 E/system_server(  517): No package ID 7f found for ID 0x7f1403a9.
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): Retrieving snapshot for com.google.android.libraries.internal.growth.growthkit#com.google.android.apps.messaging failed
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at aixj.f(PG:8)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at airq.g(PG:2)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at airq.i(PG:2)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at airq.d(PG:1)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at aspr.b(PG:3)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at apzx.run(PG:2)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:462)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at bcic.c(PG:1)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at bchf.run(PG:4)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at bcid.run(PG:1)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at aosl.run(PG:2)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at aory.run(PG:3)
+12-25 23:09:28.473 E/PhenotypeFlagCommitter( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:29.243 E/AwarenessClientProvider( 5958): Account associated with identity was null
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): Exception while syncing fences
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Account associated with identity was null
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at acyh.s(PG:6)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at acyh.get(PG:4)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at adbz.a(PG:1)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at adaq.p(PG:2)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at gzf.run(PG:1)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at nwe.run(PG:1)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at nvp.run(PG:2)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at nvf.run(PG:2)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): Caused by: java.lang.IllegalStateException: Account associated with identity was null
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at gyl.a(PG:3)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at acyj.f(PG:2)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	at acyl.run(PG:9)
+12-25 23:09:29.248 E/AwarenessRouterSyncMgr( 5958): 	... 6 more
+12-25 23:09:29.271 E/GEL_DELAYED_EVENT_DEBUG( 5958): Failed delayed event dispatch, no dispatchers.
+12-25 23:09:30.036 E/GoogleTagManager( 5958): Invalid macro: _gtm.loadEventEnabled
+--------- beginning of system
+12-25 23:09:30.083 E/VerityUtils(  517): Failed to measure fs-verity, errno 1: /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk
+12-25 23:09:30.203 E/bque    ( 5390): Phenotype API error. Event # dtvv@caedc98d, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:30.203 E/bque    ( 5390): bqtg: 29501: Stale snapshot for com.google.android.libraries.communications.conference.device#com.google.android.gm(change count changed - expected 4  but was 3)
+12-25 23:09:30.203 E/bque    ( 5390): 	at bquj.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):14)
+12-25 23:09:30.203 E/bque    ( 5390): 	at bquh.g(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:30.203 E/bque    ( 5390): 	at bque.e(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:30.203 E/bque    ( 5390): 	at bque.f(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:30.203 E/bque    ( 5390): 	at ason.er(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:30.203 E/bque    ( 5390): 	at asou.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):12)
+12-25 23:09:30.203 E/bque    ( 5390): 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:30.203 E/bque    ( 5390): 	at aalr.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-25 23:09:30.203 E/bque    ( 5390): 	at aalr.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:30.203 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:30.203 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:30.203 E/bque    ( 5390): 	at aaqv.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:30.203 E/bque    ( 5390): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:30.275 E/PhenotypeModule( 1408): PhenotypeModule.handlePhenotypeConfigurationUpdates():252 Get empty configurations.
+12-25 23:09:30.294 E/bque    ( 5390): Phenotype API error. Event # dtvv@5d12b5ec, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:30.294 E/bque    ( 5390): bqtg: 29501: Stale snapshot for com.google.android.libraries.performance.primes#com.google.android.gm(change count changed - expected 4  but was 3)
+12-25 23:09:30.294 E/bque    ( 5390): 	at bquj.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):14)
+12-25 23:09:30.294 E/bque    ( 5390): 	at bquh.g(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:30.294 E/bque    ( 5390): 	at bque.e(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:30.294 E/bque    ( 5390): 	at bque.f(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:30.294 E/bque    ( 5390): 	at ason.er(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:30.294 E/bque    ( 5390): 	at asou.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):12)
+12-25 23:09:30.294 E/bque    ( 5390): 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:30.294 E/bque    ( 5390): 	at aalr.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-25 23:09:30.294 E/bque    ( 5390): 	at aalr.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:30.294 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:30.294 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:30.294 E/bque    ( 5390): 	at aaqv.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:30.294 E/bque    ( 5390): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:30.315 E/YouTubeMusic( 5958): Trying to detachMediaView when it wasn't the most recent MediaView Setter
+12-25 23:09:30.479 E/GoogleTagManager( 5958): Invalid macro: _gtm.loadEventEnabled
+12-25 23:09:30.588 E/GoogleTagManager( 5958): Unsupported Value Escaping: 3
+12-25 23:09:30.714 E/GoogleTagManager( 5958): Unsupported Value Escaping: 3
+12-25 23:09:30.717 E/GoogleTagManager( 5958): Unsupported Value Escaping: 3
+12-25 23:09:31.564 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161286
+12-25 23:09:31.588 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161285
+12-25 23:09:31.653 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161288
+12-25 23:09:31.655 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161287
+12-25 23:09:31.709 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161289
+12-25 23:09:31.726 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161290
+12-25 23:09:31.771 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161291
+12-25 23:09:31.851 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161292
+12-25 23:09:31.893 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161293
+12-25 23:09:32.146 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161294
+12-25 23:09:32.157 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161295
+12-25 23:09:32.343 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161297
+12-25 23:09:32.349 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161296
+12-25 23:09:32.385 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161299
+12-25 23:09:32.387 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161298
+12-25 23:09:32.425 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161300
+12-25 23:09:32.434 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161301
+12-25 23:09:32.488 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161302
+12-25 23:09:32.503 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161303
+12-25 23:09:32.524 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161304
+12-25 23:09:32.818 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161305
+12-25 23:09:32.818 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161306
+12-25 23:09:32.860 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161307
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): Retrieving snapshot for com.google.android.libraries.notifications.platform#com.google.android.apps.messaging failed
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at aixj.f(PG:8)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at airq.g(PG:2)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at airq.i(PG:2)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at airq.d(PG:1)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at aspr.b(PG:3)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at apzx.run(PG:2)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:462)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at bcic.c(PG:1)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at bchf.run(PG:4)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at bcid.run(PG:1)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at aosl.run(PG:2)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at aory.run(PG:3)
+12-25 23:09:32.899 E/PhenotypeFlagCommitter( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:33.024 E/bque    ( 5390): Phenotype API error. Event # dtvv@c703acac, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:33.024 E/bque    ( 5390): bqtg: 29501: Stale snapshot for hub_android.device#com.google.android.gm(change count changed - expected 2  but was 1)
+12-25 23:09:33.024 E/bque    ( 5390): 	at bquj.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):14)
+12-25 23:09:33.024 E/bque    ( 5390): 	at bquh.g(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:33.024 E/bque    ( 5390): 	at bque.e(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:33.024 E/bque    ( 5390): 	at bque.f(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:33.024 E/bque    ( 5390): 	at ason.er(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:33.024 E/bque    ( 5390): 	at asou.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):12)
+12-25 23:09:33.024 E/bque    ( 5390): 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:33.024 E/bque    ( 5390): 	at aalr.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-25 23:09:33.024 E/bque    ( 5390): 	at aalr.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):8)
+12-25 23:09:33.024 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:33.024 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:33.024 E/bque    ( 5390): 	at aaqv.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:33.024 E/bque    ( 5390): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:33.097 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161309
+12-25 23:09:33.098 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161308
+12-25 23:09:33.522 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161311
+12-25 23:09:33.579 E/BugleRcsEngine( 5070): [2] alok.a: TelephonyChangeReceiver is not registered.
+12-25 23:09:33.730 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161312
+12-25 23:09:33.968 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161313
+12-25 23:09:34.006 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161314
+12-25 23:09:34.235 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161315
+12-25 23:09:34.402 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161310
+12-25 23:09:34.426 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161316
+12-25 23:09:34.547 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161317
+12-25 23:09:34.565 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161318
+12-25 23:09:34.582 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161319
+12-25 23:09:34.626 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161321
+12-25 23:09:34.671 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161320
+12-25 23:09:34.677 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161322
+12-25 23:09:34.829 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161324
+12-25 23:09:34.860 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161323
+12-25 23:09:35.083 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161326
+12-25 23:09:35.101 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161325
+12-25 23:09:35.123 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161327
+12-25 23:09:35.144 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161328
+12-25 23:09:35.206 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161329
+12-25 23:09:35.237 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161330
+12-25 23:09:35.262 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161331
+12-25 23:09:35.293 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161332
+12-25 23:09:35.315 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161333
+12-25 23:09:35.345 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161334
+12-25 23:09:35.376 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161335
+12-25 23:09:35.496 E/NanoAppLogging( 5390): Failed to begin contexthub communication
+12-25 23:09:35.527 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161337
+12-25 23:09:35.558 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161338
+12-25 23:09:35.739 E/HwDetectorWithState( 1532): a: 3
+12-25 23:09:35.773 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161339
+12-25 23:09:35.775 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161336
+12-25 23:09:35.883 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161341
+12-25 23:09:35.888 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161340
+12-25 23:09:35.904 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161342
+12-25 23:09:35.912 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161343
+12-25 23:09:35.923 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161344
+12-25 23:09:35.936 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161345
+12-25 23:09:35.996 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161346
+12-25 23:09:35.997 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161347
+12-25 23:09:36.018 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161348
+12-25 23:09:36.071 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161349
+12-25 23:09:36.080 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161350
+12-25 23:09:36.097 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161351
+12-25 23:09:36.124 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161352
+12-25 23:09:36.137 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161354
+12-25 23:09:36.139 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161353
+12-25 23:09:36.153 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161355
+12-25 23:09:36.154 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161356
+12-25 23:09:36.166 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161357
+12-25 23:09:36.178 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161358
+12-25 23:09:36.179 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161359
+12-25 23:09:36.224 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161361
+12-25 23:09:36.224 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161360
+12-25 23:09:36.362 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161362
+12-25 23:09:36.364 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161363
+12-25 23:09:36.374 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161364
+12-25 23:09:36.384 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161365
+12-25 23:09:36.388 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161366
+12-25 23:09:36.417 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161367
+12-25 23:09:36.417 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161368
+12-25 23:09:36.431 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161369
+12-25 23:09:36.441 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161370
+12-25 23:09:36.461 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161371
+12-25 23:09:36.470 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161372
+12-25 23:09:36.492 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161373
+12-25 23:09:36.554 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161374
+12-25 23:09:36.565 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161375
+12-25 23:09:36.605 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161376
+12-25 23:09:36.622 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161377
+12-25 23:09:36.647 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161378
+12-25 23:09:36.648 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161379
+12-25 23:09:36.659 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161380
+12-25 23:09:36.666 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161381
+12-25 23:09:36.882 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161383
+12-25 23:09:36.883 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161382
+12-25 23:09:36.892 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161384
+12-25 23:09:36.902 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161385
+12-25 23:09:36.906 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161386
+12-25 23:09:36.916 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161387
+12-25 23:09:36.921 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161388
+12-25 23:09:36.927 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161389
+12-25 23:09:36.934 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161390
+12-25 23:09:36.950 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161391
+12-25 23:09:36.953 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161392
+12-25 23:09:36.964 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161394
+12-25 23:09:36.969 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161393
+12-25 23:09:36.982 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161395
+12-25 23:09:36.989 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161396
+12-25 23:09:37.000 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161397
+12-25 23:09:37.009 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161398
+12-25 23:09:37.218 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161399
+12-25 23:09:37.219 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161400
+12-25 23:09:37.228 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161401
+12-25 23:09:37.237 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161402
+12-25 23:09:37.245 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161403
+12-25 23:09:37.249 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161404
+12-25 23:09:37.252 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161405
+12-25 23:09:37.263 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161407
+12-25 23:09:37.264 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161406
+12-25 23:09:37.271 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161408
+12-25 23:09:37.275 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161409
+12-25 23:09:37.283 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161410
+12-25 23:09:37.494 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161411
+12-25 23:09:37.495 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161412
+12-25 23:09:37.505 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161413
+12-25 23:09:37.719 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161415
+12-25 23:09:37.720 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161414
+12-25 23:09:37.949 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161416
+12-25 23:09:37.963 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161417
+12-25 23:09:37.982 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161418
+12-25 23:09:37.986 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161419
+12-25 23:09:37.997 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161421
+12-25 23:09:38.007 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161420
+12-25 23:09:38.017 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161422
+12-25 23:09:38.022 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161423
+12-25 23:09:38.034 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161424
+12-25 23:09:38.040 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161425
+12-25 23:09:38.052 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161426
+12-25 23:09:38.055 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161427
+12-25 23:09:38.287 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161428
+12-25 23:09:38.287 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161429
+12-25 23:09:38.300 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161430
+12-25 23:09:38.302 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161431
+12-25 23:09:38.315 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161432
+12-25 23:09:38.325 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161433
+12-25 23:09:38.332 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161434
+12-25 23:09:38.340 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161435
+12-25 23:09:38.343 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161436
+12-25 23:09:38.349 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161437
+12-25 23:09:38.362 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161438
+12-25 23:09:38.366 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161439
+12-25 23:09:38.377 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161440
+12-25 23:09:38.391 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161441
+12-25 23:09:38.406 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161442
+12-25 23:09:38.454 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161443
+12-25 23:09:38.459 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161444
+12-25 23:09:38.682 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161445
+12-25 23:09:38.686 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161446
+12-25 23:09:38.697 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161447
+12-25 23:09:38.704 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161448
+12-25 23:09:38.712 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161449
+12-25 23:09:38.717 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161450
+12-25 23:09:38.729 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161452
+12-25 23:09:38.729 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161451
+12-25 23:09:38.745 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161453
+12-25 23:09:38.750 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161454
+12-25 23:09:38.761 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161455
+12-25 23:09:38.769 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161456
+12-25 23:09:38.771 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161457
+12-25 23:09:39.013 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161459
+12-25 23:09:39.018 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161458
+12-25 23:09:39.028 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161460
+12-25 23:09:39.036 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161461
+12-25 23:09:39.050 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161462
+12-25 23:09:39.052 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161463
+12-25 23:09:39.064 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161465
+12-25 23:09:39.064 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161464
+12-25 23:09:39.072 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161467
+12-25 23:09:39.072 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161466
+12-25 23:09:39.284 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161469
+12-25 23:09:39.285 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161468
+12-25 23:09:39.497 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161470
+12-25 23:09:39.499 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161471
+12-25 23:09:39.507 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161472
+12-25 23:09:39.735 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161474
+12-25 23:09:39.735 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161473
+12-25 23:09:39.772 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161475
+12-25 23:09:39.790 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161476
+12-25 23:09:40.001 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161477
+12-25 23:09:40.002 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161478
+12-25 23:09:40.011 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161479
+12-25 23:09:40.012 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161480
+12-25 23:09:40.205 E/bque    ( 5390): Phenotype API error. Event # dtvv@c8a0e3d0, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:40.205 E/bque    ( 5390): bqtg: 29501: Stale snapshot for com.google.android.gms.nearby(change count changed - expected 2  but was 1)
+12-25 23:09:40.205 E/bque    ( 5390): 	at bquj.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):14)
+12-25 23:09:40.205 E/bque    ( 5390): 	at bquh.g(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:40.205 E/bque    ( 5390): 	at bque.e(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:40.205 E/bque    ( 5390): 	at bque.f(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:40.205 E/bque    ( 5390): 	at ason.er(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:40.205 E/bque    ( 5390): 	at asou.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):12)
+12-25 23:09:40.205 E/bque    ( 5390): 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:40.205 E/bque    ( 5390): 	at aalr.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-25 23:09:40.205 E/bque    ( 5390): 	at aalr.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-25 23:09:40.205 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:40.205 E/bque    ( 5390): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:40.205 E/bque    ( 5390): 	at aaqv.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:40.205 E/bque    ( 5390): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:40.231 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161481
+12-25 23:09:40.234 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161482
+12-25 23:09:40.253 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/util.cpp:checkAudioConfig:138 failure: false
+12-25 23:09:40.253 E/android.hardware.audio@6.0-impl.ranchu(  326): PrimaryDevice::getInputBufferSize:90 failed
+12-25 23:09:40.253 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/primary_device.cpp:getInputBufferSize:91 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:40.257 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161484
+12-25 23:09:40.258 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161483
+12-25 23:09:40.258 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/util.cpp:checkAudioConfig:138 failure: false
+12-25 23:09:40.258 E/android.hardware.audio@6.0-impl.ranchu(  326): PrimaryDevice::getInputBufferSize:90 failed
+12-25 23:09:40.258 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/primary_device.cpp:getInputBufferSize:91 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:40.273 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161486
+12-25 23:09:40.273 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161485
+12-25 23:09:40.283 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161487
+12-25 23:09:40.285 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161488
+12-25 23:09:40.296 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161489
+12-25 23:09:40.301 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161490
+12-25 23:09:40.324 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161491
+12-25 23:09:40.329 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161492
+12-25 23:09:40.339 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161493
+12-25 23:09:40.342 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161494
+12-25 23:09:40.370 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161495
+12-25 23:09:40.402 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161496
+12-25 23:09:40.456 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161497
+12-25 23:09:40.473 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161498
+12-25 23:09:40.484 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161500
+12-25 23:09:40.494 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161499
+12-25 23:09:40.521 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161502
+12-25 23:09:40.523 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161501
+12-25 23:09:40.536 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161503
+12-25 23:09:40.542 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/stream_in.cpp:setMicrophoneDirection:454 failure: Result::NOT_SUPPORTED
+12-25 23:09:40.542 E/android.hardware.audio@6.0-impl.ranchu(  326): device/generic/goldfish/audio/stream_in.cpp:setMicrophoneFieldDimension:459 failure: Result::NOT_SUPPORTED
+12-25 23:09:40.749 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161505
+12-25 23:09:40.750 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161504
+12-25 23:09:40.766 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161506
+12-25 23:09:40.782 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161507
+12-25 23:09:40.785 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161508
+12-25 23:09:40.792 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161509
+12-25 23:09:40.805 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161510
+12-25 23:09:40.808 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161511
+12-25 23:09:40.830 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161512
+12-25 23:09:40.833 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161513
+12-25 23:09:40.842 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161514
+12-25 23:09:40.847 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161515
+12-25 23:09:40.857 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161516
+12-25 23:09:40.870 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161517
+12-25 23:09:40.889 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161518
+12-25 23:09:40.903 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161519
+12-25 23:09:40.919 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161520
+12-25 23:09:41.128 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161522
+12-25 23:09:41.129 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161521
+12-25 23:09:41.140 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161523
+12-25 23:09:41.154 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161524
+12-25 23:09:41.154 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161525
+12-25 23:09:41.163 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161526
+12-25 23:09:41.172 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161527
+12-25 23:09:41.221 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161528
+12-25 23:09:41.223 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161529
+12-25 23:09:41.437 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161530
+12-25 23:09:41.438 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161531
+12-25 23:09:41.449 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161532
+12-25 23:09:41.457 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161533
+12-25 23:09:41.466 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161534
+12-25 23:09:41.469 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161535
+12-25 23:09:41.480 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161536
+12-25 23:09:41.485 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161537
+12-25 23:09:41.508 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161538
+12-25 23:09:41.524 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161539
+12-25 23:09:41.532 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161540
+12-25 23:09:41.572 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161541
+12-25 23:09:41.580 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161542
+12-25 23:09:41.794 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161544
+12-25 23:09:41.798 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161543
+12-25 23:09:41.810 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161545
+12-25 23:09:41.817 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161546
+12-25 23:09:41.822 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161547
+12-25 23:09:41.833 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161548
+12-25 23:09:41.841 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161549
+12-25 23:09:41.864 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161550
+12-25 23:09:41.869 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161551
+12-25 23:09:41.879 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161552
+12-25 23:09:41.885 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161553
+12-25 23:09:41.892 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161554
+12-25 23:09:41.894 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161555
+12-25 23:09:41.900 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161556
+12-25 23:09:41.904 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161557
+12-25 23:09:41.908 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161558
+12-25 23:09:41.930 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161559
+12-25 23:09:41.934 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161560
+12-25 23:09:41.941 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161561
+12-25 23:09:41.951 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161562
+12-25 23:09:41.961 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161563
+12-25 23:09:41.994 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161564
+12-25 23:09:41.995 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161565
+12-25 23:09:42.212 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161567
+12-25 23:09:42.219 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161566
+12-25 23:09:42.236 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161568
+12-25 23:09:42.240 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161569
+12-25 23:09:42.247 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161570
+12-25 23:09:42.305 E/BugleRcsEngine( 5070): [2] alok.a: TelephonyChangeReceiver is not registered.
+12-25 23:09:42.462 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161572
+12-25 23:09:42.462 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161571
+12-25 23:09:42.473 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161574
+12-25 23:09:42.473 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161573
+12-25 23:09:42.493 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161575
+12-25 23:09:42.499 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161576
+12-25 23:09:42.505 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161577
+12-25 23:09:42.524 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161578
+12-25 23:09:42.536 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161579
+12-25 23:09:42.553 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161580
+12-25 23:09:42.567 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161581
+12-25 23:09:42.592 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161582
+12-25 23:09:42.610 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161583
+12-25 23:09:42.617 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161584
+12-25 23:09:42.630 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161586
+12-25 23:09:42.635 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161585
+12-25 23:09:42.661 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161587
+12-25 23:09:42.737 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161588
+12-25 23:09:42.752 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161589
+12-25 23:09:42.784 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161590
+12-25 23:09:42.794 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161591
+12-25 23:09:42.848 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161592
+12-25 23:09:42.859 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161593
+12-25 23:09:42.882 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161594
+12-25 23:09:42.896 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161595
+12-25 23:09:42.906 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161596
+12-25 23:09:42.922 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161597
+12-25 23:09:42.923 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161598
+12-25 23:09:43.134 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161599
+12-25 23:09:43.136 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161600
+12-25 23:09:43.143 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161601
+12-25 23:09:43.147 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161602
+12-25 23:09:43.359 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161604
+12-25 23:09:43.359 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161603
+12-25 23:09:43.369 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161605
+12-25 23:09:43.380 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161606
+12-25 23:09:43.388 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161607
+12-25 23:09:43.393 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161608
+12-25 23:09:43.404 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161609
+12-25 23:09:43.407 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161610
+12-25 23:09:43.520 E/ddkw    ( 5390): RuntimeException while executing runnable ddll{psp@653ab30} with executor MoreExecutors.directExecutor()
+12-25 23:09:43.520 E/ddkw    ( 5390): java.lang.NullPointerException: Attempt to get length of null array
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.util.Base64.encode(Base64.java:496)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.util.Base64.encodeToString(Base64.java:458)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at com.google.android.gms.auth.proximity.RemoteDevice.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at psp.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at ddll.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at ddkt.execute(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at ddkw.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):1)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at ddkw.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at aalw.go(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at ddlv.t(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at pss.<init>(:com.google.android.gms@225014047@22.50.14 (190800-499278674):5)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at pss.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at qbn.<init>(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at com.google.android.gms.auth.proximity.ProximityAuthChimeraService.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at asoe.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at aspc.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at aspf.gi(:com.google.android.gms@225014047@22.50.14 (190800-499278674):45)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at zuj.y(:com.google.android.gms@225014047@22.50.14 (190800-499278674):13)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at zds.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):5)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.os.Handler.handleCallback(Handler.java:938)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at astc.lC(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at astc.dispatchMessage(:com.google.android.gms@225014047@22.50.14 (190800-499278674):11)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.os.Looper.loop(Looper.java:288)
+12-25 23:09:43.520 E/ddkw    ( 5390): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-25 23:09:43.601 E/MDD     ( 5413): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-25 23:09:43.628 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161612
+12-25 23:09:43.633 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161611
+12-25 23:09:43.648 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161613
+12-25 23:09:43.658 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161614
+12-25 23:09:43.666 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161615
+12-25 23:09:43.682 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161616
+12-25 23:09:43.708 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161617
+12-25 23:09:43.708 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161618
+12-25 23:09:43.724 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161619
+12-25 23:09:43.735 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161620
+12-25 23:09:43.750 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161621
+12-25 23:09:43.751 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161622
+12-25 23:09:43.872 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161624
+12-25 23:09:43.876 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161623
+12-25 23:09:43.901 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161625
+12-25 23:09:43.906 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161626
+12-25 23:09:43.920 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161627
+12-25 23:09:43.927 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161628
+12-25 23:09:43.942 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161629
+12-25 23:09:43.961 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161630
+12-25 23:09:43.964 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161631
+12-25 23:09:43.968 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161632
+12-25 23:09:43.977 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161633
+12-25 23:09:43.980 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161634
+12-25 23:09:43.992 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161635
+12-25 23:09:43.993 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161636
+12-25 23:09:44.000 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161637
+12-25 23:09:44.013 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161638
+12-25 23:09:44.016 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161639
+12-25 23:09:44.201 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161640
+12-25 23:09:44.220 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161642
+12-25 23:09:44.224 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161641
+12-25 23:09:44.254 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161643
+12-25 23:09:44.262 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161644
+12-25 23:09:44.267 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161645
+12-25 23:09:44.308 E/MobileVisionBase( 5413): Error preloading model resource
+12-25 23:09:44.308 E/MobileVisionBase( 5413): dmsv: Waiting for the text optional module to be downloaded. Please wait.
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dnmb.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):29)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dnmr.c(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dmuc.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dmul.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dmtz.b(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dmty.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at dmtw.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):0)
+12-25 23:09:44.308 E/MobileVisionBase( 5413): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:44.330 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161646
+12-25 23:09:44.331 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161647
+12-25 23:09:44.358 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161648
+12-25 23:09:44.379 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161649
+12-25 23:09:44.394 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161650
+12-25 23:09:44.415 E/ZappPhoneskyConn( 5413): Unable to bind to Phonesky
+12-25 23:09:44.450 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161651
+12-25 23:09:44.463 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161652
+12-25 23:09:44.472 E/ZappPhoneskyConn( 5413): Unable to bind to Phonesky
+12-25 23:09:44.472 E/DynamicModuleDownloader( 5413): Zapp module request failed: null
+12-25 23:09:44.496 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161653
+12-25 23:09:44.513 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161654
+12-25 23:09:44.573 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161656
+12-25 23:09:44.582 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161655
+12-25 23:09:44.603 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161657
+12-25 23:09:44.608 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161658
+12-25 23:09:44.625 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161659
+12-25 23:09:44.677 E/A       ( 1789): onError
+12-25 23:09:44.677 E/A       ( 1789): com.google.android.apps.gsa.shared.speech.a.n: errorCode: 65561, engine: 2
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.staticplugins.di.a.e.a(SourceFile:3)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.s3.n.gF(SourceFile:1)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.ce.g.a.f.f(SourceFile:2)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.speech.k.a.g.d(SourceFile:21)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.speech.k.a.g.jG(SourceFile:6)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.s3.o.d(SourceFile:15)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.s3.p.run(SourceFile:1)
+12-25 23:09:44.677 E/A       ( 1789): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:462)
+12-25 23:09:44.677 E/A       ( 1789): 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(SourceFile:2)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.shared.util.c.a.ay.run(SourceFile:1)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.shared.util.c.a.ay.run(SourceFile:1)
+12-25 23:09:44.677 E/A       ( 1789): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:44.677 E/A       ( 1789): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:44.677 E/A       ( 1789): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.shared.util.c.a.h.run(SourceFile:4)
+12-25 23:09:44.677 E/A       ( 1789): Caused by: com.google.android.apps.gsa.shared.speech.a.p: errorCode: 65586, engine: 2
+12-25 23:09:44.677 E/A       ( 1789): 	... 15 more
+12-25 23:09:44.677 E/A       ( 1789): Caused by: com.google.android.apps.gsa.shared.speech.a.l: errorCode: 401, engine: 2
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.assistant.shared.m.h.a(SourceFile:5)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.s3.producers.j.gX(SourceFile:2)
+12-25 23:09:44.677 E/A       ( 1789): 	at com.google.android.apps.gsa.speech.k.a.g.d(SourceFile:15)
+12-25 23:09:44.677 E/A       ( 1789): 	... 12 more
+12-25 23:09:44.705 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161660
+12-25 23:09:44.709 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161661
+12-25 23:09:44.865 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161662
+12-25 23:09:44.866 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161663
+12-25 23:09:44.882 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161664
+12-25 23:09:44.884 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161665
+12-25 23:09:44.897 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161666
+12-25 23:09:44.900 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161667
+12-25 23:09:44.915 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161668
+12-25 23:09:44.919 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161669
+12-25 23:09:44.930 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161670
+12-25 23:09:44.936 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161671
+12-25 23:09:45.151 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161672
+12-25 23:09:45.153 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161673
+12-25 23:09:45.317 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161675
+12-25 23:09:45.318 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161674
+12-25 23:09:45.330 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161676
+12-25 23:09:45.357 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161677
+12-25 23:09:45.388 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161283
+12-25 23:09:45.438 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161687_5a00e86007f0c17a7a3e16b982a418c227cae52b
+12-25 23:09:45.782 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161688_bbb626669e3a164d27de7b986e506921386635e0
+12-25 23:09:45.832 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161689_bb9bee380c8d4cc4725e60df7b630a83e4e4af87
+12-25 23:09:46.079 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161691_cf1a394a13465c081c706d81a5c8bcba48e1b8e5
+12-25 23:09:46.080 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161690_0daf57a7b816d6ecb9890344e6cebdd2167195bf
+12-25 23:09:46.269 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161692_1173abb21be62f8870648d86c8a32327313a57e5
+12-25 23:09:46.330 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161693
+12-25 23:09:46.359 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161239
+12-25 23:09:46.378 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161703
+12-25 23:09:46.404 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161240
+12-25 23:09:46.648 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161242
+12-25 23:09:46.648 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161241
+12-25 23:09:46.674 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161244
+12-25 23:09:46.687 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161243
+12-25 23:09:46.714 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161245
+12-25 23:09:46.747 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161246
+12-25 23:09:46.773 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161247
+12-25 23:09:46.825 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161248
+12-25 23:09:46.869 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161250
+12-25 23:09:46.869 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161249
+12-25 23:09:46.908 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161251
+12-25 23:09:46.914 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161252
+12-25 23:09:46.937 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161253
+12-25 23:09:46.960 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161254
+12-25 23:09:46.981 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161255
+12-25 23:09:47.003 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161256
+12-25 23:09:47.026 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161257
+12-25 23:09:47.044 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161258
+12-25 23:09:47.068 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161259
+12-25 23:09:47.089 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161260
+12-25 23:09:47.137 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161261
+12-25 23:09:47.143 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161262
+12-25 23:09:47.187 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161263
+12-25 23:09:47.192 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161264
+12-25 23:09:47.222 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161265
+12-25 23:09:47.244 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161266
+12-25 23:09:47.269 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161267
+12-25 23:09:47.300 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161268
+12-25 23:09:47.322 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161284
+12-25 23:09:47.498 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161696
+12-25 23:09:47.536 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161697
+12-25 23:09:47.781 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161698
+12-25 23:09:47.824 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161699
+12-25 23:09:47.864 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161700
+12-25 23:09:48.100 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161701
+12-25 23:09:48.121 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161702
+12-25 23:09:48.127 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161221
+12-25 23:09:48.135 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161694
+12-25 23:09:48.140 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161222
+12-25 23:09:48.150 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161223
+12-25 23:09:48.157 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161224
+12-25 23:09:48.161 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161225
+12-25 23:09:48.176 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161226
+12-25 23:09:48.181 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161227
+12-25 23:09:48.206 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161228
+12-25 23:09:48.214 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161229
+12-25 23:09:48.222 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161230
+12-25 23:09:48.243 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161231
+12-25 23:09:48.248 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161232
+12-25 23:09:48.259 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161233
+12-25 23:09:48.264 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161234
+12-25 23:09:48.277 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161235
+12-25 23:09:48.278 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161236
+12-25 23:09:48.285 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161237
+12-25 23:09:48.289 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161238
+12-25 23:09:48.322 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161269_37cd062bf1aa62b44f60207f053c6e6599dcdbe3
+12-25 23:09:48.344 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161270_4f39c3014cba6e6046af596744453aeb5700c2e5
+12-25 23:09:48.368 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161271_8506a26cc08fb71a3c15905e2b85e8d80d140fca
+12-25 23:09:48.369 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.370 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@5516631} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@6ba7a97} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@5a5346d} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@d222933} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@bedaa69} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@94c258f} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.376 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.376 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.376 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.377 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.377 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@52d8425} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.377 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.377 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.377 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@e6f8bab} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.377 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.377 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@1d73da1} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.377 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.377 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@2193787} with executor MoreExecutors.directExecutor()
+12-25 23:09:48.377 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.377 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.377 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:48.395 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161272_3fbcea1a6838dc9dc8c3d72dee0761133c6047a0
+12-25 23:09:48.420 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161273_e53374c841b45c1f086170c4ed65a50733530d2c
+12-25 23:09:48.423 E/MDD     ( 5000): FileGroupManager: Trying to add expired group webref-model-local-index.
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): Failed to add file group
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): arhp
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at arnq.a(PG:86)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at bchu.run(PG:4)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at aosz.run(PG:1)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at aosl.run(PG:2)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at aory.run(PG:3)
+12-25 23:09:48.424 E/PhFileGroupPop( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:48.449 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161274_2bc5fa3d3ff184fc294e4c5b64d3ab7e031d37a3
+12-25 23:09:48.482 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161275_424adaefc76e4d31f3dd8baf45e30d8d39141bd1
+12-25 23:09:48.517 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161276_21f9a300c2499b5ce56c9de73b2b8a6f55f5323b
+12-25 23:09:48.752 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161277_7ca0e6ec6260790858496a6f6fcb76e1fb5f40c7
+12-25 23:09:48.757 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161278_502de87de8c49c3f9770ad8672e068836a89734a
+12-25 23:09:48.809 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161279_a11c4b87038997e3d8e1ed51ecaa7fd29f2a720b
+12-25 23:09:48.837 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161280_83b734fff8de8314e9cb42aaafc0e86cbd9311fb
+12-25 23:09:48.870 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161281_32270e7178ebdcd23a26a8e6bd0002c4bb49fb9e
+12-25 23:09:48.887 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161282_764202f4da92607d1c787a26ff73f85183e91de5
+12-25 23:09:49.155 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161679
+12-25 23:09:49.159 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161678
+12-25 23:09:49.201 E/system_server(  517): No package ID 7f found for ID 0x7f080207.
+12-25 23:09:49.201 E/system_server(  517): No package ID 7f found for ID 0x7f140841.
+12-25 23:09:49.201 E/system_server(  517): No package ID 7f found for ID 0x7f140841.
+12-25 23:09:49.201 E/system_server(  517): No package ID 7f found for ID 0x7f140840.
+12-25 23:09:49.400 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161680
+12-25 23:09:49.424 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161681
+12-25 23:09:49.548 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161695
+12-25 23:09:49.563 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161682
+12-25 23:09:49.625 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161683
+12-25 23:09:49.657 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161684
+12-25 23:09:49.703 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161685
+12-25 23:09:49.739 E/MDD     ( 5000): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798240161686
+12-25 23:09:49.881 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.882 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.882 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.882 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.883 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.885 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.885 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.886 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@2ac4724} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.886 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.886 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@c18ec42} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@df8b190} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@6cd8a8e} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@d5f56bc} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@51bc19a} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.887 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@e0321c1} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@39508a7} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@adf18fd} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/bcdt    ( 5000): RuntimeException while executing runnable bcgm{arwo@87f8843} with executor MoreExecutors.directExecutor()
+12-25 23:09:49.887 E/bcdt    ( 5000): java.lang.NullPointerException: Attempt to read from field 'java.lang.String aqxn.b' on a null object reference
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwo.b(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgm.run(PG:7)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcfq.execute(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.p(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdt.a(PG:6)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcgs.q(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arwq.h(PG:16)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at thv.h(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arcm.p(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at arbh.a(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.887 E/bcdt    ( 5000): 	at java.lang.Thread.run(Thread.java:920)
+12-25 23:09:49.887 E/PhFileGroupPop( 5000): Failed to add file group 
+12-25 23:09:49.888 E/MDD     ( 5000): FileGroupManager: Trying to add expired group webref-model-local-index.
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): Failed to add file group
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): arhp
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at arnq.a(PG:86)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at bcdv.e(PG:2)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at bcdx.run(PG:9)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at bchu.run(PG:4)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at aosz.run(PG:1)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at aosl.run(PG:2)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at aory.run(PG:3)
+12-25 23:09:49.888 E/PhFileGroupPop( 5000): 	at java.lang.Thread.run(Thread.java:920)
