@@ -30,8 +30,8 @@ class AiEngine(val label: String, val modelId: String, val via: String, val smar
             }
             return when (s.aiBackend) {
                 "local" -> LocalAgent.model(ctx)?.let { m -> AiEngine(m.name, m.id, "local", m.smart, null, { LocalAgent.sees(ctx, m) }) { q, part -> LocalAgent.complete(ctx, q, part) } }
-                "openai" -> if (s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")) cloud(OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel, s.apiKey), s.aiModel) else null
-                else -> if (s.apiKey.isNotBlank()) (s.aiModel.ifEmpty { "claude-sonnet-5-6" }).let { cloud(AnthropicBackend(Http.post, s.apiKey, it), it) } else null
+                "openai" -> if (s.aiBaseUrl.startsWith("http") && s.aiModel.isNotBlank() && !s.aiModel.startsWith("claude")) cloud(OpenAiCompatBackend(Http.post, s.aiBaseUrl, s.aiModel), s.aiModel) else null   // 저장된 키는 Claude API 의 것이라 다른 서버로 보내지 않아요
+                else -> if (s.apiKey.isNotBlank()) (s.aiModel.takeIf { it.startsWith("claude") } ?: "claude-sonnet-5-6").let { cloud(AnthropicBackend(Http.post, s.apiKey, it), it) } else null
             }
         }
 

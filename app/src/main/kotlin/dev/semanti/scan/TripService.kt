@@ -40,7 +40,7 @@ class TripService : Service() {
         val end = PendingIntent.getService(this, 3, Intent(this, TripService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, App.CH_TRIP).setSmallIcon(R.drawable.ic_stat_car).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open).addAction(0, "끝내기", end)
             .setContentTitle(if (s.events.isEmpty()) "시운전 감시 중" else "시운전 감시 중 · 이상 ${s.events.size}")
-            .setContentText(s.waiting ?: s.events.lastOrNull()?.title ?: "%.1fkm 달리는 동안 이상이 없어요".format(s.km)).build()
+            .setContentText(s.waiting ?: s.events.lastOrNull()?.title ?: "%.1fkm 달리는 동안 잡은 이상이 없어요".format(s.km)).build()
     }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }

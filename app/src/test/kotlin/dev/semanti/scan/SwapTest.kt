@@ -46,6 +46,38 @@ class SwapTest {
         TeslaRunner.leave(l); AppGraph.disconnect()
     }
 
+    /** 일반 차에서 일반 차로: 떠난 차의 차대번호 · 고장코드 · 배기량 · 센서 정의 · 대화가 다음 차에 붙으면 안 돼요 */
+    @Test fun nextCar() {
+        val st = AppGraph.settings
+        fun cur() = AppGraph.currentVehicle.value
+        fun car(vin: String) = AppGraph.vehicles.value.first { it.vin == vin }
+        st.adapterType = AdapterType.DEMO; AppGraph.disconnect(); AppGraph.vehicles.value.forEach { AppGraph.deleteVehicle(it.id) }; AppGraph.demoKeyOff = false; AppGraph.demoVin = null
+        java.io.File(AppGraph.app.filesDir, "obdb").apply { mkdirs() }.resolve("Kia-K5.json").writeText("""{"commands":[""" + (1..6).joinToString(",") { """{"hdr":"7E0","rax":"7E8","cmd":{"22":"F19$it"},"signals":[{"id":"K5_$it","path":"Engine","fmt":{"len":8,"unit":"scalar"},"name":"Value $it"}]}""" } + "]}")
+        AppGraph.connect(false); val vin = AppGraph.conn.value.vin!!
+        saveAndApplyVehicle(cur()!!.copy(brand = Brand.KIA, model = "K5", generation = "", year = 2021, fuel = "가솔린", displacementL = 1.6, cylinders = 4, plate = "11가1111")); assertEquals(vin, cur()?.vin); assertEquals("1.6", st.displacementL)
+        until("K5 센서 정의", 10_000) { AppGraph.signalSet.value?.name == "Kia-K5" }
+        ScanRunner.run(ScanRunner.Request(quick = true)); assertTrue(AppGraph.lastReport.value != null); DiagRunner.ask("냉각수 온도 정상 범위가 얼마야"); until("답", 20_000) { DiagRunner.state.value.let { it.aiBusy == null && it.chat.size >= 2 } }
+        val scan = AppGraph.beforeScan(); assertTrue("이 차의 검색을 못 찾아요", scan != null)
+        // 1. 떼고 나서, 다음 차에 꽂기 전에 같은 제조사의 다른 차를 골라요
+        AppGraph.disconnect(); assertEquals("떠난 차의 차대번호가 다음 차에 붙어요", "", AppGraph.vinHere())
+        saveAndApplyVehicle(VehicleRecord("nextB", vin = AppGraph.vinHere(), brand = Brand.KIA, model = "모하비", year = 2012))
+        assertEquals("앞 차의 기록이 다음 차로 바뀌었어요", "K5 11가1111", car(vin).let { it.model + " " + it.plate }); assertEquals("nextB", cur()?.id)
+        assertEquals("앞 차의 차대번호", null, AppGraph.conn.value.vin); assertEquals("앞 차의 고장코드", null, AppGraph.lastReport.value); assertEquals("앞 차의 배기량", "", st.displacementL); assertEquals("앞 차의 대화", 0, DiagRunner.state.value.chat.size); assertEquals("앞 차의 검색", null, AppGraph.beforeScan())
+        assertTrue("앞 차의 센서 정의가 남았어요", AppGraph.signalSet.value?.name != "Kia-K5")
+        // 2. 키를 끈 채 꽂아 차대번호를 못 읽어도 고른 차 그대로예요
+        AppGraph.demoKeyOff = true; AppGraph.connect(false); assertEquals("nextB", cur()?.id); assertEquals(null, AppGraph.conn.value.vin); AppGraph.disconnect()
+        // 3. 기록에서 첫 차를 고르면, 못 읽어도 그 차의 차대번호로 알아요
+        AppGraph.applyVehicle(car(vin)); AppGraph.connect(false); assertEquals(vin, cur()?.vin); assertEquals("$vin ${AppGraph.FROM_RECORD}", AppGraph.conn.value.let { "${it.vin} ${it.vinSource}" }); assertEquals(scan, AppGraph.beforeScan()); AppGraph.disconnect()
+        // 4. 고른 차에 꽂아 차대번호를 읽으면 그 기록에 붙어요
+        AppGraph.applyVehicle(AppGraph.vehicles.value.first { it.id == "nextB" }); AppGraph.demoKeyOff = false; AppGraph.demoVin = "KNAKN811BCA654321"; AppGraph.connect(false)
+        assertEquals("nextB KNAKN811BCA654321 모하비", cur()?.let { "${it.id} ${it.vin} ${it.model}" }); assertEquals("K5", car(vin).model); AppGraph.disconnect()
+        // 5. 고르지 않고 첫 차에 다시 꽂아도 차대번호를 따라가요
+        AppGraph.demoVin = null; AppGraph.connect(false); assertEquals("K5 $vin", cur()?.let { "${it.model} ${it.vin}" }); assertEquals("1.6", st.displacementL); AppGraph.disconnect()
+        // 6. 직접 넣은 차대번호: 아는 차면 그 차로, 모르는 것이면 새 차로. 다른 차를 고르면 그 차에 붙지 않아요
+        AppGraph.setManualVin("KNAKN811BCA654321"); assertEquals("nextB", cur()?.id); AppGraph.setManualVin("KNAFK4A67F5123456"); assertEquals(null, cur()); assertEquals("KNAFK4A67F5123456", AppGraph.vinHere())
+        AppGraph.applyVehicle(car(vin)); assertEquals("", st.manualVin); AppGraph.demoKeyOff = true; AppGraph.connect(false); assertEquals(vin, AppGraph.conn.value.vin); AppGraph.disconnect(); AppGraph.demoKeyOff = false
+    }
+
     @Test fun whileConnecting() {
         val car = start()
         for (ms in listOf(0L, 5, 20, 40, 60, 90, 130, 180, 260, 400)) {

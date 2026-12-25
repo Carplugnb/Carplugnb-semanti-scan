@@ -94,7 +94,8 @@ private fun GuidedTab(activity: MainActivity) {
 private fun Peaks(title: String, r: Map<String, Any?>, key: String) {
     TableHead { HeadCell("$title · 주파수", Modifier.weight(0.7f)); HeadCell("맞는 부품", Modifier.weight(1f)); HeadCell("세기", Modifier.width(col(64))) }
     val ps = r["peaks"].arr().map { it.obj() }
-    if (ps.isEmpty()) TableRow(0) { Text("두드러진 소리·떨림이 없어요") }
+    if (r["muted"] == true) TableRow(0) { Text(dev.semanti.scan.core.nvh.NvhAnalyzer.MUTED, color = MaterialTheme.colorScheme.error) }
+    else if (ps.isEmpty()) TableRow(0) { Text("두드러진 소리·떨림이 없어요") }
     ps.forEachIndexed { i, p -> TableRow(i, minHeight = 40.dp) { Text("${p["hz"]} Hz" + (p["band"]?.let { " · $it" } ?: ""), Modifier.weight(0.7f), fontWeight = FontWeight.Medium); Text((p["match"] as? String) ?: "차수와 안 맞음", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text("+${p[key]} dB", Modifier.width(col(64)), style = MaterialTheme.typography.bodyMedium) } }
 }
 

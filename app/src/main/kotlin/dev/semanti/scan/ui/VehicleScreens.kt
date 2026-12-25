@@ -49,7 +49,7 @@ fun VehicleSelectDialog(initial: VehicleRecord?, onDone: () -> Unit) {
     val conn by AppGraph.conn.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var r by remember {
-        mutableStateOf(initial ?: VehicleRecord("v${System.currentTimeMillis()}", vin = conn.vin ?: "", brand = conn.brand, year = conn.modelYear))
+        mutableStateOf(initial ?: VehicleRecord("v${System.currentTimeMillis()}", vin = AppGraph.vinHere(), brand = conn.brand, year = conn.modelYear))
     }
     var dispText by remember { mutableStateOf(r.displacementL?.toString() ?: "") }
     var customModel by remember { mutableStateOf(r.model.isNotBlank() && Models.BY_BRAND[r.brand]?.contains(r.model) != true) }

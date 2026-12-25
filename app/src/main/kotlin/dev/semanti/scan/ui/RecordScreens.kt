@@ -102,7 +102,7 @@ private fun ScanLog() {
         entries.forEachIndexed { i, e -> val on = e.id in picked
             TableRow(i, selected = on, onClick = { if (on) picked.remove(e.id) else { if (picked.size >= 2) picked.removeAt(0); picked += e.id } }) {
                 Checkbox(on, null, Modifier.width(col(44))); val stack = stackRows; if (!stack) Text(dateFmt.format(Date(e.at)), Modifier.width(col(100)), style = MaterialTheme.typography.bodyLarge)
-                Column(Modifier.weight(1f)) { if (stack) Text(dateFmt.format(Date(e.at)), style = MaterialTheme.typography.bodyMedium); Text(if (e.silent) "차가 답하지 않음" else if (e.faults == 0) "고장 시스템 없음" else "고장 시스템 ${e.faults}", fontWeight = FontWeight.Medium); LongText(e.vin ?: "차대번호 없음", MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { if (stack) Text(dateFmt.format(Date(e.at)), style = MaterialTheme.typography.bodyMedium); Text(e.text, fontWeight = FontWeight.Medium); LongText(e.vin ?: "차대번호 없음", MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             val codes = remember(e.id, on) { if (on) AppGraph.history.load(e.id)?.let { m -> ScanHistory.codes(m).distinctBy { it.code + it.ecu }.take(20) } else null }
             Reveal(codes) { l -> Column(Modifier.padding(vertical = 8.dp)) { l.forEach { c -> Row(Modifier.fillMaxWidth().padding(start = sidePad + (if (stackRows) 0.dp else col(44)), end = sidePad, top = 4.dp, bottom = 4.dp)) { Text(c.code, Modifier.width(col(100)), fontWeight = FontWeight.Medium); Text(DtcText.describe(c.code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) } } } }
@@ -121,7 +121,7 @@ private fun DiagLog() {
             val ps = m["problems"].arr().map { it.obj() }; val first = ps.firstOrNull(); val top = first?.get("causes").arr().firstOrNull().obj()
             TableRow(i, selected = open == m["id"], onClick = { open = if (open == m["id"]) null else m["id"] }) {
                 Text(dateFmt.format(Date((m["at"] as? Number)?.toLong() ?: 0)), Modifier.width(col(100)))
-                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: if (m["quiet"] == true) "읽은 값 없음" else "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { Text(first?.str("title") ?: if (m["quiet"] == true) "읽은 값 없음" else if (m["unreadUnits"].arr().isNotEmpty()) "읽은 곳에는 고장코드 없음" else if (m["oddReadings"].arr().isNotEmpty()) "고장코드 없음 · 살펴볼 값 ${m["oddReadings"].arr().size}" else "문제 없음", fontWeight = FontWeight.Medium); Text(listOfNotNull(m.str("car")?.ifBlank { null }, top.str("name")?.let { "$it ${top["percent"]}%" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Reveal(open == m["id"]) { Column { ps.forEach { p -> Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.str("title") ?: "", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -177,7 +177,7 @@ fun RepairScreen() {
     LaunchedEffect(draft) { draft?.let { editing = it; DiagRunner.repairDraft.value = null } }
     fun newCase(): RepairCase {
         val codes = AppGraph.lastReport.value?.let { r -> (r.obdDtcs.map { it.code } + r.systems.filter { it.state == SystemResult.State.FAULT }.flatMap { s -> s.dtcs.map { it.code } }).distinct() }.orEmpty()
-        return RepairCase("case_${System.currentTimeMillis()}", System.currentTimeMillis(), conn.vin?.take(11) ?: "", conn.brand.label, AppGraph.settings.vehicleModel, conn.modelYear, AppGraph.currentVehicle.value?.mileageKm, codes, "", "", "", "", beforeScanId = AppGraph.history.list().firstOrNull()?.id)
+        return RepairCase("case_${System.currentTimeMillis()}", System.currentTimeMillis(), (conn.vin ?: AppGraph.currentVehicle.value?.vin)?.take(11) ?: "", conn.brand.label, AppGraph.settings.vehicleModel, conn.modelYear, AppGraph.currentVehicle.value?.mileageKm, codes, "", "", "", "", beforeScanId = AppGraph.beforeScan())
     }
     val board = remember(cases) { AppGraph.scoreboard() }; val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
     Swap(editing ?: NO_CASE, editing?.id, Modifier.fillMaxSize(), Motion.screen(editing != null, shift)) { e -> if (e !== NO_CASE) CaseEditor(e) { editing = null } else ToolPage(keys = listOf(FKey("새 기록", Icons.Outlined.Add, main = true) { editing = newCase() }, FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() })) {

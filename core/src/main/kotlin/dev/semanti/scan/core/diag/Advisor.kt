@@ -35,7 +35,8 @@ object Advisor {
         if (f.note.isNotBlank()) appendLine("손님 말: ${f.note.take(160)}")
         appendLine("[차에서 읽은 값]")
         v.problem.codes.take(6).forEach { appendLine("- 고장코드 ${it.code} ${it.desc.take(50)} (${it.state})") }
-        if (v.problem.codes.isEmpty()) appendLine(if (f.codes.isEmpty() && f.answered.isNotEmpty()) "- 고장코드 없음" else "- 이 증상과 이어지는 고장코드 없음")
+        if (v.problem.codes.isEmpty()) appendLine(if (f.codes.isEmpty() && f.answered.isNotEmpty()) (if (f.missed.isEmpty()) "- 고장코드 없음" else "- 읽은 곳에는 고장코드 없음") else "- 이 증상과 이어지는 고장코드 없음")
+        if (f.missed.isNotEmpty()) appendLine("- 고장코드를 끝까지 못 읽은 곳: ${f.missed.take(4).joinToString(", ")}. 여기에 고장이 있는지는 몰라요")
         v.evidence.take(maxEv).forEach { appendLine("- ${it.text.replace(" — ", ", ")}") }
         v.done.forEachIndexed { i, (t, o) -> appendLine("- 확인 시험 '${t.title}' 결과: ${o.label}" + v.doneDetail.getOrElse(i) { "" }.let { if (it.isBlank()) "" else " ($it)" }) }
         val others = s.problems.filter { it.id != v.problem.id }.flatMap { it.codes }.map { it.code }.distinct().take(5)

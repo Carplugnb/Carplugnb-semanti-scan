@@ -216,7 +216,7 @@ fun LiveScreen(activity: MainActivity) {
         }.onFailure { err = "불러오기 실패: ${it.message}" }
     }
     val loader = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { loadCsv(activity.contentResolver.openInputStream(uri)!!.bufferedReader().readLines().filter { it.isNotBlank() }, uri.lastPathSegment ?: "파일") }
+        if (uri != null) runCatching { loadCsv(activity.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readLines() }.filter { it.isNotBlank() }, uri.lastPathSegment ?: "파일") }
     }
 
     // 처음 열면 이 차에 있는 항목부터 물어요. 그동안 임시 목록을 보여 줬다가 통째로 바꾸지 않고, 확인하는 중이라고 알려요
@@ -327,8 +327,11 @@ fun LiveScreen(activity: MainActivity) {
     }
     fun stopRecording(share: Boolean = true) {
         recording = false
-        val name = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.short) + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
-        val f = File(recDir, "$name.csv").apply { writeText(recBuf.toString()) }
+        // 차량번호 칸에는 무엇이든 적을 수 있어서, 파일 이름에 못 쓰는 글자는 빼요
+        val who = (AppGraph.currentVehicle.value?.plate?.ifBlank { null } ?: AppGraph.conn.value.brand.short).filter { it.isLetterOrDigit() || it == '-' }.take(24)
+        val name = who + "_" + java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.KOREA).format(java.util.Date())
+        val f = File(recDir, "$name.csv")
+        runCatching { f.writeText(recBuf.toString()) }.onFailure { Ui.snack("녹화를 저장하지 못했어요: ${it.message}"); dev.semanti.scan.FieldLog.event("오류", "녹화 저장: ${it.message}"); return }
         dev.semanti.scan.FieldLog.event("녹화 저장", "$name · ${recRows}줄" + if (share) "" else " (화면을 떠나서 자동 저장)")
         Ui.snack("저장데이터 '$name' 저장(${recRows}줄) · 저장데이터 키로 다시 볼 수 있어요")
         if (!share) return
@@ -351,8 +354,10 @@ fun LiveScreen(activity: MainActivity) {
                     val keys = SensorDiagnosis.keysFor(guess.kind).mapNotNull { Pids.find(it) }.filter { d -> supported.any { it.pid == d.pid } }
                     val s = HashMap<String, MutableList<Double>>(); val t0 = System.currentTimeMillis()
                     while (System.currentTimeMillis() - t0 < 10_000) ObdService.engineOnly(ObdService(e).readPids(keys)).forEach { s.getOrPut(it.def.key) { mutableListOf() }.add(it.value) }
+                    // 값이 하나도 안 왔으면 '시동이 꺼졌다'고 짐작하지 않고, 못 읽었다고 말해요
+                    if (s.isEmpty()) error("차가 값을 보내지 않아요. 시동(IG ON)과 진단기를 확인하고 다시 해 주세요")
                     SensorDiagnosis.analyze(s, (System.currentTimeMillis() - t0) / 1000.0, AppGraph.settings.displacementL.toDoubleOrNull(), guess)
-                }.getOrElse { listOf(SensorDiagnosis.Finding("진단", SensorDiagnosis.Level.BAD, it.message ?: "실패", "")) }
+                }.getOrElse { listOf(SensorDiagnosis.Finding("판정하지 못했어요", SensorDiagnosis.Level.INFO, it.message ?: "값을 읽지 못했어요", "")) }
             }
             diag = res; diagRunning = false
         }
@@ -428,7 +433,7 @@ fun LiveScreen(activity: MainActivity) {
             -1 -> Box(Modifier.fillMaxSize()) { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp)) }
             0 -> {
                 val row: @Composable (Int, ChartSeries, Boolean) -> Unit = { i, s, compact ->
-                    DataRow(i, s, tNow, windowMs, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, bar = view == 1, compact = compact, { togglePin(s.key) }, { cycleUnit(s.key) })
+                    DataRow(i, s, tNow, windowMs, !paused, s.key in pinned, limits[s.key].takeIf { wiggle }, valueAt(data[s.key].orEmpty(), tNow), itemOf(s.key)?.unit ?: s.unit, bar = view == 1, compact = compact, { togglePin(s.key) }, { cycleUnit(s.key) })
                 }
                 if (twoCol && twoColOk) {
                     // 전체보기: 좌우 두 단
@@ -621,9 +626,11 @@ private fun DataHead(compact: Boolean) { if (!stackRows) TableHead {
 
 /** 센서데이터 한 줄: 고르기 칸 · 센서명 · 값 · 단위(누르면 변경) · 최소 · 최대 · 기준. bar 면 이름 칸 뒤에 막대 */
 @Composable
-private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, bar: Boolean, compact: Boolean, onPin: () -> Unit, onUnit: () -> Unit) {
+private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, live: Boolean, pinned: Boolean, limit: Wiggle.Limit?, vBase: Double?, baseUnit: String, bar: Boolean, compact: Boolean, onPin: () -> Unit, onUnit: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val v = valueAt(s.points, t)
+    // 이 항목만 답이 끊겼으면 마지막 값을 지금 값처럼 보여 주지 않아요
+    val stale = live && s.points.isNotEmpty() && t - s.points.last().first > 30_000
     val st = Stats.of(slice(s.points, t - windowMs, t).map { it.second })
     val ref = dev.semanti.scan.core.obd.RefRanges.current[s.key]
     val out = (limit != null && vBase != null && limit.outside(vBase)) || (ref != null && vBase != null && dev.semanti.scan.core.obd.RefRanges.status(vBase, ref) != 0)
@@ -642,13 +649,14 @@ private fun DataRow(i: Int, s: ChartSeries, t: Long, windowMs: Long, pinned: Boo
             }
             Column(Modifier.padding(start = if (bar) 8.dp else 0.dp)) {
                 Text(s.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = if (pinned) FontWeight.Medium else null)
-                if (stack) Row(verticalAlignment = Alignment.CenterVertically) { Text(label ?: v?.let { fmt(it) } ?: "–", style = MaterialTheme.typography.titleMedium, color = if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, maxLines = 1)
+                if (stale) Text("새 값이 안 와요 · ${(t - s.points.last().first) / 1000}초 전 값", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                if (stack) Row(verticalAlignment = Alignment.CenterVertically) { Text(label ?: v?.let { fmt(it) } ?: "–", style = MaterialTheme.typography.titleMedium, color = if (stale) cs.outline else if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, maxLines = 1)
                     if (label == null) Text(s.unit, Modifier.then(if (many) Modifier.clickable(onClick = onUnit) else Modifier).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodySmall, color = if (many) cs.primary else cs.onSurfaceVariant, maxLines = 1) }
             }
         }
         if (stack) return@TableRow
         if (label != null) Text(label, Modifier.width(col(144)).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        else { Text(v?.let { fmt(it) } ?: "–", Modifier.width(col(84)), style = MaterialTheme.typography.titleMedium, color = if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, textAlign = end, maxLines = 1)
+        else { Text(v?.let { fmt(it) } ?: "–", Modifier.width(col(84)), style = MaterialTheme.typography.titleMedium, color = if (stale) cs.outline else if (out) cs.error else androidx.compose.ui.graphics.Color.Unspecified, textAlign = end, maxLines = 1)
         Text(s.unit, Modifier.width(col(60)).then(if (many) Modifier.clickable(onClick = onUnit) else Modifier).padding(start = 8.dp, top = 8.dp, bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = if (many) cs.primary else cs.onSurfaceVariant, maxLines = 1) }
         if (!compact) {
             if (label != null) { androidx.compose.foundation.layout.Spacer(Modifier.width(col(240))); return@TableRow }

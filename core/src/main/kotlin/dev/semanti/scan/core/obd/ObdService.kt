@@ -19,8 +19,21 @@ data class Readiness(val ecu: String, val mil: Boolean, val dtcCount: Int, val d
 }
 
 data class Mode06Result(val ecu: String, val mid: Int, val tid: Int, val unitId: Int, val value: Int, val min: Int, val max: Int) {
-    val pass: Boolean get() = value in min..max
-    fun toMap() = mapOf("ecu" to ecu, "monitor" to Mode06Names.mid(mid), "test" to Mode06Names.tid(mid, tid),
+    /** 코드를 지운 뒤 아직 돌지 않은 시험은 값과 기준이 모두 0 으로 와요. 합격이 아니라 '아직'이에요 */
+    val done: Boolean get() = value != 0 || min != 0 || max != 0
+    val pass: Boolean get() = !done || value in min..max
+    // 나타낼 수 있는 가장 끝 값은 '그쪽으로는 기준이 없다'는 뜻이에요
+    private val low get() = min > if (Uas.signed(unitId)) -32768 else 0
+    private val high get() = max < if (Uas.signed(unitId)) 32767 else 65535
+    /** 합격이지만 실제로 정해진 기준에 아주 가까운지. 기준이 없는 쪽 끝에 붙어 있는 건 아무 문제가 아니에요 */
+    val near: Boolean get() = done && pass && mid !in 0xA1..0xAD && when {
+        low && high -> minOf(value - min, max - value) < (max - min) * 0.08
+        high -> max > 0 && value > max * 0.92
+        low -> min > 0 && value < min * 1.08
+        else -> false }
+    val text: String get() = if (done) Uas.text(unitId, value) else "–"
+    val range: String get() = when { !done -> "아직 안 돌았어요"; low && high -> Uas.range(unitId, min, max); high -> Uas.text(unitId, max) + " 이하"; low -> Uas.text(unitId, min) + " 이상"; else -> "기준 없음" }
+    fun toMap() = mapOf("reading" to text, "limit" to range, "completed" to done, "nearLimit" to near, "ecu" to ecu, "monitor" to Mode06Names.mid(mid), "test" to Mode06Names.tid(mid, tid),
         "mid" to "%02X".format(mid), "tid" to "%02X".format(tid), "uasid" to "%02X".format(unitId),
         "value" to value, "min" to min, "max" to max, "pass" to pass)
 }
@@ -36,6 +49,8 @@ class ObdService(private val elm: ElmConnection) {
     val broadcast get() = elm.dialect == dev.semanti.scan.core.elm.Dialect.J1939
     private fun hexOf(pid: Int) = if (wwh) "22F4%02X".format(pid) else "01%02X".format(pid)
     companion object {
+        /** 끝값이 엔진마다 다를 수 있는 항목([scales]) */
+        private val SCALED = setOf(0x0B, 0x10, 0x44) + (0x24..0x2B) + (0x34..0x3B)
         /** 차속을 읽을 때마다 알려 줘요(km/h). 달리는 동안 화면을 가리는 데 써요 */
         @Volatile var onSpeed: ((Double) -> Unit)? = null
         /**
@@ -114,6 +129,19 @@ class ObdService(private val elm: ElmConnection) {
         return (if (ask.isEmpty()) heard else askPids(ask) + heard).also { r -> onSpeed?.let { f -> r.firstOrNull { it.def.key == "speed" }?.let { f(it.value) } } }
     }
 
+    /**
+     * 흡기압 255kPa, 공기량 655g/s 처럼 표준 배율의 끝을 넘는 엔진은 끝값을 PID 4F(람다·전압·전류·흡기압)와 50(공기량)으로 알려 줘요.
+     * 그 값으로 다시 맞추지 않으면 멀쩡한 흡기압이 절반으로 보여요. 0 이거나 표준보다 크지 않으면 그대로 둬요.
+     */
+    private fun scales(): Map<String, Double> {
+        fun ask(pid: Int) = runCatching { req(hexOf(pid)) }.getOrElse { emptyList() }.firstNotNullOfOrNull { m -> now(m, pid)?.takeIf { it.size >= 4 } }
+        val a = ask(0x4F); val m = HashMap<String, Double>()
+        fun put(max: Int, normal: Double, keys: List<String>) { if (max > normal) keys.forEach { m[it] = max / normal } }
+        if (a != null) { put(a[0], 2.0, Pids.ALL.map { it.key }.filter { it.startsWith("lambda_") }); put(a[1], 8.0, listOf("afs_v_b1s1")); put(a[2], 128.0, listOf("afs_ma_b1s1")); put(a[3] * 10, 255.0, listOf("map")) }
+        ask(0x50)?.let { put(it[0] * 10, 656.0, listOf("maf")) }
+        return m
+    }
+
     private fun askPids(defs: List<PidDef>): List<PidValue> {
         val (batch, single) = defs.partition { it.batch }
         val byPid = batch.groupBy { it.pid }
@@ -140,7 +168,12 @@ class ObdService(private val elm: ElmConnection) {
         // 하나씩 물으면 되는데 한꺼번에는 안 됐을 때만 '안 되는 차'로 기억해요. 키가 꺼져 답이 없었던 건 빼고요
         if (!done) { val one = readPidsOne(batch); out += one; if (one.isNotEmpty() && elm.protocol.isCan && byPid.size > 1 && elm.multiPidOk == null) elm.multiPidOk = false }
         if (single.isNotEmpty()) out += readPidsOne(single)
-        return out
+        return rescale(out)
+    }
+    /** 값이 나온 다음에 배율을 물어요(키가 꺼져 답이 없던 것을 '배율 없음'으로 기억하지 않게) */
+    private fun rescale(l: List<PidValue>): List<PidValue> {
+        val k = elm.pidScale ?: if (l.any { it.def.pid in SCALED }) scales().also { elm.pidScale = it } else return l
+        return if (k.isEmpty()) l else l.map { v -> k[v.def.key]?.let { v.copy(value = v.value * it) } ?: v }
     }
 
     private fun add(out: MutableList<PidValue>, ecu: String, def: PidDef, b: IntArray) { val v = def.decode(b); if (!v.isNaN()) out += PidValue(ecu, def, v) }
@@ -207,6 +240,34 @@ class ObdService(private val elm: ElmConnection) {
             }
         }
         return out.distinctBy { it.ecu + it.code + it.kind }
+    }
+
+    /** 표준 고장코드를 종류마다 모아 읽은 것. [unread] 에 적힌 종류는 코드가 '없는' 게 아니라 '모르는' 거예요 */
+    class Codes(val list: List<Dtc>, val unread: List<String>) { /** 확정 코드를 끝까지 읽었는지 */ val sure get() = Dtc.Kind.STORED.label !in unread }
+
+    /**
+     * 표준 고장코드 읽기. 코드가 나왔거나 글자를 흘리는 연결이면 한 번 더 읽어 같은 답이 두 번 나올 때만 믿어요.
+     * @param ready 레디니스. 엔진 제어기가 말한 확정 코드 수보다 적게 읽혔으면 답을 놓친 거라, 다시 읽고 그래도 모자라면 '못 읽음'으로 적어요
+     */
+    fun allDtcs(kinds: List<Dtc.Kind> = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT), ready: List<Readiness> = emptyList()): Codes {
+        val unread = mutableListOf<String>(); val out = kinds.associateWith { k -> val (l, sure) = std(k); if (!sure) unread += k.label; l }.toMutableMap()
+        val say = ready.sumOf { it.dtcCount }
+        if (Dtc.Kind.STORED in out && say > out.getValue(Dtc.Kind.STORED).size) {
+            std(Dtc.Kind.STORED).first.let { if (it.size > out.getValue(Dtc.Kind.STORED).size) out[Dtc.Kind.STORED] = it }
+            if (say > out.getValue(Dtc.Kind.STORED).size && Dtc.Kind.STORED.label !in unread) unread += Dtc.Kind.STORED.label
+        }
+        return Codes(kinds.flatMap { out.getValue(it) }, unread)
+    }
+    /** 한 종류 읽기. 두 번째 값은 끝까지 제대로 읽었는지예요 */
+    private fun std(kind: Dtc.Kind): Pair<List<Dtc>, Boolean> {
+        fun codes(l: List<Dtc>) = l.map { it.ecu + it.full }.toSet()
+        val seen = mutableListOf<List<Dtc>>(); var broken = false
+        for (i in 0 until 4) {
+            val l = try { readDtcs(kind) } catch (_: Torn) { broken = true; continue } catch (_: Exception) { if (i > 0) broken = true; if (i == 0) continue else break }
+            if (l.isEmpty() && elm.hurts == 0 || seen.any { codes(it) == codes(l) }) return l to true
+            seen += l
+        }
+        return seen.flatten().groupBy { it.ecu + it.full }.values.filter { it.size > 1 }.map { it[0] } to !(broken || seen.isNotEmpty())
     }
 
     /** thisCycle=true 면 PID 41(이번 주행 사이클 모니터 상태), 아니면 PID 01(지운 뒤 누적) */
@@ -283,7 +344,7 @@ class ObdService(private val elm: ElmConnection) {
                 if (d.size < 4 || (defs[0].batch && d.size < 3 + defs[0].bytes) || d[0] != 0x42 || d[1] != pid) continue
                 val b = d.drop(3).toIntArray(); defs.forEach { add(values, ecu, it, b) }
             }
-            FreezeFrame(ecu, dtc, values)
+            FreezeFrame(ecu, dtc, rescale(values))
         }
     }
 
@@ -301,7 +362,8 @@ class ObdService(private val elm: ElmConnection) {
                 var i = 1
                 while (i + 9 <= d.size) {
                     val r = d.subList(i, i + 9)
-                    out += Mode06Result(m.source, r[0], r[1], r[2], r[3] * 256 + r[4], r[5] * 256 + r[6], r[7] * 256 + r[8])
+                    fun v(at: Int) = Uas.raw(r[2], r[at], r[at + 1])
+                    out += Mode06Result(m.source, r[0], r[1], r[2], v(3), v(5), v(7))
                     i += 9
                 }
             }

@@ -42,7 +42,8 @@ object GuidedCapture {
                 .getOrElse { mapOf("error" to (it.message ?: "녹음 실패")) } else null
             vt?.join(((req.seconds + 5) * 1000).toLong())
             phase.value = Phase.Analyzing(req)
-            val track = AppGraph.audio.lastRpmTrack
+            // 이번 녹음이 실패했으면 앞 녹음의 회전수를 쓰지 않아요
+            val track = if (sound != null && sound["error"] == null) AppGraph.audio.lastRpmTrack else emptyList()
             val out = linkedMapOf<String, Any?>(
                 "situation" to req.situation, "seconds" to req.seconds, "shownSteps" to req.steps,
                 "cues" to req.cues.map { "${it.atS}s: ${it.text}" },

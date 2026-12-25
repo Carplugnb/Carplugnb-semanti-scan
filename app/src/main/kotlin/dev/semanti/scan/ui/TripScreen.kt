@@ -119,6 +119,6 @@ private fun num(v: Double) = if (kotlin.math.abs(v) < 20) "%.1f".format(v) else 
 private fun Old(s: TripRunner.Saved) {
     var open by remember(s.at) { mutableStateOf(false) }
     val day = remember(s.at) { SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(Date(s.at)) }
-    KvRow(0, day, if (s.events.isEmpty()) "이상 없음" else "이상 ${s.events.size}", note = listOf(s.car, "${clock(s.seconds)} · %.1fkm".format(s.km)).filter { it.isNotBlank() }.joinToString(" · "), onClick = { open = !open })
+    KvRow(0, day, if (s.events.isNotEmpty()) "이상 ${s.events.size}" else if (s.covered.any { it.second }) "잡은 이상 없음" else "판단하기 짧음", note = listOf(s.car, "${clock(s.seconds)} · %.1fkm".format(s.km)).filter { it.isNotBlank() }.joinToString(" · "), onClick = { open = !open })
     Reveal(open) { Column { if (s.events.isEmpty()) Note("해 본 상황: " + s.covered.filter { it.second }.joinToString("·") { it.first }.ifBlank { "거의 없음" }) else Events("잡은 이상", s.events); TextButton(onClick = { TripRunner.delete(s.at) }, Modifier.padding(horizontal = 8.dp)) { Text("이 기록 지우기") } } }
 }

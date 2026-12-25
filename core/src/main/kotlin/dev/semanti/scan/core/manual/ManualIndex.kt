@@ -4,6 +4,7 @@ import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.int
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.json.str
 import java.io.File
 import kotlin.math.ln
@@ -88,7 +89,7 @@ class ManualIndex(private val file: File) {
         }
     }
 
-    private fun save() { file.parentFile?.mkdirs(); file.writeText(Json.stringify(chunks.map { mapOf("d" to it.doc, "p" to it.page, "t" to it.text) })) }
+    private fun save() { file.parentFile?.mkdirs(); file.put(Json.stringify(chunks.map { mapOf("d" to it.doc, "p" to it.page, "t" to it.text) })) }
     private fun load() { chunks.clear(); Json.parse(file.readText()).arr().forEach { val m = it.obj(); chunks += Chunk(m.str("d") ?: "", m.int("p") ?: 0, m.str("t") ?: "") }; rebuild() }
 
     companion object {

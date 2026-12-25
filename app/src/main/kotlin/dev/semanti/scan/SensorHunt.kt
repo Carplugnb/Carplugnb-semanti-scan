@@ -4,6 +4,7 @@ import dev.semanti.scan.core.elm.hexToBytes
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.json.str
 import dev.semanti.scan.core.obd.ObdService
 import dev.semanti.scan.core.obd.Pids
@@ -88,7 +89,7 @@ object SensorHunt {
     }
 
     private fun tell(step: String, frac: Float) = state.update { it.copy(step = if (stop) "멈추는 중" else step, frac = frac) }
-    private fun save(tx: String) = runCatching { AppGraph.didFile(tx).writeText(Json.stringify(mapOf("tx" to tx, "at" to System.currentTimeMillis(), "hits" to state.value.hits.map { it.toMap() }))) }
+    private fun save(tx: String) = runCatching { AppGraph.didFile(tx).put(Json.stringify(mapOf("tx" to tx, "at" to System.currentTimeMillis(), "hits" to state.value.hits.map { it.toMap() }))) }
 
     private fun work(job: Job, failed: String, ready: (State) -> State = { it }, block: (dev.semanti.scan.core.elm.ElmConnection) -> String) {
         if (state.value.job != null) return

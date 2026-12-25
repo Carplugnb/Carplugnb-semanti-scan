@@ -276,6 +276,10 @@ object SelfTest {
         val bt = dev.semanti.scan.core.obd.BatteryTest.analyze((0..60).map { i -> val t = i * 250L
             t to when { t < 3000 -> 12.55; t < 4500 -> 9.9 + (t % 500) / 1000.0; else -> 14.2 } })
         check("배터리 시험 판정", bt.rest == 12.55 && bt.crankMin != null && bt.crankMin!! < 10.5 && bt.running!! > 14.0 && bt.findings.none { it.level == SensorDiagnosis.Level.BAD }, bt.toMap())
+        fun bats(end: Int, v: (Int) -> Double) = dev.semanti.scan.core.obd.BatteryTest.analyze((0..end / 250).map { i -> i * 250L to v(i * 250) })
+        check("배터리 시험: 시동 직후의 낮은 전압은 고장으로 보지 않고, 오래 두어도 낮으면 말함", bats(7000) { if (it < 4000) 12.6 else if (it < 5000) 10.3 else 12.5 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.INFO &&
+            bats(15000) { if (it < 4000) 12.6 else if (it < 5000) 10.3 else 12.6 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.WARN && bats(15000) { if (it < 4000) 12.4 else if (it < 5000) 10.1 else 11.8 }.findings.first { it.item == "충전 전압" }.level == SensorDiagnosis.Level.BAD)
+        check("배터리 시험: 시동이 걸린 채 재면 '충분해요'라고 하지 않음", bats(5000) { 14.1 }.findings.first().let { it.level == SensorDiagnosis.Level.INFO && "막 끈" in it.detail })
         val btLive = dev.semanti.scan.core.obd.BatteryTest.record(elm, 0.5)
         check("배터리 전압 기록(ATRV)", btLive.size >= 2, btLive.size)
         val html = dev.semanti.scan.core.report.ReportHtml.render(report.toMap(), "기아 K5")
@@ -979,6 +983,9 @@ object SelfTest {
             limit = 10; val before = a.history.size; val err = runCatching { a.ask("또") }.exceptionOrNull()
             check("그래도 안 되면 까닭을 말하고, 못 답한 질문은 안 남김", err is dev.semanti.scan.core.agent.AiError.TooLong && "새 진단" in err.message!! && a.history.none { it is Turn.User && it.text == "또" } && a.history.size <= before, err?.message)
             limit = 100_000; check("그다음 질문은 다시 답함", a.ask("다시") == "답", seen)
+            var turns = 0; val had = a.history.size; val sent = calls; a.halted = { ++turns > 1 }   // 첫 답을 받고 나서 사람이 멈추기를 눌렀어요
+            val cut = runCatching { a.ask("오래 걸리는 질문") }.exceptionOrNull(); a.halted = { false }
+            check("멈추기를 누르면 도구를 쓰지 않고, 멈춘 질문은 안 남김", cut is java.util.concurrent.CancellationException && calls == sent + 1 && a.history.size == had && a.ask("이어서") == "답", "$cut · ${calls - sent}번")
             check("AI 오류를 할 일로 바꿔 말함", "키" in E.of("Claude API", 401, """{"error":{"message":"invalid x-api-key"}}""").message!! && "모델" in E.of("집 컴퓨터 AI", 404, """{"error":"model not found"}""").message!! && "조금 뒤" in E.of("Claude API", 529, "").message!!)
         }
         run {

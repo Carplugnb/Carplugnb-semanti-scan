@@ -143,7 +143,7 @@ class KeysTest : Hand() {
     @Test fun k10_actuatorDefinition() {
         freshCar(); AppGraph.saveActuators(emptyList()); tool("actuator"); key("정의 넣기"); see("구동 정의 넣기")
         type("""{"tests":[{"id":"fan_t","name":"냉각팬 구동(시험)","group":"냉각","ecu":"7E0","control":"2F123403FF","release":"2F123400","maxSeconds":3,"engine":"any"},{"id":"srs_t","name":"에어백 시험","group":"에어백","ecu":"7D2","control":"2F123403FF","release":"2F123400","maxSeconds":3}]}""")
-        tap("추가"); see("정의 2개 추가"); tapHas("에어백 시험"); see("실행 불가"); tapHas("냉각팬 구동(시험)"); key("시간 −"); see("2초"); key("시간 +"); see("3초"); hold("시작"); until("구동 끝", 30_000) { spots(By.pkg(pkg).text("완료")).isNotEmpty() }
+        tap("추가"); see("정의 2개를 넣었어요"); tapHas("에어백 시험"); see("실행 불가"); tapHas("냉각팬 구동(시험)"); key("시간 −"); see("2초"); key("시간 +"); see("3초"); hold("시작"); until("구동 끝", 30_000) { spots(By.pkg(pkg).text("완료")).isNotEmpty() }
         key("고른 정의 지우기"); until("정의 지우기") { AppGraph.actuators.value.none { it.id == "fan_t" } }; AppGraph.saveActuators(emptyList())
     }
 

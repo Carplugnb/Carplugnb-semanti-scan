@@ -52,11 +52,10 @@ fun AiPane(activity: MainActivity) {
     val dl by LocalModels.download.collectAsStateWithLifecycle(); val bridge by AppGraph.bridge.collectAsStateWithLifecycle()
     val ready = remember(mode, backend, tick, dl?.finished) { AiEngine.current(ctx) }
     val linked = mode == "claude_app" && s.bridgeUrl.isNotEmpty() && s.mcpSecret.isNotEmpty()
-    fun copy(label: String, t: String) = ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, t))
     ToolPage(keys = listOfNotNull(
         FKey("AI 진단", Icons.Outlined.SmartToy) { Ui.openAi() },
         if (mode == "claude_app") FKey("Claude 옆에 띄우기", Icons.Outlined.Splitscreen) { ClaudeLauncher.open(activity) } else null,
-        if (linked) FKey("커넥터 주소 복사", Icons.Outlined.ContentCopy) { copy("MCP", s.bridgeUrl.trimEnd('/') + "/mcp/" + s.mcpSecret) } else null,
+        if (linked) FKey("커넥터 주소 복사", Icons.Outlined.ContentCopy) { copySecret(ctx, "MCP", s.bridgeUrl.trimEnd('/') + "/mcp/" + s.mcpSecret) } else null,
     )) {
         Note("원인 순서는 앱의 정비 규칙이 정하고, 여기서 고른 AI 가 소견과 질문 답을 맡아요. 안 골라도 진단은 돼요.")
         AiPicker(mode, backend) { m, b -> b?.let { s.aiBackend = it; backend = it }; mode = m; s.aiMode = m }
@@ -85,7 +84,7 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
     class C(val m: String, val b: String?, val title: String, val body: String, val on: Boolean = true)
     val list = listOf(
         C("claude_app", null, "Claude 앱", "가장 똑똑해요. 평소 쓰는 Claude 앱이 이 기기의 진단기를 직접 써요 · 인터넷과 처음 한 번 연결 설정이 필요해요"),
-        C("in_app", "local", "기기 안 AI", if (rec != null) "인터넷 없이 돼요 · 이 기기(램 %.0fGB)에는 %s · 처음 한 번 %.1fGB 를 받아요".format(ram, rec.name, rec.sizeMb / 1024.0) else "이 기기는 램이 %.0fGB 라 돌리기 어려워요".format(ram), rec != null),
+        C("in_app", "local", "기기 안 AI", if (rec != null) "인터넷 없이 돼요 · 이 기기(램 %.0fGB)에는 %s · 처음 한 번 %.1fGB 를 받아요".format(ram, rec.name, rec.sizeMb / 1024.0) else if (!LocalModels.supported) "이 기기는 32비트라 기기 안 AI 를 못 써요" else "이 기기는 램이 %.0fGB 라 돌리기 어려워요".format(ram), rec != null),
         C("in_app", "anthropic", "Claude API", "API 키를 넣으면 앱 안에서 Claude 가 바로 답해요 · 키 사용료가 따로 나가요"),
         C("in_app", "openai", "집 컴퓨터 AI", "같은 와이파이의 컴퓨터에서 도는 큰 공개 모델(Qwen4 35B 등)에 붙어요 · 컴퓨터 램 24GB 이상"),
         C("", null, "AI 안 쓰기", "정비 규칙만으로 진단해요"),
@@ -104,7 +103,9 @@ private fun AiPicker(mode: String, backend: String, onPick: (String, String?) ->
 @Composable
 private fun LocalModelTable() {
     val ctx = LocalContext.current; val dl by LocalModels.download.collectAsStateWithLifecycle(); val rec = remember { LocalModels.recommended(ctx) }; val ram = remember { LocalModels.ramGb(ctx) + 0.5 }
-    var selected by remember(dl?.finished) { mutableStateOf(AppGraph.settings.localModel) }; var tick by remember { mutableIntStateOf(0) }
+    var selected by remember(dl?.finished) { mutableStateOf(AppGraph.settings.localModel) }; var tick by remember { mutableIntStateOf(0) }; var bye by remember { mutableStateOf<LocalModels.Model?>(null) }
+    bye?.let { m -> AlertDialog(onDismissRequest = { bye = null }, title = { Text("모델을 지울까요?") }, text = { Text("${m.name} 파일 %.1fGB 를 지워요. 다시 쓰려면 처음부터 새로 받아야 해요.".format(m.sizeMb / 1024.0)) },
+        confirmButton = { TextButton(onClick = { bye = null; LocalModels.delete(ctx, m); selected = AppGraph.settings.localModel; tick++ }) { Text("지우기") } }, dismissButton = { TextButton(onClick = { bye = null }) { Text("취소") } }) }
     TableHead { HeadCell("모델 · 남은 저장공간 %.1fGB".format(remember(tick, dl?.finished) { LocalModels.freeGb(ctx) }), Modifier.weight(1f)); HeadCell("", Modifier.width(col(92))) }
     LocalModels.CATALOG.forEachIndexed { i, m ->
         val ready = remember(tick, dl) { LocalModels.isReady(ctx, m) }; val mine = dl?.takeIf { it.id == m.id }; val getting = mine != null && !mine.finished && mine.error == null; val using = ready && selected == m.id
@@ -117,8 +118,8 @@ private fun LocalModelTable() {
                     Text(when { mine!!.total == 1L -> "다 받았어요. 원본과 같은 파일인지 확인하는 중…"; mine.total > 0 -> "%d%% · %.1f / %.1f GB · 다른 화면으로 가도 계속 받아요".format(mine.done * 100 / mine.total, mine.done / 1e9, mine.total / 1e9); else -> "연결하는 중…" }, style = MaterialTheme.typography.bodySmall) }
             }
             Column(Modifier.width(col(92))) { when {
-                ready -> { if (using) Text("사용 중", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) else TextButton(onClick = { AppGraph.settings.localModel = m.id; selected = m.id; LocalAgent.unload() }) { Text("쓰기") }
-                    TextButton(onClick = { LocalModels.delete(ctx, m); selected = AppGraph.settings.localModel; tick++ }) { Text("지우기") } }
+                ready -> { if (using) Text("사용 중", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) else TextButton(onClick = { AppGraph.settings.localModel = m.id; selected = m.id; LocalAgent.drop() }) { Text("쓰기") }
+                    TextButton(onClick = { bye = m }) { Text("지우기") } }
                 getting -> TextButton(onClick = { LocalModels.cancel() }) { Text("멈춤") }
                 else -> TextButton(enabled = dl == null || dl?.finished == true || dl?.error != null, onClick = { AppGraph.settings.localModel = m.id; LocalModels.start(ctx, m) }) { Text("받기") }
             } }

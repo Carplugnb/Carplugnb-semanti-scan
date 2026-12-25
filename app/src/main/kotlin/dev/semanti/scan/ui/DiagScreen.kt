@@ -159,7 +159,7 @@ private fun StartPane(st: DiagRunner.State) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             st.error?.let { Warn(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Big(if (fresh != null) "방금 검색한 결과로" else "고장코드로 진단", fresh?.let { "고장 시스템 ${it.faultCount}개" } ?: "전체 시스템을 읽고 시작해요", Modifier.weight(1f), main = true) { DiagRunner.start(note = note) }
+                Big(if (fresh != null) "방금 검색한 결과로" else "고장코드로 진단", fresh?.brief ?: "전체 시스템을 읽고 시작해요", Modifier.weight(1f), main = true) { DiagRunner.start(note = note) }
                 if (fresh != null) Big("다시 검색하고 진단", "처음부터 새로 읽어요", Modifier.weight(1f)) { AppGraph.lastReport.value = null; DiagRunner.start(note = note) }
             }
             OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.typed(note).fillMaxWidth(), visualTransformation = KoWrap, label = { Text("손님 말 · 증상") }, placeholder = { Text(if (ev) "추운 날 급속 충전이 자꾸 끊겨요" else "비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
@@ -225,6 +225,9 @@ private fun ReadingPane(st: DiagRunner.State) {
 
 // ─────────── 문제 없음 ───────────
 
+/** 엔진이 멈춘 채 잰 결과인지. 이때는 센서 판정을 거의 못 해요 */
+private fun off(f: dev.semanti.scan.core.diag.Facts) = !f.running && f.kind != dev.semanti.scan.core.obd.EngineKind.EV && f.tesla == null
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NothingPane(st: DiagRunner.State) {
@@ -233,10 +236,10 @@ private fun NothingPane(st: DiagRunner.State) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 읽은 게 없으면 '이상 없음'이라고 하지 않아요
-                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.missed.isNotEmpty() -> "읽은 곳에는 고장코드가 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; f.usual.isNotEmpty() -> "고장코드는 없지만 평소와 달라진 값이 있어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
+                Text(when { f == null || f.quiet -> "차에서 읽은 값이 없어요"; f.missed.isNotEmpty() -> "읽은 곳에는 고장코드가 없어요"; f.idle.isEmpty() -> "고장코드는 없어요"; f.odd.isNotEmpty() -> "고장코드는 없지만 살펴볼 값이 있어요"; f.usual.isNotEmpty() -> "고장코드는 없지만 평소와 달라진 값이 있어요"; off(f) -> "고장코드는 없어요"; else -> "고장코드도 벗어난 값도 없어요" }, style = MaterialTheme.typography.headlineSmall)
                 Text(when { f == null || f.quiet -> "그래서 이상이 있는지 아직 알 수 없어요. 키 ON(시동)과 진단기를 확인하고 다시 측정하거나, 느껴지는 증상을 골라 주세요."
                     f.idle.isEmpty() -> "센서값은 읽지 못했어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; f.odd.isNotEmpty() -> "아직 코드가 뜰 만큼은 아니에요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."
-                    f.usual.isNotEmpty() -> "정상 범위 안이지만 ${if (f.usual.first().mine) "이 차가 멀쩡할 때와" else "같은 차종의 다른 차와"} 달라요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                    f.usual.isNotEmpty() -> "정상 범위 안이지만 ${if (f.usual.first().mine) "이 차가 멀쩡할 때와" else "같은 차종의 다른 차와"} 달라요. 증상이 있으면 아래에서 고르고, 없으면 며칠 뒤에 다시 재서 더 벌어지는지 보세요."; off(f) -> "시동을 끈 채 재서 연료·공기·점화 쪽 값은 아직 못 봤어요. 시동을 걸고 다시 측정하거나, 느껴지는 증상을 골라 주세요."; else -> "느껴지는 증상이 있으면 골라 주세요. 증상부터 원인을 좁혀요." }, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
                 if (f != null && f.missed.isNotEmpty()) Text("${f.missed.take(4).joinToString()}${if (f.missed.size > 4) " 등 ${f.missed.size}곳" else ""}의 고장코드는 끝까지 못 읽었어요. 여기에 고장이 있을 수 있으니 고장코드 화면에서 재검색해 보세요.", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                 if (f != null && !f.idle.isEmpty()) f.odd.forEach { x -> Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(x.item, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); LevelText(x.level, Modifier) }

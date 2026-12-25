@@ -57,10 +57,12 @@ fun ActuatorScreen() {
     var busy by remember { mutableStateOf<String?>(null) }
     var paste by rememberSaveable { mutableStateOf("") }
     val ctx = LocalContext.current
+    // 이름표(id)가 같으면 새로 넣은 정의로 바꿔요
+    fun add(list: List<ActuatorTest>): String { if (list.isEmpty()) error("정의를 찾지 못했어요. 형식을 확인해 주세요"); AppGraph.saveActuators((list + tests).distinctBy { it.id }); return "정의 ${list.size}개를 넣었어요" }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) log = listOf(runCatching {
-            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().readText()
-            val list = ActuatorTest.listFrom(Json.parse(text)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); "정의 ${list.size}개를 불러왔어요"
+            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+            add(ActuatorTest.listFrom(Json.parse(text)))
         }.getOrElse { "불러오기 실패: ${it.message}" })
     }
     fun run(label: String, block: (ActuatorRunner) -> ActuatorRunner.Result) {
@@ -154,6 +156,6 @@ fun ActuatorScreen() {
             }
         },
         confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = {
-            log = listOf(runCatching { val list = ActuatorTest.listFrom(Json.parse(paste)); AppGraph.saveActuators((tests + list).distinctBy { it.id }); paste = ""; "정의 ${list.size}개 추가" }.getOrElse { "형식 오류: ${it.message}" }); importing = false
+            log = listOf(runCatching { add(ActuatorTest.listFrom(Json.parse(paste))).also { paste = "" } }.getOrElse { "형식 오류: ${it.message}" }); importing = false
         }) { Text("추가") } }, dismissButton = { TextButton(onClick = { importing = false }) { Text("닫기") } })
 }

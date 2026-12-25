@@ -217,10 +217,8 @@ object DiagnosticTools {
             Schema.obj("kinds" to Schema.strList("Any of stored, pending, permanent. Default: all three."))) { a ->
             val kinds = a["kinds"].arr().map { it.toString() }.ifEmpty { listOf("stored", "pending", "permanent") }
             val o = obd()
-            kinds.flatMap { k ->
-                val kind = when (k) { "pending" -> Dtc.Kind.PENDING; "permanent" -> Dtc.Kind.PERMANENT; else -> Dtc.Kind.STORED }
-                runCatching { o.readDtcs(kind) }.getOrElse { emptyList() }
-            }.map { it.toMap() }
+            val c = o.allDtcs(kinds.map { k -> when (k) { "pending" -> Dtc.Kind.PENDING; "permanent" -> Dtc.Kind.PERMANENT; else -> Dtc.Kind.STORED } }.distinct(), runCatching { o.readiness() }.getOrElse { emptyList() })
+            c.list.map { it.toMap() }.let { l -> if (c.unread.isEmpty()) l else mapOf("codes" to l, "unread" to c.unread, "note" to "Some kinds could not be read to the end. Do not say there are no codes; ask to check the adapter and read again.") }
         })
 
         reg.add(ToolSpec("obd_readiness", "레디니스",
@@ -428,8 +426,8 @@ object DiagnosticTools {
             "Pre-check for a periodic emissions/OBD inspection: MIL state, confirmed/permanent DTCs and incomplete readiness monitors, with a pass/warn/fail estimate. Rules differ by country, model year and fuel — present it as a pre-check.",
             Schema.obj()) { _ ->
             val o = obd()
-            val dtcs = listOf(Dtc.Kind.STORED, Dtc.Kind.PENDING, Dtc.Kind.PERMANENT).flatMap { k -> runCatching { o.readDtcs(k) }.getOrElse { emptyList() } }
-            dev.semanti.scan.core.obd.Emission.check(o.readiness(), dtcs).toMap() + mapOf("pendingCodes" to dtcs.filter { it.kind == Dtc.Kind.PENDING }.map { it.code }) })
+            val ready = o.readiness(); val read = o.allDtcs(ready = ready); val dtcs = read.list
+            dev.semanti.scan.core.obd.Emission.check(ready, dtcs, read.unread).toMap() + mapOf("pendingCodes" to dtcs.filter { it.kind == Dtc.Kind.PENDING }.map { it.code }) })
 
         reg.add(ToolSpec("obd_o2_test", "O2 센서 시험 (Mode 05)",
             "Oxygen sensor monitor test results (mode 05) for older non-CAN vehicles: switch voltages and times per sensor. On CAN vehicles use obd_mode06 instead.",

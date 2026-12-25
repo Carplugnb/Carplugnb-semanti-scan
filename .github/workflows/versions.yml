@@ -52,7 +52,7 @@ jobs:
       - name: 결과 올리기
         if: always()
         run: |
-          mkdir -p walk && cp smoke-*.png walk/ 2>/dev/null; cd walk
+          mkdir -p walk; cp smoke-*.png walk/ 2>/dev/null || true; cd walk
           git init -q -b walk
           git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "walk ${GITHUB_SHA::7} api${{ matrix.api }}"

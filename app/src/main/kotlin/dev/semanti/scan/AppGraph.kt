@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import dev.semanti.scan.core.heavy.HeavySearch
 import dev.semanti.scan.core.heavy.TruckLink
 import dev.semanti.scan.core.heavy.Volts
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.sim.DemoCar
 import dev.semanti.scan.core.sim.FakeTesla
 import dev.semanti.scan.core.sim.FakeTruck
@@ -238,7 +239,7 @@ object AppGraph {
             FieldLog.event("오류", "연결 실패: ${ex.message ?: ex.javaClass.simpleName}")
             // 붙다가 말았으면 진단기를 놓아 줘요. 진단기는 한 번에 하나만 받아서, 쥐고 있으면 앱을 껐다 켤 때까지 다시 못 붙어요
             close(); runCatching { opened?.close() }
-            conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
+            conn.update { it.copy(connected = false, busy = null, error = if (ex is SecurityException) "블루투스 권한이 없어요. 환경설정 › 통신 연결에서 '권한 허용'을 누르고 다시 연결해 주세요" else ex.message ?: ex.javaClass.simpleName) }
         }
     }
 
@@ -249,7 +250,7 @@ object AppGraph {
         val v = currentVehicle.value; val vin = v?.vin?.takeIf { it.isNotBlank() }
         val st = CalibrationStep(6, "차량 통신 방식", if (say == null) "테슬라 통신 듣기(보내는 것 없음)" else say, if (say == null) CalibrationStep.State.OK else CalibrationStep.State.FAIL)
         conn.update { c -> c.copy(steps = (c.steps.filter { it.index != 6 } + st).sortedBy { it.index }, adapterLabel = label, connected = true, busy = null, protocol = if (say == null) dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL else "–", truck = null, error = say, grade = e.profile.grade, clone = e.profile.cloneSuspected,
-            voltage = volt, vin = vin, vinSource = vin?.let { "차량 기록" }, brand = Brand.TESLA, modelYear = v?.year, calibration = report ?: c.calibration) }
+            voltage = volt, vin = vin, vinSource = vin?.let { FROM_RECORD }, brand = Brand.TESLA, modelYear = v?.year, calibration = report ?: c.calibration) }
         carKey.value = vin ?: "link" + System.identityHashCode(e)
         FieldLog.event("연결됨", "$label · 테슬라 · ${volt ?: "-"}V · ${say ?: "듣는 중"}"); watch(e)
     }
@@ -302,7 +303,7 @@ object AppGraph {
         val r = lastReport.value
         // 차대번호를 견줄 수 없으면 오래된 결과만 비워요(같은 차에 다시 붙은 것일 수 있어서)
         if (r != null && (if (vin != null && r.vin != null) vin != r.vin else System.currentTimeMillis() - r.startedAt > 20 * 60_000)) lastReport.value = null
-        DiagRunner.leaveOldCar(vin)
+        DiagRunner.leaveOldCar(vin, sure = vin != null && dev.semanti.scan.core.vehicle.VinReader.valid(carKey.value) && carKey.value != vin)
         carKey.value = vin ?: "link" + System.identityHashCode(e)
     }
 
@@ -342,18 +343,20 @@ object AppGraph {
         // 차대번호를 읽는 사이에 끊었거나 다른 차를 골랐으면, 앞 차의 차대번호로 그 차를 덮지 않아요
         if (elm !== e || TeslaRunner.active) { conn.update { it.copy(busy = null) }; return }
         if (!silent) leaveOldCar(e, auto?.vin)
-        val manual = settings.manualVin.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }
-        val vin = auto?.vin ?: manual
-        val vinSource = auto?.source ?: manual?.let { "직접 입력" }
+        // 못 읽었으면 고른 차의 차대번호를, 거기에도 없으면 직접 넣어 둔 것을 써요. 넣어 둔 것이 다른 차 기록의 것이면 쓰지 않아요(고른 차가 앞 차로 바뀌지 않게)
+        val cur = currentVehicle.value; val own = cur?.vin?.takeIf { dev.semanti.scan.core.vehicle.VinReader.valid(it) }
+        val typed = settings.manualVin.takeIf { m -> dev.semanti.scan.core.vehicle.VinReader.valid(m) && (cur == null || vehicles.value.none { it.vin == m }) }
+        val vin = auto?.vin ?: own ?: typed
+        val vinSource = auto?.source ?: own?.let { FROM_RECORD } ?: typed?.let { TYPED }
         val vi = vin?.let { Vin.decode(it) }
         // 다른 차를 꽂았으면(VIN 이 지금 차량 기록과 다르면) 예전에 고른 브랜드는 버려요
-        if (vin != null && currentVehicle.value?.vin?.let { it.isNotBlank() && it != vin } == true) { settings.brandOverride = ""; settings.currentVehicle = ""; currentVehicle.value = null }
+        if (vin != null && currentVehicle.value?.vin?.let { it.isNotBlank() && it != vin } == true) { settings.brandOverride = ""; settings.currentVehicle = ""; currentVehicle.value = null; freshCar() }
         // 골라 둔 브랜드가 이 VIN 으로는 나올 수 없으면(기아로 골라 둔 채 현대 KMF 차를 꽂은 경우) 고른 걸 버리고 VIN 을 따라요
         val picked = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() }
         if (vin != null && picked != null && Vin.contradicts(vin, picked)) {
             FieldLog.event("차대번호", "골라 둔 브랜드(${picked.label})가 VIN 과 안 맞아 VIN 제조사(${vi?.brand?.label})를 따라요")
             settings.brandOverride = ""
-            if (currentVehicle.value?.vin.isNullOrBlank()) { settings.currentVehicle = ""; currentVehicle.value = null }
+            if (currentVehicle.value?.vin?.isBlank() == true) { settings.currentVehicle = ""; currentVehicle.value = null; freshCar() }
         }
         val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi?.brand ?: Brand.OTHER
         conn.update {
@@ -443,12 +446,21 @@ object AppGraph {
     fun setManualVin(v: String) {
         val vin = v.trim().uppercase()
         settings.manualVin = vin
-        if (dev.semanti.scan.core.vehicle.VinReader.valid(vin) && (conn.value.vinSource == null || conn.value.vinSource == "직접 입력")) {
+        // 꽂혀 있는 차가 스스로 알려 준 차대번호가 있으면 그것이 맞아요
+        if (dev.semanti.scan.core.vehicle.VinReader.valid(vin) && conn.value.let { !it.connected || it.vinSource == null || it.vinSource == TYPED || it.vinSource == FROM_RECORD }) {
+            // 이미 아는 차의 차대번호면 그 차로, 고른 차의 것과 다르면 다른 차예요
+            val cur = currentVehicle.value; val known = vehicles.value.firstOrNull { it.vin == vin }
+            if (known != null) { if (known.id != cur?.id) applyVehicle(known); conn.update { it.copy(vin = vin, vinSource = TYPED) }; return }
+            if (cur != null && cur.vin.isNotBlank()) { settings.currentVehicle = ""; currentVehicle.value = null; settings.brandOverride = ""; freshCar() }
             val vi = Vin.decode(vin)
             val brand = settings.brandOverride.takeIf { it.isNotEmpty() }?.let { runCatching { Brand.valueOf(it) }.getOrNull() } ?: vi.brand
-            conn.update { it.copy(vin = vin, vinSource = "직접 입력", brand = brand, modelYear = vi.modelYear) }
+            conn.update { it.copy(vin = vin, vinSource = TYPED, brand = brand, modelYear = vi.modelYear) }
         }
     }
+    /** 차대번호를 안 곳: 직접 넣은 것, 고른 차량 기록에 있던 것 */
+    const val TYPED = "직접 입력"; const val FROM_RECORD = "차량 기록"
+    /** 새로 고르는 차에 붙일 차대번호: 지금 꽂혀 있는 차의 것이나, 아직 어느 차에도 안 붙은 직접 넣은 것. 떠난 차의 것을 붙이면 앞 차의 기록을 다음 차로 덮어쓰게 돼요 */
+    fun vinHere(): String = conn.value.let { c -> c.vin?.takeIf { v -> c.connected || c.vinSource == TYPED && vehicles.value.none { it.vin == v } } }.orEmpty()
 
     fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false; Driving.reset() }
     private fun close() { TeslaRunner.detach(); elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
@@ -478,14 +490,19 @@ object AppGraph {
 
     /** OBDb 차종 신호 정의 내려받기(github raw) → 앱 안에 보관 */
     fun downloadSignalSet(repo: String) {
-        val name = repo.trim()
+        val name = repo.trim().substringAfterLast('/')
+        if (name.isEmpty()) { settings.obdbFor = ""; ensureSignalSet(currentVehicle.value); return }   // 비우면 차종에 맞는 정의로 돌아가요
         val text = Http.get(SignalSet.sourceUrl(name))
-        val ss = SignalSet.parse(name, text)
-        File(app.filesDir, "obdb.json").writeText(text)
-        runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("$name.json").writeText(text) }   // 차종별 보관(오프라인에서 차 바꿀 때)
-        settings.obdbRepo = name
-        useSignalSet(ss)
+        val ss = SignalSet.parse(name, text); signalTurn.incrementAndGet()
+        File(app.filesDir, "obdb.json").put(text)
+        runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("$name.json").put(text) }   // 차종별 보관(오프라인에서 차 바꿀 때)
+        settings.obdbRepo = name; settings.obdbFor = currentVehicle.value?.id ?: "none"
+        useSignalSet(ss); ownSignals(currentVehicle.value)
     }
+    /** 직접 받은 정의를 쓰는 중이라고 적고, 이 차에서 확인해 둔 응답을 불러와요 */
+    private fun ownSignals(r: dev.semanti.scan.core.vehicle.VehicleRecord?) { val name = settings.obdbRepo; signalRef.value = null; loadAlive(name, r); signalStatus.value = signalSet.value?.let { "$name · ${it.signalCount}개 항목 · 직접 고른 정의" } ?: "직접 고른 정의($name)를 불러오지 못했어요. '정의 바꾸기'에서 다시 받아 주세요" }
+    /** 정의를 받는 사이에 다른 차를 고르면 앞 차의 정의가 늦게 와서 덮지 않게 */
+    private val signalTurn = java.util.concurrent.atomic.AtomicInteger()
     /** 받은 정의 전체. 화면에는 지금 차의 연식에 해당하는 항목만 내놔요 */
     @Volatile private var signalAll: SignalSet? = null
     private fun useSignalSet(s: SignalSet?, year: Int? = currentVehicle.value?.year) { signalAll = s; signalSet.value = s?.forYear(year) }
@@ -505,14 +522,21 @@ object AppGraph {
     fun saveSignalAlive(alive: Set<String>?) {
         val repo = signalSet.value?.name ?: return
         val f = aliveFile(repo, currentVehicle.value)
-        if (alive == null) f.delete() else f.writeText(dev.semanti.scan.core.json.Json.stringify(alive.toList()))
+        if (alive == null) f.delete() else f.put(dev.semanti.scan.core.json.Json.stringify(alive.toList()))
         signalAlive.value = alive
         FieldLog.event("확장 센서", if (alive == null) "응답 확인 지움" else "응답 확인: ${alive.size}개 요청이 답함 ($repo)")
     }
 
     /** 고른 차에 맞는 확장 센서 정의를 자동으로 맞춰요: 정확한 정의 → 형제 차종 → 제조사 공통 순서로, 받아 둔 게 있으면 그걸 써요 */
     fun ensureSignalSet(r: dev.semanti.scan.core.vehicle.VehicleRecord?) {
+        val me = signalTurn.incrementAndGet()
+        // 이 차에 쓰려고 직접 받은 정의는 그대로 둬요
+        if (settings.obdbRepo.isNotEmpty() && settings.obdbFor == (r?.id ?: "none")) {
+            val own = settings.obdbRepo; useSignalSet(signalAll?.takeIf { it.name == own } ?: runCatching { SignalSet.parse(own, File(app.filesDir, "obdb/$own.json").readText()) }.getOrNull(), r?.year); ownSignals(r); return
+        }
         val cands = dev.semanti.scan.core.vehicle.ObdbMap.candidates(r)
+        // 앞 차의 정의를 이 차의 것처럼 두지 않아요. 같은 번호라도 차마다 계산식이 달라서 틀린 값이 나와요
+        if (signalAll != null && cands.none { it.repo == signalAll?.name }) { useSignalSet(null); signalRef.value = null; signalAlive.value = null }
         if (cands.isEmpty()) {
             signalRef.value = null
             signalStatus.value = if (r?.model.isNullOrBlank()) "" else "${r?.model}: 공개된 확장 센서 정의가 없어요. 확장 센서 화면의 '항목 찾기'로 이 차가 답하는 항목을 직접 찾을 수 있어요."
@@ -524,15 +548,19 @@ object AppGraph {
         kotlin.concurrent.thread(name = "obdb") {
             var used: dev.semanti.scan.core.vehicle.ObdbMap.Ref? = null; var netFail = false
             for (ref in cands) {
+                if (signalTurn.get() != me) return@thread
                 val cached = File(app.filesDir, "obdb/${ref.repo}.json")
                 val text = runCatching {
                     if (cached.exists()) cached.readText() else { signalStatus.value = "${ref.repo} 확장 센서 정의 받는 중…"; Http.get(SignalSet.sourceUrl(ref.repo)) }
                 }.getOrElse { netFail = true; null } ?: continue
                 val ss = runCatching { SignalSet.parse(ref.repo, text) }.getOrNull() ?: continue
                 if (ss.signalCount < 5) continue      // 저장소는 있는데 아직 비어 있는 차종 → 다음 후보
-                runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("${ref.repo}.json").writeText(text); File(app.filesDir, "obdb.json").writeText(text) }
+                runCatching { File(app.filesDir, "obdb").apply { mkdirs() }.resolve("${ref.repo}.json").put(text) }
+                if (signalTurn.get() != me) return@thread
+                runCatching { File(app.filesDir, "obdb.json").put(text) }
                 settings.obdbRepo = ref.repo; useSignalSet(ss, r?.year); used = ref; break
             }
+            if (signalTurn.get() != me) return@thread
             signalRef.value = used
             if (used != null) loadAlive(used.repo, r)
             signalStatus.value = used?.let { label(it) } ?: if (netFail) "확장 센서 정의를 못 받았어요(인터넷 확인): ${cands.first().repo}" else "${r?.model}: 공개 정의가 아직 비어 있어요. 확장 센서 화면의 '항목 찾기'를 써 보세요."
@@ -560,14 +588,14 @@ object AppGraph {
     private fun actFile() = File(app.filesDir, "actuators.json")
     private fun loadActuators() { actuators.value = runCatching { dev.semanti.scan.core.actuator.ActuatorTest.listFrom(dev.semanti.scan.core.json.Json.parse(actFile().readText())) }.getOrElse { emptyList() } }
     fun saveActuators(list: List<dev.semanti.scan.core.actuator.ActuatorTest>) {
-        actFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("tests" to list.map { it.toMap() }), pretty = true)); actuators.value = list
+        actFile().put(dev.semanti.scan.core.json.Json.stringify(mapOf("tests" to list.map { it.toMap() }), pretty = true)); actuators.value = list
     }
 
     // ── 특수 기능 정의(사용자가 불러온 JSON) ─────────────────────────
     private fun spFile() = File(app.filesDir, "specials.json")
     private fun loadSpecials() { specials.value = runCatching { dev.semanti.scan.core.special.SpecialFunction.listFrom(dev.semanti.scan.core.json.Json.parse(spFile().readText())) }.getOrElse { emptyList() } }
     fun saveSpecials(list: List<dev.semanti.scan.core.special.SpecialFunction>) {
-        spFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("functions" to list.map { it.toMap() }), pretty = true)); specials.value = list
+        spFile().put(dev.semanti.scan.core.json.Json.stringify(mapOf("functions" to list.map { it.toMap() }), pretty = true)); specials.value = list
     }
 
     // ── 수리 기록 ───────────────────────────────────────────────
@@ -575,11 +603,11 @@ object AppGraph {
     private fun loadCases() { cases.value = runCatching { dev.semanti.scan.core.json.Json.parse(caseFile().readText()).arr().map { dev.semanti.scan.core.community.RepairCase.fromMap(it.obj()) } }.getOrElse { emptyList() } }
     fun saveCase(c: dev.semanti.scan.core.community.RepairCase) {
         val list = (cases.value.filter { it.id != c.id } + c).sortedByDescending { it.createdAt }
-        caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list
+        caseFile().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list
         val attached = c.diagnoses.map { it.id }.toSet()
-        if (diagnoses.value.any { it.id in attached }) { val rest = diagnoses.value.filter { it.id !in attached }; dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(rest.map { it.toMap() })); diagnoses.value = rest }
+        if (diagnoses.value.any { it.id in attached }) { val rest = diagnoses.value.filter { it.id !in attached }; dxFile().put(dev.semanti.scan.core.json.Json.stringify(rest.map { it.toMap() })); diagnoses.value = rest }
     }
-    fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
+    fun deleteCase(id: String) { val list = cases.value.filter { it.id != id }; caseFile().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); cases.value = list }
 
     /** AI 에게 알려 줄 지금 차 정보(연료·변속기·실제로 있는 제어기) — 없는 시스템을 묻지 않게 */
     fun vehicleContext(): String {
@@ -598,7 +626,7 @@ object AppGraph {
     fun learnVin(r: dev.semanti.scan.core.vehicle.VehicleRecord) {
         val list = dev.semanti.scan.core.vehicle.VinBook.learn(vinBook.value, r)
         if (list === vinBook.value) return
-        runCatching { vbFile().writeText(dev.semanti.scan.core.vehicle.VinBook.dump(list)) }; vinBook.value = list
+        runCatching { vbFile().put(dev.semanti.scan.core.vehicle.VinBook.dump(list)) }; vinBook.value = list
     }
     /** 네트워크를 쓰니 화면 스레드에서 부르지 마세요 */
     fun resolveVin(vin: String): dev.semanti.scan.core.vehicle.VinGuess {
@@ -623,7 +651,7 @@ object AppGraph {
         ensureSignalSet(currentVehicle.value)
     }
     fun saveVehicles(list: List<dev.semanti.scan.core.vehicle.VehicleRecord>) {
-        vFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list
+        vFile().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); vehicles.value = list
         currentVehicle.value?.let { c -> currentVehicle.value = list.firstOrNull { it.id == c.id } }
     }
     /** 차량 기록을 지금 차로: 차종·연식·엔진을 설정에 채우고, 브랜드 색도 바꿔요 */
@@ -642,29 +670,43 @@ object AppGraph {
             Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true)
             if (linked) kotlin.concurrent.thread(name = "reconnect") { connect(false) }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
+        if (before != null && before.id != r.id) freshCar()
         if (r.model.isNotBlank()) settings.vehicleModel = r.model
         r.displacementL?.let { settings.displacementL = it.toString() }
         r.cylinders?.let { settings.cylinders = it.toString() }
         settings.fuel = r.fuel
         dev.semanti.scan.core.obd.EngineKind.ofFuel(r.fuel)?.let { dev.semanti.scan.core.obd.EngineKind.current = it }
         if (r.brand != Brand.OTHER && !keepConnection) settings.brandOverride = r.brand.name
-        if (r.vin.isNotBlank() && conn.value.vin == null && !keepConnection) settings.manualVin = r.vin
         conn.update { it.copy(brand = if (r.brand != Brand.OTHER) r.brand else it.brand, modelYear = r.year ?: it.modelYear) }
+        if (!keepConnection) {
+            if (settings.manualVin != r.vin) settings.manualVin = ""   // 직접 넣은 차대번호는 그 차에만 써요
+            // 꽂기 전에 다음 차를 고른 거예요. 앞 차의 차대번호·고장코드·읽은 값을 이 차의 것으로 보이지 않게 해요(앞 차의 결과는 진단 기록에 남아 있어요)
+            if (elm == null) {
+                conn.update { it.copy(vin = r.vin.ifBlank { null }, vinSource = if (r.vin.isBlank()) null else FROM_RECORD, modelYear = r.year) }
+                if (before != null && before.id != r.id && (r.vin.isBlank() || r.vin != before.vin)) { lastReport.value = null; DiagRunner.leaveOldCar(null, sure = true); carKey.value = "pick" + r.id }
+            }
+        }
         elm?.let { knowUnits(it) }
         ensureSignalSet(r)
     }
-    fun deleteVehicle(id: String) { UsualBook.forget(id, vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()); saveVehicles(vehicles.value.filter { it.id != id }); if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null } }
+    /** 앞 차에 딸린 값(차종 이름·배기량·기통 수·연료·타이어 둘레)을 비워요. 남겨 두면 다음 차의 공기량과 소리를 앞 차의 배기량·기통 수로 계산해요 */
+    private fun freshCar() { settings.vehicleModel = ""; settings.displacementL = ""; settings.cylinders = "4"; settings.tireCircM = "2.0"; settings.fuel = ""; dev.semanti.scan.core.obd.EngineKind.current = dev.semanti.scan.core.obd.EngineKind.UNKNOWN }
+    /** 정비 기록의 '수리 전'으로 붙일 검색: 이 차에서 가장 최근에 한 것. 다른 차의 검색을 붙이지 않아요 */
+    fun beforeScan(): String? = (conn.value.vin ?: currentVehicle.value?.vin?.ifBlank { null })?.let { v -> history.list().firstOrNull { it.vin == v && !it.silent }?.id } ?: lastReport.value?.let { "scan_${it.startedAt}" }?.takeIf { history.load(it) != null }
+    fun deleteVehicle(id: String) { UsualBook.forget(id, vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()); val vin = vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()
+        saveVehicles(vehicles.value.filter { it.id != id }); if (vin.isNotBlank()) { if (settings.manualVin == vin) settings.manualVin = ""; if (elm == null) conn.update { if (it.vin == vin) it.copy(vin = null, vinSource = null) else it } }
+        if (settings.currentVehicle == id) { settings.currentVehicle = ""; currentVehicle.value = null; freshCar() } }
 
     // ── 소리 기준 녹음 ─────────────────────────────────────────
     private fun spFile2() = File(app.filesDir, "sound_profiles.json")
     private fun loadProfiles() { soundProfiles.value = runCatching { dev.semanti.scan.core.json.Json.parse(spFile2().readText()).arr().map { dev.semanti.scan.core.nvh.SoundProfile.fromMap(it.obj()) } }.getOrElse { emptyList() } }
-    fun saveProfiles(list: List<dev.semanti.scan.core.nvh.SoundProfile>) { spFile2().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); soundProfiles.value = list }
+    fun saveProfiles(list: List<dev.semanti.scan.core.nvh.SoundProfile>) { spFile2().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); soundProfiles.value = list }
 
     // ── 사용자 PID ─────────────────────────────────────────────
     private fun cpFile() = File(app.filesDir, "custom_pids.json")
     private fun loadCustomPids() { customPids.value = runCatching { dev.semanti.scan.core.obd.CustomPid.listFrom(dev.semanti.scan.core.json.Json.parse(cpFile().readText())) }.getOrElse { emptyList() } }
     fun saveCustomPids(list: List<dev.semanti.scan.core.obd.CustomPid>) {
-        cpFile().writeText(dev.semanti.scan.core.json.Json.stringify(mapOf("pids" to list.map { it.toMap() }), pretty = true)); customPids.value = list
+        cpFile().put(dev.semanti.scan.core.json.Json.stringify(mapOf("pids" to list.map { it.toMap() }), pretty = true)); customPids.value = list
     }
 
     // ── AI 진단 리뷰 ────────────────────────────────────────────
@@ -672,11 +714,11 @@ object AppGraph {
     private fun loadDiagnoses() { diagnoses.value = runCatching { dev.semanti.scan.core.json.Json.parse(dxFile().readText()).arr().map { dev.semanti.scan.core.community.AiDiagnosis.fromMap(it.obj()) } }.getOrElse { emptyList() } }
     @Synchronized fun saveDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis) {
         val list = (listOf(d) + diagnoses.value.filter { it.id != d.id }).take(200)
-        dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
+        dxFile().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
     }
     @Synchronized fun removeDiagnosis(id: String) {
         val list = diagnoses.value.filter { it.id != id }
-        dxFile().writeText(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
+        dxFile().put(dev.semanti.scan.core.json.Json.stringify(list.map { it.toMap() })); diagnoses.value = list
     }
     /** 모델별 성적(내 기록 기준) */
     fun scoreboard() = dev.semanti.scan.core.community.AiDiagnosis.scoreboard(cases.value.flatMap { it.diagnoses })

@@ -50,6 +50,7 @@ class BleUartTransport private constructor(ctx: Context, address: String, label:
         }
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { discover(g) }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (status != BluetoothGatt.GATT_SUCCESS) { again = true; failure = "BLE 서비스를 읽지 못했어요 ($status)"; ready.countDown(); return }   // 못 읽은 것이지 진단기가 아닌 게 아니에요
             val (notify, write) = pick(g) ?: run { failure = "이 블루투스 기기는 ELM327 진단기가 아닌 것 같아요. 목록에서 다른 기기를 골라 주세요"; ready.countDown(); return }
             writeChar = write
             g.setCharacteristicNotification(notify, true)
@@ -73,7 +74,7 @@ class BleUartTransport private constructor(ctx: Context, address: String, label:
 
     init {
         gatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE)
-        val why = if (!ready.await(15, TimeUnit.SECONDS)) "BLE 연결 시간 초과" else failure   // 닫으면서 '끊겼어요'가 또 와서 까닭을 덮어써요. 먼저 받아 둬요
+        val why = if (!ready.await(15, TimeUnit.SECONDS)) "진단기가 블루투스에 답하지 않아요. 시동 키를 ON 으로 두고, 진단기를 뽑았다가 다시 꽂은 뒤 연결해 주세요" else failure   // 닫으면서 '끊겼어요'가 또 와서 까닭을 덮어써요. 먼저 받아 둬요
         if (why != null) { val retry = again; failure = why; close(); throw if (retry) Again(why) else ElmException(why) }
     }
 
@@ -110,7 +111,7 @@ class BleUartTransport private constructor(ctx: Context, address: String, label:
     }
 
     override fun read(buffer: ByteArray, timeoutMs: Long): Int {
-        val chunk = pending ?: incoming.poll(timeoutMs, TimeUnit.MILLISECONDS) ?: return 0
+        val chunk = pending ?: incoming.poll(timeoutMs, TimeUnit.MILLISECONDS) ?: return if (failure != null) -1 else 0
         if (chunk.isEmpty() && failure != null) return -1
         val n = minOf(buffer.size, chunk.size)
         System.arraycopy(chunk, 0, buffer, 0, n)

@@ -157,6 +157,7 @@ private fun LinkPane(activity: MainActivity) {
     fun ble() {
         // 안드로이드 11 까지는 위치 권한이 있어야 블루투스 LE 기기가 보여요
         if (Build.VERSION.SDK_INT < 31 && ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { activity.askPermissions(); return }
+        if (Build.VERSION.SDK_INT < 31 && activity.getSystemService(android.location.LocationManager::class.java)?.let { !androidx.core.location.LocationManagerCompat.isLocationEnabled(it) } == true) { found.clear(); none = "기기의 위치가 꺼져 있어서 찾지 못해요. 알림창에서 위치를 켜고 다시 찾아 주세요. 안드로이드 11 까지는 켜져 있어야 블루투스 LE 기기가 보여요"; return }
         val sc = adapter?.bluetoothLeScanner ?: run { tick++; return }; found.clear(); scanning = true; none = null
         val cb = object : ScanCallback() {
             // 이름은 처음엔 광고 안에만 있기도 해요
@@ -196,6 +197,7 @@ private fun LinkPane(activity: MainActivity) {
                 TableHead { HeadCell("블루투스 LE 진단기", Modifier.weight(1f)) }
                 val list = (found.toList() + listOf(s.bleName to s.bleAddress).filter { it.second.isNotBlank() && found.none { f -> f.second == it.second } }).sortedByDescending { OBD_NAME.containsMatchIn(it.first) }
                 if (list.isEmpty() && !off) EmptyBody(if (scanning) "찾는 중이에요" else none ?: "아래 '진단기 찾기'를 눌러 주세요", "차에 꽂고 키 ON 상태에서 찾으면 잘 보여요")
+                if (list.isNotEmpty()) none?.let { Note(it, error = true) }
                 list.forEachIndexed { i, (n, a) -> device(i, n.ifBlank { "저장한 기기" }, a) { sel = a; s.bleAddress = a; s.bleName = n } }
             }
             AdapterType.WIFI -> Block { Text("이 기기를 먼저 진단기 와이파이(보통 WiFi_OBDII)에 연결해 주세요. 인터넷이 없다는 알림은 그대로 두세요.", style = MaterialTheme.typography.bodyMedium)

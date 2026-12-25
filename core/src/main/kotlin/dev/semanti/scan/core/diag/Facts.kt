@@ -145,13 +145,15 @@ object Collector {
             secs = sec; idle = s.mapNotNull { (k, v) -> Stat.of(v)?.let { k to it } }.toMap()
             findings = if (s.isEmpty()) emptyList() else SensorDiagnosis.analyze(s, sec, displacementL, guess)
             val bad = findings.count { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
-            Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else " · 모두 정상 범위"
+            // 시동이 꺼져 있거나 예열 전이면 판정하지 않은 값이 많아요. 본 것만큼만 말해요
+            val fine = findings.count { it.level == SensorDiagnosis.Level.OK }
+            Unit to if (s.isEmpty()) "차가 값을 보내지 않아요" else "${idle.size}개 항목 ${sec.toInt()}초" + if (bad > 0) " · 벗어난 값 $bad" else if (fine > 0) " · 판정한 ${fine}개 정상" else " · 아직 판정 못 함"
         }
         val m06 = if (stop() || !elm.protocol.isCan) { onStep(Step("mode06", "온보드 시험·실화 수", State.SKIP, if (stop()) SKIPPED else "CAN 차만 돼요")); null } else step("mode06") {
             val sup = o.supportedPids(6).values.flatten().distinct().filter { it % 0x20 != 0 }.sorted()
             val r = if (sup.isEmpty()) emptyList() else o.mode06(sup.take(40))
             val mis = misfireOf(r).values.sum()
-            r to if (r.isEmpty()) "이 차는 지원하지 않아요" else "시험 ${r.size}개" + (if (mis > 0) " · 실화 ${mis}회" else "") + r.count { !it.pass }.let { if (it > 0) " · 불합격 $it" else "" }
+            r to if (r.isEmpty()) "이 차는 지원하지 않아요" else "시험 ${r.count { it.done }}개" + (if (mis > 0) " · 실화 ${mis}회" else "") + r.count { !it.pass }.let { if (it > 0) " · 불합격 $it" else "" }
         }
         val v = step("volt") { val x = elm.batteryVoltage(); x to (x?.let { "%.1fV".format(it) } ?: "못 읽었어요") }
         val odo = idle["odometer"]?.avg?.toInt()?.takeIf { it in 1..2_000_000 } ?: mileageKm

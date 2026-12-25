@@ -23,6 +23,7 @@ class Settings(ctx: Context) {
     var bridgeUrl by str("bridgeUrl"); var phoneToken by str("phoneToken"); var mcpSecret by str("mcpSecret")
     var manualVin by str("manualVin")                  // 자동으로 못 읽을 때 직접 넣은 차대번호
     var brandOverride by str("brandOverride")          // Brand.name 또는 빈 값(VIN 자동)
+    var obdbFor by str("obdbFor")                      // 직접 받은 확장 센서 정의를 쓰는 차(차량 기록 id)
     var obdbRepo by str("obdbRepo")                    // 예: Kia-K5
     var aiBackend by str("aiBackend", "anthropic")     // anthropic | openai | local
     var aiMode by str("aiMode", "")                    // "" (아직 안 고름) | claude_app | in_app

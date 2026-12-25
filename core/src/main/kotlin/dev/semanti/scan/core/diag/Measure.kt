@@ -233,7 +233,9 @@ object Measure {
         }
         val r = BatteryTest.analyze(s)
         val d = listOfNotNull(r.rest?.let { "정지 ${f1(it)}V" }, r.crankMin?.let { "크랭킹 최저 ${f1(it)}V" }, r.running?.let { "시동 후 ${f1(it)}V" }).joinToString(" · ")
-        val min = r.crankMin
+        // 24V 차는 반으로 나눠 12V 기준과 견줘요. 변환 젠더가 만든 전압으로는 판정하지 않아요
+        if (r.rest != null && dev.semanti.scan.core.heavy.Volts.converted(r.rest)) return Result(null, dev.semanti.scan.core.heavy.Volts.CONVERTED)
+        val min = r.crankMin?.div(dev.semanti.scan.core.heavy.Volts.k(r.rest))
         return Result(when { min == null -> "none"; min < 9.6 -> "bad"; min < 10.2 -> "weak"; else -> "ok" }, d)
     }
 
@@ -273,11 +275,12 @@ object Measure {
             if (s["ok"] != true) return Result(null, s["note"]?.toString() ?: "시동 구간을 못 찾았어요")
             val ct = num(s["crankTimeS"]); val sw = num(s["idleSwingRpm"])
             val d = listOfNotNull(ct?.let { "크랭킹 ${f1(it)}초" }, num(s["idleRpm"])?.let { "공회전 ${it.toInt()}rpm" }, sw?.let { "흔들림 ±${it.toInt()}rpm" }, g?.let { "떨림 %.3fg".format(it) }).joinToString(" · ")
-            return Result(when { (ct ?: 0.0) > 2.0 -> "long"; (sw ?: 0.0) > 35 -> "swing"; (g ?: 0.0) > 0.03 -> "body"; else -> "ok" }, d)
+            return Result(when { (ct ?: 0.0) > 2.0 -> "long"; (sw ?: 0.0) > 35 -> "swing"; (g ?: 0.0) > 0.03 -> "body"; g == null -> null; else -> "ok" }, d + if (g == null) " · 떨림은 못 쟀어요" else "")
         }
         val half = peaks.firstOrNull { p -> p["match"]?.toString()?.let { it.contains("0.5") || it.contains("실화") } == true && (num(p["prominenceDb"]) ?: 0.0) > 8 }
         val fire = peaks.firstOrNull { p -> p["match"]?.toString()?.let { it.contains("폭발") || it.contains("점화") } == true && (num(p["prominenceDb"]) ?: 0.0) > 8 }
-        if (g == null && r["sound"] == null) return Result(null, "떨림도 소리도 재지 못했어요")
+        // 떨림을 못 쟀으면 '떨림이 없다'고 하지 않아요
+        if (g == null) return Result(null, "떨림을 재지 못해서 판정할 수 없어요" + if (r["sound"].obj().let { it.isNotEmpty() && it["error"] == null && it["muted"] != true }) ". 소리는 '소리·진동'에서 볼 수 있어요" else "")
         val d = listOfNotNull(g?.let { "떨림 %.3fg".format(it) }, peaks.firstOrNull()?.let { "가장 큰 떨림 ${it["hz"]}Hz" + (it["match"]?.let { m -> "($m)" } ?: "") }).joinToString(" · ").ifBlank { "소리만 쟀어요" }
         return Result(when { half != null && (g ?: 0.0) > 0.01 -> "half"; fire != null && (g ?: 0.0) > 0.02 -> "firing"; else -> "ok" }, d)
     }

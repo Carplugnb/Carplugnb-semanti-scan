@@ -78,7 +78,9 @@ object SensorDiagnosis {
                     else -> out += Finding("충전 전압", Level.BAD, "시동 중인데 전압이 낮아요. 발전기·배선·벨트 점검", "${f1(real)} V (기준 ${ref(13.5)}~${ref(14.8)})")
                 }
                 else -> when {
-                    v < 12.2 -> out += Finding("배터리 전압", Level.WARN, "시동 꺼진 상태 전압이 낮아요(방전·노화 의심)", "${f1(real)} V (기준 ${ref(12.4)} 이상)")
+                    rpmS.isEmpty() && v >= 13.0 -> out += Finding("전압", Level.OK, "충전되는 전압이에요(회전수를 못 읽어서 시동 중인지는 몰라요)", "${f1(real)} V")
+                    v < 12.0 -> out += Finding("배터리 전압", Level.WARN, "시동 꺼진 상태 전압이 낮아요(방전·노화 의심)", "${f1(real)} V (기준 ${ref(12.4)} 이상)")
+                    v < 12.4 -> out += Finding("배터리 전압", Level.INFO, "키만 켜 둬도 전기를 써서 조금 낮게 나와요. 시동 시험으로 배터리 힘을 봐 주세요", "${f1(real)} V (기준 ${ref(12.4)} 이상)")
                     else -> out += Finding("배터리 전압", Level.OK, "시동 전 전압 정상", "${f1(real)} V")
                 }
             }
@@ -93,7 +95,7 @@ object SensorDiagnosis {
             return out
         }
         if (!running) {
-            out += Finding("엔진 상태", Level.INFO, "시동이 꺼져 있어 " + (if (diesel) "레일 압력·공기량" else "연료 보정·산소센서") + "·공회전 판정은 건너뛰었어요", "회전수 ${rpm.toInt()}")
+            out += Finding("엔진 상태", Level.INFO, (if (rpmS.isEmpty()) "회전수를 못 읽어서 " else "시동이 꺼져 있어 ") + (if (diesel) "레일 압력·공기량" else "연료 보정·산소센서") + "·공회전 판정은 건너뛰었어요", if (rpmS.isEmpty()) "회전수 안 나옴" else "회전수 ${rpm.toInt()}")
             return out
         }
         // 하이브리드 엔진은 정차 중에도 충전하느라 부하가 걸려 돌아서 '공회전' 기준을 쓰지 않아요
@@ -170,6 +172,7 @@ object SensorDiagnosis {
                 avg("map")?.let { m ->
                     when {
                         m > 50 -> out += Finding("공회전 흡기 압력", Level.WARN, "진공이 약해요(흡기 누설·밸브 타이밍·압축 점검)", "${m.toInt()} kPa (기준 25~45)")
+                        m < 15 -> out += Finding("공회전 흡기 압력", Level.WARN, "공회전치고 너무 낮게 나와요(흡기압 센서·배선 확인)", "${m.toInt()} kPa (기준 25~45)")
                         else -> out += Finding("공회전 흡기 압력", Level.OK, "정상 범위", "${m.toInt()} kPa")
                     }
                 }

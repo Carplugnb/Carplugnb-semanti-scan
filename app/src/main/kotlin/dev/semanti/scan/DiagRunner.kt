@@ -22,6 +22,7 @@ import dev.semanti.scan.core.diag.Reads
 import dev.semanti.scan.core.diag.Route
 import dev.semanti.scan.core.diag.Replaced
 import dev.semanti.scan.core.diag.Router
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.tesla.TeslaAsk
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
@@ -152,8 +153,10 @@ object DiagRunner {
     /** 읽는 중이면 그만 읽고 지금까지 읽은 것으로 결과를 내요 */
     fun skip() { if (ScanRunner.state.value.running) ScanRunner.stop() else stop = true }
     /** 다른 차에 꽂았으면 앞 차의 진단을 닫아요(지난 진단에 남아 있어요) */
-    fun leaveOldCar(vin: String?, sure: Boolean = false) { val st = state.value; if (st.phase == Phase.RESULT && (sure || st.vin != null && vin != null && st.vin != vin)) reset() }
-    fun reset() { LocalAgent.cancel(); agent = null; state.value = State() }
+    fun leaveOldCar(vin: String?, sure: Boolean = false) { val st = state.value; if (st.phase == Phase.RESULT && (sure || st.vin != null && vin != null && st.vin != vin) || sure && st.phase == Phase.IDLE && st.chat.isNotEmpty()) reset() }
+    fun reset() { turn++; stopAi(); agent = null; state.value = State() }
+    /** 진단을 닫을 때마다 늘어나요. 앞 차를 보고 쓰던 AI 답이 늦게 와서 다음 차의 대화에 끼지 않게 */
+    @Volatile private var turn = 0
     /** 코드는 없지만 벗어난 값이 있을 때: 그 값을 고장으로 보고 원인을 좁혀요 */
     fun look(family: String) {
         state.update { s -> val n = s.session?.let { it.copy(facts = it.facts.copy(look = it.facts.look + family)) } ?: return; s.copy(session = n, problem = n.problems.firstOrNull { p -> p.families.any { it.id == family } }?.id) }
@@ -237,11 +240,13 @@ object DiagRunner {
     fun opinion() {
         val s = state.value.session ?: return; val v = state.value.view ?: return
         val ai = AiEngine.current(AppGraph.app) ?: return
+        val me = turn; val id = state.value.id
         withAi("소견 정리") {
+            if (me != turn || state.value.id != id) return@withAi   // 기다리는 사이에 진단을 새로 시작했어요
             val t0 = System.currentTimeMillis()
             val text = ai.complete(Advisor.opinion(s, v, ai.smart)) { p -> state.update { it.copy(aiPartial = p) } }
             val op = Advisor.parse(text, v)?.copy(model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0) ?: error("AI 답을 읽지 못했어요")
-            state.update { x -> x.copy(opinions = x.opinions + (v.problem.id to op), session = x.session?.let { d -> if (op.picks.isEmpty()) d else d.vote(v.problem.id, op.picks.map { it.first }, if (ai.smart >= 4) 1.6 else 0.8) }) }
+            state.update { x -> if (me != turn || x.id != id) x else x.copy(opinions = x.opinions + (v.problem.id to op), session = x.session?.let { d -> if (op.picks.isEmpty()) d else d.vote(v.problem.id, op.picks.map { it.first }, if (ai.smart >= 4) 1.6 else 0.8) }) }
             save()
         }
     }
@@ -251,9 +256,10 @@ object DiagRunner {
         val s = state.value.session ?: return; val v = state.value.view ?: return
         val plain = Advisor.plainCustomer(s, v); val ai = AiEngine.current(AppGraph.app)
         if (ai == null || ai.smart < 2) { state.update { it.copy(customer = plain, customerBy = "") }; return }
+        val me = turn
         withAi("손님 설명 쓰기") {
             val ask = Advisor.customerNote(s, v); val t = ai.complete(ask) { p -> state.update { it.copy(aiPartial = p) } }
-            val own = t.length < 20 || Advisor.strangeNumbers(t, ask.user).isNotEmpty(); state.update { it.copy(customer = if (own) plain else t, customerBy = if (own) "" else ai.label) }
+            val own = t.length < 20 || Advisor.strangeNumbers(t, ask.user).isNotEmpty(); state.update { if (me != turn) it else it.copy(customer = if (own) plain else t, customerBy = if (own) "" else ai.label) }
         }
     }
     fun closeCustomer() = state.update { it.copy(customer = null) }
@@ -262,16 +268,19 @@ object DiagRunner {
         // 거의 같은 순간에 둘이 들어와도 하나만 먼저 하고, 나머지는 버리지 않고 기다려요
         var mine = false; state.update { s -> mine = s.aiBusy == null; if (mine) s.copy(aiBusy = name, aiPartial = "", aiSince = System.currentTimeMillis(), aiError = null) else s }
         if (!mine) { later { withAi(name, block) }; return }
+        val me = turn; halt = false
         scope.launch {
-            LocalAgent.onStatus = { st -> state.update { it.copy(aiBusy = st) } }
+            LocalAgent.onStatus = { st -> state.update { if (me == turn) it.copy(aiBusy = st) else it } }
             val r = runCatching(block)
             LocalAgent.onStatus = null
-            val bad = r.exceptionOrNull()?.takeIf { it !is java.util.concurrent.CancellationException }   // 사람이 멈춘 것은 오류가 아니에요
-            state.update { it.copy(aiBusy = null, aiPartial = "", aiError = bad?.message?.take(400)) }
+            val bad = r.exceptionOrNull()?.takeIf { it !is java.util.concurrent.CancellationException && !halt }   // 사람이 멈춘 것은 오류가 아니에요
+            state.update { if (me == turn) it.copy(aiBusy = null, aiPartial = "", aiError = bad?.message?.take(400)) else it }
             bad?.let { FieldLog.event("오류", "AI: ${it.message?.take(300)}") }
         }
     }
-    fun stopAi() { LocalAgent.cancel() }
+    fun stopAi() { halt = true; LocalAgent.cancel(); Http.stopAsk() }
+    /** 사람이 '멈추기'를 눌렀는지. 멈춘 것은 오류로 알리지 않아요 */
+    @Volatile private var halt = false
 
     // ── 질문 ──
 
@@ -284,7 +293,7 @@ object DiagRunner {
     private fun askNow(q: String, aloud: Boolean) {
         if (aloud) scope.launch { val n = state.value.chat.size; kotlinx.coroutines.withTimeoutOrNull(900_000) { state.first { s -> s.aiBusy == null && s.chat.lastOrNull()?.let { !it.mine && (s.chat.size > n || it !== s.chat.getOrNull(n)) } == true } }?.let { s -> s.chat.last().let { Voice.say(it.text) } } }
         state.update { it.copy(chat = (it.chat + Line(true, q)).takeLast(60)) }
-        fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
+        val me = turn; fun reply(l: Line) = state.update { if (me == turn) it.copy(chat = (it.chat + l).takeLast(60)) else it }
         // "코일 갈아도 그대로야" 처럼 이미 바꾼 부품을 말하면, 확인한 것으로 적어 둘지 물어봐요
         state.value.view?.let { v -> Replaced.from(q, v.candidates.map { it.key }).filter { id -> v.done.none { it.first.id == Replaced.ID + id } }.take(2).forEach { id -> val name = Replaced.part(v.candidates.first { it.key == id }.name)
             reply(Line(false, "${Advisor.josa(name, "은", "는")} 이미 바꿔 봤는데 그대로인 거죠? 적어 두면 순위를 다시 계산해요.", pick = Triple(Replaced.ID + id, Replaced.SAME, "네, 바꿔도 그대로예요"))) } }
@@ -334,7 +343,7 @@ object DiagRunner {
     /** 사진으로 묻기. 지금 하던 확인이 눈으로 보는 것이면 그 결과까지 골라 줘요 */
     fun askPhoto(jpeg: ByteArray, q: String): Boolean { if (later { askPhoto(jpeg, q) }) return false; photoNow(jpeg, q); return true }
     private fun photoNow(jpeg: ByteArray, q: String) {
-        fun reply(l: Line) = state.update { it.copy(chat = (it.chat + l).takeLast(60)) }
+        val me = turn; fun reply(l: Line) = state.update { if (me == turn) it.copy(chat = (it.chat + l).takeLast(60)) else it }
         state.update { it.copy(chat = (it.chat + Line(true, q.ifBlank { "이 사진 봐 줘" }, photo = jpeg)).takeLast(60)) }
         dev.semanti.scan.core.diag.Limits.stop(q)?.let { return reply(Line(false, it.say)) }
         val ai = AiEngine.current(AppGraph.app) ?: return reply(Line(false, "사진은 AI 가 있어야 볼 수 있어요. 사진을 보는 모델(Gemma 4)이나 Claude 를 골라 주세요.", go = "AI 고르기" to "settings:ai"))
@@ -414,7 +423,7 @@ object DiagRunner {
     private fun cloud(ai: AiEngine, q: String, t0: Long): Line {
         val ctx = listOf(if (Ui.shop) Jargon.AI_STYLE else "", AppGraph.vehicleContext(), state.value.session?.let { "The tablet is showing this diagnosis right now (same object as the diagnose tool, action=state). Build on it:\n" + Json.stringify(it.toMap()).take(14000) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
         val key = "${ai.modelId}|${state.value.id}|${state.value.session?.answers?.size}"
-        if (agent == null || agentKey != key) { agent = AgentLoop(ai.backend!!, AppGraph.tools, extraSystem = ctx).also { n -> agent?.history?.takeLast(8)?.dropWhile { it !is dev.semanti.scan.core.agent.Turn.User }?.let { h -> n.history += h } }; agentKey = key }
+        if (agent == null || agentKey != key) { agent = AgentLoop(ai.backend!!, AppGraph.tools, extraSystem = ctx).also { n -> n.halted = { halt }; agent?.history?.takeLast(8)?.dropWhile { it !is dev.semanti.scan.core.agent.Turn.User }?.let { h -> n.history += h } }; agentKey = key }
         val txt = agent!!.ask(q) { ev -> state.update { it.copy(aiBusy = if (ev.startsWith("도구: ")) ev.replace("도구: ", "확인 중 · ") else "답 쓰는 중", aiPartial = if (ev.startsWith("도구: ")) it.aiPartial else ev) } }
         return Line(false, txt, model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0)
     }
@@ -425,11 +434,11 @@ object DiagRunner {
         val st = state.value; val s = st.session ?: return; val v = st.view ?: return
         val op = st.opinions[v.problem.id]; val ai = if (op != null) AiEngine.current(AppGraph.app) else null
         runCatching {
-            AppGraph.saveDiagnosis(AiDiagnosis("dx_${st.id}", st.id, op?.model ?: "앱 규칙", ai?.via ?: "rule", false, AppGraph.conn.value.vin?.take(11) ?: "", v.problem.codes.map { it.code }.distinct(),
+            AppGraph.saveDiagnosis(AiDiagnosis("dx_${st.id}", st.id, op?.model ?: "앱 규칙", ai?.via ?: "rule", false, st.vin?.take(11) ?: "", v.problem.codes.map { it.code }.distinct(),
                 op?.summary?.ifBlank { null } ?: Advisor.plain(s, v), v.shown.take(5).map { it.name }))
             val row = linkedMapOf<String, Any?>("id" to st.id, "at" to st.id, "car" to s.facts.vehicle) + s.toMap()
             log.value = (listOf(row) + log.value.filter { (it["id"] as? Number)?.toLong() != st.id }).take(60)
-            logFile().writeText(Json.stringify(log.value))
+            logFile().put(Json.stringify(log.value))
         }.onFailure { FieldLog.event("오류", "진단 저장: ${it.message}") }
     }
 
@@ -439,7 +448,7 @@ object DiagRunner {
         repairDraft.value = RepairCase("case_${System.currentTimeMillis()}", System.currentTimeMillis(), c.vin?.take(11) ?: "", c.brand.label, AppGraph.settings.vehicleModel, c.modelYear, s.facts.mileageKm,
             v.problem.codes.map { it.code }.distinct(), listOfNotNull(s.facts.symptom?.let { s.kb.byId[it]?.title }, s.facts.note.ifBlank { null }).joinToString(" · "),
             (v.evidence.map { it.text } + v.done.mapIndexed { i, (t, o) -> "${t.title}: ${o.label} ${v.doneDetail[i]}".trim() }).joinToString("\n"), "", if (v.top.confirmed) v.top.name else "",
-            beforeScanId = AppGraph.history.list().firstOrNull()?.id, diagnoses = AppGraph.diagnoses.value.filter { it.id == "dx_${st.id}" }, cause = if (v.top.confirmed) v.top.id else "")
+            beforeScanId = AppGraph.beforeScan(), diagnoses = AppGraph.diagnoses.value.filter { it.id == "dx_${st.id}" }, cause = if (v.top.confirmed) v.top.id else "")
     }
 
     /** Claude 앱에 넘길 글 */

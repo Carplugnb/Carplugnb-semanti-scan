@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.json.str
 import dev.semanti.scan.core.tesla.TeslaKey
 import java.io.File
@@ -25,7 +26,7 @@ object TeslaKeys {
     private fun file() = File(AppGraph.app.filesDir, "tesla").apply { mkdirs() }.resolve("keys.json")
     private var all: Map<String, Entry>? = null
     @Synchronized private fun load(): Map<String, Entry> = all ?: (runCatching { Json.parse(file().readText()).obj().mapValues { (vin, v) -> v.obj().let { Entry(vin, it.str("k") ?: "", it.str("mac") ?: "", it.str("on") == "1") } } }.getOrElse { emptyMap() }).also { all = it }
-    @Synchronized private fun save(m: Map<String, Entry>) { all = m; file().writeText(Json.stringify(m.mapValues { (_, e) -> mapOf("k" to e.secret, "mac" to e.mac, "on" to if (e.paired) "1" else "0") })) }
+    @Synchronized private fun save(m: Map<String, Entry>) { all = m; file().put(Json.stringify(m.mapValues { (_, e) -> mapOf("k" to e.secret, "mac" to e.mac, "on" to if (e.paired) "1" else "0") })) }
 
     fun get(vin: String): Entry? = load()[vin]
     /** 이 차의 열쇠. 없거나 풀 수 없으면(기기를 옮긴 경우) 새로 만들어요 */

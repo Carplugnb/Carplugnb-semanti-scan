@@ -7,6 +7,7 @@ import dev.semanti.scan.core.diag.TripWatch
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.obd.Dtc
 import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.ObdService
@@ -58,8 +59,9 @@ object TripRunner {
         val o = ObdService(e); val kind = o.engineGuess().kind; val live = runCatching { o.liveDefs() }.getOrElse { emptyList() }.map { it.key }.toSet()
         val defs = (Trip.fast(kind) + Trip.slow(kind)).distinct().filter { live.isEmpty() || it in live }.mapNotNull { Pids.find(it) }
         if (defs.none { it.key == "rpm" || it.key == "speed" }) error("이 차는 달리는 동안 볼 값(회전수·속도)을 보내지 않아요")
-        fun codes(x: ObdService) = (runCatching { x.readDtcs(Dtc.Kind.STORED) }.getOrElse { emptyList() } + runCatching { x.readDtcs(Dtc.Kind.PENDING) }.getOrElse { emptyList() }).map { it.code }.toSet()
-        val known = codes(o).toMutableSet(); val counts = kind.spark && e.protocol.isCan && runCatching { misses(o).isNotEmpty() }.getOrDefault(false)
+        // 못 읽었으면 null. 처음에 못 읽은 것을 '없음'으로 여기면, 있던 코드가 달리다가 새로 뜬 것처럼 보여요
+        fun codes(x: ObdService): Set<String>? = runCatching { (x.readDtcs(Dtc.Kind.STORED) + x.readDtcs(Dtc.Kind.PENDING)).map { it.code }.toSet() }.getOrNull()
+        var known = codes(o); val counts = kind.spark && e.protocol.isCan && runCatching { misses(o).isNotEmpty() }.getOrDefault(false)
         val w = TripWatch(kind); val pace = PidPace(); val t0 = System.currentTimeMillis(); var shown = 0L; var silent = 0; var nextMiss = 25.0; var nextCode = 20.0; var hurt = e.hurts
         AppGraph.demoCar?.demoDrive = true
         if (counts) w.misfire(0.0, misses(o))
@@ -76,7 +78,9 @@ object TripRunner {
             // 실화 수와 새 코드는 가끔만. 힘껏 달리는 중에는 다른 값을 놓치지 않게 미뤄요
             val calm = (m["load"] ?: 0.0) < 60
             if (counts && t > nextMiss && calm) { nextMiss = t + 25; runCatching { misses(x) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { c -> w.misfire(t, c)?.let { got += it } } }
-            if (t > nextCode && calm) { nextCode = t + 20; val fresh = codes(x) - known; if (fresh.isNotEmpty()) { known += fresh; w.codes(t, fresh.toList())?.let { got += it } } }
+            if (t > nextCode && calm) { nextCode = t + 20; codes(x)?.let { now -> val was = known; if (was == null) known = now else (now - was).takeIf { it.isNotEmpty() }?.let { fresh ->
+                // 깨진 답이 없는 코드로 읽힐 수 있어서, 한 번 더 읽어 그대로일 때만 알려요
+                codes(x)?.let { twice -> val real = fresh.filter { it in twice }; if (real.isNotEmpty()) { known = was + real; w.codes(t, real)?.let { got += it } } } } } }
             got.filter { it.times == 1 }.forEach { alert(it) }
             if (System.currentTimeMillis() - shown > 250 || got.isNotEmpty()) { shown = System.currentTimeMillis()
                 state.update { it.copy(waiting = null, seconds = t, km = w.distanceKm, speed = m["speed"]?.toInt() ?: it.speed, rpm = m["rpm"]?.toInt() ?: it.rpm, events = w.events, covered = w.covered()) } }
@@ -89,8 +93,8 @@ object TripRunner {
     private fun misses(o: ObdService) = Collector.misfireOf(o.mode06((0xA2..0xA9).toList()), 0x0C)
     /** 진단 화면이 쓰는 차 이름과 같아야 나중에 이 시운전을 찾을 수 있어요 */
     fun carName(): String = AppGraph.currentVehicle.value?.title ?: AppGraph.conn.value.let { c -> listOf(c.brand.label, c.modelYear?.toString() ?: "").joinToString(" ").trim() }
-    private fun save(s: Saved) { past.value = (listOf(s) + past.value).take(20); runCatching { file().writeText(Json.stringify(past.value.map { it.toMap() })) }.onFailure { FieldLog.event("오류", "시운전 저장: ${it.message}") } }
-    fun delete(at: Long) { past.value = past.value.filter { it.at != at }; runCatching { file().writeText(Json.stringify(past.value.map { it.toMap() })) } }
+    private fun save(s: Saved) { past.value = (listOf(s) + past.value).take(20); runCatching { file().put(Json.stringify(past.value.map { it.toMap() })) }.onFailure { FieldLog.event("오류", "시운전 저장: ${it.message}") } }
+    fun delete(at: Long) { past.value = past.value.filter { it.at != at }; runCatching { file().put(Json.stringify(past.value.map { it.toMap() })) } }
 
     /** 보지 않아도 알게: 진동과 소리, 켜 두었으면 말로도 */
     private fun alert(e: TripEvent) {

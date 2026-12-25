@@ -12,7 +12,7 @@ object BatteryTest {
         val out = mutableListOf<Pair<Long, Double>>()
         val t0 = System.currentTimeMillis()
         while (System.currentTimeMillis() - t0 < seconds * 1000 && !stop()) {
-            val v = elm.batteryVoltage() ?: continue
+            val v = elm.batteryVoltage(); if (v == null) { Thread.sleep(60); continue }
             val t = System.currentTimeMillis() - t0
             out += t to v; onSample(t, v)
         }
@@ -39,11 +39,11 @@ object BatteryTest {
         val running = tail.takeIf { it.size >= 2 && cranked }?.average()
 
         f += when {
+            rest > 13.0 * k -> SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.INFO, "시동이 걸려 있거나 막 끈 상태 같아요. 시동을 끄고 몇 분 뒤에 다시 재면 정확해요", "%.2fV".format(rest))
             rest >= 12.4 * k -> SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.OK, "충분해요", "%.2fV".format(rest))
-            rest >= 12.2 * k -> SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.WARN, "조금 낮아요(충전 부족)", "%.2fV — ${ref(12.4)}V 이상이 좋아요".format(rest))
+            rest >= 12.1 * k -> SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.WARN, "조금 낮아요(충전 부족)", "%.2fV — ${ref(12.4)}V 이상이 좋아요".format(rest))
             else -> SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.BAD, "낮아요 — 충전 후 다시 재 보세요", "%.2fV".format(rest))
         }
-        if (rest > 13.0 * k) f += SensorDiagnosis.Finding("정지 전압", SensorDiagnosis.Level.INFO, "시동이 걸려 있거나 막 끈 상태 같아요", "표면 전하가 빠진 뒤 다시 재면 정확해요")
         if (!cranked) f += SensorDiagnosis.Finding("크랭킹", SensorDiagnosis.Level.INFO, "시동 구간을 못 찾았어요", "측정 중에 시동을 걸어 주세요. 일부 어댑터는 측정 간격이 길어 놓칠 수 있어요")
         else {
             f += when {
@@ -53,10 +53,14 @@ object BatteryTest {
             }
             crankMs?.let { if (it > 2500) f += SensorDiagnosis.Finding("크랭킹 시간", SensorDiagnosis.Level.WARN, "시동이 오래 걸렸어요", "${it}ms") }
             running?.let { v ->
+                val since = s.last().first - dip.last().first
                 f += when {
                     v in 13.5 * k..14.9 * k -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.OK, "발전기 정상 범위", "%.2fV".format(v))
+                    // 시동 직후에는 발전기가 아직 힘을 내기 전이라, 낮다고 바로 고장으로 보지 않아요
+                    v < 13.5 * k && since < 4000 -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.INFO, "시동을 걸고 바로 재서 아직 알 수 없어요. 시간을 늘려 다시 재 보세요", "%.2fV".format(v))
                     v < 13.5 * k && v > rest + 0.3 * k -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.WARN, "낮아요 — 스마트 충전 차는 정상일 수 있어요", "%.2fV".format(v))
-                    v <= rest + 0.3 * k -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.BAD, "충전이 안 되는 것 같아요(발전기·벨트·퓨즈)", "%.2fV".format(v))
+                    v in 12.3 * k..rest + 0.3 * k -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.WARN, "시동을 걸었는데 전압이 안 올라요. 전조등·열선을 켜고 다시 재서, 그래도 그대로면 발전기·벨트·퓨즈를 보세요", "%.2fV".format(v))
+                    v < 12.3 * k -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.BAD, "충전이 안 되는 것 같아요(발전기·벨트·퓨즈)", "%.2fV".format(v))
                     else -> SensorDiagnosis.Finding("충전 전압", SensorDiagnosis.Level.BAD, "과충전 — 레귤레이터 의심", "%.2fV".format(v))
                 }
             }

@@ -158,10 +158,10 @@ object Rules {
                 else if (o2r.span < 0.2) out += Ev("뒤 산소센서는 잔잔해요(${"%.2f".format(o2r.avg)}V)", w("cat" to -0.9, "o2r" to 0.4, "exleak" to 0.2)) }
         }
         // 온보드 시험
-        f.mode06.filter { it.mid !in 0xA1..0xAD && (!it.pass || (it.max > it.min && minOf(it.value - it.min, it.max - it.value).toDouble() / (it.max - it.min) < 0.08)) }.take(3).forEach { m ->
+        f.mode06.filter { it.mid !in 0xA1..0xAD && (!it.pass || it.near) }.take(3).forEach { m ->
             val nm = dev.semanti.scan.core.obd.Mode06Names.mid(m.mid)
             val eff = when (m.mid) { 0x21, 0x22 -> w("cat" to 0.7); in 0x01..0x08 -> w("o2f" to 0.4, "o2r" to 0.3); 0x31 -> w("egrc" to 0.6, "egrv" to 0.4); in 0x39..0x3D -> w("evhose" to 0.4, "cap" to 0.3, "purge" to 0.3); in 0x41..0x48 -> w("_sensor@o2heat" to 0.8); 0x81, 0x82 -> w("vleak" to 0.2, "lpump" to 0.2, "injleak" to 0.2); 0xB0 -> w("dpfclog" to 0.6); else -> emptyMap() }
-            if (eff.isNotEmpty()) out += Ev("온보드 시험 '$nm' 이 " + (if (m.pass) "합격선에 가까워요" else "불합격이에요") + "(${m.value}, 범위 ${m.min}~${m.max})", eff)
+            if (eff.isNotEmpty()) out += Ev("온보드 시험 '$nm' 이 " + (if (m.pass) "합격선에 가까워요" else "불합격이에요") + "(${m.text}, 기준 ${m.range})", eff)
         }
 
         // 고장 순간

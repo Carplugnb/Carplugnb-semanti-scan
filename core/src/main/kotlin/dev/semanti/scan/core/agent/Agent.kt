@@ -131,6 +131,9 @@ object AiError {
 /** 대화 한 차례: AI가 도구를 다 부를 때까지 돌리고 최종 답을 돌려줘요 */
 class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistry, private val maxSteps: Int = 12, private val extraSystem: String = "") {
     val history = mutableListOf<Turn>()
+    /** 사람이 멈추기를 눌렀는지. 다음 답이나 도구로 넘어가기 전에 봐요 */
+    @Volatile var halted: () -> Boolean = { false }
+    private fun go() { if (halted()) throw java.util.concurrent.CancellationException("멈췄어요") }
     /** 지금 묻는 말이 history 의 몇 번째인지 */
     private var now = 0
 
@@ -150,12 +153,12 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
 
     private fun loop(onEvent: (String) -> Unit): String {
         repeat(maxSteps) {
-            val a = complete()
+            go(); val a = complete()
             history += a
             if (a.text.isNotBlank()) onEvent(a.text)
             if (a.calls.isEmpty()) return a.text
             val results = a.calls.map { c ->
-                onEvent("도구: ${tools.get(c.name)?.title ?: c.name}")
+                go(); onEvent("도구: ${tools.get(c.name)?.title ?: c.name}")
                 val r = dev.semanti.scan.core.community.AiCaller.with(backend.modelId, backend.via) { tools.call(c.name, c.args) }
                 Triple(c, r.text, r.isError)
             }

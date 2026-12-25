@@ -466,6 +466,8 @@ class ElmConnection(
     @Volatile var busKeys: Set<String> = emptySet()
     /** 이 차가 실제로 값을 주는 표준 항목(연결당 한 번 확인) */
     @Volatile var liveDefs: List<dev.semanti.scan.core.obd.PidDef>? = null
+    /** 과급이 센 엔진처럼 표준 배율로는 값이 넘치는 차가 스스로 알려 준 배율(PID 4F·50). 항목 이름 → 곱할 수. null 이면 아직 안 물어봄 */
+    @Volatile var pidScale: Map<String, Double>? = null
     /** 엔진 ECU 에 물어본 엔진 형식(연결당 한 번): PID 51 연료 종류, PID 01 의 압축착화(디젤) 표시 */
     @Volatile var engineProbed = false
     @Volatile var obdFuelType: Int? = null

@@ -147,7 +147,7 @@ fun CodeRow(i: Int, d: Dtc, system: String?, selected: Boolean = false, onClick:
         if (system != null && !narrow) Text(system, Modifier.width(col(130)).padding(end = 8.dp), style = ty.bodySmall, maxLines = 2)
         Column(Modifier.width(col(codeCol(d.code)))) {
             Text(d.cell, style = ty.titleMedium, maxLines = 2)
-            if (system != null && narrow) Text(system.substringBefore(" ("), Modifier.padding(end = 8.dp), style = ty.labelSmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (system != null && narrow) Text(system.substringBefore(" ("), Modifier.padding(end = 8.dp), style = ty.labelSmall, color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(what, Modifier.weight(1f).padding(end = 8.dp), style = ty.bodyMedium)
         Box(Modifier.width(col(56)), contentAlignment = Alignment.Center) { DtcStateChip(d) }
@@ -337,6 +337,7 @@ private fun Detail(activity: MainActivity, tx: String?, modifier: Modifier, onRe
             val (big, small) = if (!isObd) emptyText(r, tx) else if (r.obdUnread.isEmpty()) "고장코드 없음" to "" else "고장코드를 읽지 못했어요" to r.obdSystem().note.orEmpty()
             Text(big, style = MaterialTheme.typography.headlineSmall); if (small.isNotBlank()) Text(small, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        else if (isObd && r.obdUnread.isNotEmpty()) Text(r.obdSystem().note.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         dtcs.forEach { d -> CodeDetail(activity, d, sys?.tx, isObd) }
         // 스마트 링크: 이 시스템과 관련된 기능으로 바로 가기
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

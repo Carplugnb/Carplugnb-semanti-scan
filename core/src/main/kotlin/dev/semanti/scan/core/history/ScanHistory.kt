@@ -3,6 +3,7 @@ package dev.semanti.scan.core.history
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import dev.semanti.scan.core.json.str
 import java.io.File
 
@@ -13,20 +14,23 @@ import java.io.File
 class ScanHistory(private val dir: File) {
     init { dir.mkdirs() }
 
-    /** silent = 차가 아무 답도 안 한 기록 */
-    data class Entry(val id: String, val at: Long, val vin: String?, val faults: Int, val file: File, val silent: Boolean = false)
+    /** silent = 차가 아무 답도 안 한 기록, obd = 표준 OBD 코드 수, missed = 답은 했는데 끝까지 못 읽은 곳의 수 */
+    data class Entry(val id: String, val at: Long, val vin: String?, val faults: Int, val file: File, val silent: Boolean = false, val obd: Int = 0, val missed: Int = 0) {
+        val text get() = if (silent) "차가 답하지 않음" else if (faults > 0) "고장 시스템 $faults" else if (obd > 0) "표준 OBD 코드 $obd" else if (missed > 0) "읽은 곳에는 고장 없음 · 못 읽은 곳 $missed" else "고장 시스템 없음"
+    }
 
     fun save(report: Map<String, Any?>): String {
         val at = (report["startedAt"] as? Number)?.toLong() ?: System.currentTimeMillis()
         val id = "scan_$at"
-        File(dir, "$id.json").writeText(Json.stringify(report))
+        File(dir, "$id.json").put(Json.stringify(report))
         return id
     }
 
     fun list(): List<Entry> = (dir.listFiles { f -> f.name.endsWith(".json") } ?: emptyArray()).mapNotNull { f ->
         runCatching {
             val m = Json.parse(f.readText()).obj()
-            Entry(f.nameWithoutExtension, (m["startedAt"] as Number).toLong(), m.str("vin"), (m["summary"].obj()["fault"] as? Number)?.toInt() ?: 0, f, silent(m))
+            Entry(f.nameWithoutExtension, (m["startedAt"] as Number).toLong(), m.str("vin"), (m["summary"].obj()["fault"] as? Number)?.toInt() ?: 0, f, silent(m), m["obdDtcs"].arr().map { it.obj().str("code") }.distinct().size,
+                m["systems"].arr().map { it.obj() }.count { it.str("state") == dev.semanti.scan.core.obd.SystemResult.State.ERROR.label && it["dtcs"].arr().isEmpty() } + if (m["obdUnread"].arr().isEmpty()) 0 else 1)
         }.getOrNull()
     }.sortedByDescending { it.at }
 
@@ -41,7 +45,7 @@ class ScanHistory(private val dir: File) {
         fun readUnits(report: Map<String, Any?>): Set<String> {
             val ok = setOf(dev.semanti.scan.core.obd.SystemResult.State.FAULT.label, dev.semanti.scan.core.obd.SystemResult.State.OK.label)
             return report["systems"].arr().map { it.obj() }.filter { it.str("state") in ok }.mapNotNull { it.str("ecu") }.toSet() +
-                (if (report["obdDtcs"].arr().isNotEmpty() || report["readiness"].arr().isNotEmpty()) setOf("OBD") else emptySet())
+                (if (report["obdUnread"].arr().isEmpty() && (report["obdDtcs"].arr().isNotEmpty() || report["readiness"].arr().isNotEmpty())) setOf("OBD") else emptySet())
         }
         /** 코드가 있던 곳을 그 기록에서도 읽었는지. 답이 없었거나 안 본 곳이면 코드가 안 보여도 '사라졌다'고 하면 안 돼요 */
         fun seen(c: Code, units: Set<String>) = if (c.obd) "OBD" in units else c.ecu in units

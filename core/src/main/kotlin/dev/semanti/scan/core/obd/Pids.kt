@@ -215,21 +215,48 @@ object Pids {
 }
 
 /** Mode 06 MID 이름(자주 보는 것만) */
+/** 온보드 시험 값의 배율과 단위(SAE J1979 의 UAS 번호). 0x80 부터는 음수도 있는 수예요 */
+object Uas {
+    private class U(val k: Double, val unit: String, val off: Double = 0.0)
+    private val T: Map<Int, U> = HashMap<Int, U>().apply {
+        listOf(0x01 to U(1.0, ""), 0x02 to U(0.1, ""), 0x03 to U(0.01, ""), 0x04 to U(0.001, ""), 0x05 to U(0.0000305, ""), 0x06 to U(0.000305, "")).forEach { (i, x) -> put(i, x); put(i + 0x80, x) }
+        listOf(0x0A to U(0.122, "mV"), 0x0B to U(0.001, "V"), 0x0C to U(0.01, "V"), 0x0D to U(0.00390625, "mA"), 0x0E to U(0.001, "A"), 0x10 to U(1.0, "ms"), 0x1C to U(0.01, "°"), 0x1D to U(0.5, "°"), 0x28 to U(1.0, "g/s"), 0x29 to U(0.25, "Pa/s"), 0x2D to U(0.01, "mg"), 0x2F to U(0.01, "%"))
+            .forEach { (i, x) -> put(i, x); put(i + 0x80, x) }
+        putAll(mapOf(0x07 to U(0.25, "rpm"), 0x08 to U(0.01, "km/h"), 0x09 to U(1.0, "km/h"), 0x0F to U(0.01, "A"), 0x11 to U(0.1, "초"), 0x12 to U(1.0, "초"), 0x13 to U(1.0, "mΩ"), 0x14 to U(1.0, "Ω"), 0x15 to U(1.0, "kΩ"),
+            0x16 to U(0.1, "℃", -40.0), 0x17 to U(0.01, "kPa"), 0x18 to U(0.0117, "kPa"), 0x19 to U(0.079, "kPa"), 0x1A to U(1.0, "kPa"), 0x1B to U(10.0, "kPa"), 0x1E to U(0.0000305, "λ"), 0x1F to U(0.05, "A/F"), 0x20 to U(0.00390625, ""),
+            0x21 to U(1.0, "mHz"), 0x22 to U(1.0, "Hz"), 0x23 to U(1.0, "kHz"), 0x24 to U(1.0, "회"), 0x25 to U(1.0, "km"), 0x26 to U(0.1, "mV/ms"), 0x27 to U(0.01, "g/s"), 0x2A to U(0.001, "kg/h"), 0x2B to U(1.0, "번"), 0x2C to U(0.01, "g"),
+            0x30 to U(0.001526, "%"), 0x31 to U(0.001, "L"), 0x32 to U(0.0000305, "in"), 0x33 to U(0.00024414, "λ"), 0x34 to U(1.0, "분"), 0x35 to U(10.0, "ms"), 0x36 to U(0.01, "g"), 0x37 to U(0.1, "g"), 0x38 to U(1.0, "g"), 0x39 to U(0.01, "%", -327.68),
+            0x3A to U(0.001, "g"), 0x3B to U(0.0001, "g"), 0x3C to U(0.1, "µs"), 0x3D to U(0.01, "mA"), 0x3E to U(0.00006103516, "mm²"), 0x3F to U(0.01, "L"), 0x40 to U(1.0, "ppm"), 0x41 to U(0.01, "µA"),
+            0x87 to U(1.0, "ppm"), 0x96 to U(0.1, "℃"), 0x99 to U(0.1, "kPa"), 0xAE to U(0.1, "mg"), 0xB0 to U(0.003052, "%"), 0xB1 to U(2.0, "mV/s"), 0xFC to U(0.01, "kPa"), 0xFD to U(0.001, "kPa"), 0xFE to U(0.25, "Pa")))
+    }
+    fun signed(id: Int) = id >= 0x80
+    fun raw(id: Int, hi: Int, lo: Int): Int { val v = hi * 256 + lo; return if (signed(id) && v >= 0x8000) v - 0x10000 else v }
+    private fun num(x: Double): String { val a = kotlin.math.abs(x); return (if (a >= 100) "%.0f" else if (a >= 10) "%.1f" else if (a >= 1) "%.2f" else "%.3f").format(java.util.Locale.US, x).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }.let { if (it == "-0") "0" else it } }
+    private fun scaled(id: Int, raw: Int): String { val u = T[id] ?: return "$raw"; return num(raw * u.k + u.off) }
+    fun text(id: Int, raw: Int): String = (scaled(id, raw) + " " + T[id]?.unit.orEmpty()).trim()
+    fun range(id: Int, min: Int, max: Int): String = "${scaled(id, min)}~${text(id, max)}"
+}
+
 object Mode06Names {
     fun mid(m: Int): String = when (m) {
-        0x01 -> "O2 센서 B1S1"; 0x02 -> "O2 센서 B1S2"; 0x03 -> "O2 센서 B1S3"
-        0x05 -> "O2 센서 B2S1"; 0x06 -> "O2 센서 B2S2"
-        0x21 -> "촉매 B1"; 0x22 -> "촉매 B2"
+        in 0x01..0x10 -> "O2 센서 B${(m - 1) / 4 + 1}S${(m - 1) % 4 + 1}"
+        in 0x21..0x24 -> "촉매 B${m - 0x20}"
+        in 0x32..0x34 -> "EGR B${m - 0x30}"; in 0x35..0x38 -> "가변 밸브 타이밍 B${m - 0x34}"
+        in 0x41..0x50 -> "O2 히터 B${(m - 0x41) / 4 + 1}S${(m - 0x41) % 4 + 1}"
+        in 0x61..0x64 -> "가열 촉매 B${m - 0x60}"; in 0x71..0x74 -> "2차 공기 ${m - 0x70}"
+        in 0x81..0x84 -> "연료 시스템 B${m - 0x80}"; 0x85, 0x86 -> "과급압 제어 B${m - 0x84}"
+        0x90, 0x91 -> "NOx 흡장 촉매 B${m - 0x8F}"; 0x98, 0x99 -> "SCR 촉매 B${m - 0x97}"
+        0xB0 -> "DPF B1"; 0xB1 -> "DPF B2"
         0x31 -> "EGR"; 0x39 -> "증발가스(캡 열림)"; 0x3A -> "증발가스 0.090\""; 0x3B -> "증발가스 0.040\""
         0x3C -> "증발가스 0.020\""; 0x3D -> "퍼지 유량"
-        0x41 -> "O2 히터 B1S1"; 0x42 -> "O2 히터 B1S2"; 0x45 -> "O2 히터 B2S1"; 0x46 -> "O2 히터 B2S2"
-        0x81 -> "연료 시스템 B1"; 0x82 -> "연료 시스템 B2"
         0xA1 -> "실화(전체)"
         in 0xA2..0xAD -> "실화 ${m - 0xA1}번 실린더"
-        0xB0 -> "DPF"
         else -> "MID %02X".format(m)
     }
     fun tid(mid: Int, t: Int): String = if (mid in 0xA1..0xAD) when (t) {
         0x0B -> "최근 10주행 평균 실화 수"; 0x0C -> "이번(지난) 주행 실화 수"; else -> "TID %02X".format(t)
+    } else if (mid in 0x01..0x10) when (t) {
+        0x01 -> "농후→희박 기준 전압"; 0x02 -> "희박→농후 기준 전압"; 0x03 -> "낮은 쪽 전압"; 0x04 -> "높은 쪽 전압"; 0x05 -> "농후→희박 바뀌는 시간"; 0x06 -> "희박→농후 바뀌는 시간"
+        0x07 -> "가장 낮은 전압"; 0x08 -> "가장 높은 전압"; 0x09 -> "바뀌는 사이 시간"; 0x0A -> "센서 주기"; else -> "TID %02X".format(t)
     } else "TID %02X".format(t)
 }

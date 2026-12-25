@@ -64,7 +64,7 @@ fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boole
     val cs = MaterialTheme.colorScheme; val ty = MaterialTheme.typography
     val n = result?.dtcs?.size ?: 0; val fault = n > 0 && result!!.state == SystemResult.State.FAULT; val quiet = n == 0 && (result != null && result.state != SystemResult.State.OK || result == null && wait != null)
     val (bg, fg) = when { fault -> cs.errorContainer to cs.onErrorContainer; quiet -> cs.surface to cs.onSurfaceVariant; else -> cs.surfaceContainer to cs.onSurface }
-    val alert = hex in dev.semanti.scan.core.tesla.TeslaAlerts.UNITS   // 테슬라 제어기 이름표(VCFRONT)는 길어서 아랫줄에
+    val alert = hex in dev.semanti.scan.core.tesla.TeslaAlerts.UNITS || name.length > 10 && !hex.startsWith("OBD")   // 테슬라 제어기 이름표(VCFRONT)나 긴 이름 옆의 주소는 아랫줄에
     val shade by animateColorAsState(bg, tween(250), label = "card")   // 결과가 들어오는 순간 색이 번지듯 바뀌어요
     Card(onClick, modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = shade, contentColor = fg), border = if (selected) BorderStroke(2.dp, cs.primary) else if (quiet) CardDefaults.outlinedCardBorder() else null) {
         Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
@@ -75,7 +75,7 @@ fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boole
             if (result == null && wait == "읽는 중") Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Text("읽는 중", Modifier.padding(start = 8.dp), style = ty.bodyMedium, maxLines = 1) }
             else Row(verticalAlignment = Alignment.CenterVertically) { Text(when { result != null && heard(result) -> systemStateText(result); fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> wait ?: "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
                 style = ty.bodyMedium, maxLines = 1, color = when { fault -> fg; n > 0 -> cs.onSurfaceVariant; result?.state == SystemResult.State.OK -> cs.ok; result?.state == SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
-                if (alert) Text(hex, Modifier.weight(1f), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1) }
+                if (alert) Text(HeavyEcus.shown(hex), Modifier.weight(1f), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1) }
         }
     }
 }

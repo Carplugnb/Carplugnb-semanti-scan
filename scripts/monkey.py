@@ -18,6 +18,8 @@ def main():
         with open(f"walk/monkey-{name}-{s}.txt", "w") as f: f.write(o[-300000:])
         hit = re.findall(r"// (?:CRASH|NOT RESPONDING)[^\n]*", o); done = re.search(r"Events injected: (\d+)", o)
         print(f"씨앗 {s}: 누른 수 {done[1] if done else '?'}" + (" · " + " / ".join(hit) if hit else " · 꺼짐 없음"), flush=True)
+        # 꺼진 것 없이 일찍 끝났으면 왜 그만뒀는지 남겨요(시스템 쪽 까닭일 때가 많아요)
+        if done and int(done[1]) < n and not hit: print("  일찍 끝남: " + " / ".join(x.strip() for x in o.strip().splitlines()[-12:] if x.strip() and not x.startswith("    // ") )[:1200], flush=True)
         if hit or not done: bad.append(s); smoke.shot(f"monkey-{s}")
     c = adb("logcat", "-d", "-b", "crash")
     with open(f"walk/monkey-{name}-crash.txt", "w") as f: f.write(c[-200000:])

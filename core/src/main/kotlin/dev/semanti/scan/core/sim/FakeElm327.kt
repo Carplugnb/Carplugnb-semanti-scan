@@ -38,6 +38,8 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         val mapOff: Int = 0,                  // 시동을 끄면 드러나는 흡기압·과급압 센서의 틀어짐(kPa)
         val railStuck: Boolean = false,       // 시동을 꺼도 레일 압력 값이 안 떨어짐(센서 고장)
         val dpfOff: Double = 0.0,             // 시동을 꺼도 남는 DPF 차압(kPa)
+        val maxMap: Int = 0,                  // 흡기압의 끝값(kPa)을 PID 4F 로 알려 주는 고과급 엔진. 흡기압은 그 배율로 보내요
+        val lose03: Int = 0,                  // 확정 코드(03) 물음의 답을 이 횟수만큼 통째로 잃어버림(NO DATA)
     ) {
         companion object {
             /** 2026-12-21 현장 기록의 어댑터 + 디젤 차를 한데 모은 것 — 기능 전체를 이 차로 돌려 봐요 */
@@ -161,6 +163,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         out.write(sb.toString().toByteArray(Charsets.US_ASCII))
     }
 
+    private var lost03 = 0
     private fun respond(raw: String) {
         val c = raw.uppercase().replace(" ", "")
         if (c == "ATMA") { if (echo) out.write("ATMA\r".toByteArray(Charsets.US_ASCII)); monitoring = true; return }
@@ -172,6 +175,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
         if (!ignition && !found && !fixed && quirks.slowSearch > 0) { out.write("SEARCHING...\r".toByteArray(Charsets.US_ASCII)); searchEnd = System.currentTimeMillis() + quirks.slowSearch; return }
         if (!ignition || quirks.noObd && !fixed) { emit(if (found || fixed) listOf("NO DATA") else listOf("SEARCHING...", "UNABLE TO CONNECT"), raw); return }
         found = true
+        if (req[0] == 0x03 && lost03 < quirks.lose03) { lost03++; emit(listOf("NO DATA"), raw); return }
         val replies = mutableListOf<Pair<String, List<Int>>>() // (출처, 데이터)
         if (header == "7DF") {
             if (!quirks.noObd) obd(req, "7E8", true)?.let { replies += "7E8" to it }
@@ -254,6 +258,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
     private val dieselMore = setOf(0x23, 0x69, 0x6D, 0x70, 0x71, 0x78, 0x7A, 0x7C, 0x8B)
     private fun pids(): Set<Int> = if (quirks.diesel) ecmPids - notOnDiesel + dieselMore else ecmPids
     private fun pv(pid: Int): List<Int>? {
+        if (quirks.maxMap > 0) { if (pid == 0x4F) return listOf(0, 0, 0, quirks.maxMap / 10); if (pid == 0x0B) return listOf((100 * 255.0 / quirks.maxMap).toInt()) }
         if (demoDrive && !(quirks.diesel && pid in notOnDiesel)) road(pid)?.let { return it }
         if (demoEngine != DemoCar.Engine.RUN && !(quirks.diesel && pid in notOnDiesel)) still(pid)?.let { return it }
         if (!quirks.diesel) return pidValue(pid)
@@ -300,7 +305,7 @@ class FakeElm327(private val clone: Boolean = true, latencyMs: Long = 0, private
                 val sup = setOf(0x01, 0x21, 0x20, 0x40, 0x60, 0x80, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5)
                 if (m % 0x20 == 0) listOf(0x46, m) + bitmap(sup, m)
                 else when (m) {
-                    0x01 -> listOf(0x46, 0x01, 0x01, 0x0A, 0x02, 0x9A, 0x01, 0x90, 0x03, 0x84)
+                    0x01 -> listOf(0x46, 0x01, 0x01, 0x0A, 0x0E, 0x69, 0x0C, 0x00, 0x10, 0x68)      // 농후→희박 기준 전압 450mV(375~512)
                     0x21 -> listOf(0x46, 0x21, 0x80, 0x01, 0x00, 0x7C, 0x00, 0x00, 0x00, 0xBE)
                     in 0xA1..0xA5 -> { val cyl = m - 0xA1   // A1 = 전체, A2.. = 1번 실린더부터
                         val per = mapOf(1 to 2, 2 to 3, 3 to 60, 4 to 1)

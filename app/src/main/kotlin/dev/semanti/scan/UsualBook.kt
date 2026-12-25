@@ -6,6 +6,7 @@ import dev.semanti.scan.core.diag.Usual
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
+import dev.semanti.scan.core.json.put
 import java.io.File
 
 /** 차마다 남겨 둔 평소 값. AI 진단을 할 때마다 저절로 쌓이고, 이 기기 밖으로 나가지 않아요 */
@@ -13,7 +14,7 @@ object UsualBook {
     private fun file() = File(AppGraph.app.filesDir, "usual.json")
     private var list: List<Shot>? = null
     @Synchronized private fun all(): List<Shot> = list ?: runCatching { Json.parse(file().readText()).arr().mapNotNull { Shot.of(it.obj()) } }.getOrElse { emptyList() }.also { list = it }
-    private fun save(l: List<Shot>) { list = l; runCatching { file().writeText(Json.stringify(l.map { it.toMap() })) }.onFailure { FieldLog.event("오류", "평소 값 저장: ${it.message}") } }
+    private fun save(l: List<Shot>) { list = l; runCatching { file().put(Json.stringify(l.map { it.toMap() })) }.onFailure { FieldLog.event("오류", "평소 값 저장: ${it.message}") } }
 
     /** 이 차의 이름표와, 같은 차종·엔진끼리 같은 이름표. 데모 차량은 진짜 차와 섞이지 않게 따로 둬요 */
     private fun tags(): Pair<String, String> {

@@ -41,6 +41,7 @@ class TeslaGatt private constructor(ctx: Context, dev: BluetoothDevice) : TeslaP
         }
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) { if (status == BluetoothGatt.GATT_SUCCESS) block = (mtu - 3).coerceIn(20, 512); look(g) }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (status != BluetoothGatt.GATT_SUCCESS) { fail("차의 서비스를 읽지 못했어요 ($status)", true); return }
             val s = g.getService(SERVICE); val rx = s?.getCharacteristic(FROM_CAR); tx = s?.getCharacteristic(TO_CAR); val d = rx?.getDescriptor(BleUartTransport.CCCD)
             if (rx == null || tx == null || d == null) { fail("이 기기는 테슬라가 아니에요", false); return }
             g.setCharacteristicNotification(rx, true)
