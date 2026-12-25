@@ -34,7 +34,7 @@ object Outgoing {
     fun cleanLog(lines: List<String>): List<String> {
         val tails = (known().vins + lines.filter { "== [" in it }.flatMap { l -> VIN.findAll(l).map { it.value }.filter(::looksVin) }).map(::tail).distinct()
         return lines.map { l ->
-            if ("== [" in l) clean(l) else if (l.length < 50 || "<< " !in l) l
+            if ("== [" in l) clean(l) else if (TESLA.containsMatchIn(l)) TESLA.replace(l) { m -> m.groupValues[1] + m.groupValues[2].map { if (it.isHex()) '*' else it }.joinToString("") } else if (l.length < 50 || "<< " !in l) l
             else KLINE.replace(tails.fold(l, ::hideHex)) { m -> var n = if (m.groupValues[2] == "4") 4 else 0; m.groupValues[1] + m.groupValues[3].map { c -> if (c.isHex() && n-- <= 0) '*' else c }.joinToString("") }
         }
     }
@@ -62,6 +62,8 @@ object Outgoing {
 
     /** K라인은 차대번호를 네 글자씩 다섯 번에 나눠 줘요. 네 번째의 뒤 두 글자와 다섯 번째는 누구 차든 가려요 */
     private val KLINE = Regex("(49 ?02 ?0([45]) ?)((?:[0-9A-F]{2} ?){4})", RegexOption.IGNORE_CASE)
+    /** 테슬라는 차대번호를 세 줄로 나눠 통신선에 늘 내보내요. 누구 차든 뒤쪽 줄은 통째로 가려요 */
+    private val TESLA = Regex("(?<![0-9A-F])(405 ?12|508 ?0[12])((?: ?(?:00|3[0-9]|4[1-9A-F]|5[0-9A])){7})(?![0-9A-F])", RegexOption.IGNORE_CASE)
     /** 통신 틀에서 자료가 시작하는 자리(16진수 글자 수): 줄 번호만, 순번만, 11비트 주소, K라인, 29비트 주소, 주소까지 붙은 K라인 */
     private val HEADS = intArrayOf(1, 2, 5, 6, 10, 12)
     private fun Char.isHex() = this in '0'..'9' || this in 'A'..'F' || this in 'a'..'f'

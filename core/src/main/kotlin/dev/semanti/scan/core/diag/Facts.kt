@@ -46,12 +46,14 @@ data class Facts(
     val missed: List<String> = emptyList(),
     /** 이 차의 평소 값이나 같은 차종과 달라진 값([Usual]) */
     val usual: List<Shift> = emptyList(),
+    /** 테슬라에서 들은 것(표준 진단을 안 하는 차라 따로 담아요) */
+    val tesla: dev.semanti.scan.core.tesla.TeslaSnap? = null,
 ) {
     /** 정상 범위를 벗어난 값. 문제로 세울 만큼이 아니어도 '이상 없음'이라고 하면 안 돼요 */
     val odd get() = findings.filter { it.level == SensorDiagnosis.Level.BAD || it.level == SensorDiagnosis.Level.WARN }
     val kind get() = engine.kind
     /** 차에서 읽은 게 하나도 없는지(키 OFF·연결 안 됨). 코드가 안 보여도 '이상 없음'이 아니에요 */
-    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty()
+    val quiet get() = codes.isEmpty() && idle.isEmpty() && answered.isEmpty() && tesla?.empty != false
     val rpm get() = idle["rpm"]?.avg
     val running get() = (rpm ?: 0.0) > 400
     val coolant get() = idle["coolant"]?.avg
@@ -168,6 +170,12 @@ object Collector {
     /** 실린더별 실화 수(최근 10주행 평균 0B 와 이번 주행 0C 중 큰 값) */
     fun misfireOf(r: List<Mode06Result>, tid: Int? = null): Map<Int, Int> = r.filter { it.mid in 0xA2..0xAD && (if (tid == null) it.tid == 0x0B || it.tid == 0x0C else it.tid == tid) }
         .groupBy { it.mid - 0xA1 }.mapValues { (_, v) -> v.maxOf { it.value } }
+
+    /** 테슬라: 들은 값과 경고 번호로. 표준 진단처럼 묻지 않으니 이미 들은 것만 정리해요 */
+    fun tesla(s: dev.semanti.scan.core.tesla.TeslaSnap, vehicle: String, mileageKm: Int? = null, symptom: String? = null, note: String = "", seconds: Double = 0.0): Facts {
+        val c = dev.semanti.scan.core.tesla.TeslaCheck
+        return Facts(vehicle.ifBlank { "테슬라" }, EngineGuess(EngineKind.EV, "테슬라는 모두 전기차예요"), mileageKm = s.v("odo")?.toInt() ?: mileageKm, codes = c.codes(s), answered = s.heard, symptom = symptom, note = note, seconds = seconds, look = c.families(s), tesla = s)
+    }
 
     /** 증상만으로 시작할 때(차와 연결 안 됨) */
     fun offline(symptom: String?, note: String, vehicle: String, kind: EngineKind, codes: List<String> = emptyList()): Facts =

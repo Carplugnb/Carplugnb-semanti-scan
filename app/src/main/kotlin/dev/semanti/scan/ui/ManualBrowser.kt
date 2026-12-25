@@ -80,6 +80,9 @@ import kotlinx.coroutines.withContext
 private data class Site(val name: String, val url: String)
 private val DEFAULT_SITES = listOf(Site("현대 GSW", "https://gsw.hyundai.com"), Site("기아 GSW", "https://gsw.kia.com"))
 
+/** 테슬라를 골랐을 때만 맨 앞에 */
+private val TESLA_SITE = Site("테슬라", "https://service.tesla.com")
+
 private fun loadSites(): List<Site> = runCatching {
     Json.parse(AppGraph.settings.manualSites).arr().map { it.obj().let { m -> Site(m.str("name") ?: "", m.str("url") ?: "") } }.filter { it.url.startsWith("https://") }
 }.getOrNull()?.takeIf { it.isNotEmpty() } ?: DEFAULT_SITES
@@ -102,7 +105,7 @@ fun ManualScreen(activity: MainActivity, start: Int? = null) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SiteTab(activity: MainActivity) {
-    var sites by remember { mutableStateOf(loadSites()) }
+    var sites by remember { mutableStateOf(loadSites().let { l -> if (dev.semanti.scan.TeslaRunner.active && l.none { "tesla.com" in it.url }) listOf(TESLA_SITE) + l else l }) }
     var current by remember { mutableStateOf(sites.first()) }
     var web by remember { mutableStateOf<WebView?>(null) }
     var progress by remember { mutableIntStateOf(0) }

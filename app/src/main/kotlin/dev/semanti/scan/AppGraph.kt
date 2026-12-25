@@ -8,6 +8,7 @@ import dev.semanti.scan.core.heavy.HeavySearch
 import dev.semanti.scan.core.heavy.TruckLink
 import dev.semanti.scan.core.heavy.Volts
 import dev.semanti.scan.core.sim.DemoCar
+import dev.semanti.scan.core.sim.FakeTesla
 import dev.semanti.scan.core.sim.FakeTruck
 import dev.semanti.scan.core.vehicle.Catalog
 import dev.semanti.scan.core.elm.AdapterCalibrator
@@ -118,7 +119,7 @@ object AppGraph {
         override fun status(): Map<String, Any?> = conn.value.let { c ->
             mapOf<String, Any?>("adapter" to c.adapterLabel, "connected" to c.connected, "grade" to c.grade?.toString(), "cloneSuspected" to c.clone,
                 "protocol" to c.protocol, "batteryV" to c.voltage, "vin" to c.vin, "brand" to c.brand.label, "modelYear" to c.modelYear,
-                "systemVolts" to if (Volts.truck) 24 else 12, "heavyVehicleLink" to c.truck?.label,
+                "systemVolts" to if (Volts.truck) 24 else 12, "heavyVehicleLink" to c.truck?.label, "tesla" to if (TeslaRunner.active) TeslaRunner.state.value.let { "bluetooth key ${it.key.name}, adapter cable ${if (it.wired) "listening" else "not connected"}; use tesla_read" } else null,
                 "obdbSignalSet" to AppGraph.signalSet.value?.let { "${it.name} (${it.signalCount}개 신호)" }, "error" to c.error)
         }
         override val history get() = AppGraph.history
@@ -128,6 +129,7 @@ object AppGraph {
         override fun communitySearch(code: String, wmi: String?): Any? = AppGraph.communitySearch(code, wmi)
         override val vin: String? get() = conn.value.vin
         override fun scan(quick: Boolean, deep: Boolean) = ScanRunner.run(ScanRunner.Request(quick = quick, deep = deep))
+        override fun tesla(fresh: Boolean) = TeslaRunner.forAi(fresh)
         override fun customPids() = AppGraph.customPids.value
         override val shopTerms: Boolean get() = settings.termStyle == "shop"
         override val httpGet get() = dev.semanti.scan.core.data.Nhtsa.Get { Http.get(it) }
@@ -168,7 +170,7 @@ object AppGraph {
         val s = settings; demoCar = null
         return when (s.adapterType) {
             // 상용차를 골라 두면 데모도 24V 상용차로
-            AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
+            AdapterType.DEMO -> if (TeslaRunner.active) FakeTesla(teslaKind(), stn = true, latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else if (Catalog.isTruck(currentVehicle.value)) FakeTruck(latencyMs = 15).also { it.ignition = !demoKeyOff; demoCar = it } else (demoVin?.let { FakeElm327(latencyMs = 15, vin = it) } ?: FakeElm327(latencyMs = 15)).also { it.ignition = !demoKeyOff; demoCar = it }
             AdapterType.BT_CLASSIC -> BluetoothSppTransport(app, s.btAddress.ifEmpty { throw IllegalStateException("설정에서 블루투스 어댑터를 골라 주세요") })
             AdapterType.BLE -> BleUartTransport.open(app, s.bleAddress.ifEmpty { throw IllegalStateException("설정에서 BLE 어댑터를 찾아 골라 주세요") }, s.bleName)
             AdapterType.USB -> UsbSerialTransport(app, s.usbBaud)
@@ -181,9 +183,12 @@ object AppGraph {
         }
     }
 
+    /** 데모에서 고른 차와 같은 방식의 가상 테슬라 */
+    private fun teslaKind() = currentVehicle.value.let { v -> if (!dev.semanti.scan.core.tesla.TeslaCars.ways(v).alerts) FakeTesla.Kind.S2016 else if ("모델 3" in v?.model.orEmpty()) (if ((v?.year ?: 2022) <= 2019) FakeTesla.Kind.M3OLD else FakeTesla.Kind.M3LFP) else FakeTesla.Kind.Y2021 }
+
     private fun adapterId(): String = when (settings.adapterType) {
         AdapterType.BT_CLASSIC -> "bt:" + settings.btAddress; AdapterType.BLE -> "ble:" + settings.bleAddress
-        AdapterType.WIFI -> "wifi:" + settings.wifiHost; AdapterType.USB -> "usb"; AdapterType.DEMO -> if (Catalog.isTruck(currentVehicle.value)) "demo24" else "demo"
+        AdapterType.WIFI -> "wifi:" + settings.wifiHost; AdapterType.USB -> "usb"; AdapterType.DEMO -> if (TeslaRunner.active) "demoT" else if (Catalog.isTruck(currentVehicle.value)) "demo24" else "demo"
     }
 
     /** 어댑터 연결. 처음이거나 forceCalibrate 면 "어댑터 맞춤"을 하고 결과를 어댑터별로 저장해요. 백그라운드 스레드에서 불러요. */
@@ -202,18 +207,25 @@ object AppGraph {
             var report: CalibrationReport? = null
             fun step(st: CalibrationStep) = conn.update { c -> c.copy(steps = (c.steps.filter { it.index != st.index } + st).sortedBy { it.index }, busy = st.title + "…") }
             // 24V 상용차는 통신 방식 찾는 순서가 달라요. 차를 골라 뒀거나, 차에 아무것도 보내기 전에 잰 전압이 24V 대면 그쪽으로 가요
-            val picked24 = Catalog.isTruck(currentVehicle.value)
+            val picked24 = Catalog.isTruck(currentVehicle.value); val tesla = TeslaRunner.active
+            e.listenOnly = tesla   // 테슬라에는 아무것도 묻지 않아요
             if (saved == null || forceCalibrate) {
-                report = AdapterCalibrator(e).run(t.name, findCar = !picked24) { step(it) }
+                report = AdapterCalibrator(e).run(t.name, findCar = !picked24 && !tesla) { step(it) }
                 settings.saveProfile(adapterId(), report.profile)
             } else { e.profile = saved; e.reset() }
             val volt = runCatching { e.batteryVoltage() }.getOrNull()
+            if (tesla) { joinTesla(e, t.name, report, volt); return }
             Volts.truck = picked24 || volt != null && Volts.is24(volt)
             if (Volts.truck) report = findTruck(e, report, ::step)
             else {
                 if (report == null) e.probe()
                 // 자동 찾기에 답이 없으면 제어기에 직접 물어봐요(표준 OBD 를 안 하는 차). 그래도 없으면 키가 꺼진 거예요
                 if (!e.heard && e.findCar(auto = false)) { step(CalibrationStep(6, "차량 통신 방식", e.protocol.label + " · 제어기에 직접 물어 찾음", CalibrationStep.State.OK)); report = report?.copy(steps = conn.value.steps, protocol = e.protocol) }
+                // 어댑터 케이블로 테슬라에 꽂았는데 차종을 안 골랐을 수 있어요. 잠깐 들어 보고 맞으면 테슬라로 이어 가요
+                if (!e.heard && (currentVehicle.value == null || currentVehicle.value?.brand == Brand.OTHER) && TeslaRunner.sniff(e)) {
+                    applyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", brand = Brand.TESLA, fuel = "전기").also { saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, it)) }, keepConnection = true)
+                    e.listenOnly = true; joinTesla(e, t.name, report, volt); return
+                }
             }
             elm = e; lost = false
             identify(e, t.name, report, volt)
@@ -224,6 +236,30 @@ object AppGraph {
             close(); runCatching { opened?.close() }
             conn.update { it.copy(connected = false, busy = null, error = ex.message ?: ex.javaClass.simpleName) }
         }
+    }
+
+    /** 테슬라: 묻지 않고 통신선을 듣기 시작해요. 차대번호는 첫 바퀴를 듣는 동안 저절로 알게 돼요 */
+    private fun joinTesla(e: ElmConnection, label: String, report: CalibrationReport?, volt: Double?) {
+        Volts.truck = false; e.truck = null; conn.update { it.copy(busy = "테슬라 통신 듣는 중") }
+        val say = TeslaRunner.attach(e); elm = e; lost = false; knownCar = e
+        val v = currentVehicle.value; val vin = v?.vin?.takeIf { it.isNotBlank() }
+        val st = CalibrationStep(6, "차량 통신 방식", if (say == null) "테슬라 통신 듣기(보내는 것 없음)" else say, if (say == null) CalibrationStep.State.OK else CalibrationStep.State.FAIL)
+        conn.update { c -> c.copy(steps = (c.steps.filter { it.index != 6 } + st).sortedBy { it.index }, adapterLabel = label, connected = true, busy = null, protocol = if (say == null) dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL else "–", truck = null, error = say, grade = e.profile.grade, clone = e.profile.cloneSuspected,
+            voltage = volt, vin = vin, vinSource = vin?.let { "차량 기록" }, brand = Brand.TESLA, modelYear = v?.year, calibration = report ?: c.calibration) }
+        carKey.value = vin ?: "link" + System.identityHashCode(e)
+        FieldLog.event("연결됨", "$label · 테슬라 · ${volt ?: "-"}V · ${say ?: "듣는 중"}"); watch(e)
+    }
+    /** 통신선에서 들은 테슬라 차대번호를 차량 기록에 붙여요. 다른 차면 앞 차의 결과를 비워요 */
+    @Synchronized fun teslaVin(vin: String) {
+        val e = elm ?: return; if (conn.value.vin == vin && currentVehicle.value?.vin == vin) return
+        leaveOldCar(e, vin); val cur = currentVehicle.value
+        val old = vehicles.value.firstOrNull { it.vin == vin } ?: cur?.takeIf { it.vin.isBlank() && it.brand == Brand.TESLA }
+        val vi = Vin.decode(vin); var rec = (old?.copy(vin = vin, brand = Brand.TESLA, year = old.year ?: vi.modelYear) ?: dev.semanti.scan.core.vehicle.VehicleRecord("v${System.currentTimeMillis()}", vin = vin, brand = Brand.TESLA, year = vi.modelYear, fuel = "전기")).copy(updatedAt = System.currentTimeMillis())
+        // 고른 차종과 차대번호가 다르면 차대번호가 맞아요(데모 차는 고른 차종 그대로)
+        dev.semanti.scan.core.tesla.TeslaCars.modelOf(vin)?.let { m -> if (rec.model.isBlank() || demoCar == null && rec.model != m) rec = rec.copy(model = m, generation = "", engineLabel = "", year = vi.modelYear ?: rec.year, fuel = "전기") }
+        saveVehicles(dev.semanti.scan.core.vehicle.VehicleRecord.upsert(vehicles.value, rec))
+        vehicles.value.firstOrNull { it.vin == vin }?.let { applyVehicle(it, keepConnection = true) }
+        conn.update { it.copy(vin = vin, vinSource = "통신선", modelYear = rec.year) }
     }
 
     /** 진단기를 뽑았거나 무선이 끊겨서 끊어진 상태인지(사용자가 끊은 게 아니라) */
@@ -272,6 +308,7 @@ object AppGraph {
      * 키를 끈 채 붙어 있었으면 여기서 통신을 다시 찾고, 되면 차대번호와 차종까지 이어서 알아봐요. 안 되면 까닭을 담아 실패해요.
      */
     @Synchronized fun ensureCar(e: ElmConnection) {
+        if (e.listenOnly) { if (!TeslaRunner.state.value.wired) TeslaRunner.attach(e).let { say -> conn.update { it.copy(error = say) }; if (say != null) error(say) }; return }
         if (Volts.truck) { ensureTruck(e); return }
         if (knownCar === e) return
         conn.update { it.copy(busy = "차와 통신 찾는 중", error = null) }
@@ -405,7 +442,7 @@ object AppGraph {
     }
 
     fun disconnect() { if (elm != null) FieldLog.event("연결 끊음"); close(); lost = false; Driving.reset() }
-    private fun close() { elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
+    private fun close() { TeslaRunner.detach(); elm?.close(); elm = null; knownCar = null; conn.update { it.copy(connected = false, truck = null) } }
 
     /** 현장 기록 보내기에 붙는 상황 정보(비밀번호·API 키·차량번호·메모는 넣지 않아요) */
     fun fieldInfo(): String = buildString {
@@ -538,6 +575,7 @@ object AppGraph {
     /** AI 에게 알려 줄 지금 차 정보(연료·변속기·실제로 있는 제어기) — 없는 시스템을 묻지 않게 */
     fun vehicleContext(): String {
         val r = currentVehicle.value ?: return ""
+        if (TeslaRunner.active) return "지금 차: ${r.title}(테슬라). 표준 OBD·UDS 에는 답하지 않으니 tesla_read 로 읽은 값과 경고 번호만 써. 다른 읽기 도구는 막혀 있어."
         val parts = listOfNotNull(r.title, r.engine.ifBlank { null }, dev.semanti.scan.core.vehicle.Fit.transmission(r).ifBlank { null }?.let { "변속기 $it" },
             r.ecus.takeIf { it.isNotEmpty() }?.let { "지난 스캔에서 응답한 제어기 ${it.joinToString(",")}" })
         return "지금 차: " + parts.joinToString(" · ") + ". 이 차에 없는 시스템(예: 수동 변속기의 TCU, 전기차의 엔진)은 묻거나 읽지 마."
@@ -581,13 +619,17 @@ object AppGraph {
     }
     /** 차량 기록을 지금 차로: 차종·연식·엔진을 설정에 채우고, 브랜드 색도 바꿔요 */
     fun applyVehicle(r: dev.semanti.scan.core.vehicle.VehicleRecord, keepConnection: Boolean = false) {
+        val before = currentVehicle.value
         settings.currentVehicle = r.id
         currentVehicle.value = r
         val truck = Catalog.isTruck(r)
         // 핀 배치까지 다른 차는 '다시 안 보기'를 눌렀어도 한 번 알려 줘요
         if (!keepConnection && truck && settings.truckSeen != r.id) { settings.truckSeen = r.id; if (settings.truckQuiet != "1" || Catalog.needsPinAdapter(r)) truckNotice.value = r }
-        if (!keepConnection && truck != Volts.truck) {
-            // 승용차 ↔ 24V 상용차로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
+        val tesla = dev.semanti.scan.core.tesla.TeslaCars.isTesla(r); val was = dev.semanti.scan.core.tesla.TeslaCars.isTesla(before)
+        val hop = (tesla || was) && (before?.id != r.id || tesla != was)   // 테슬라는 듣기만 하는 연결이라 묻는 연결과 서로 못 써요
+        if (!keepConnection && (truck != Volts.truck || hop)) {
+            // 승용차 ↔ 24V 상용차 ↔ 테슬라로 바꾸면 통신을 처음부터 다시 찾아야 해요. 앞 차의 결과도 남기지 않아요
+            if (hop) TeslaRunner.reset()
             Volts.truck = truck; lastReport.value = null; truckTried.value = emptyList(); DiagRunner.leaveOldCar(null, sure = true)
             if (elm != null) { disconnect(); kotlin.concurrent.thread(name = "reconnect") { connect(false) } }
         } else if (!keepConnection) Volts.truck = truck || Volts.truck && elm?.truck != null
@@ -595,6 +637,7 @@ object AppGraph {
         r.displacementL?.let { settings.displacementL = it.toString() }
         r.cylinders?.let { settings.cylinders = it.toString() }
         settings.fuel = r.fuel
+        dev.semanti.scan.core.obd.EngineKind.ofFuel(r.fuel)?.let { dev.semanti.scan.core.obd.EngineKind.current = it }
         if (r.brand != Brand.OTHER && !keepConnection) settings.brandOverride = r.brand.name
         if (r.vin.isNotBlank() && conn.value.vin == null && !keepConnection) settings.manualVin = r.vin
         conn.update { it.copy(brand = if (r.brand != Brand.OTHER) r.brand else it.brand, modelYear = r.year ?: it.modelYear) }

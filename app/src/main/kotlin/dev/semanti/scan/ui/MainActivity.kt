@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
         if (FirstNotice.seen.value) askPermissions()   // 처음에는 안내를 읽은 다음에 물어봐요
     }
 
+    /** 시스템의 기기 고르기 창(테슬라 찾기). 답은 창을 연 쪽으로 돌려줘요 */
+    private var picked: ((Boolean, Intent?) -> Unit)? = null
+    private val picker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { r -> picked?.invoke(r.resultCode == RESULT_OK, r.data); picked = null }
+    fun openPicker(s: android.content.IntentSender, onDone: (Boolean, Intent?) -> Unit) { picked = onDone; runCatching { picker.launch(androidx.activity.result.IntentSenderRequest.Builder(s).build()) }.onFailure { picked = null; onDone(false, null) } }
+
     override fun onUserInteraction() { super.onUserInteraction(); Ui.touchedAt = System.currentTimeMillis() }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
@@ -79,18 +84,20 @@ class MainActivity : ComponentActivity() {
                 AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.settings.truckQuiet = "1"; AppGraph.disconnect(); AppGraph.lastReport.value = null
                 saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("shot24", plate = "81가3921", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "엑시언트", generation = "엑시언트", year = 2022, fuel = "디젤", engineLabel = "디젤 12.7", displacementL = 12.7, cylinders = 6))
             }
+            // "tesla:화면" 은 데모 테슬라로. #key 는 블루투스까지 붙은 모습, #need 는 열쇠 등록 전, #sx 는 2018년 모델 S
+            if (shot.contains("tesla:")) shotTesla(shot.substringAfter('#', "")) else if (dev.semanti.scan.TeslaRunner.active) AppGraph.disconnect()
             // "#off" 는 키를 끈 차: 차가 답하지 않을 때의 화면
             val off = shot.endsWith("#off")
             if (off != AppGraph.demoKeyOff) { AppGraph.demoKeyOff = off; AppGraph.disconnect(); AppGraph.lastReport.value = null; dev.semanti.scan.DiagRunner.reset() }
-            if (AppGraph.elm == null) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
+            if (AppGraph.elm == null && !shot.contains("tesla:")) { AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO; AppGraph.connect(false) }
             val e = AppGraph.elm
-            if (e != null && AppGraph.lastReport.value == null && !off) runCatching {
+            if (e != null && AppGraph.lastReport.value == null && !off && !e.listenOnly) runCatching {
                 val r = dev.semanti.scan.core.obd.FullScan(e).run(AppGraph.conn.value.vin)
                 AppGraph.lastReport.value = r; AppGraph.history.save(r.toMap())
             }
             withContext(Dispatchers.Main) {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
-                val s = shot.removePrefix("dark:").removePrefix("truck:").substringBefore('#')
+                val s = shot.removePrefix("dark:").removePrefix("truck:").removePrefix("tesla:").substringBefore('#')
                 val opt = shot.substringAfter('#', ""); Ui.shotOpt.value = opt
                 Ui.selectVehicle.value = opt == "select"; AppGraph.truckNotice.value = if (opt == "notice") AppGraph.currentVehicle.value else null
                 val sys = if (opt == "system") AppGraph.systems(AppGraph.conn.value.brand).first() else null
@@ -107,6 +114,21 @@ class MainActivity : ComponentActivity() {
                 })
             }
         }
+    }
+
+    private fun shotTesla(opt: String) {
+        val t = dev.semanti.scan.TeslaRunner; val id = if (opt == "sx") "shotS" else "shotT"
+        fun wait(sec: Int, ok: () -> Boolean) { val end = System.currentTimeMillis() + sec * 1000L; while (!ok() && System.currentTimeMillis() < end) Thread.sleep(50) }
+        AppGraph.settings.adapterType = dev.semanti.scan.AdapterType.DEMO
+        if (AppGraph.currentVehicle.value?.id != id) { AppGraph.disconnect(); AppGraph.lastReport.value = null; dev.semanti.scan.DiagRunner.reset()
+            val tesla = dev.semanti.scan.core.vehicle.Brand.TESLA
+            saveAndApplyVehicle(if (opt == "sx") dev.semanti.scan.core.vehicle.VehicleRecord(id, plate = "12가3456", brand = tesla, model = "모델 S", year = 2016, fuel = "전기") else dev.semanti.scan.core.vehicle.VehicleRecord(id, plate = "123가4568", brand = tesla, model = "모델 Y", year = 2021, fuel = "전기")) }
+        t.dropKey()
+        if (opt == "bare" || opt == "need" || opt == "pair") { if (AppGraph.elm != null) AppGraph.disconnect(); t.reset(); t.demoFresh(); if (opt != "bare") { t.connectKey(); wait(5) { t.state.value.key == dev.semanti.scan.TeslaRunner.Key.NEED }; if (opt == "pair") t.pair() }; return }
+        if (AppGraph.elm == null) AppGraph.connect(false)
+        wait(60) { t.state.value.busy == null && t.state.value.snap.cells.isNotEmpty() }
+        if (AppGraph.lastReport.value == null) runCatching { dev.semanti.scan.ScanRunner.run(dev.semanti.scan.ScanRunner.Request()) { _, _ -> } }
+        if (opt == "key") { t.connectKey(); wait(5) { t.state.value.key == dev.semanti.scan.TeslaRunner.Key.NEED }; t.pair(); wait(12) { t.state.value.keyAt > 0 } }
     }
 
     @Volatile private var seeding = false
@@ -164,7 +186,7 @@ private fun KeepAwake() {
         while (true) {
             val working = dev.semanti.scan.ScanRunner.state.value.busy || dev.semanti.scan.DiagRunner.state.value.measuring != null || dev.semanti.scan.SensorHunt.state.value.job != null || dev.semanti.scan.TripRunner.state.value.running
             val rest = (if (Ui.place.value.tab == Tab.LIVE) 60 else 10) * 60_000L
-            view.keepScreenOn = AppGraph.conn.value.connected && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
+            view.keepScreenOn = (AppGraph.conn.value.connected || dev.semanti.scan.TeslaRunner.state.value.on) && (working || System.currentTimeMillis() - Ui.touchedAt < rest)
             kotlinx.coroutines.delay(5000)
         }
     }
@@ -173,7 +195,7 @@ private fun KeepAwake() {
 @Composable
 fun Root(activity: MainActivity) {
     KeepAwake()
-    val place by Ui.place.collectAsStateWithLifecycle()
+    val place by Ui.place.collectAsStateWithLifecycle(); val car by AppGraph.currentVehicle.collectAsStateWithLifecycle()
     val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
     TruckNotice()       // 24V 상용차를 골랐을 때 진단기 전압 안내
@@ -196,7 +218,7 @@ fun Root(activity: MainActivity) {
                 when (p.tab) {
                     // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
                     Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
-                    Tab.LIVE -> LiveScreen(activity)
+                    Tab.LIVE -> if (dev.semanti.scan.core.tesla.TeslaCars.isTesla(car)) TeslaScreen(activity, 2) else LiveScreen(activity)   // 센서 화면을 켜 둔 채 테슬라를 고른 경우
                     Tab.TOOLS -> ToolsScreen(activity, p.tool)
                     Tab.AI -> DiagScreen(activity)
                     Tab.SETTINGS -> SettingsScreen(activity, p.tool)

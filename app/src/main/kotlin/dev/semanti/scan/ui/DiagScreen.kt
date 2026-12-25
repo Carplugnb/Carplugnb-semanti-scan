@@ -111,6 +111,9 @@ private val SYMPTOMS = listOf(
     "제동·하체" to listOf("s_brakeshake", "s_brakenoise", "s_brakesoft", "s_highshake", "s_drivenoise", "s_bump", "s_pull"),
 )
 
+/** 전기차에는 시동·연기·변속 같은 말 대신 */
+private val EV_SYMPTOMS = listOf("전원·충전" to listOf("s_evon", "s_evcharge", "s_battery"), "힘·거리" to listOf("s_evpower", "s_evrange"), "온도·공조" to listOf("s_overheat", "s_ac"), "제동·하체" to SYMPTOMS.last().second)
+
 @Composable
 fun DiagScreen(activity: MainActivity) {
     val st by DiagRunner.state.collectAsStateWithLifecycle()
@@ -126,7 +129,7 @@ fun DiagScreen(activity: MainActivity) {
         val ctx = LocalContext.current
         val aiName = remember(st.phase, st.aiBusy) { AiEngine.name(ctx) }
         val keys = when (st.phase) {
-            DiagRunner.Phase.IDLE -> listOf(FKey("고장코드로", Icons.Outlined.Assignment) { DiagRunner.start() }, FKey("시운전 감시", Icons.Outlined.DirectionsCar) { Ui.openTool("trip") }, FKey("지난 진단", Icons.Outlined.Undo) { Ui.openTool("history:1") }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.openSettings("ai") })
+            DiagRunner.Phase.IDLE -> listOf(FKey("고장코드로", Icons.Outlined.Assignment) { DiagRunner.start() }, if (dev.semanti.scan.TeslaRunner.active) FKey("테슬라 점검", Icons.Outlined.DirectionsCar) { Ui.openTool("tesla:1") } else FKey("시운전 감시", Icons.Outlined.DirectionsCar) { Ui.openTool("trip") }, FKey("지난 진단", Icons.Outlined.Undo) { Ui.openTool("history:1") }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.openSettings("ai") })
             DiagRunner.Phase.READING -> listOf(FKey("건너뛰기", Icons.Outlined.SkipNext) { DiagRunner.skip() }, FKey("AI 바꾸기", Icons.Outlined.SmartToy) { Ui.openSettings("ai") })
             else -> listOf(
                 FKey("다시 측정", Icons.Outlined.Refresh, main = true, enabled = st.measuring == null) { DiagRunner.resample() },
@@ -137,7 +140,7 @@ fun DiagScreen(activity: MainActivity) {
                 FKey("새 진단", Icons.Outlined.Add) { DiagRunner.reset() },
             )
         }
-        FunctionKeys(keys, if (st.phase == DiagRunner.Phase.RESULT) listOf(FKey("AI 바꾸기 (지금: $aiName)", Icons.Outlined.SmartToy) { Ui.openSettings("ai") }, FKey("시운전 감시", Icons.Outlined.DirectionsCar) { Ui.openTool("trip") }, FKey("지난 진단") { Ui.openTool("history:1") }) else emptyList())
+        FunctionKeys(keys, if (st.phase == DiagRunner.Phase.RESULT) listOfNotNull(FKey("AI 바꾸기 (지금: $aiName)", Icons.Outlined.SmartToy) { Ui.openSettings("ai") }, FKey("시운전 감시", Icons.Outlined.DirectionsCar) { Ui.openTool("trip") }.takeIf { !dev.semanti.scan.TeslaRunner.active }, FKey("지난 진단") { Ui.openTool("history:1") }) else emptyList())
     }
     st.customer?.let { txt -> CustomerDialog(activity, txt, st.customerBy) }
 }
@@ -150,7 +153,8 @@ private fun StartPane(st: DiagRunner.State) {
     val report by AppGraph.lastReport.collectAsStateWithLifecycle()
     val fresh = remember(report) { DiagRunner.freshReport() }
     var note by rememberSaveable { mutableStateOf("") }
-    val found = remember(note) { if (note.isBlank()) null else dev.semanti.scan.core.diag.Router.symptomOf(note) }
+    val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle(); val kind = DiagRunner.kindOf(veh); val ev = kind == dev.semanti.scan.core.obd.EngineKind.EV
+    val found = remember(note, kind) { if (note.isBlank()) null else dev.semanti.scan.core.diag.Router.symptomOf(note, kind = kind) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             st.error?.let { Warn(it) }
@@ -158,10 +162,10 @@ private fun StartPane(st: DiagRunner.State) {
                 Big(if (fresh != null) "방금 검색한 결과로" else "고장코드로 진단", fresh?.let { "고장 시스템 ${it.faultCount}개" } ?: "전체 시스템을 읽고 시작해요", Modifier.weight(1f), main = true) { DiagRunner.start(note = note) }
                 if (fresh != null) Big("다시 검색하고 진단", "처음부터 새로 읽어요", Modifier.weight(1f)) { AppGraph.lastReport.value = null; DiagRunner.start(note = note) }
             }
-            OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.typed(note).fillMaxWidth(), visualTransformation = KoWrap, label = { Text("손님 말 · 증상") }, placeholder = { Text("비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
+            OutlinedTextField(note, { note = it.take(200) }, modifier = Modifier.typed(note).fillMaxWidth(), visualTransformation = KoWrap, label = { Text("손님 말 · 증상") }, placeholder = { Text(if (ev) "추운 날 급속 충전이 자꾸 끊겨요" else "비 오는 날 신호 대기할 때 부르르 떨려요") }, minLines = 2,
                 supportingText = { Text(if (note.isBlank()) "언제 심한지, 이미 바꾼 부품이 있는지 적으면 원인 순위에 반영돼요" else found?.let { "'${it.title}' 로 볼게요" } ?: "아래에서 증상을 하나 고르거나 조금 더 적어 주세요") })
             if (note.isNotBlank()) Button(enabled = found != null, onClick = { DiagRunner.start(note = note) }) { Text("이 증상으로 진단") }
-            SYMPTOMS.forEach { (g, ids) ->
+            (if (ev) EV_SYMPTOMS else SYMPTOMS).forEach { (g, ids) ->
                 Text(g, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ids.mapNotNull { Kb.default.byId[it] }.forEach { f -> SuggestionChip(onClick = { DiagRunner.start(symptom = f.id, note = note) }, label = { Text(f.title) }) }
@@ -563,7 +567,7 @@ private fun AskBar(st: DiagRunner.State) {
     Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val cs = MaterialTheme.colorScheme
         // 머티리얼 3 검색 바와 같은 모양(둥근 끝, surfaceContainerHigh)
-        TextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (st.view != null) "이 차에 대해 묻기" else "배터리 괜찮아? · P0171 뭐야?", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, enabled = st.aiBusy == null, shape = CircleShape,
+        TextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text(if (st.view != null) "이 차에 대해 묻기" else if (dev.semanti.scan.TeslaRunner.active) "배터리 괜찮아? · BMS_a035 뭐야?" else "배터리 괜찮아? · P0171 뭐야?", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, enabled = st.aiBusy == null, shape = CircleShape,
             colors = TextFieldDefaults.colors(focusedContainerColor = cs.surfaceContainerHigh, unfocusedContainerColor = cs.surfaceContainerHigh, disabledContainerColor = cs.surfaceContainerHigh, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
             trailingIcon = { Row(Modifier.padding(end = 4.dp)) {
                 photo()

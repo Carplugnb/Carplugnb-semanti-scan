@@ -63,6 +63,8 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 - **Battery and charging** (rest, cranking and charging voltage), **sound and vibration** (peaks matched to engine and wheel orders with live rpm and speed, before/after and spot A/B comparison, Bluetooth earbuds as a probe mic), **system information** (part numbers, software, Mode 09).
 - **24 V trucks and buses** — pick a Hyundai or Kia truck or bus (Mighty, Mega Truck, Pavise, Xcient, County, Universe, Granbird and others) and the app finds what the vehicle speaks (OBD-II, WWH-OBD for Euro VI, SAE J1939 broadcasts or K-line), then code scan, clearing, live data and guided diagnosis work as on a car. SPN + FMI codes are explained; air pressure, AdBlue and gearbox values are included. Tested on simulated trucks only, **not yet on a real one**. **24 V vehicles need a 24 V-rated adapter or a 24→12 V converter; a 12 V-only adapter burns out.**
 
+- **Tesla** — Teslas do not answer OBD-II, so there are two read-only ways in. **Bluetooth, no adapter:** the app pairs with the owner's card key as a monitoring-only key ([published protocol](https://github.com/teslamotors/vehicle-command)) and reads charge, range, tyres, temperatures and doors; not for Model S/X built before 2021. **Adapter cable + your ELM327:** the app listens to the car's own bus and shows every cell voltage, battery health, isolation resistance, the 12 V/16 V system, coolant flow and active alert numbers with plain explanations (Model 3/Y, and S/X from 2021; older S/X show battery values only). The cable differs by model year and the app names it. Nothing is sent to the car over the cable. Checked against Tesla's own vehicle-side code, public signal definitions and recorded Model S logs, **not yet on a real car**.
+
 ### Which cars work
 
 | | Engine (generic OBD-II) | Other control units (ABS, airbag, gearbox, body…) |
@@ -70,7 +72,8 @@ On-device models (Apache-2.0) are downloaded on demand from Hugging Face and run
 | Hyundai/Kia/Genesis · Renault/Nissan/Mitsubishi · Toyota/Lexus · Honda · Ford/Mazda/Jaguar Land Rover · Volvo/Polestar (from about 2007) · VW group (from about 2004) · GM/Opel · Peugeot/Citroën · Jeep/Chrysler/Fiat · BMW/MINI (from about 2007) · Mercedes · MG (52 makers) | Yes | Asked directly from the maker's address table (5–30 s) |
 | Other makers (KG Mobility, Subaru, Suzuki, BYD, GWM, Geely, Chery, Tata…) | Yes | Found by sweeping every address on the first scan (about a minute), then remembered for that car. Names come from the unit itself or are marked as guesses |
 | European cars older than the years above | Mostly | No — older K-line or proprietary protocols an ELM327 cannot speak |
-| Cars before 1996, Tesla | Mostly not | No |
+| Tesla | No OBD-II; see the Tesla section above | Battery, sensors and alert numbers through the adapter cable |
+| Cars before 1996 | Mostly not | No |
 
 The address tables come from public sources and were **checked on simulated cars of each maker, not on real ones yet**. A [vehicle report](.github/ISSUE_TEMPLATE/vehicle-report.md) from a real car is the most useful contribution.
 

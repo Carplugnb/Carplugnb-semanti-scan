@@ -28,9 +28,9 @@ object Router {
     )
     private fun has(t: String, vararg w: String) = w.any { it in t }
 
-    fun symptomOf(text: String, kb: Kb = Kb.default): Family? {
+    fun symptomOf(text: String, kb: Kb = Kb.default, kind: EngineKind = EngineKind.current): Family? {
         val t = Jargon.hear(text).lowercase()
-        return kb.symptoms.map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + parts.zipWithNext().sumOf { (a, b) -> if (near(t, a, b)) 3L else 1L }.toInt() else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
+        return kb.symptomsFor(kind).map { f -> f to f.words.maxOf { w -> val parts = w.lowercase().split('+'); if (parts.all { it in t }) parts.sumOf { it.length } + parts.zipWithNext().sumOf { (a, b) -> if (near(t, a, b)) 3L else 1L }.toInt() else 0 } }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }
     /** a 뒤 얼마 안 가서 b 가 나오는지. "떨리다가 시동이 꺼져요"의 떨림은 시동 걸 때 떨리는 게 아니에요 */
     private fun near(t: String, a: String, b: String): Boolean { var i = t.indexOf(a); while (i >= 0) { val j = t.indexOf(b, i + a.length); if (j in 0..(i + a.length + 16)) return true; i = t.indexOf(a, i + 1) }; return false }
@@ -51,7 +51,7 @@ object Router {
 
     fun route(text: String, kb: Kb = Kb.default): Route? {
         // '매연저감장치'는 매연이 나온다는 말이 아니라 DPF 예요
-        val t = Jargon.hear(text).lowercase().trim().replace(Regex("(디젤\\s?)?매연\\s?(저감\\s?(장치)?|필터)"), "dpf"); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text)
+        val t = Jargon.hear(text).lowercase().trim().replace(Regex("(디젤\\s?)?매연\\s?(저감\\s?(장치)?|필터)"), "dpf"); val codes = CODE.findAll(text).map { it.groupValues[1].uppercase() }.distinct().toList() + dev.semanti.scan.core.j1939.SpnText.findIn(text) + dev.semanti.scan.core.tesla.TeslaAsk.codes(text)
         val pids = WORDS.filter { (_, w) -> w.any { it in t } }.mapNotNull { Pids.find(it.first) }
         val ask = has(t, "얼마", "몇", "정상", "어때", "괜찮", "보여", "알려", "재 줘", "재줘", "읽어", "확인", "봐", "?", "나와")
         return when {

@@ -59,8 +59,11 @@ object Fit {
     fun tool(id: String, r: VehicleRecord?): Verdict {
         val p = power(r)
         val ev = p == Power.EV || p == Power.FCEV
-        val truck = Catalog.isTruck(r)
+        val truck = Catalog.isTruck(r); val tesla = dev.semanti.scan.core.tesla.TeslaCars.isTesla(r)
+        // 테슬라는 묻고 답하는 표준 진단이 없어요. 듣기만 하는 전용 화면을 써요
+        if (tesla && id in TESLA_NO) return Verdict(Level.NO, "테슬라는 '테슬라' 화면에서 봐요")
         return when (id) {
+            "tesla" -> if (tesla) Verdict(Level.YES) else if (r != null && r.brand != Brand.OTHER) Verdict(Level.NO, "테슬라 전용이에요") else Verdict(Level.MAYBE)
             // 승용차 제어기 주소로 만든 정의라 상용차에는 보내지 않아요
             "actuator", "special" -> if (truck) Verdict(Level.NO, "상용차용 정의가 아직 없어요") else Verdict(Level.YES)
             "obd" -> if (ev) Verdict(Level.MAYBE, "전기·수소차는 배출가스·온보드 시험 항목이 없어요") else Verdict(Level.YES)
@@ -70,6 +73,9 @@ object Fit {
             else -> Verdict(Level.YES)
         }
     }
+
+    /** 제어기에 물어야 하는 기능 */
+    private val TESLA_NO = setOf("obd", "trip", "actuator", "special", "signals", "ecuinfo", "truck")
 
     /** 전체 스캔에서 아예 묻지 않을 제어기(구조상 없는 것) */
     fun skipOnScan(cands: List<Pair<Int, String>>, r: VehicleRecord?): Set<Int> =

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ElectricBolt
 import androidx.compose.material.icons.outlined.ElectricCar
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Handyman
@@ -49,6 +50,7 @@ private val GROUPS = listOf(
         ToolEntry("signals", "확장 센서", Icons.Outlined.ElectricCar),
         ToolEntry("ecuinfo", "시스템 사양", Icons.Outlined.Memory),
         ToolEntry("truck", "상용차 통신", Icons.Outlined.LocalShipping),
+        ToolEntry("tesla", "테슬라", Icons.Outlined.ElectricBolt),
     ),
     "자료" to listOf(
         ToolEntry("lookup", "고장코드 찾기", Icons.Outlined.Search),
@@ -65,8 +67,10 @@ private val GROUPS = listOf(
 
 @Composable
 fun ToolsScreen(activity: MainActivity, id: String?) {
-    val sub = id?.substringAfter(':', "")?.toIntOrNull()
-    when (id?.substringBefore(':')) {
+    val sub = id?.substringAfter(':', "")?.toIntOrNull(); val name = id?.substringBefore(':')
+    val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
+    if (name != null && dev.semanti.scan.core.tesla.TeslaCars.isTesla(veh) && Fit.tool(name, veh).level == Fit.Level.NO) { NoTesla(); return }
+    when (name) {
         null -> ToolList()
         "obd" -> ObdScreen(sub)
         "battery" -> BatteryScreen()
@@ -77,6 +81,7 @@ fun ToolsScreen(activity: MainActivity, id: String?) {
         "signals" -> SignalsScreen(sub)
         "ecuinfo" -> EcuInfoScreen()
         "truck" -> TruckScreen()
+        "tesla" -> TeslaScreen(activity, sub)
         "lookup" -> DtcLookupScreen(activity)
         "manualweb" -> ManualScreen(activity, sub)
         "recall" -> RecallScreen(activity)
@@ -89,6 +94,12 @@ fun ToolsScreen(activity: MainActivity, id: String?) {
 
 fun toolTitle(id: String): String = GROUPS.flatMap { it.second }.firstOrNull { it.id == id.substringBefore(':') }?.title ?: "도구"
 
+/** 테슬라에 없는 기능: 까닭과 대신 볼 곳 */
+@Composable
+private fun NoTesla() = ToolPage(keys = listOf(FKey("테슬라 화면", Icons.Outlined.ElectricBolt, main = true) { Ui.openTool("tesla") }, FKey("고장코드", Icons.Outlined.Search) { Ui.openScan(null, null) })) {
+    EmptyBody("테슬라에서는 쓰지 않는 기능이에요", "테슬라는 이 기능이 쓰는 표준 진단에 답하지 않아요. 배터리와 센서 값은 '테슬라'에서, 경고 번호는 '고장코드'에서 봐 주세요")
+}
+
 /** 전체 도구: 묶음별 아이콘. 이 차에 해당 없는 기능은 흐리게 */
 @Composable
 private fun ToolList() {
@@ -98,7 +109,8 @@ private fun ToolList() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GROUPS.forEach { (g, items) ->
                 Text(g, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
-                TileGrid(items, cols) { t, m ->
+                // 테슬라는 없는 기능이 많아서 되는 것부터 놔요
+                TileGrid(if (dev.semanti.scan.core.tesla.TeslaCars.isTesla(veh)) items.sortedBy { if (it.id == "tesla") 0 else if (Fit.tool(it.id, veh).level == Fit.Level.NO) 2 else 1 } else items, cols) { t, m ->
                     val no = remember(t.id, veh) { Fit.tool(t.id, veh) }.level == Fit.Level.NO
                     IconTile(t.title, t.icon, m, dim = no, note = if (no) "해당 없음" else "") { Ui.openTool(t.id) }
                 }

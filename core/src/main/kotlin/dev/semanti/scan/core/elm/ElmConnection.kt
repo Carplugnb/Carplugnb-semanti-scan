@@ -82,6 +82,8 @@ class ElmConnection(
     @Volatile var listening: ObdProtocol? = null
     /** 대형 상용차로 붙었으면 그때 알아낸 통신 방법. 승용차면 null */
     @Volatile var truck: dev.semanti.scan.core.heavy.TruckLink? = null
+    /** 듣기만 하는 연결(테슬라). 켜 두면 차로 나가는 물음은 어느 화면이나 AI 가 보내도 여기서 막혀요. 진단기 설정 명령만 지나가요 */
+    @Volatile var listenOnly = false
     /** 이 차의 제조사(알면). 제어기에 고장코드를 묻는 방법이 제조사마다 달라요 */
     @Volatile var maker: dev.semanti.scan.core.vehicle.Brand? = null
     /** 표준 OBD 가 통한 통신 방식. 제어기는 주소 길이가 다른 CAN 을 쓰기도 해서, 제어기에 물은 뒤 여기로 돌아와요 */
@@ -179,6 +181,7 @@ class ElmConnection(
 
     /** 명령 하나 보내고 '>' 까지 받기. quiet 면 잘된 것은 통신 기록에 남기지 않아요(5초마다 하는 연결 확인이 기록을 채우지 않게) */
     fun command(cmd: String, timeoutMs: Long = profile.commandTimeoutMs, quiet: Boolean = false): ElmReply = lock.withLock {
+        if (listenOnly && !Regex("^\\s*(AT|ST).*", RegexOption.IGNORE_CASE).matches(cmd)) throw ElmException(LISTEN_ONLY)
         if (overdue) settle()
         if (missedPrompt) { missedPrompt = false; val b = ByteArray(256); while (transport.read(b, 30) > 0) { /* 뒤늦게 온 '>' */ } }
         val start = System.nanoTime()
@@ -754,6 +757,9 @@ class ElmConnection(
             "ids" to byId.entries.sortedBy { it.key }.map { (id, d) -> mapOf("id" to id, "count" to d.size, "hz" to Math.round(d.size / seconds * 10) / 10.0, "last" to d.last(), "changing" to (d.distinct().size > 1)) })
     }
 
+    /** 지난 듣기에서 어댑터가 처음 한 말. 듣기를 못 하는 어댑터는 "?" 라고 해요 */
+    @Volatile var lastHeard = ""; private set
+
     /**
      * 듣기 명령(ATMA, ATMP xxxx 등)을 seconds 동안 돌리고, 아무 글자를 보내 멈춘 뒤
      * 16진수 줄만 (띄어쓰기 없이) 돌려줘요. 두 번째 값은 버퍼가 넘쳤는지.
@@ -788,6 +794,7 @@ class ElmConnection(
                 if (sb.indexOf(">", at) >= 0) break
             }
         }
+        lastHeard = sb.toString().take(200).filter { it >= ' ' }.trim()
         // 형식이 안 맞는다고 붙이는 "<DATA ERROR" 는 떼고 받은 바이트를 살려요
         val lines = sb.split('\r', '\n').map { it.substringBefore('<').replace(">", "").trim().replace(" ", "") }
             .filter { l -> l.length >= 3 && l.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' } }
@@ -806,6 +813,7 @@ class ElmConnection(
     companion object {
         /** 다시 물어도 차에 아무 일도 없는 읽기 서비스: 표준 01~03·05~07·09·0A, 제조사 12·13·17·18·19·1A·21·22, 연결 유지 3E */
         private val READS = setOf(0x01, 0x02, 0x03, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x12, 0x13, 0x17, 0x18, 0x19, 0x1A, 0x21, 0x22, 0x3E)
+        const val LISTEN_ONLY = "테슬라는 표준 진단에 답하지 않아서 통신을 듣기만 해요. '테슬라' 화면에서 값과 경고를 봐 주세요"
         private val VOLT = Regex("(\\d{1,2}\\.\\d{1,2}) ?V?")
         /** 잠깐 어긋났을 때 어댑터가 하는 말 */
         private val GLITCH = listOf("CAN ERROR", "DATA ERROR", "RX ERROR", "FB ERROR", "BUS ERROR", "BUS BUSY", "STOPPED", "LV RESET")

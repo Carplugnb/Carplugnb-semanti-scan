@@ -22,6 +22,7 @@ import dev.semanti.scan.core.diag.Reads
 import dev.semanti.scan.core.diag.Route
 import dev.semanti.scan.core.diag.Replaced
 import dev.semanti.scan.core.diag.Router
+import dev.semanti.scan.core.tesla.TeslaAsk
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
@@ -94,10 +95,13 @@ object DiagRunner {
         scope.launch { startNow(symptom, note, report) }
     }
 
+    /** 차량 기록의 연료로 본 차 종류. 적혀 있지 않으면 마지막으로 읽어서 안 종류 */
+    fun kindOf(v: dev.semanti.scan.core.vehicle.VehicleRecord?): EngineKind = EngineKind.ofFuel(v?.fuel) ?: EngineKind.current
+
     @Synchronized
     private fun startNow(symptom: String?, note: String, report: ScanReport?): DiagSession? {
         stop = false
-        val sym = symptom ?: note.takeIf { it.isNotBlank() }?.let { Router.symptomOf(it)?.id }
+        val sym = symptom ?: note.takeIf { it.isNotBlank() }?.let { Router.symptomOf(it, kind = kindOf(AppGraph.currentVehicle.value))?.id }
         val id = System.currentTimeMillis()
         state.update { State(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }, chat = it.chat, id = id) }
         FieldLog.event("AI 진단", "시작: ${sym?.let { Kb.default.byId[it]?.title } ?: "고장코드로"}")
@@ -106,6 +110,7 @@ object DiagRunner {
         val car = v?.let { listOf(it.title, it.engine.takeIf { e -> e.isNotBlank() && e !in it.title } ?: "").filter { x -> x.isNotBlank() }.joinToString(" ") } ?: AppGraph.conn.value.let { c -> listOf(c.brand.label, c.modelYear?.toString() ?: "").joinToString(" ").trim() }
         val km = v?.mileageKm
         val out = runCatching {
+            if (TeslaRunner.active) return@runCatching tesla(car, km, sym, note, report)
             val e = runCatching { AppGraph.link() }.getOrNull()
             // 키를 끈 채 붙어 있으면 다시 찾아봐요. 그래도 답이 없으면 증상을 고른 때만 증상으로 이어 가요
             if (e != null) runCatching { AppGraph.ensureCar(e) }.onFailure { if (sym == null && report == null) throw it }
@@ -127,6 +132,18 @@ object DiagRunner {
         FieldLog.event("AI 진단", "문제 ${s.problems.size}개: " + s.all().joinToString(" / ") { "${it.problem.title} → ${it.top.name} ${it.top.pct}%" })
         save(); autoOpinion()
         return s
+    }
+
+    /** 테슬라: 들은 값과 경고 번호로 진단해요. 케이블이 붙어 있는데 아직 경고를 안 들었으면 한 바퀴 듣고 시작해요 */
+    private fun tesla(car: String, km: Int?, sym: String?, note: String, report: ScanReport?): dev.semanti.scan.core.diag.Facts {
+        fun step(id: String, t: String, st: Collector.State, r: String = "") = state.update { s -> s.copy(steps = s.steps.filterNot { it.id == id } + Collector.Step(id, t, st, r)) }
+        state.update { it.copy(steps = listOf(Collector.Step("alerts", "경고 번호", Collector.State.RUN), Collector.Step("values", "배터리와 센서 값", Collector.State.RUN))) }
+        val now = System.currentTimeMillis(); val fresh = (report ?: AppGraph.lastReport.value)?.let { now - it.startedAt < 20 * 60_000 } == true && TeslaRunner.state.value.snap.alertsAt > 0
+        val why = if (fresh) null else runCatching { ScanRunner.run(ScanRunner.Request()) { t, f -> state.update { it.copy(scanStep = t, scanFrac = f) } } }.exceptionOrNull()?.message
+        val s = TeslaRunner.state.value.snap; if (s.empty && sym == null) error(why ?: "아직 읽은 값이 없어요. '테슬라' 화면에서 먼저 연결해 주세요")
+        step("alerts", "경고 번호", if (s.alertsAt > 0) Collector.State.DONE else Collector.State.SKIP, if (s.alertsAt > 0) s.alerts.count { it.level > 0 }.let { if (it == 0) "떠 있는 경고 없음" else "${it}개" } else "블루투스로는 안 들려요")
+        step("values", "배터리와 센서 값", if (s.values.isEmpty()) Collector.State.FAIL else Collector.State.DONE, "${s.values.size}개 · 살펴볼 것 ${dev.semanti.scan.core.tesla.TeslaCheck.look(s).count { it.level > 0 }}")
+        return Collector.tesla(s, car, km, sym, note, (System.currentTimeMillis() - now) / 1000.0)
     }
 
     /** 이 차에 대해 앱이 이미 아는 것: 내 정비 기록에서 배운 것, 요즘 한 시운전에서 잡은 것, 평소 값과 달라진 것 */
@@ -283,6 +300,9 @@ object DiagRunner {
             if (next != null || Router.care(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty()) route = null
             val going = go(route, q)
             if (going != null) { reply(going); return@withAi }
+            // 테슬라: 이미 들은 값에서 골라요. 아직 없으면 연결 화면으로
+            val tesla = if (TeslaRunner.active) TeslaAsk.read(q, route?.need, TeslaRunner.state.value.snap).takeIf { next == null && !Router.how(q) } else null
+            if (tesla != null && tesla.verdict == TeslaAsk.NONE) { reply(Line(false, "아직 테슬라에서 읽은 값이 없어요. 블루투스나 어댑터 케이블로 먼저 연결해 주세요.", go = "테슬라 연결" to "tool:tesla:0")); return@withAi }
             if (ai != null && ai.backend != null) { reply(cloud(ai, q, t0)); return@withAi }
             // 낱말로 못 갈랐고 진단 중도 아니면, 무엇을 읽어야 하는지 AI 에게 고르게 해요(정해진 말 가운데서만)
             if (route == null && next == null && st.session == null && ai != null && ai.smart >= 2 && !Router.how(q) && !Advisor.knows(q)) {
@@ -290,13 +310,13 @@ object DiagRunner {
                 Router.CHOICES[pick]?.takeIf { it != Need.NONE && it != Need.DIAGNOSE }?.let { route = Route(it) }
             }
             val r = route
-            val read = r?.takeIf { it.need != Need.DIAGNOSE }?.let { x ->
+            val read = tesla ?: r?.takeIf { !TeslaRunner.active || it.need == Need.CODE }?.takeIf { it.need != Need.DIAGNOSE }?.let { x ->
                 state.update { it.copy(aiBusy = "${x.need.label} 읽는 중") }
                 if (x.need != Need.CODE) runCatching { AppGraph.link() }
                 if (x.need != Need.CODE && x.need != Need.BATTERY) AppGraph.elm?.let { e -> runCatching { AppGraph.ensureCar(e) } }
-                runCatching { Reads.run(AppGraph.elm, x, freshReport(), AppGraph.settings.displacementL.toDoubleOrNull(), AppGraph.currentVehicle.value?.title ?: "") }.getOrElse { e -> ReadOut(x.need.label, "읽지 못했어요: ${e.message}", emptyList()) }
+                runCatching { Reads.run(AppGraph.elm.takeIf { !TeslaRunner.active }, x, freshReport(), AppGraph.settings.displacementL.toDoubleOrNull(), AppGraph.currentVehicle.value?.title ?: "") }.getOrElse { e -> ReadOut(x.need.label, "읽지 못했어요: ${e.message}", emptyList()) }
             }
-            if (r != null && r.need != Need.DIAGNOSE && read == null) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }
+            if (r != null && r.need != Need.DIAGNOSE && read == null && !TeslaRunner.active) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }
             // 규칙이 이미 답을 아는 질문은 작은 모델에게 다시 쓰게 하지 않아요(값을 틀리게 옮길 수 있어서)
             if (ai == null || (read != null && ai.smart < 2) || read == null && Advisor.verbatim(q, ai.smart) && Advisor.notesFor(q, st.view, null, 1, st.session).isNotEmpty()) {
                 reply(if (read != null) ruleRead(q, read, st) else ruleAnswer(q, st).copy(go = next)); return@withAi
@@ -354,9 +374,16 @@ object DiagRunner {
 
     /** 다른 화면에서 해야 하는 일은 말로 답하지 않고 그 화면을 열어 줘요 */
     private fun go(r: Route?, q: String): Line? = when (r?.need) {
+        Need.CLEAR, Need.ACTUATOR, Need.SPECIAL -> if (TeslaRunner.active) Line(false, "테슬라에는 명령을 보내지 않아요. 경고는 고치면 저절로 사라지고, 부품 시험과 학습은 차 화면의 서비스 모드에서 해요.", go = "테슬라 화면" to "tool:tesla:1") else goCar(r.need)
+        else -> goMore(r, q)
+    }
+    private fun goCar(n: Need): Line? = when (n) {
         Need.CLEAR -> Line(false, "소거는 고장코드 화면에서 '소거'를 길게 눌러야 돼요. 지우면 고장상황 데이터도 사라지니 원인을 먼저 보세요.", go = "고장코드 화면" to "scan")
         Need.ACTUATOR -> Line(false, "부품을 움직이는 시험은 강제구동 화면에서 직접 길게 눌러야 시작돼요.", go = "강제구동" to "tool:actuator")
         Need.SPECIAL -> Line(false, "학습·영점·재생 같은 작업은 부가기능에 있어요.", go = "부가기능" to "tool:special")
+        else -> null
+    }
+    private fun goMore(r: Route?, q: String): Line? = when (r?.need) {
         Need.RECALL -> Line(false, "리콜·무상수리는 차대번호로 조회해요.", go = "리콜 조회" to "tool:recall")
         Need.SOUND -> Line(false, "기기를 어디에 두고 언제 무엇을 할지 화면이 안내해 줘요.", go = "소리·진동" to "tool:nvh")
         Need.DIAGNOSE -> { val sym = r.symptom

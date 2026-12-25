@@ -48,6 +48,7 @@ object ScanRunner {
     fun run(r: Request, onStep: (String, Float) -> Unit = { _, _ -> }): ScanReport {
         stop = false; last = r
         state.value = State(running = true, step = "시작")
+        if (TeslaRunner.active) return tesla(onStep)
         FieldLog.event("스캔", if (r.quick) "엔진만" else if (r.only != null) "선택 ${r.only.size}개: " + r.only.joinToString(",") { "%03X".format(it) } else if (r.deep) "정밀" else "전체")
         try {
             val e = AppGraph.link()
@@ -75,6 +76,23 @@ object ScanRunner {
             quietUntil = System.currentTimeMillis() + 700; state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "스캔 실패: ${ex.message}")
             throw ex
         }
+    }
+
+    /** 테슬라: 묻는 대신 통신선에 떠 있는 경고 번호를 들어요. 결과 화면·보고서·기록은 다른 차와 같아요 */
+    private fun tesla(onStep: (String, Float) -> Unit): ScanReport {
+        FieldLog.event("스캔", "테슬라 경고 듣기")
+        try {
+            // 블루투스로만 붙은 차에서 없는 진단기를 찾느라 기다리지 않아요
+            if (AppGraph.elm == null && TeslaRunner.state.value.key == TeslaRunner.Key.ON) error(TeslaRunner.KEY_ONLY)
+            val e = AppGraph.link(); AppGraph.ensureCar(e)
+            val out = TeslaRunner.scan({ stop }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }.let { x -> if (x.vin == null) x.copy(vin = AppGraph.conn.value.vin) else x }
+            AppGraph.lastReport.value = out; runCatching { AppGraph.history.save(out.toMap() + mapOf("tesla" to dev.semanti.scan.core.tesla.TeslaCheck.brief(TeslaRunner.state.value.snap))) }; quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
+            val codes = out.systems.flatMap { s -> s.dtcs.map { it.full } }
+            AppGraph.currentVehicle.value?.let { v -> AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "경고 없음" else "경고 ${codes.size}개 · " + codes.take(5).joinToString()))) }
+            FieldLog.event("스캔 끝", "%.1f초 · 제어기 %d · 경고 %s".format(out.seconds, out.systems.size, codes.joinToString(",")))
+            state.value = State(message = if (out.stopped) "듣기를 멈췄어요. 못 들은 제어기는 목록에 없어요" else null)
+            return out
+        } catch (ex: Throwable) { quietUntil = System.currentTimeMillis() + 700; state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "테슬라 스캔 실패: ${ex.message}"); throw ex }
     }
 
     /** 고른 시스템만 다시 읽은 결과는 지난 검색 결과에 끼워 넣어요(다른 시스템 상태가 지워지지 않게) */
@@ -106,6 +124,7 @@ object ScanRunner {
     /** 시스템 하나만 다시 읽기. "OBD" 는 표준 OBD 코드 */
     fun rescan(tx: String, name: String) {
         if (state.value.busy) return
+        if (TeslaRunner.active) { start(Request()); return }   // 제어기 하나만 골라 물을 수 없어요. 전체를 다시 들어요
         scope.launch {
             state.value = State(running = true, step = "$name 재검색", frac = 0.5f)
             val one = runCatching { FullScan(AppGraph.link().also { AppGraph.ensureCar(it) }).scanOne(tx, name) }
@@ -128,6 +147,7 @@ object ScanRunner {
     fun clear(focus: Pair<Int, String>?, onDone: (ScanReport, ScanReport) -> Unit = { _, _ -> }) {
         val before = AppGraph.lastReport.value ?: return
         if (state.value.busy) return
+        if (TeslaRunner.active) { say("테슬라 경고는 고치면 저절로 사라져요. 이 앱은 지우는 명령을 보내지 않아요"); return }
         val hex = focus?.first?.let { "%03X".format(it) }
         scope.launch {
             state.value = State(clearing = true, step = if (focus != null) "${focus.second} 고장코드 소거" else "전체 고장코드 소거", frac = 0.1f)

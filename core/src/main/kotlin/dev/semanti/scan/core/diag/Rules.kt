@@ -22,6 +22,7 @@ object Rules {
 
     fun of(f: Facts, p: Problem): List<Ev> {
         val out = mutableListOf<Ev>()
+        f.tesla?.let { out += dev.semanti.scan.core.tesla.TeslaCheck.evidence(it) }
         val spark = f.kind.spark; val diesel = f.kind == EngineKind.DIESEL
         val has = p.families.map { it.id }.toSet()
         val idleNow = f.running && (f.idle["speed"]?.avg ?: 0.0) < 3 && (f.rpm ?: 0.0) < 1200

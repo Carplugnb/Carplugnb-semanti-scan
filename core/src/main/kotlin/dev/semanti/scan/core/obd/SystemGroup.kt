@@ -22,6 +22,6 @@ enum class SystemGroup(val label: String, val letter: Char) {
             else -> NETWORK
         }
         /** @param unit 코드를 낸 제어기 이름. 제조사 고유 번호(BMW 480A12)는 글자로 갈래를 알 수 없어서 제어기로 나눠요 */
-        fun ofCode(code: String, unit: String = ""): SystemGroup = if (code.startsWith("SPN")) ofSpn(code) else if (dev.semanti.scan.core.uds.MakerCode.of(code) != null) of(unit) else when (code.firstOrNull()?.uppercaseChar()) { 'P' -> POWERTRAIN; 'C' -> CHASSIS; 'B' -> BODY; else -> NETWORK }
+        fun ofCode(code: String, unit: String = ""): SystemGroup = if ("_" in code) dev.semanti.scan.core.tesla.TeslaCheck.alertOf(code)?.let { of(it.unit) } ?: NETWORK else if (code.startsWith("SPN")) ofSpn(code) else if (dev.semanti.scan.core.uds.MakerCode.of(code) != null) of(unit) else when (code.firstOrNull()?.uppercaseChar()) { 'P' -> POWERTRAIN; 'C' -> CHASSIS; 'B' -> BODY; else -> NETWORK }
     }
 }

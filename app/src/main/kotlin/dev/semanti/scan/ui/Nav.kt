@@ -66,15 +66,17 @@ object Ui {
     fun up() { inner.lastOrNull()?.invoke() ?: back() }
     val atRoot get() = now.value == Place()
 
-    fun openTool(id: String) = go(now.value.copy(tab = Tab.TOOLS, tool = id))
+    fun openTool(id: String) = go(now.value.copy(tab = Tab.TOOLS, tool = if (tesla && id == "battery") "tesla:2".also { TeslaUi.group = dev.semanti.scan.core.tesla.TeslaItems.BATTERY } else id))
     fun openTools() = go(Place(tab = Tab.TOOLS, system = now.value.system))
-    fun openLive(multi: Boolean = false) = go(now.value.copy(tab = Tab.LIVE, tool = null, multi = multi))
+    /** 테슬라는 센서값과 시스템을 전용 화면에서 봐요 */
+    fun openLive(multi: Boolean = false) = if (tesla) openTool("tesla:2") else go(now.value.copy(tab = Tab.LIVE, tool = null, multi = multi))
     fun setMulti(multi: Boolean) { now.value = now.value.copy(multi = multi) }
     fun openAi() = go(now.value.copy(tab = Tab.AI, tool = null))
     fun openSettings(pane: String? = null) = go(Place(tab = Tab.SETTINGS, tool = pane))
     /** 환경설정 안에서 칸만 바꾸기('뒤로'에 칸마다 쌓이지 않게) */
     fun setPane(pane: String) { now.value = Place(tab = Tab.SETTINGS, tool = pane) }
-    fun openSystems() = go(Place(step = Step.SYSTEMS))
+    fun openSystems() = if (tesla) openTool("tesla:1") else go(Place(step = Step.SYSTEMS))
+    private val tesla get() = dev.semanti.scan.TeslaRunner.active
     fun openSystem(tx: Int, name: String) = go(Place(step = Step.SYSTEM, system = tx to name))
     /** 고장코드 화면. req 를 주면 그 검색을 바로 시작해요 */
     fun openScan(req: ScanRunner.Request? = null, system: Pair<Int, String>? = now.value.system) {

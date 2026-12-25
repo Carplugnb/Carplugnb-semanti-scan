@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CarRepair
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ElectricBolt
 import androidx.compose.material.icons.outlined.ElectricCar
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.History
@@ -62,39 +63,39 @@ private fun tool(id: String): () -> Unit = { Ui.openTool(id) }
 fun HomeScreen(activity: MainActivity) {
     val scope = rememberCoroutineScope()
     val c by AppGraph.conn.collectAsStateWithLifecycle(); val veh by AppGraph.currentVehicle.collectAsStateWithLifecycle()
-    val truck = Catalog.isTruck(veh)
+    val truck = Catalog.isTruck(veh); val tesla = dev.semanti.scan.core.tesla.TeslaCars.isTesla(veh); val key by dev.semanti.scan.TeslaRunner.state.collectAsStateWithLifecycle()
     val main = listOf(
         M("차량 진단", Icons.Outlined.CarRepair, { Ui.openSystems() }),
         M("고장코드 검색", Icons.Outlined.Search, { Ui.openScan(dev.semanti.scan.ScanRunner.Request(), null) }),
-        M("OBD-II", Icons.Outlined.Checklist, tool("obd")),
+        if (tesla) M("테슬라 연결", Icons.Outlined.ElectricBolt, tool("tesla:0")) else M("OBD-II", Icons.Outlined.Checklist, tool("obd")),
     )
     val menu = listOf(
         M("센서데이터 진단", Icons.AutoMirrored.Outlined.ShowChart, { Ui.openLive() }),
         M("강제구동", Icons.Outlined.PowerSettingsNew, tool("actuator"), "actuator"),
         M("부가기능", Icons.Outlined.Build, tool("special"), "special"),
-        M("시스템 사양", Icons.Outlined.Memory, tool("ecuinfo")),
-        if (truck) M("상용차 통신", Icons.Outlined.LocalShipping, tool("truck")) else M("확장 센서", Icons.Outlined.ElectricCar, tool("signals")),
-        M("멀티 데이터", Icons.Outlined.StackedLineChart, { Ui.openLive(true) }),
+        M("시스템 사양", Icons.Outlined.Memory, tool("ecuinfo"), "ecuinfo"),
+        if (truck) M("상용차 통신", Icons.Outlined.LocalShipping, tool("truck")) else M("확장 센서", Icons.Outlined.ElectricCar, tool("signals"), "signals"),
+        M("멀티 데이터", Icons.Outlined.StackedLineChart, { Ui.openLive(true) }, "multi"),
         M("배터리·충전", Icons.Outlined.BatteryChargingFull, tool("battery")),
         M("소리·진동", Icons.Outlined.GraphicEq, tool("nvh")),
         M("정비지침서", Icons.AutoMirrored.Outlined.MenuBook, tool("manualweb")),
         M("진단 기록", Icons.Outlined.History, tool("history:0")),
         M("진단 리포트", Icons.Outlined.Description, tool("history:2")),
         M("AI 진단", Icons.Outlined.SmartToy, { Ui.openAi() }),
-    )
+    ).let { l -> if (tesla) l.sortedBy { it.id.isNotEmpty() } else l }   // 테슬라는 없는 기능이 많아서 되는 것부터 놔요
     val demo = AppGraph.settings.adapterType == dev.semanti.scan.AdapterType.DEMO
     val notices: @Composable () -> Unit = {
         if (remember { dev.semanti.scan.FieldLog.unseenCrash() }) Notice("지난번에 앱이 갑자기 꺼졌어요. 기록을 보내 주면 원인을 같이 찾을 수 있어요.", "기록 보내기", true) { Ui.openSettings("log") }
         val upd by dev.semanti.scan.AppUpdater.state.collectAsStateWithLifecycle()
         Reveal((upd as? dev.semanti.scan.AppUpdater.State.Available)?.info) { a -> Notice("새 버전 #${a.build}" + (a.notes.firstOrNull()?.let { " · $it" } ?: ""), "업데이트", false) { Ui.openSettings("update") } }
-        Reveal(c.error.takeIf { !c.connected && c.busy == null }) { if (it == AppGraph.LOST) Notice(it, "다시 연결", true) { scope.launch(Dispatchers.IO) { AppGraph.connect(false) } } else Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
+        Reveal(c.error.takeIf { !c.connected && c.busy == null && !(tesla && key.on) }) { if (tesla) Notice(it, "테슬라 연결", true) { Ui.openTool("tesla:0") } else if (it == AppGraph.LOST) Notice(it, "다시 연결", true) { scope.launch(Dispatchers.IO) { AppGraph.connect(false) } } else Notice(it, "통신 연결", true) { Ui.openSettings("link") } }
         // 24V 상용차: 붙었는데 말이 안 통하면 다시 찾기로, 고른 차가 승용차인데 24V 가 재지면 바로 알려 줘요
         Reveal(c.error.takeIf { c.connected && truck && c.busy == null }) { Notice(it, "통신 찾기", true) { Ui.openTool("truck") } }
         // 승용차: 진단기는 붙었는데 차가 답하지 않을 때(대부분 키 OFF)
         Reveal(c.error.takeIf { c.connected && !truck && c.busy == null }) { Notice(it, "다시 찾기", true) { scope.launch(Dispatchers.IO) { AppGraph.elm?.let { e -> runCatching { AppGraph.ensureCar(e) } } } } }
         Reveal("24V 차에 꽂혀 있어요. 12V 전용 진단기라면 바로 빼 주세요. 24V용이면 차종을 상용차로 골라 주세요.".takeIf { c.connected && !truck && (c.voltage ?: 0.0) > 18 }) { Notice(it, "차종 선택", true) { Ui.selectVehicle.value = true } }
         // 처음에는 데모 차량으로 연결돼요. 실제 차에 꽂고도 데모를 보고 있는 일이 없게 알려 줘요
-        if (demo) Notice(if (c.connected || c.busy != null) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
+        if (demo) Notice(if (c.connected || c.busy != null || key.on) "지금은 데모 차량이에요. 차에 꽂은 진단기가 있으면 골라 주세요." else "아직 진단기를 고르지 않았어요. 고르기 전에는 데모 차량으로 연결돼요.", "진단기 고르기", false) { Ui.openSettings("link") }
     }
     // 세로가 짧거나 글씨를 키운 화면은 알림까지 한꺼번에 밀어 봐요. 그 밖에는 알림 아래 남는 높이를 칸이 나눠 가져서 아래가 비거나 잘리지 않아요
     val tight = shortWindow || narrowWindow && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
@@ -107,14 +108,15 @@ fun HomeScreen(activity: MainActivity) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = EDGE, vertical = if (shortWindow) 8.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tight) Column { notices() }
                 // 제일 많이 누르는 고장코드 검색만 브랜드색으로
-                val tile: @Composable (M, Modifier) -> Unit = { m, mod -> val no = truck && m.id.isNotEmpty(); IconTile(m.title, m.icon, mod, main = m === main[1], dim = no, note = if (no) "해당 없음" else "", height = unit, onClick = m.go) }
+                val tile: @Composable (M, Modifier) -> Unit = { m, mod -> val no = truck && m.id in TRUCK_NO || tesla && m.id.isNotEmpty(); IconTile(m.title, m.icon, mod, main = m === main[1], dim = no, note = if (no) "해당 없음" else "", height = unit, onClick = m.go) }
                 // 두 묶음의 줄 수가 같으면 이어서 놔요(큰 글씨 두 줄 배치에서 가운데 칸이 비지 않게)
                 if (top == cols) TileGrid(main + menu, cols, tile) else { TileGrid(main, top, tile); TileGrid(menu, cols, tile) }
             }
         }
         FunctionKeys(listOf(
             FKey("차종 선택", Icons.Outlined.DirectionsCar) { Ui.selectVehicle.value = true },
-            if (c.connected) FKey("통신 끊기", Icons.Outlined.BluetoothDisabled) { scope.launch { withContext(Dispatchers.IO) { AppGraph.disconnect() } } }
+            if (tesla && !c.connected) FKey("통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null) { Ui.openTool("tesla:0") }
+            else if (c.connected) FKey("통신 끊기", Icons.Outlined.BluetoothDisabled) { scope.launch { withContext(Dispatchers.IO) { AppGraph.disconnect() } } }
             else FKey(if (c.busy != null) "연결 중" else "통신 연결", Icons.Outlined.Bluetooth, enabled = c.busy == null) { scope.launch { withContext(Dispatchers.IO) { AppGraph.connect(false) } } },
             FKey("차량 기록", Icons.Outlined.History, onClick = tool("vehicles")),
             FKey("전체 도구", Icons.Outlined.Apps) { Ui.openTools() },
@@ -122,6 +124,9 @@ fun HomeScreen(activity: MainActivity) {
         ))
     }
 }
+
+/** 24V 상용차에 없는 기능. 테슬라에는 이름이 적힌 칸이 모두 없어요 */
+private val TRUCK_NO = setOf("actuator", "special")
 
 @Composable
 private fun Notice(text: String, action: String, warn: Boolean, onClick: () -> Unit) {

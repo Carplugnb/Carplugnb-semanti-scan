@@ -179,6 +179,7 @@ object DtcText {
         val c = code.trim().uppercase().substringBefore('-')
         if (SpnText.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (SpnText.sure(c)) "상용차 표준(SAE J1939) 이름, 직접 쓴 설명" else "상용차 코드 · 제조사가 정한 번호"
         if (MakerCode.of(c) != null) return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (MakerCode.sure(c)) "직접 쓴 설명" else "제조사 고유 번호 · 정비 자료에서 확인"
+        dev.semanti.scan.core.tesla.TeslaCheck.alertOf(code)?.let { return if (notes?.invoke(c) != null) "이 기기에 저장한 설명" else if (it.known) "공개된 번호와 신호 이름으로 직접 쓴 설명" else "테슬라가 정한 번호 · 뜻이 공개되지 않음" }
         return when {
             exact(c) != null -> "직접 쓴 설명"
             notes?.invoke(c) != null -> "이 기기에 저장한 설명"
@@ -195,6 +196,7 @@ object DtcText {
     fun unsure(code: String): Boolean {
         val c = code.trim().uppercase().substringBefore('-')
         if (exact(c) != null || notes?.invoke(c) != null) return false
+        dev.semanti.scan.core.tesla.TeslaCheck.alertOf(c)?.let { return !it.known }
         if (SpnText.of(c) != null) return !SpnText.sure(c)
         if (MakerCode.of(c) != null) return !MakerCode.sure(c)
         if (c.length == 5 && c[0] == 'P') c.substring(1).toIntOrNull()?.let { n -> if (n in 301..312 || n in 201..212 || n in 351..362 || n in 261..296) return false }
@@ -216,6 +218,7 @@ object DtcText {
         val c = code.trim().uppercase().substringBefore('-')
         exact(c)?.let { return it }
         notes?.invoke(c)?.let { return it }
+        dev.semanti.scan.core.tesla.TeslaCheck.alertOf(c)?.let { return it.text }
         SpnText.describe(c)?.let { return it }
         MakerCode.describe(c)?.let { return it }
         if (c.length != 5) return "알 수 없는 형식의 코드"

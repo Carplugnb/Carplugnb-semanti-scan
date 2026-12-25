@@ -286,7 +286,9 @@ object Measure {
     private val NEED = mapOf("trim_2500" to listOf("stft1", "ltft1"), "rail_2000" to listOf("frp", "rail_act"), "air_2000" to listOf("maf"), "dpf_2500" to listOf("dpf_dp"),
         "koeo_map" to listOf("map", "boost_act"), "koeo_rail" to listOf("frp", "rail_act"), "koeo_dpf" to listOf("dpf_dp"), "o2_snap" to listOf("o2_b1s1"), "cat_2500" to listOf("o2_b1s2"), "rail_hold" to listOf("frp"), "cold_match" to listOf("iat"))
     /** 이 차에서 뜻이 있는 시험인지: 센서를 읽었는데 필요한 값이 하나도 없으면 권하지 않아요 */
-    fun possible(t: DiagTest, f: Facts): Boolean = (NEED[t.id]?.let { n -> f.idle.isEmpty() || n.any { it in f.idle } } ?: true) && (t.id != "rail_hold" || (f.idle["frp"]?.avg ?: 0.0) in 1_500.0..40_000.0)
+    /** 전기차에는 시동 거는 순간도, 엔진 회전수도, 벨트도 없어요 */
+    private fun engineOnly(t: DiagTest) = t.rpm != null || t.special != null && t.special != "resample" || t.id in setOf("belt_look", "alt_out")
+    fun possible(t: DiagTest, f: Facts): Boolean = !(f.kind == EngineKind.EV && engineOnly(t)) && (NEED[t.id]?.let { n -> f.idle.isEmpty() || n.any { it in f.idle } } ?: true) && (t.id != "rail_hold" || (f.idle["frp"]?.avg ?: 0.0) in 1_500.0..40_000.0)
 
     /** 지금 상태에서 할 수 있는 측정인지. 안 되면 이유 */
     fun blocked(t: DiagTest, connected: Boolean, kind: EngineKind): String? = when {

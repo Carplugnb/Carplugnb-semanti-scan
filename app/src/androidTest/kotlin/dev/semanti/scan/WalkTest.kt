@@ -361,6 +361,28 @@ class WalkTest : Hand() {
         }
     }
 
+    // ── 테슬라 ──
+
+    /** 테슬라를 고르면 듣기만 하는 연결로 다시 붙어서 점검 · 센서 · 경고 · AI 진단이 이어지고, 블루투스 열쇠도 등록돼요. 다른 차로 돌아오면 평소처럼 돼요 */
+    @Test fun t04_tesla() {
+        freshCar(); AppGraph.lastReport.value = null; val car = AppGraph.currentVehicle.value!!; val t = TeslaRunner.state; TeslaRunner.demoFresh()
+        try {
+            ui { dev.semanti.scan.ui.saveAndApplyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("walkT", plate = "123가4568", brand = dev.semanti.scan.core.vehicle.Brand.TESLA, model = "모델 Y", year = 2021, fuel = "전기")) }
+            until("가상 테슬라 연결", 60_000, { AppGraph.conn.value }) { AppGraph.conn.value.let { it.connected && it.busy == null } && t.value.wired }; home(); see("테슬라 연결"); see("해당 없음")
+            tap("테슬라 연결"); see("어댑터 케이블"); until("값과 경고 한 바퀴", 120_000, { t.value.busy }) { t.value.busy == null && t.value.snap.alertsAt > 0 }; assertEquals("LRWYGCEK5MC123456", AppGraph.currentVehicle.value?.vin)
+            key("점검"); see("떠 있는 경고"); see("셀 전압이 벌어짐"); see("배터리 건강"); ui { Ui.openTool("tesla:2") }; see("셀 전압 96개"); tap("타이어·브레이크"); see("뒤 오른쪽 공기압")
+            home(); tap("고장코드 검색"); until("경고 듣기", 120_000) { AppGraph.lastReport.value != null && !ScanRunner.state.value.busy }; see("배터리 제어기"); assertTrue("테슬라에 소거 단추가 있어요", !has("전체 소거")); tap("고장코드"); tapHas("BMS_a064"); see("고치면 저절로 사라져요"); if (inst.targetContext.resources.configuration.screenWidthDp < 840) back()
+            home(); ui { DiagRunner.reset() }; tap("AI 진단"); see("충전이 안 돼요"); assertTrue("전기차에 엔진 증상이 나와요", !has("스타터가 안 돌아요")); tap("방금 검색한 결과로"); until("테슬라 진단", 60_000, { DiagRunner.state.value.error }) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; see("고전압 배터리")
+            ui { DiagRunner.ask("타이어 공기압 얼마야?") }; until("묻고 답하기", 60_000, { DiagRunner.state.value.chat.lastOrNull()?.text }) { DiagRunner.state.value.aiBusy == null && DiagRunner.state.value.chat.lastOrNull()?.let { !it.mine && it.read?.rows.orEmpty().any { r -> "뒤 오른쪽" in r.name } } == true }
+            tool("obd"); see("테슬라에서는 쓰지 않는 기능이에요"); key("테슬라 화면"); see("블루투스 연결"); tap("블루투스 연결"); until("블루투스", 20_000, { t.value.keyError }) { t.value.key == TeslaRunner.Key.NEED }; tap("열쇠 등록"); see("지금 카드 키를 대 주세요"); until("열쇠 등록", 30_000, { t.value.keyError }) { t.value.key == TeslaRunner.Key.ON && t.value.keyAt > 0 }; see("주행가능거리")
+            listOf("battery", "trip", "actuator", "special", "signals:0", "ecuinfo", "nvh", "recall", "history:0", "history:2", "vehicles", "manualweb:0").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+            assertEquals("차에 무언가를 보냈어요", 0, (AppGraph.demoCar as dev.semanti.scan.core.sim.FakeTesla).sent)
+        } finally {
+            AppGraph.lastReport.value = null; ui { AppGraph.applyVehicle(car) }; until("다른 차로 돌아오기", 90_000) { AppGraph.conn.value.let { it.connected && it.busy == null } && AppGraph.elm?.listenOnly == false }; assertFalse(TeslaRunner.state.value.wired)
+            home(); see("OBD-II"); assertTrue("앞 테슬라의 칩이 남아 있어요", !has("테슬라 연결")); scanned()
+        }
+    }
+
     /** 키를 끈 채 꽂은 승용차: '고장코드 없음'이라고 하지 않고 까닭을 말해 주며, 키를 켜면 다시 연결하지 않아도 이어져요 */
     @Test fun t02_keyOff() {
         AppGraph.demoKeyOff = true; AppGraph.lastReport.value = null
@@ -391,10 +413,10 @@ class WalkTest : Hand() {
     /** 모든 칸을 한 번씩 열어 봐요: 하나라도 열다가 꺼지면 여기서 걸려요 */
     @Test fun h01_openEverything() {
         scanned()
-        listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
+        listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "tesla:0", "tesla:1", "tesla:2", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1", "utility:2", "utility:3", "history:0", "history:1", "history:2", "repair", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
         d.pressBack(); assertTrue(d.hasObject(By.pkg(pkg)))
         // 끊긴 상태에서도 열리는지
-        AppGraph.disconnect(); listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "ecuinfo", "truck").forEach { tool(it); assertTrue("끊긴 채 $it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }; ui { Ui.openLive() }; Thread.sleep(1500); ui { Ui.openAi() }; Thread.sleep(500)
+        AppGraph.disconnect(); listOf("obd", "trip", "battery", "nvh", "actuator", "special", "signals:0", "ecuinfo", "truck", "tesla").forEach { tool(it); assertTrue("끊긴 채 $it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }; ui { Ui.openLive() }; Thread.sleep(1500); ui { Ui.openAi() }; Thread.sleep(500)
     }
 
     /** 목록을 밀어 봐도 멈추지 않는지 */

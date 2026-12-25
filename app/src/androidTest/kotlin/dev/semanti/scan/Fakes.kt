@@ -31,6 +31,17 @@ class FakeWifiDongle(at: Int = 0) : AutoCloseable {
     override fun close() { drop(); runCatching { srv.close() } }
 }
 
+/** 가상 테슬라의 열쇠 쪽. 컴퓨터의 bt_dongle.py 가 블루투스로 받은 것을 그대로 넘겨줘요 */
+class FakeTeslaRadio(at: Int, val car: dev.semanti.scan.core.sim.FakeTeslaKey) : AutoCloseable {
+    private val srv = ServerSocket(at, 4, HOME); @Volatile private var now: Socket? = null; @Volatile var links = 0
+    init { thread(isDaemon = true) { while (!srv.isClosed) { val s = runCatching { srv.accept() }.getOrNull() ?: break; now = s; links++; s.tcpNoDelay = true
+        thread(isDaemon = true) { val o = s.getOutputStream(); while (!s.isClosed) { val m = car.receive(100) ?: continue; if (runCatching { o.write(dev.semanti.scan.core.tesla.TeslaFrames.wrap(m)); o.flush() }.isFailure) break } }
+        thread(isDaemon = true) { val i = DataInputStream(s.getInputStream()); runCatching { while (true) { val b = ByteArray(i.readUnsignedShort()); i.readFully(b); car.send(b) } }; runCatching { s.close() } } } } }
+    /** 차에서 멀어진 것처럼 */
+    fun drop() { runCatching { now?.close() } }
+    override fun close() { drop(); runCatching { srv.close() } }
+}
+
 /** OpenAI 방식 AI 서버. answer 는 받은 요청을 보고 (상태, 본문)을 돌려줘요 */
 class FakeAiServer(private val answer: (Map<String, Any?>) -> Pair<Int, String>) : AutoCloseable {
     private val srv = ServerSocket(0, 8, HOME); val port = srv.localPort; val asked = CopyOnWriteArrayList<Map<String, Any?>>(); private val open = CopyOnWriteArrayList<Socket>()

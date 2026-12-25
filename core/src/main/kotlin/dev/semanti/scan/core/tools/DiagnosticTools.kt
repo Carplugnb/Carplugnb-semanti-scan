@@ -59,6 +59,8 @@ interface VehicleHost {
     val vin: String? get() = null
     /** 앱의 고장코드 검색: 고른 제조사와 지난번에 찾아 둔 제어기를 쓰고, 화면과 기록에도 남아요. 앱이 아니면 null — 그러면 도구가 스스로 훑어요 */
     fun scan(quick: Boolean, deep: Boolean): dev.semanti.scan.core.obd.ScanReport? = null
+    /** 테슬라에서 읽은 것(배터리·센서·경고·판정). 테슬라가 아니거나 앱이 아니면 null. fresh 면 지금 다시 들어요 */
+    fun tesla(fresh: Boolean): Map<String, Any?>? = null
     /** 사용자 PID */
     fun customPids(): List<dev.semanti.scan.core.obd.CustomPid> = emptyList()
     /** 불러온 특수 기능 정의 */
@@ -242,6 +244,12 @@ object DiagnosticTools {
             mapOf("ecu" to a.str("ecu"), "code" to code, "description" to dev.semanti.scan.core.obd.DtcText.describe(code),
                 "snapshot" to dev.semanti.scan.core.uds.UdsExtras.snapshot(uds(), a.str("ecu")!!, code, ftb),
                 "extended" to dev.semanti.scan.core.uds.UdsExtras.extended(uds(), a.str("ecu")!!, code, ftb)) })
+
+        reg.add(ToolSpec("tesla_read", "테슬라 읽기",
+            "Tesla only. Teslas do not answer OBD-II, so full_scan reads warning numbers here and every other OBD/UDS tool is refused. Returns everything the app has heard so far, read-only: battery (cell spread, health, isolation, contactors), charging, 12V/16V system, cooling, motors, tyres, doors; the app's findings with thresholds already applied; and active alerts with their public numbers (BMS_a035). " +
+                "Values come from the published Bluetooth key protocol and/or from listening on an adapter cable. fresh=true listens again (up to a minute). Never suggest touching orange high-voltage wiring; send that work to trained staff.",
+            Schema.obj("fresh" to Schema.bool("Listen again now instead of using what was already heard (default false)"))) { a ->
+            host.tesla(a.bool("fresh") == true) ?: mapOf("note" to "The selected vehicle is not a Tesla, or nothing has been read yet. Ask the user to pick the car and open the Tesla screen to connect.") })
 
         reg.add(ToolSpec("j1939_scan", "대형 상용차 스캔 (J1939)",
             "Raw SAE J1939 view of a heavy truck/bus. NOT the first step: when a 24 V commercial vehicle is selected (or the adapter reads over 16 V) the app already finds its protocol by itself, and full_scan, sensor_diagnose, data_capture, clear tools and diagnose all work on it like on a car (codes look like 'SPN 3251 FMI 0'). Use this for lamps, component IDs or every broadcasting module. If the user has not connected yet, warn in Korean: heavy vehicles are 24 V and a 12 V-only adapter can be destroyed — use a 24 V-rated adapter or a 24→12 V OBD converter. Listens to broadcasts and returns active faults (DM1: SPN + FMI + occurrence count with lamp status), previous faults (DM2), VIN, component IDs, responding modules and key values (rpm, coolant, oil pressure, battery, boost, fuel, DEF level, engine hours). Restores normal OBD mode afterwards. Use this when normal OBD scans find nothing on a commercial vehicle.",

@@ -10,5 +10,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="models" />
+        <!-- 테슬라 열쇠는 이 기기의 보안 저장소로 잠가 둬서 옮겨도 못 열어요 -->
+        <exclude domain="file" path="tesla" />
     </device-transfer>
 </data-extraction-rules>

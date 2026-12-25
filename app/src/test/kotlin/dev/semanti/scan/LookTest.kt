@@ -88,7 +88,7 @@ class LookTest {
             val texts = LinkedHashMap<String, TextLayoutResult>(); textProbe = { s, r -> texts[s] = r }
             val c = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("shot", l[0][2])).setup(); spin(7000)
             l.forEach { a -> val name = a[0]; val shot = a[2]; val b0 = a.getOrNull(4)?.let { dev.semanti.scan.core.vehicle.Brand.valueOf(it) }
-                if ("truck:" !in shot) { AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름") }   // "truck:화면" 은 데모 24V 상용차 그대로
+                if ("truck:" !in shot && "tesla:" !in shot) { AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름") }   // "truck:화면" 은 데모 24V 상용차 그대로
                 if (shot.endsWith("#select")) { c.newIntent(Intent().putExtra("shot", "home")); spin(400) }   // 앞에서 고르던 창을 닫고 처음부터
                 c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
                 if (bars.first > 0) insets(v)
