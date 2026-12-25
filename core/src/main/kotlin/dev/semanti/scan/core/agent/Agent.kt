@@ -186,7 +186,7 @@ class AgentLoop(private val backend: ChatBackend, private val tools: ToolRegistr
             ${dev.semanti.scan.core.diag.Limits.AI}
             When you settle on a cause, call record_diagnosis once with the codes, a short summary and ranked likely causes.
             For noise, shake or vibration complaints call guided_capture with the matching situation (start, idle, rev, drive, brake, steering):
-            the tablet shows the user where to put it and what to do, then records sound, vibration and RPM together. Base the answer on its numbers.
+            the tablet shows the user where to put it and what to do, then records sound, vibration and RPM together. Base the answer on sound.verdict.findings and its numbers.
         """.trimIndent()
     }
 }

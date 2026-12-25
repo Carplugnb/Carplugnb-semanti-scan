@@ -76,7 +76,7 @@ radclog | 냉각 | 기계 | 라디에이터 막힘(안·밖) | 핀 사이 먼지
 fan | 냉각 | 부품 | 냉각팬·릴레이 불량 | 에어컨을 켜면 팬이 도는지, 전원을 직접 주면 도는지 봐요
 ect | 냉각 | 센서 | 냉각수온 센서 불량 | 냉간에서 외기 온도와 비슷한 값이 나오는지 봐요
 batt | 충전·시동 | 소모 | 배터리 노화·방전 | 충전한 뒤 시험기로 CCA 를 재요. 4~5년이 넘었으면 먼저 의심해요
-alt | 충전·시동 | 부품 | 발전기 불량(레귤레이터·다이오드) | 전기를 많이 켠 상태에서 B 단자 전압을 재요
+alt | 충전·시동 | 부품 | 발전기 불량(레귤레이터·다이오드·베어링) | 전기를 많이 켠 상태에서 B 단자 전압을 재요. 소리가 나면 벨트를 벗기고 손으로 돌려 봐요
 belt | 충전·시동 | 소모 | 구동 벨트 미끄러짐·장력 부족 | 갈라짐·번들거림과 텐셔너 위치를 봐요
 ground | 충전·시동 | 배선 | 배터리 단자·접지 접촉 불량 | 단자를 조이고 닦은 뒤, 크랭킹 때 접지 전압 강하가 0.2V 아래인지 재요
 starter | 충전·시동 | 부품 | 스타터 모터·마그네틱 스위치 | 스타터 단자에 배터리 전압이 오는데도 안 돌면 스타터예요
@@ -237,7 +237,7 @@ thermc | 서모스탯을 바꾸고 냉각수 공기를 빼요. 크게 과열됐�
 coolow | 새는 곳을 고치고 규격 냉각수로 채워 공기를 빼요 | 식은 뒤 양을 며칠 지켜봐요
 wpump | 펌프와 개스킷을 바꾸고 같이 물린 벨트도 봐요 | 누수·소리와 공회전 히터를 확인해요
 radclog | 겉은 씻고, 속이 막혔으면 라디에이터를 바꿔요 | 정체나 오르막에서 온도를 봐요
-fan | 모터·릴레이·퓨즈·제어 모듈 가운데 죽은 것을 바꿔요 | 에어컨을 켜고 팬이 단계대로 도는지 봐요
+fan | 모터·릴레이·퓨즈·제어 모듈 가운데 죽은 것을 바꿔요. 소리만 나면 날개에 닿는 것을 빼고, 축이 흔들리면 모터를 바꿔요 | 에어컨을 켜고 팬이 단계대로 도는지 봐요
 ect | 센서를 바꾸고 흘린 냉각수를 채워요 | 식은 상태 값이 외기 온도와 비슷한지 봐요
 batt | 용량·CCA·종류(AGM 등)가 같은 배터리로 바꿔요. 배터리 센서가 있는 차는 등록이나 안정화를 해요 | 크랭킹 전압과 하룻밤 뒤 전압을 재요
 alt | 발전기를 바꾸고 벨트와 텐셔너를 같이 봐요. 방전된 배터리는 먼저 충전해요 | 전기를 많이 켜고 충전 전압이 유지되는지 재요
@@ -948,11 +948,11 @@ bfluid 2.6 pad 1.8 caliper 1.2 mbc 1 booster 0.8 absecu 0.4
 @s_highshake | 고속에서 떨려요 | 고속 떨,달릴 때 떨,핸들 떨,주행 중 떨,100km,고속+떨,달릴+떨,주행+떨,핸들+떨,시속+떨 | 모두 | 일정 속도에서 핸들이나 차체가 떨려요
 balance 3 tire 2 hub 1 cvj 1 rotor 0.5 prop 0.8 link 0.5
 @s_drivenoise | 달릴 때 소리가 나요 | 주행 소음,웅웅,우웅,바퀴 소리,하체 소리,로드 노이즈,달릴+소리,주행+소리,바퀴+소리,속도+소리 | 모두 | 속도에 따라 소리가 커져요
-hub 2.4 tire 2.2 cvj 1 rotor 0.4 prop 0.7 exhang 0.4
+hub 2.4 tire 2.2 cvj 1 rotor 0.4 prop 0.7 exhang 0.4 pad 0.3
 @s_bump | 요철에서 소리가 나요 | 덜컹,방지턱,요철,덜그럭,찌그덕,삐걱,뚜둑,턱+소리,핸들+소리,요철+소리,방지턱+소리 | 모두 | 턱을 넘거나 핸들을 돌릴 때 소리가 나요
 link 2.8 strut 1.8 mdpsm 0.9 cvj 0.7 exhang 0.6 mount 0.6
 @s_enginenoise | 엔진룸에서 소리가 나요 | 엔진 소리,엔진 소음,딱딱,따다다,벨트 소리,찌르르,드르륵,끼이익,엔진+소리,엔진룸+소리,벨트+소리,보닛+소리 | 모두 | 회전수에 따라 소리가 변해요
-pulley 2 belt 1.8 lifter 1.4 chain 1.2 oil 1.2 bearing 0.8 exleak 1 wpump 0.6 mount 0.4
+pulley 2 belt 1.8 lifter 1.4 chain 1.2 oil 1.2 bearing 0.8 exleak 1 wpump 0.6 mount 0.4 alt 0.6 vleak 0.4 fan 0.35 lpump 0.25
 @s_pull | 한쪽으로 쏠려요 | 놓으면+오른쪽,놓으면+왼쪽,쏠림,쏠려,한쪽으로,직진,한쪽+쏠,핸들+쏠 | 모두 | 손을 살짝 놓으면 한쪽으로 가요
 tire 2.2 align 2.2 caliper 1.4 hub 0.4 link 0.6 sas 0.3
 @s_ac | 에어컨이 안 시원해요 | 에어컨,안 시원,찬바람,미지근,에어컨+안,에어컨+미지근,에어컨+약 | 모두 | 켜도 시원한 바람이 안 나와요
@@ -967,6 +967,20 @@ evcold 2 hvcell 1.6 tire 1.4 caliper 0.8 align 0.4
 hvcool 1.8 hvcell 1.8 inverter 1 drvmotor 0.6 caliper 0.4
 
 [말]
+크랭크 두 바퀴에 한 번 | 소리 분석: 두 바퀴에 한 번 딱딱거려요(밸브나 한 기통) | alt:-1.6 vleak:-1.2 fan:-1.4 lpump:-1.4 lifter:2.4 oil:0.8 inj:0.6 exleak:0.6 chain:-0.6 pulley:-1.6 belt:-1.8 bearing:-0.8 wpump:-1.4 mount:-1
+일정하게 딱딱거려요 | 소리 분석: 일정한 박자로 딱딱거려요 | alt:-0.8 vleak:-1 fan:-1 lpump:-1 lifter:1 bearing:1 oil:0.8 inj:0.4 exleak:-0.6 mount:-0.6
+크랭크 한 바퀴에 한 번 | 소리 분석: 한 바퀴에 한 번 나요(크랭크 쪽) | alt:-1.4 vleak:-1.2 fan:-1.4 lpump:-1.4 bearing:2 oil:0.8 lifter:-1.4 belt:-1.2 pulley:0.4 wpump:-1 mount:-0.6
+벨트나 풀리의 끼익 | 소리 분석: 벨트나 풀리의 끼익 소리예요 | vleak:-1 fan:-1 lpump:-1 belt:1.8 pulley:1.8 wpump:0.6 lifter:-1.6 bearing:-1.4 chain:-0.8 exleak:-1 oil:-0.8 mount:-1
+바람 새는 소리가 커요 | 소리 분석: 쉭 하고 새는 소리가 커요 | alt:-1 fan:-0.6 lpump:-1 exleak:2 vleak:2 boostleak:1 belt:-1 pulley:-1 lifter:-1 bearing:-1 mount:-0.6
+회전수를 따라 높아지는 음 | 소리 분석: 회전수를 따라 높아지는 음이에요 | pulley:1.6 alt:1.8 fan:-1.6 lpump:-1.6 vleak:-1 wpump:0.8 belt:0.4 chain:0.4 lifter:-1 exleak:-0.8 bearing:-0.4 mount:-0.8
+회전수와 상관없이 그대로인 음 | 소리 분석: 회전수와 상관없는 음이에요 | fan:2.4 lpump:2.2 alt:-1.8 vleak:-0.6 pulley:-1.6 belt:-1.6 wpump:-1.4 chain:-1.4 lifter:-1.4 bearing:-1.4 oil:-1.4 exleak:-0.6
+스타터 스위치가 1초에 | 소리 분석: 스타터 스위치가 붙었다 떨어져요 | batt:2.4 ground:1.4 starter:0.5 startckt:-2 immo:-2 inhib:-2 bsw:-2
+폭발 소리가 고르지 않아요 | 소리 분석: 폭발 소리가 고르지 않아요 | coil:0.6 plug:0.6 inj:0.5 mount:-0.4
+부딪는 소리가 | 소리 분석: 툭툭 부딪는 소리가 나요 | strut:1.4 mdpsm:0.8 caliper:2 pad:-0.6 rotor:-0.6 cvj:0.8 exhang:0.4 prop:0.4 link:-0.2 tire:-1 hub:-0.8
+제동할 때 끼익 | 소리 분석: 제동할 때 끼익 소리가 나요 | pad:1.2 rotor:0.4 hub:-1.2
+핸들을 돌릴 때 끼익 | 소리 분석: 핸들을 돌릴 때 끼익 소리가 나요 | strut:1 mdpsm:0.8 link:-0.4 exhang:-1
+달릴 때 높은 음 | 소리 분석: 달릴 때 높은 음이 나요 | pad:2.2 rotor:1.4 hub:-0.4 tire:-1.2 prop:-0.8 cvj:-0.6 exhang:-0.6
+바퀴와 같은 박자 | 소리 분석: 바퀴 한 바퀴에 한 번 나요 | tire:1.8 cvj:0.8 rotor:0.8 hub:-0.4 prop:-0.8 exhang:-1.4
 비 오,비오,비가,습한,습할,세차,물웅덩이 | 비·물과 이어져요 — 점화·배선 습기를 먼저 봐요 | coil:0.8 coilw:0.8 plugoil:0.2 _wire:0.6 belt:0.6 can:0.3 vleak:-0.3
 아침,첫 시동,첫시동,식었을,냉간,추운,추울,겨울,밤새,하룻밤 | 식었을 때 심해요 | injleak:0.6 glow:0.9 glowr:0.5 hgasket:0.3 ect:0.3 batt:0.5 lifter:0.6 chain:0.4 mount:0.2 fair:0.4 lpump:0.2 cranksens:-0.6
 뜨거우면,열받,열 받,한참 달,오래 달,오래 타,한참 타,더울 때,데워지면 | 데워진 뒤에 심해요 | cranksens:0.9 lpump:0.5 coil:0.4 fan:0.4 etc:0.2 glow:-1 injleak:-0.4 lifter:-0.4
@@ -1054,6 +1068,12 @@ hose_warm | 라디에이터 호스 온도 | 1 | thermo,overheat,s_overheat,s_fue
 > 처음부터 같이 미지근해져요 | thermo:3.2 thermc:-2
 > 엔진은 뜨거운데 호스가 차가워요 | thermc:2.2 thermo:-2 wpump:1
 > 한참 뒤에 갑자기 뜨거워져요(정상) | thermo:-2.6 thermc:-2.4 ect:0.6
+fan_noise | 냉각팬이 돌 때와 멈출 때 견주기 | 1 | s_enginenoise | - | 보닛을 열고 에어컨을 켰다 꺼요. 냉각팬이 돌 때와 멈출 때 소리를 견줘요. 손과 옷을 멀리 두세요
+> 냉각팬이 돌 때만 나요 | fan:3.8 lpump:-1.6 pulley:-1 alt:-1 belt:-0.6
+> 냉각팬과 상관없이 나요 | fan:-3
+pump_near | 뒷좌석에서 들어 보기 | 1 | s_enginenoise | - | 시동을 건 채 뒷좌석 바닥 쪽에 귀를 가까이 대고 들어요
+> 거기서 제일 크게 나요 | lpump:3.6 fan:-1.6 pulley:-1.6 belt:-1.6 alt:-1.6
+> 거기서는 안 커요 | lpump:-2.6
 fan_run | 에어컨 켜서 팬 확인 | 1 | overheat,fan,s_overheat,s_ac,thermo,oiltemp | - | 공회전에서 에어컨을 켜고 냉각팬이 도는지 봐요. 손과 옷을 멀리 두세요
 > 안 돌거나 약하게 돌아요 | fan:3.2 _power:1 _wire:0.6
 > 잘 돌아요 | fan:-2.8
@@ -1164,16 +1184,16 @@ shake_when | 떨림이 심해지는 때 | 1 | s_highshake | - even | 언제 제�
 > 가속할 때만 | cvj:2 mount:0.8 prop:1.4 balance:-1
 > 속도에 상관없이 계속 | tire:1.6 hub:1 link:1 balance:-1.4
 tire_swap | 타이어 앞뒤 바꾸기 | 2 | s_highshake,s_drivenoise,s_pull | - even | 앞뒤 타이어를 바꿔 달고 같은 길을 달려 봐요
-> 증상이 따라 옮겨 가요 | tire:3 hub:-1.4 align:-1.6
-> 그대로예요 | tire:-2.2 hub:0.8 align:0.8 cvj:0.8 rotor:0.8 prop:0.8 link:0.8 exhang:0.8 caliper:0.8 sas:0.8 balance:-0.4
+> 증상이 따라 옮겨 가요 | tire:3 hub:-1.4 pad:-1.4 align:-1.6
+> 그대로예요 | tire:-2.2 hub:0.8 align:0.8 cvj:0.8 rotor:0.8 pad:0.8 prop:0.8 link:0.8 exhang:0.8 caliper:0.8 sas:0.8 balance:-0.4
 turn_noise | 핸들을 돌릴 때 소리 변화 | 1 | s_drivenoise,s_bump,s_highshake | - even | 안전한 곳에서 천천히 좌우로 틀며 소리를 들어요
 > 한쪽으로 돌 때 웅 소리가 커져요 | hub:2.8
 > 끝까지 꺾고 출발하면 딱딱거려요 | cvj:3.2
 > 제자리에서 돌릴 때 뚜둑거려요 | strut:2.4 mdpsm:1
-> 변화가 없어요 | hub:-1.2 cvj:-1.4 tire:0.6 rotor:0.6 prop:0.8 exhang:0.8 link:0.5 balance:0.6 mount:0.6
+> 변화가 없어요 | hub:-1.2 cvj:-1.4 tire:0.6 rotor:0.6 pad:0.6 prop:0.8 exhang:0.8 link:0.5 balance:0.6 mount:0.6
 rev_noise | 서서 회전수만 올려 보기 | 1 | s_enginenoise,s_drivenoise | - even | P 단에서 회전수를 천천히 올려요
-> 서 있어도 똑같이 나요 | pulley:0.8 belt:0.8 exhang:1 lifter:0.8 chain:0.8 oil:0.8 bearing:0.8 exleak:0.8 wpump:0.8 mount:0.6 hub:-3 tire:-3 cvj:-2.4 rotor:-3 prop:-3
-> 서 있을 땐 안 나요 | hub:0.8 tire:0.8 cvj:0.8 rotor:0.8 prop:0.8 pulley:-2.4 belt:-2.4 lifter:-2.4 chain:-2.4 bearing:-2 exleak:-2 wpump:-2.4
+> 서 있어도 똑같이 나요 | alt:0.8 vleak:0.8 fan:0.8 lpump:0.8 pulley:0.8 belt:0.8 exhang:1 lifter:0.8 chain:0.8 oil:0.8 bearing:0.8 exleak:0.8 wpump:0.8 mount:0.6 hub:-3 tire:-3 cvj:-2.4 rotor:-3 pad:-3 prop:-3
+> 서 있을 땐 안 나요 | hub:0.8 tire:0.8 cvj:0.8 rotor:0.8 pad:0.8 prop:0.8 alt:-2.4 vleak:-2 fan:-1.6 lpump:-1.2 pulley:-2.4 belt:-2.4 lifter:-2.4 chain:-2.4 bearing:-2 exleak:-2 wpump:-2.4
 belt_spray | 벨트에 물 뿌려 보기 | 1 | s_enginenoise | - | 소리가 날 때 벨트 안쪽에 물을 조금 뿌려요. 손과 옷이 말려 들지 않게 떨어져서 하세요
 > 소리가 잠깐 바뀌거나 사라져요 | belt:2.8 pulley:0.4
 > 그대로예요 | belt:-1.8 pulley:0.8
@@ -1181,10 +1201,12 @@ noise_kind | 어떤 소리인가요? | 1 | s_enginenoise | - even | 가장 비�
 > 아래쪽에서 무겁게 쿵쿵·딱딱 | bearing:2.8 oil:0.6
 > 위쪽에서 가볍게 따다다 | lifter:2 oil:0.8 exleak:0.5
 > 앞쪽에서 끼이익·삐이 | belt:2 pulley:1.2
-> 앞쪽에서 드르륵·그르륵 | pulley:2 wpump:1.2 chain:1
-> 치익치익 바람 새는 소리 | exleak:2.6
+> 앞쪽에서 드르륵·그르륵 | pulley:2 wpump:1.2 alt:1.2 chain:1
+> 엔진이 빨라지면 높아지는 윙 소리 | alt:2 pulley:1.4 wpump:0.8
+> 엔진과 상관없이 늘 같은 윙 소리 | fan:2.6 lpump:2.2
+> 치익치익 바람 새는 소리 | exleak:2.6 vleak:2
 > 차 전체가 웅웅 울려요 | mount:2.2 exleak:0.4
-pad_look | 패드·디스크 눈으로 보기 | 1 | s_brakenoise,s_brakesoft,s_brakeshake,bflevel | - | 휠 사이로 패드 두께와 디스크 홈·녹을 봐요
+pad_look | 패드·디스크 눈으로 보기 | 1 | s_brakenoise,s_drivenoise,s_brakesoft,s_brakeshake,bflevel | - | 휠 사이로 패드 두께와 디스크 홈·녹을 봐요
 > 패드가 3mm 아래예요 | pad:3
 > 디스크에 깊은 홈이나 파란 얼룩이 있어요 | rotor:2 caliper:1
 > 둘 다 괜찮아요 | pad:-2.4 rotor:-0.6
@@ -1366,13 +1388,17 @@ stetho | 청진기로 소리 자리 찾기 | 1 | s_enginenoise | - even | 긴 �
 > 앞쪽 체인 커버 | chain:3.2 pulley:-1.4 belt:-1.4
 > 워터펌프 | wpump:3.6
 > 벨트 텐셔너·풀리 | pulley:2.2 belt:1.6 chain:-1.4
+> 발전기 | alt:3.6 pulley:-0.8 belt:-0.6
 > 위쪽 로커커버 | lifter:2.2 oil:1.4
 > 아래쪽 오일팬·블록 | bearing:2.2 oil:1
 > 배기 매니폴드 이음부 | exleak:3.4
+> 흡기 호스·매니폴드 | vleak:3.6 exleak:-1
+> 냉각팬 | fan:3.6
+> 뒷좌석 밑(연료탱크) | lpump:3.6
 > 엔진룸보다 차 안으로 울려요 | mount:3.2 exhang:1
 belt_off | 벨트를 빼고 잠깐 돌려 보기 | 2 | s_enginenoise | - | 시동을 끄고 보기류 벨트를 뺀 뒤 30초 안으로만 돌려 봐요
-> 소리가 없어져요 | pulley:1.6 belt:1.2 wpump:1 chain:-2.8 lifter:-2.8 bearing:-2.8 exleak:-2.8 oil:-2.4
-> 그대로 나요 | pulley:-3 belt:-3 wpump:-1.4 chain:0.6 lifter:0.6
+> 소리가 없어져요 | pulley:1.6 belt:1.2 alt:1.2 wpump:1 vleak:-2.4 fan:-1.6 chain:-2.8 lifter:-2.8 bearing:-2.8 exleak:-2.8 oil:-2.4
+> 그대로 나요 | pulley:-3 belt:-3 alt:-3 wpump:-1.4 chain:0.6 lifter:0.6
 thermo_boil | 서모스탯을 떼어 끓는 물에 넣어 보기 | 3 | thermo,overheat,s_overheat,s_fuel,ect | - | 식은 뒤 떼어 물에 담그고 데워요. 표시 온도(82~88℃ 안팎)에서 열리기 시작해야 해요
 > 열린 채거나 너무 일찍 열려요 | thermo:4 thermc:-2
 > 끓어도 안 열려요 | thermc:4 thermo:-2
@@ -1583,9 +1609,10 @@ tick_start | 첫 시동 때 위쪽 따다다 소리 | 1 | s_startshake,s_enginen
 > 몇 초 나다가 없어져요 | lifter:2.4 oil:1.4 chain:0.6
 > 안 나요 | lifter:-1.6
 pulley_spin | 벨트를 빼고 풀리를 손으로 돌려 보기 | 2 | s_enginenoise,hsgbelt | - | 시동을 끄고 벨트를 뺀 뒤 텐셔너와 아이들 풀리, 발전기, 워터펌프를 하나씩 돌려 봐요
-> 텐셔너나 풀리가 거칠거나 흔들려요 | pulley:3.8 wpump:-1
-> 워터펌프가 거칠거나 흔들려요 | wpump:3.8 pulley:-1
->* 모두 부드러워요 | pulley:-3 wpump:-2.6 belt:0.6
+> 텐셔너나 풀리가 거칠거나 흔들려요 | pulley:3.8 wpump:-1 alt:-1
+> 발전기가 거칠거나 흔들려요 | alt:3.8 pulley:-1 wpump:-1
+> 워터펌프가 거칠거나 흔들려요 | wpump:3.8 pulley:-1 alt:-1
+>* 모두 부드러워요 | pulley:-3 wpump:-2.6 alt:-2.6 belt:0.6
 mount_look | 엔진·변속기 마운트 직접 보기 | 2 | s_startshake,s_idleshake,s_shift,s_bump,s_enginenoise | - | 잭으로 엔진 무게를 살짝 받치고 마운트 고무의 찢어짐, 처짐, 오일 샘을 봐요
 > 찢어졌거나 주저앉았어요 | mount:3.8
 > 멀쩡해요 | mount:-3
@@ -1801,14 +1828,44 @@ dpf_2500 | 회전수를 올려 DPF 차압 보기 | 1 | dpf,dpfs,s_lowpower,s_fue
 sensor_again | 센서 다시 재기(10초) | 1 | thermo,ect,lean,rich,s_idleshake,s_fuel,raillowd | - special=resample | 공회전으로 두면 앱이 센서를 다시 재고 근거를 새로 계산해요
 > done = 새 값으로 다시 계산했어요 |
 listen_start | 시동 소리·떨림 녹음 | 1 | s_startshake,s_hardstart,s_nocrank | - special=capture:start | 기기를 안내된 곳에 두고, 앱이 말할 때 시동을 걸면 소리·떨림·회전수를 같이 재요
+> chatter = 따다다닥, 스타터 스위치가 붙었다 떨어져요 | batt:2.4 ground:1.4 starter:0.5 startckt:-2 immo:-2 inhib:-2 bsw:-2
 > long = 크랭킹이 길어요 | batt:0.8 lpump:0.8 injleak:0.6 glow:0.8 fair:0.5 mount:-0.6
 > swing = 걸린 뒤 회전수가 출렁여요 | plug:0.8 coil:0.7 inj:0.7 injleak:0.7 thr:0.5 mount:-0.8
 > body = 회전수는 고른데 떨림만 커요 | mount:2.4 coil:-0.8 plug:-0.8 inj:-0.8
 > ok = 회전수·떨림이 모두 괜찮아요 | mount:-1 plug:-0.6 coil:-0.6
-listen_idle | 공회전 소리·떨림 녹음 | 1 | s_idleshake,s_enginenoise,misfire | - special=capture:idle | 기기를 안내된 곳에 두면 공회전 소리·떨림을 회전수에 맞춰 분석해요
+listen_engine | 엔진룸 소리를 녹음해서 가려내기 | 1 | s_enginenoise | - special=capture:idle even | 시동을 건 채 소리 나는 쪽 가까이에 기기를 두면, 소리의 박자와 높이로 어느 쪽 소리인지 가려요
+> tick = 두 바퀴에 한 번 딱딱거려요(밸브나 한 기통) | lifter:2.4 oil:0.8 inj:0.6 exleak:0.6 chain:-0.6 pulley:-1.6 belt:-1.8 bearing:-0.8 wpump:-1.4 mount:-1 alt:-1.6 vleak:-1.2 fan:-1.4 lpump:-1.4
+> knock = 한 바퀴에 한 번 나는 소리예요(크랭크 쪽) | bearing:2 oil:0.8 lifter:-1.4 belt:-1.2 pulley:0.4 wpump:-1 mount:-0.6 alt:-1.4 vleak:-1.2 fan:-1.4 lpump:-1.4
+> squeal = 높은 끼익 소리가 커요(벨트나 풀리) | belt:1.8 pulley:1.8 wpump:0.6 lifter:-1.6 bearing:-1.4 chain:-0.8 exleak:-1 oil:-0.8 mount:-1 vleak:-1 fan:-1 lpump:-1
+> hiss = 쉭 하고 새는 소리가 커요 | exleak:2 vleak:2 belt:-1 pulley:-1 alt:-1 lifter:-1 bearing:-1 mount:-0.6 fan:-0.6 lpump:-1
+> beat = 일정한 박자로 딱딱거려요(어느 축인지는 몰라요) | lifter:1 bearing:1 oil:0.8 exleak:-0.6 mount:-0.6 alt:-0.8 vleak:-1 fan:-1 lpump:-1
+> ok = 튀는 소리를 못 찾았어요 |
+listen_idle | 공회전 소리·떨림 녹음 | 1 | s_idleshake,misfire | - special=capture:idle | 기기를 안내된 곳에 두면 공회전 소리·떨림을 회전수에 맞춰 분석해요
+> tick = 두 바퀴에 한 번 딱딱거려요(밸브나 한 기통) | inj:0.8 comp:0.6 mount:-0.6
+> rough = 폭발 소리가 고르지 않아요 | coil:0.6 plug:0.6 inj:0.5 mount:-0.4
 > half = 실화 떨림(0.5차)이 보여요 | coil:1.2 plug:1.2 inj:0.8 comp:0.6 mount:-0.8
 > firing = 폭발 떨림만 크게 전달돼요 | mount:2.2 coil:-0.8 plug:-0.8
-> ok = 특별한 떨림이 없어요 | coil:-0.4 plug:-0.4
+> ok = 특별한 소리나 떨림이 없어요 | coil:-0.4 plug:-0.4
+listen_rev | 회전수를 올리며 소리 녹음 | 1 | s_enginenoise | - special=capture:rev | 앱이 말하는 대로 페달을 천천히 밟으면, 소리가 회전수를 따라 높아지는지 들어요
+> whine = 회전수를 따라 높아지는 윙 소리예요 | pulley:1.6 alt:1.8 wpump:0.8 belt:0.4 chain:0.4 lifter:-1 exleak:-0.8 vleak:-1 bearing:-0.4 mount:-0.8 fan:-1.6 lpump:-1.6
+> steady = 회전수와 상관없이 그대로인 소리예요 | fan:2.4 lpump:2.2 alt:-1.8 vleak:-0.6 pulley:-1.6 belt:-1.6 wpump:-1.4 chain:-1.4 lifter:-1.4 bearing:-1.4 oil:-1.4 exleak:-0.6
+> tick = 두 바퀴에 한 번 딱딱거려요(밸브나 한 기통) | lifter:2.2 oil:0.8 exleak:0.6 pulley:-1.4 belt:-1.6 bearing:-0.8 wpump:-1.2 mount:-1 alt:-1.4 vleak:-1.2 fan:-1.4 lpump:-1.4
+> squeal = 높은 끼익 소리가 커요(벨트나 풀리) | belt:1.8 pulley:1.8 wpump:0.6 lifter:-1.6 bearing:-1.4 chain:-0.8 exleak:-1 oil:-0.8 mount:-1 vleak:-1 fan:-1 lpump:-1
+> hiss = 쉭 하고 새는 소리가 커요 | exleak:2 vleak:2 belt:-1 pulley:-1 alt:-1 lifter:-1 bearing:-1 mount:-0.6 fan:-0.6 lpump:-1
+> ok = 회전수를 올려도 튀는 소리가 없어요 |
+listen_drive | 달리며 소리 녹음(동승자가) | 2 | s_drivenoise | - special=capture:drive | 소리가 나는 속도로 달리는 동안 동승자가 녹음해요. 바퀴가 도는 박자와 맞는지 들어요
+> wheel = 바퀴 한 바퀴에 한 번씩 나요 | tire:1.8 cvj:0.8 rotor:0.8 hub:-0.4 prop:-0.8 exhang:-1.4
+> squeal = 높은 끼익 소리가 나요 | pad:2.2 rotor:1.4 hub:-0.4 tire:-1.2 prop:-0.8 cvj:-0.6 exhang:-0.6
+> clunk = 툭툭 부딪는 소리예요 | cvj:1 exhang:1.2 prop:0.4 tire:-1 hub:-0.8
+> ok = 튀는 소리가 없어요 |
+listen_brake | 브레이크를 밟으며 소리 녹음(동승자가) | 2 | s_brakenoise | - special=capture:brake | 천천히 서는 동안 동승자가 녹음해요
+> squeal = 끼익 소리가 나요 | pad:1.2 rotor:0.4 hub:-1.2
+> clunk = 툭 하고 부딪는 소리예요 | caliper:2 pad:-0.6 rotor:-0.6
+> ok = 튀는 소리가 없어요 |
+listen_turn | 핸들을 돌리며 소리 녹음 | 1 | s_bump | - special=capture:steering | 세운 채 핸들을 끝까지 천천히 돌리는 동안 녹음해요
+> clunk = 툭툭 부딪는 소리가 나요 | strut:1.4 mdpsm:1.2 link:-0.2 exhang:-1 mount:-0.6
+> squeal = 끼익 소리가 나요 | strut:1 mdpsm:0.8 link:-0.4 exhang:-1
+> ok = 핸들을 돌려도 소리가 안 나요 | strut:-0.8 mdpsm:-1.4 link:0.6
 koeo_map | 시동 끄고 흡기압·과급압 센서 영점 보기 | 1 | map,boosthigh,boostlow,boostckt,s_lowpower,s_black,airleak | - special=koeo:air | 시동을 끄고 키만 켜 주세요(시동은 걸지 않아요). 멈춘 엔진에서는 흡기압과 과급압이 대기압과 같아야 해요. 앱이 견줘 볼게요
 > off = 대기압과 달라요(센서가 틀려요) | maps:3.4 boosts:3.4
 > ok = 대기압과 맞아요 | maps:-2.8 boosts:-2.8

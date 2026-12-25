@@ -219,7 +219,7 @@ class WalkTest : Hand() {
 
     @Test fun d03_soundAndVibration() {
         freshCar(); tool("nvh:2"); val can = AppGraph.vibration.info()["available"] == true; if (can) { key("8초"); key("15초"); key("진동 재기"); until("진동 재기", 25_000) { has("측정 조건") || has("못") } }
-        tool("nvh:1"); key("4초"); key("8초"); key("녹음"); until("녹음", 30_000) { has("측정 조건") || !has("듣는 중") }
+        tool("nvh:1"); key("8초"); key("12초"); key("녹음"); until("녹음", 30_000) { has("측정 조건") || !has("듣는 중") }
     }
 
     // ── 강제구동 · 부가기능 · 확장 센서 ──
