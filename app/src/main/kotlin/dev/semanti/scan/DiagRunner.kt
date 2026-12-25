@@ -311,6 +311,7 @@ object DiagRunner {
             var route = Router.route(q)
             // 방법을 묻는 말이면 진단을 새로 시작하거나 화면만 열어 주지 않고 수첩으로 답한 뒤, 그 일은 단추로 붙여요
             val next = Router.next(route)?.takeIf { Router.how(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty() && (!easy || it.second.startsWith("diag:") || it.second == "tool:recall") }
+                ?.let { n -> if (easy && n.second.startsWith("diag:")) Plain.default.symptom(n.second.removePrefix("diag:"))?.let { "'${it.title}'부터 점검하기" to n.second } ?: n else n }
             if (next != null || Router.care(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty()) route = null
             val going = if (easy) easyGo(route, q) else go(route, q)
             if (going != null) { reply(going); return@withAi }
