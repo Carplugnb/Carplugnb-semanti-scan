@@ -63,6 +63,10 @@ object TeslaRunner {
     // ── 블루투스 열쇠 ─────────────────────────────────────────────
 
     @Volatile private var pipe: TeslaPipe? = null; @Volatile private var car: TeslaCar? = null; @Volatile private var stopKey = false
+    /** 블루투스로 읽은 차의 차대번호. 케이블에 꽂힌 차가 다른 테슬라면 블루투스를 놓고 그 차의 값도 버려요(두 차의 값이 섞이지 않게) */
+    @Volatile private var keyOf: String? = null
+    private fun onlyThis(vin: String) { val k = keyOf ?: return; if (k == vin) return
+        keyOf = null; dropKey(); near = null; FieldLog.event("테슬라", "케이블의 차가 달라서 블루투스를 놓음"); state.update { it.copy(keyAt = 0, asleep = false, snap = it.snap.copy(values = it.snap.values.filterValues { v -> !v.ble })) } }
     /** 연결 시도마다 다른 번호. 끊거나 새로 붙은 뒤에 늦게 끝난 앞 시도가 상태를 바꾸지 못하게 */
     private val turn = AtomicInteger()
     /** 지금 차의 차대번호(열쇠와 블루투스 이름이 차대번호로 정해져요) */
@@ -94,7 +98,7 @@ object TeslaRunner {
                     TeslaGatt.open(AppGraph.app, near?.takeIf { it.address == mac } ?: AppGraph.app.getSystemService(BluetoothManager::class.java)!!.adapter.getRemoteDevice(mac))
                 }
                 if (turn.get() != me) { p.close(); return@thread }
-                pipe = p; val c = TeslaCar(p, vin, if (demo) demoKey else TeslaKeys.key(vin)); car = c
+                pipe = p; keyOf = vin; val c = TeslaCar(p, vin, if (demo) demoKey else TeslaKeys.key(vin)); car = c
                 val b = TeslaDecode.body(c.body()); merge(b) { copy(asleep = b["asleep"]?.s == "잠듦") }
                 val ok = c.hello(TeslaCar.Domain.SECURITY); keep(vin, ok)
                 FieldLog.event("테슬라", "블루투스 연결 · 열쇠 " + if (ok) "등록됨" else "아직 없음")
@@ -189,7 +193,7 @@ object TeslaRunner {
         } catch (e: Throwable) { if (bus === b) { FieldLog.event("오류", "테슬라 듣기: ${e.message}"); state.update { it.copy(busy = null, frac = null, error = e.message) } } }
     }
     /** 끊거나 다른 차를 고른 뒤에 늦게 온 값은 버려요. 그대로 두면 앞 테슬라가 다시 골라져요 */
-    private fun put(b: TeslaBus) { if (bus !== b) return; val s = b.snap(); state.update { it.copy(busAt = System.currentTimeMillis(), snap = TeslaSnap(s.body, it.snap.values.filterValues { v -> v.ble } + s.values, s.cells, s.flags, s.alerts, s.heard, s.alertsAt)) }
+    private fun put(b: TeslaBus) { if (bus !== b) return; val s = b.snap(); s.s("vin")?.let(::onlyThis); state.update { it.copy(busAt = System.currentTimeMillis(), snap = TeslaSnap(s.body, it.snap.values.filterValues { v -> v.ble } + s.values, s.cells, s.flags, s.alerts, s.heard, s.alertsAt)) }
         s.s("vin")?.let { v -> AppGraph.teslaVin(v) { bus === b } } }
 
     /** 값 한 바퀴 + 경고 한 바퀴 */

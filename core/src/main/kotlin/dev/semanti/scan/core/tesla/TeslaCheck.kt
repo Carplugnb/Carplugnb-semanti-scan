@@ -8,7 +8,11 @@ import dev.semanti.scan.core.obd.SystemResult
 import kotlin.math.abs
 
 /** 값으로 본 판정 한 줄. level 은 경고 번호와 같아요: 0 정상·알림 · 1 점검 · 2 수리 · 3 위험 */
-data class TFind(val level: Int, val title: String, val detail: String, /** 이어지는 고장 갈래 */ val family: String? = null, /** 원인마다 의심을 키우거나 줄이는 정도 */ val w: Map<String, Double> = emptyMap(), /** 판정에 쓴 값 */ val key: String = "")
+data class TFind(val level: Int, val title: String, val detail: String, /** 이어지는 고장 갈래 */ val family: String? = null, /** 원인마다 의심을 키우거나 줄이는 정도 */ val w: Map<String, Double> = emptyMap(), /** 까닭이 된 값(여럿이면 쉼표). 화면은 이 값 옆에만 표시를 붙여요 */ val key: String = "") {
+    val keys get() = key.split(',').filter { it.isNotEmpty() }
+    /** 이 판정이 속한 값 묶음 */
+    val groups get() = (keys.mapNotNull { TeslaItems.BY[it]?.group } + listOfNotNull(TeslaItems.PLACE[family])).toSet()
+}
 
 /**
  * 테슬라에서 읽은 값을 사람이 보는 순서로 판정해요. 숫자 하나로 단정하지 않게, 재는 조건(전류·충전량·온도)이 맞을 때만 말해요.
@@ -22,6 +26,9 @@ object TeslaCheck {
         return if (hi > 3.72) false else if (soc in 25.0..92.0 && hi < 3.42 && lo > 3.05) true else if (soc >= 45 && hi > 3.5) false else null }
     /** 저전압 배터리가 리튬(15~16V)인지 */
     fun lithium12(s: TeslaSnap): Boolean = (s.v("lv_goal") ?: 0.0) > 14.95 || (s.v("dcdc_v") ?: 0.0) > 15.0 || (s.v("lv_v") ?: 0.0) > 15.0
+
+    /** 값마다 그 값을 까닭으로 든 판정(겹치면 더 심한 쪽) */
+    fun byValue(l: List<TFind>): Map<String, TFind> = l.flatMap { f -> f.keys.map { it to f } }.groupBy({ it.first }, { it.second }).mapValues { (_, x) -> x.maxBy { it.level } }
 
     fun look(s: TeslaSnap): List<TFind> {
         val o = mutableListOf<TFind>(); val a = s.v("pack_a"); val soc = s.v("soc"); val moving = (s.v("speed") ?: 0.0) > 2; val lfp = lfp(s) == true
@@ -58,10 +65,10 @@ object TeslaCheck {
         // 저전압(12V 또는 16V)
         val li = lithium12(s); val lv = s.v("lv_v") ?: s.v("dcdc_v"); val up = s.s("dcdc")?.startsWith("작동") == true || s.s("contactor") == "닫힘"
         if (s.s("dcdc") in setOf("고장", "오류")) o += TFind(3, "DC-DC ${s.s("dcdc")}", "저전압 배터리로만 버티는 중이라 곧 멈출 수 있어요", "ldc", w("hvsupply" to 2.2), "dcdc")
-        if (lv != null) { val low = if (li) 13.0 else if (up) 12.8 else 11.9; val floor = if (li) 12.0 else 11.6; val kind = if (li) "리튬(정상 15~16V)" else "납산(충전 중 13V 이상)"
-            o += when { lv < floor -> TFind(3, "저전압이 너무 낮음 ${f2(lv)} V", "$kind. 문이 안 열리거나 멈출 수 있어요. 먼저 충전하고 배터리를 시험해요", "ldc", w("batt" to 1.0, "hvsupply" to 0.8, "ground" to 0.3), "lv_v")
-                lv < low -> TFind(2, "저전압이 낮음 ${f2(lv)} V", "$kind. DC-DC 가 켜졌는데도 낮으면 출력과 단자를 재요", "ldc", w("hvsupply" to 1.0, "batt" to 0.7, "ground" to 0.4), "lv_v")
-                else -> TFind(0, "저전압 ${f2(lv)} V", kind, null, if (up) w("hvsupply" to -1.6, "lowv" to -0.8) else w("batt" to -0.4), "lv_v") } }
+        if (lv != null) { val low = if (li) 13.0 else if (up) 12.8 else 11.9; val floor = if (li) 12.0 else 11.6; val kind = if (li) "리튬(정상 15~16V)" else "납산(충전 중 13V 이상)"; val from = if (s.v("lv_v") != null) "lv_v" else "dcdc_v"
+            o += when { lv < floor -> TFind(3, "저전압이 너무 낮음 ${f2(lv)} V", "$kind. 문이 안 열리거나 멈출 수 있어요. 먼저 충전하고 배터리를 시험해요", "ldc", w("batt" to 1.0, "hvsupply" to 0.8, "ground" to 0.3), from)
+                lv < low -> TFind(2, "저전압이 낮음 ${f2(lv)} V", "$kind. DC-DC 가 켜졌는데도 낮으면 출력과 단자를 재요", "ldc", w("hvsupply" to 1.0, "batt" to 0.7, "ground" to 0.4), from)
+                else -> TFind(0, "저전압 ${f2(lv)} V", kind, null, if (up) w("hvsupply" to -1.6, "lowv" to -0.8) else w("batt" to -0.4), from) } }
         val dv = s.v("dcdc_v"); val bv = s.v("lv_v"); if (dv != null && bv != null && up && dv - bv > 0.6 && (s.v("dcdc_a") ?: 0.0) > 5) o += TFind(1, "DC-DC 와 배터리 전압이 ${f2(dv - bv)} V 다름", "배터리 단자와 접지, 굵은 선의 접촉을 봐요", "ldc", w("ground" to 1.4, "_wire" to 0.8), "dcdc_v")
         if ("lv_reverse" in s.flags) o += TFind(3, "저전압 배터리 극이 바뀜", "바로 떼고 바르게 연결해요. 제어기 전원 회로도 확인해요", "ldc", w("batt" to 0.5), "lv_reverse")
         if ("lv_off" in s.flags) o += TFind(3, "저전압 배터리가 떨어짐", "단자가 끝까지 조여졌는지 봐요", "ldc", w("ground" to 1.8, "batt" to 0.6), "lv_off")
@@ -74,8 +81,8 @@ object TeslaCheck {
             if (now != null && goal != null && goal >= 4) o += if (now < goal * 0.6) TFind(2, "$n 쪽 냉각수 흐름이 모자람", "목표 ${f1(goal)} L/분인데 ${f1(now)} L/분이에요. 냉각수 양, 공기, 펌프 순서로 봐요", "ecpump", w("_act" to 1.2, "coolow" to 0.8, "hvcool" to 0.8, "_wire" to 0.3), "flow_$k") else TFind(0, "$n 쪽 냉각수가 잘 돎", "${f1(now)} / 목표 ${f1(goal)} L/분", null, w("_act@ecpump" to -1.4, "_act@hvcoolf" to -1.2, "hvcool" to -0.8, "coolow" to -0.6), "flow_$k") }
         if (s.s("radiator") == "열을 못 식힘") o += TFind(1, "라디에이터가 열을 못 식힘", "앞쪽 셔터, 팬, 먼지 막힘을 봐요", "hvcoolf", w("_act" to 0.8, "hvcool" to 0.6), "radiator")
         if (s.s("comp") == "고장") o += TFind(2, "에어컨 압축기 고장", "이 차는 압축기로 배터리도 식혀요. 급속 충전도 느려질 수 있어요", "ecomp", w("accomp" to 1.8), "comp")
-        for ((k, n) in listOf("r" to "뒤", "f" to "앞")) { val m = maxOf(s.v("${k}_stator_pct") ?: 0.0, s.v("${k}_inv_pct") ?: 0.0); if (m >= 95) o += TFind(1, "$n 모터가 온도 때문에 출력을 줄임", "온도 여유를 ${f0(m)}% 썼어요. 오래 세게 달린 뒤가 아니면 냉각을 봐요", "hvcoolf", w("hvcool" to 0.8, "_act" to 0.6), "${k}_stator_pct") }
-        if ("drive_fault" in s.flags) o += TFind(2, "구동 제어기가 고장 상태", "경고 탭에서 DI 번호를 확인해요", "motorinv", emptyMap(), "gear")
+        for ((k, n) in listOf("r" to "뒤", "f" to "앞")) { val m = maxOf(s.v("${k}_stator_pct") ?: 0.0, s.v("${k}_inv_pct") ?: 0.0); if (m >= 95) o += TFind(1, "$n 모터가 온도 때문에 출력을 줄임", "온도 여유를 ${f0(m)}% 썼어요. 오래 세게 달린 뒤가 아니면 냉각을 봐요", "hvcoolf", w("hvcool" to 0.8, "_act" to 0.6), if (m == s.v("${k}_stator_pct")) "${k}_stator_pct" else "${k}_inv_pct") }
+        if ("drive_fault" in s.flags) o += TFind(2, "구동 제어기가 고장 상태", "경고 탭에서 DI 번호를 확인해요", "motorinv")
 
         // 충전
         if (s.s("chg_unit") == "고장") o += TFind(2, "차 안 충전기 고장", "완속만 안 되고 급속은 되면 차 안 충전기 쪽이에요", "charge", w("obc" to 1.8, "evse" to -0.8), "chg_unit")
@@ -84,10 +91,10 @@ object TeslaCheck {
         s.v("line_v")?.let { v -> if ((s.v("line_a") ?: 0.0) > 5 && v in 100.0..197.0) o += TFind(1, "들어오는 전압이 낮음 ${f0(v)} V", "220V 는 198V 아래로 떨어지면 안 돼요. 콘센트와 배선 접촉을 봐요", "charge", w("evse" to 1.4, "obc" to -0.6), "line_v") }
 
         // 타이어·브레이크액
-        val tires = listOf("fl" to "앞 왼쪽", "fr" to "앞 오른쪽", "rl" to "뒤 왼쪽", "rr" to "뒤 오른쪽").mapNotNull { (k, n) -> s.v("tp_$k")?.let { Triple(k, n, it) } }
-        if (tires.isNotEmpty()) { val low = tires.map { (k, n, p) -> val g = s.v(if (k[0] == 'f') "tp_f_goal" else "tp_r_goal") ?: 2.9; Triple(n, p, p / g) }.filter { it.third < 0.9 }
-            val far = low.filter { it.third < 0.8 }
-            if (far.isNotEmpty()) o += TFind(2, "공기압이 많이 낮음", far.joinToString(", ") { "${it.first} ${f2(it.second)} bar" } + ". 못 박힘과 밸브를 봐요", key = "tp_fl") else if (low.isNotEmpty()) o += TFind(1, "공기압이 낮음", low.joinToString(", ") { "${it.first} ${f2(it.second)} bar" } + ". 식었을 때 문 안쪽 표의 값으로 맞춰요", key = "tp_fl") }
+        val tires = listOf("fl" to "앞 왼쪽", "fr" to "앞 오른쪽", "rl" to "뒤 왼쪽", "rr" to "뒤 오른쪽").filter { (k, _) -> s.v("tp_$k") != null }
+        fun part(k: String) = s.v("tp_$k")!! / (s.v(if (k[0] == 'f') "tp_f_goal" else "tp_r_goal") ?: 2.9)
+        fun tire(level: Int, title: String, l: List<Pair<String, String>>, todo: String) { if (l.isNotEmpty()) o += TFind(level, title, l.joinToString(", ") { (k, n) -> "$n ${f2(s.v("tp_$k")!!)} bar" } + ". $todo", key = l.joinToString(",") { (k, _) -> "tp_$k" }) }
+        tire(2, "공기압이 많이 낮음", tires.filter { part(it.first) < 0.8 }, "못 박힘과 밸브를 봐요"); tire(1, "공기압이 낮음", tires.filter { part(it.first).let { p -> p >= 0.8 && p < 0.9 } }, "식었을 때 문 안쪽 표의 값으로 맞춰요")
         if (s.s("brk_fluid") == "모자람") o += TFind(2, "브레이크액이 모자람", "패드가 닳았는지, 새는 곳이 있는지 봐요", key = "brk_fluid")
         if (s.s("washer") == "모자람") o += TFind(0, "워셔액이 모자람", "채워 주세요", key = "washer")
         val use = s.v("soc_use"); if (soc != null && use != null && soc - use >= 5) o += TFind(0, "추워서 쓸 수 있는 양이 줄어 있음", "충전량 ${f0(soc)}% 가운데 ${f0(use)}%만 쓸 수 있어요. 배터리가 데워지면 돌아와요", key = "soc_use")
@@ -131,6 +138,8 @@ object TeslaCheck {
         "values" to s.values.mapNotNull { (k, v) -> TeslaItems.BY[k]?.let { "${it.group} · ${it.name}" to it.text(v) } }.toMap(),
         "cells" to s.cells.takeIf { it.isNotEmpty() }?.let { c -> mapOf("count" to c.size, "lowest" to c.withIndex().sortedBy { it.value }.take(5).map { "${it.index + 1}번 %.3fV".format(it.value) }, "highest" to c.withIndex().sortedByDescending { it.value }.take(3).map { "${it.index + 1}번 %.3fV".format(it.value) }) },
         "findings" to look(s).map { "[${if (it.level == 0) "정상" else TeslaAlerts.LEVELS[it.level]}] ${it.title}: ${it.detail}" },
-        "alerts" to s.alerts.map { "[${TeslaAlerts.LEVELS[it.level]}] ${it.unit} · ${it.line}" }, "alertsNotHeard" to if (s.alertsAt == 0L) "경고는 아직 안 들었어요" else TeslaAlerts.UNITS.filterKeys { it !in s.heard && it in PAGED_UNITS }.values.toList())
+        "alerts" to s.alerts.map { "[${TeslaAlerts.LEVELS[it.level]}] ${it.unit} · ${it.line}" }, "alertsNotHeard" to if (s.alertsAt == 0L) "경고는 아직 안 들었어요" else unheard(s))
+    /** 경고를 내보내야 하는데 아직 못 들은 제어기 */
+    fun unheard(s: TeslaSnap): List<String> = if (s.alertsAt == 0L) emptyList() else TeslaAlerts.UNITS.filterKeys { it !in s.heard && it in PAGED_UNITS }.values.toList()
     private val PAGED_UNITS = setOf("BMS", "CP", "PCS", "VCFRONT", "DI", "ESP", "IBST", "EPAS3P")
 }

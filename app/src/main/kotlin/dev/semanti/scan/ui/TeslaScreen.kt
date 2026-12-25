@@ -285,11 +285,11 @@ private fun SensorTab() {
     )) {
         StatusLine(t.busy, t.error, null, t.frac)
         if (has.isEmpty()) { EmptyBody(if (t.busy != null) "읽는 대로 여기에 나와요" else "아직 읽은 값이 없어요", if (t.busy != null) "" else "'연결'에서 블루투스나 어댑터 케이블로 연결해 주세요"); return@ToolPage }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) { has.forEach { x -> PickChip(selected = g == x, onClick = { TeslaUi.group = x }, label = { Text(x) }) } }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(8.dp)) { has.forEach { x -> PickChip(selected = g == x, onClick = { TeslaUi.group = x }, label = { Text(x) }, modifier = Modifier.shown(g == x)) } }
         Row(Modifier.padding(horizontal = EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { if (t.wired) Ago("케이블", t.busAt); if (t.key == Key.ON) Ago("블루투스", t.keyAt) }
         if (g == TeslaItems.BATTERY && t.snap.cells.size > 1) CellChart(t.snap.cells)
         TableHead { HeadCell("항목", Modifier.weight(1f)); HeadCell("값", Modifier.weight(1f)) }
-        val judged = remember(t.snap) { TeslaCheck.look(t.snap).associateBy { it.key } }
+        val judged = remember(t.snap) { TeslaCheck.byValue(TeslaCheck.look(t.snap)) }
         TeslaItems.ALL.filter { it.group == g && it.key in t.snap.values }.forEachIndexed { i, it -> val v = t.snap.values.getValue(it.key)
             KvRow(i, it.name, it.text(v).tied(), judged[it.key]?.takeIf { f -> f.level > 0 }?.let { f -> if (f.level == 1) Level.WARN else Level.BAD }, it.note, long = it.key == "vin") }
     }

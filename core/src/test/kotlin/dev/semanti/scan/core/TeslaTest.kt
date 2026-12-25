@@ -185,6 +185,12 @@ object TeslaTest {
         val got = first.keys.associateWith { f -> var r: Pair<String, List<String>> = "" to emptyList(); listen(FakeTesla.Kind.Y2021, setOf(f)) { _, _, s -> val x = DiagSession(Collector.tesla(s, "모델 Y")); r = x.all().first().top.id to x.all().flatMap { v -> v.tests.map { it.test.id } } }; r }
         check("테슬라: 고장 하나하나의 첫 원인이 맞고 다음 할 일이 있음", first.all { (f, c) -> got.getValue(f).let { it.first == c && it.second.isNotEmpty() } }, got.map { "${it.key} ${it.value.first} ${it.value.second.size}" })
         check("테슬라: 위험한 것이 떠 있으면 끝까지 충전해 보라고 하지 않음", "hv_balance" in got.getValue("cell").second && "hv_balance" !in got.getValue("weld").second, got.getValue("weld").second)
+        // 표시는 까닭이 된 값에만: 바람 빠진 바퀴가 아닌 바퀴에 '이상'이 붙으면 안 돼요
+        val marks = mapOf("tire" to setOf("tp_rr"), "cell" to setOf("cell_diff"), "iso" to setOf("iso"), "coolant" to setOf("cool_level"), "pump" to setOf("flow_bat"), "hvil" to setOf("hvil"), "weld" to setOf("contactor", "bms"))
+        val seen = marks.keys.associateWith { f -> var r = emptySet<String>(); listen(FakeTesla.Kind.Y2021, setOf(f)) { _, _, s -> r = TeslaCheck.byValue(TeslaCheck.look(s)).filterValues { it.level > 0 }.keys.filter { it in TeslaItems.BY }.toSet() }; r }
+        check("테슬라: 이상 표시가 까닭이 된 값에만 붙음", seen == marks, seen)
+        val flat = TeslaSnap(TeslaCan.Body.M3, mapOf("tp_fl" to TVal(2.5), "tp_fr" to TVal(2.9), "tp_rl" to TVal(1.4), "tp_rr" to TVal(1.9))).let { TeslaCheck.look(it) }
+        check("테슬라: 여러 바퀴가 낮으면 정도마다 나눠 말함", flat.map { it.level to it.keys } == listOf(2 to listOf("tp_rl", "tp_rr"), 1 to listOf("tp_fl")) && "뒤 왼쪽 1.40" in flat[0].detail && "앞 왼쪽 2.50" in flat[1].detail, flat)
         val calm = TeslaSnap(TeslaCan.Body.M3, mapOf("cell_diff" to TVal(9.0), "cell_max" to TVal(3.85), "cell_min" to TVal(3.841), "soc" to TVal(62.0), "pack_a" to TVal(1.0), "iso" to TVal(3000.0), "lv_v" to TVal(13.6), "dcdc" to TVal(s = "작동 중")))
         check("테슬라: 멀쩡한 차는 문제가 없음", TeslaCheck.look(calm).none { it.level > 0 } && DiagSession(Collector.tesla(calm, "")).problems.isEmpty(), TeslaCheck.look(calm).filter { it.level > 0 }.map { it.title })
         val drive = calm.copy(values = calm.values + mapOf("cell_diff" to TVal(56.0), "pack_a" to TVal(80.0), "speed" to TVal(60.0))); check("테슬라: 달리는 중의 셀 차이는 고장이라 하지 않음", TeslaCheck.look(drive).none { it.level > 0 }, null)
@@ -215,6 +221,11 @@ object TeslaTest {
         }
         val ble = TeslaSnap().plus(mapOf("soc" to TVal(62.0, ble = true), "tp_fl" to TVal(2.9, ble = true)))
         check("테슬라에 묻기: 블루투스로 안 나오는 값은 케이블을 권함", "어댑터 케이블" in TeslaAsk.read("12V 전압 괜찮아?", Need.BATTERY, ble)!!.verdict && TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, TeslaSnap())!!.verdict == TeslaAsk.NONE, TeslaAsk.read("12V 전압 괜찮아?", Need.BATTERY, ble))
+        // 못 본 것까지 괜찮다고 하지 않기
+        check("테슬라에 묻기: 블루투스로만 본 배터리는 못 본 것을 함께 말함", TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ble)!!.verdict.let { "셀 전압" in it && "어댑터 케이블" in it } && "경고 번호는" in TeslaAsk.read("뭐 이상한 거 있어?", Need.SENSORS, ble)!!.verdict, TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ble))
+        val ok = TeslaSnap(TeslaCan.Body.M3, mapOf("lv_v" to TVal(13.6), "soc" to TVal(62.0), "cell_diff" to TVal(9.0)), alertsAt = 1L, heard = setOf("BMS"))
+        check("테슬라에 묻기: 값이 멀쩡해도 자가 시험과 경고를 빠뜨리지 않음", "합선" in TeslaAsk.read("12V 배터리 괜찮아?", Need.BATTERY, ok.copy(flags = setOf("lv_short")))!!.verdict && TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ok.copy(alerts = listOf(TeslaCheck.alertOf("BMS_a151")!!)))!!.let { "BMS_a151" in it.verdict && it.rows.first().name == "BMS_a151" }, TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ok))
+        check("테슬라에 묻기: 못 들은 제어기가 있으면 경고가 없다고만 하지 않음", TeslaAsk.read("경고 있어?", Need.CODES, ok)!!.verdict.let { "못 들은 제어기" in it && "앞 차체 제어기" in it }, TeslaAsk.read("경고 있어?", Need.CODES, ok)?.verdict)
         val ev = EngineKind.EV; val says = mapOf("충전이 자꾸 끊겨요" to "s_evcharge", "아침에 차가 안 켜져요" to "s_evon", "겨울 되니 주행거리가 확 줄었어요" to "s_evrange", "밟아도 힘이 없어요" to "s_evpower", "브레이크 밟을 때 떨려요" to "s_brakeshake", "전비가 나빠졌어요" to "s_evrange")
         check("전기차: 손님 말을 전기차 증상으로 알아들음", says.all { (q, id) -> Router.symptomOf(q, kind = ev)?.id == id }, says.keys.map { it to Router.symptomOf(it, kind = ev)?.id })
         check("전기차: 엔진 증상은 안 물어보고, 엔진 차에는 전기차 증상이 안 섞임", Kb.default.symptomsFor(ev).map { it.id }.let { l -> l.none { it in setOf("s_nocrank", "s_nostart", "s_black", "s_white", "s_blue", "s_shift", "s_idleshake", "s_enginenoise") } && l.containsAll(listOf("s_evon", "s_evcharge", "s_evrange", "s_evpower", "s_battery")) } && Router.symptomOf("밟아도 힘이 없어요", kind = EngineKind.GASOLINE)?.id == "s_lowpower" && Kb.default.symptomsFor(EngineKind.HYBRID).none { it.id.startsWith("s_ev") }, Kb.default.symptomsFor(ev).map { it.id })
@@ -232,7 +243,7 @@ object TeslaTest {
         val old = DtcText.brand
         try { DtcText.brand = { Brand.TESLA }; val kb = Kb.default; val fams = listOf("hvbat", "hviso", "hvrelay", "hvcoolf", "ecpump", "ecomp", "ldc", "charge", "motorinv", "tlow")
             val all = fams.flatMap { f -> val x = kb.byId.getValue(f); listOf(x.title, x.desc, x.target) + x.causes.keys.mapNotNull { kb.causes[it] }.flatMap { listOf(it.name, it.how, it.why, it.fix, it.after) } + kb.tests.filter { f in it.families }.flatMap { t -> listOf(t.title, t.how) + t.outcomes.map { it.label } } }
-            val bad = all.filter { Regex("ICCU|LDC|안전 플러그|READY|레디").containsMatchIn(it) }.distinct(); check("테슬라: 다른 차 부품 이름과 고전압 차단 방법을 그대로 쓰지 않음", bad.isEmpty() && kb.byId.getValue("ldc").title == "저전압 충전(DC-DC)", bad)
+            val bad = all.filter { Regex("ICCU|LDC|안전 플러그|READY|레디|하이브리드").containsMatchIn(it) }.distinct(); check("테슬라: 다른 차 부품 이름과 고전압 차단 방법을 그대로 쓰지 않음", bad.isEmpty() && kb.byId.getValue("ldc").title == "저전압 충전(DC-DC)", bad)
         } finally { DtcText.brand = old }
         check("테슬라: 다른 차에는 원래 말 그대로", "ICCU" in Kb.default.byId.getValue("ldc").title, null)
     }

@@ -270,7 +270,7 @@ private fun ResultPane(activity: MainActivity, st: DiagRunner.State) {
     val s = st.session ?: return; val v = st.view ?: return
     Column(Modifier.fillMaxSize()) {
         if (s.problems.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            s.problems.forEachIndexed { i, p -> PickChip(selected = p.id == v.problem.id, onClick = { DiagRunner.pick(p.id) }, label = { Text("${i + 1}. ${p.title}", maxLines = 1) }) }
+            s.problems.forEachIndexed { i, p -> PickChip(selected = p.id == v.problem.id, onClick = { DiagRunner.pick(p.id) }, label = { Text("${i + 1}. ${p.title}", maxLines = 1) }, modifier = Modifier.shown(p.id == v.problem.id)) }
         }
         st.error?.let { Column(Modifier.padding(horizontal = EDGE, vertical = 8.dp)) { Warn(it) } }
         // 다른 문제를 고르면 맨 위부터 보여요

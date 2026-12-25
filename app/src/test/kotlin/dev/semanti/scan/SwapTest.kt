@@ -36,6 +36,16 @@ class SwapTest {
         AppGraph.disconnect()
     }
 
+    /** 블루투스는 이 차에, 케이블은 옆의 다른 테슬라에: 두 차의 값을 섞지 않아요 */
+    @Test fun otherTeslaOnCable() {
+        val st = TeslaRunner.state; AppGraph.settings.adapterType = AdapterType.DEMO; AppGraph.disconnect(); TeslaRunner.demoFresh()
+        saveAndApplyVehicle(VehicleRecord("swapA", plate = "11가1111", vin = "LRWYGCEK5MC654321", brand = Brand.TESLA, model = "모델 Y", year = 2021, fuel = "전기"))
+        val l = TeslaRunner.look(setOf(TeslaItems.BATTERY)); TeslaRunner.connectKey(); until("블루투스 ${st.value.keyError}", 20_000) { st.value.key == TeslaRunner.Key.NEED }; TeslaRunner.pair(); until("열쇠 등록", 20_000) { st.value.key == TeslaRunner.Key.ON && st.value.keyAt > 0 }; assertTrue(st.value.snap.values.values.any { it.ble })
+        AppGraph.connect(false); isTesla("케이블로 다른 테슬라에"); until("케이블의 차대번호", 30_000) { AppGraph.currentVehicle.value?.vin == "LRWYGCEK5MC123456" }; Thread.sleep(500)
+        assertEquals("앞 차의 블루투스가 붙어 있어요", TeslaRunner.Key.NONE, st.value.key); assertTrue("앞 차의 값이 섞였어요", st.value.snap.values.values.none { it.ble }); assertEquals("두 차가 한 기록에 섞였어요", "LRWYGCEK5MC654321", AppGraph.vehicles.value.first { it.id == "swapA" }.vin)
+        TeslaRunner.leave(l); AppGraph.disconnect()
+    }
+
     @Test fun whileConnecting() {
         val car = start()
         for (ms in listOf(0L, 5, 20, 40, 60, 90, 130, 180, 260, 400)) {

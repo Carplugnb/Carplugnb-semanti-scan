@@ -51,6 +51,8 @@ object TeslaItems {
         TItem("vin", CAR, "차대번호"), TItem("update", CAR, "소프트웨어 업데이트"), TItem("sources", CAR, "읽은 길"),
     )
     val BY = ALL.associateBy { it.key }
+    /** 고장 갈래가 속한 묶음. 값이 없는 경고와 상태 표시도 그 묶음을 물을 때 같이 나오게 해요 */
+    val PLACE = mapOf("hvbat" to BATTERY, "hviso" to BATTERY, "hvrelay" to BATTERY, "ldc" to LOW, "charge" to CHARGE, "hvcoolf" to HEAT, "ecpump" to HEAT, "ecomp" to HEAT, "motorinv" to MOTOR, "tlow" to WHEEL)
 }
 
 /** 차가 보낸 답을 이름표가 붙은 값으로. 칸 번호와 단위는 공식 vehicle.proto 를 따라요(거리는 마일이라 km 로 바꿔요) */
