@@ -28,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -47,10 +50,12 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 fun PickChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
     FilterChip(selected, onClick, label, modifier, enabled, leadingIcon = if (selected) ({ Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }) else null)
 
-/** 옆으로 밀리는 줄에서, 고른 칩이 화면 밖에 있으면 보이는 데로 데려와요 */
+/** 옆으로 밀리는 줄에서, 고른 칩이 화면 밖에 있으면 보이는 데로 데려와요(화면 끝 여백까지 두고) */
 @Composable
 fun Modifier.shown(on: Boolean): Modifier { if (!on) return this
-    val here = remember { BringIntoViewRequester() }; LaunchedEffect(here) { withFrameNanos { }; here.bringIntoView() }; return bringIntoViewRequester(here) }
+    val here = remember { BringIntoViewRequester() }; val size = remember { intArrayOf(0, 0) }; val gap = with(LocalDensity.current) { EDGE.toPx() }
+    LaunchedEffect(here) { withFrameNanos { }; here.bringIntoView(Rect(-gap, 0f, size[0] + gap, size[1].toFloat())) }
+    return onSizeChanged { size[0] = it.width; size[1] = it.height }.bringIntoViewRequester(here) }
 
 /** 누르면 목록이 펼쳐지는 칩(지금 고른 것 + 아래 화살표) */
 @Composable

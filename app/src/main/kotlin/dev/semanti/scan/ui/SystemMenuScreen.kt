@@ -73,7 +73,7 @@ fun SystemCard(name: String, hex: String, result: SystemResult?, selected: Boole
                 if (!hex.startsWith("OBD") && !alert) Text(HeavyEcus.shown(hex), Modifier.padding(start = 8.dp), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant)
             }
             if (result == null && wait == "읽는 중") Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Text("읽는 중", Modifier.padding(start = 8.dp), style = ty.bodyMedium, maxLines = 1) }
-            else Row(verticalAlignment = Alignment.CenterVertically) { Text(when { fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> wait ?: "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
+            else Row(verticalAlignment = Alignment.CenterVertically) { Text(when { result != null && heard(result) -> systemStateText(result); fault -> "고장 $n"; n > 0 -> "과거 $n"; else -> when (result?.state) { null -> wait ?: "검색 전"; SystemResult.State.NO_RESPONSE -> "응답 없음"; SystemResult.State.ERROR -> "통신 실패"; SystemResult.State.SKIPPED -> "검색 안 함"; else -> "정상" } },
                 style = ty.bodyMedium, maxLines = 1, color = when { fault -> fg; n > 0 -> cs.onSurfaceVariant; result?.state == SystemResult.State.OK -> cs.ok; result?.state == SystemResult.State.ERROR -> cs.error; else -> cs.onSurfaceVariant })
                 if (alert) Text(hex, Modifier.weight(1f), style = ty.bodySmall, color = if (fault) fg else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1) }
         }

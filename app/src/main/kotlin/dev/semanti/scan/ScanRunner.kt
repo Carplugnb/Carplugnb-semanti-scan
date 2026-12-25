@@ -88,8 +88,8 @@ object ScanRunner {
             val out = TeslaRunner.scan({ stop }) { t, f -> state.update { it.copy(step = if (stop) "멈추는 중" else t, frac = f) }; onStep(t, f) }.let { x -> if (x.vin == null) x.copy(vin = AppGraph.conn.value.vin) else x }
             AppGraph.lastReport.value = out; runCatching { AppGraph.history.save(out.toMap() + mapOf("tesla" to dev.semanti.scan.core.tesla.TeslaCheck.brief(TeslaRunner.state.value.snap))) }; quietUntil = System.currentTimeMillis() + if (stop) 300 else 700
             val codes = out.systems.flatMap { s -> s.dtcs.map { it.full } }
-            AppGraph.currentVehicle.value?.let { v -> AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "경고 없음" else "경고 ${codes.size}개 · " + codes.take(5).joinToString()))) }
-            FieldLog.event("스캔 끝", "%.1f초 · 제어기 %d · 경고 %s".format(out.seconds, out.systems.size, codes.joinToString(",")))
+            AppGraph.currentVehicle.value?.let { v -> AppGraph.saveVehicles(VehicleRecord.upsert(AppGraph.vehicles.value, v.copy(updatedAt = System.currentTimeMillis(), lastSummary = if (codes.isEmpty()) "경고 없음" + (if (out.missed.isEmpty()) "" else " · 못 들은 곳 ${out.missed.size}") else "경고 ${codes.size}개 · " + codes.take(5).joinToString()))) }
+            FieldLog.event("스캔 끝", "%.1f초 · 제어기 %d · 경고 %s".format(out.seconds, out.systems.count { it.state.read }, codes.joinToString(",")))
             state.value = State(message = if (out.stopped) "듣기를 멈췄어요. 못 들은 제어기는 목록에 없어요" else null)
             return out
         } catch (ex: Throwable) { quietUntil = System.currentTimeMillis() + 700; state.value = State(error = ex.message ?: ex.javaClass.simpleName); FieldLog.event("오류", "테슬라 스캔 실패: ${ex.message}"); throw ex }

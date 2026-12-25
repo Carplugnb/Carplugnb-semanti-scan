@@ -268,6 +268,8 @@ private fun CheckTab() {
         val good = finds.filter { it.level == 0 }
         if (good.isNotEmpty()) { TableHead { HeadCell("괜찮은 것 ${good.size}", Modifier.weight(1f)) }; good.forEachIndexed { i, f -> FindRow(i, f) } }
         Note(if (!t.wired) "블루투스로는 셀 전압 · 절연 · 저전압 배터리 · 경고 번호를 볼 수 없어요. 어댑터 케이블로 연결하면 나와요." else "기준은 일반적인 전기차 정비 지식이에요. 테슬라 규정값이 있으면 그 값이 먼저예요.")
+        // 케이블이 이어 주지 않는 통신선에 있는 것. 안 보이는 것을 멀쩡하다고 여기지 않게
+        TeslaCheck.otherLine(t.snap).takeIf { it.isNotEmpty() }?.let { Note("${TeslaCheck.names(it)}의 경고는 다른 통신선에 있어서 이 케이블로는 안 들려요. 차 화면의 서비스 모드에서 봐 주세요." + if (t.snap.v("tp_fl") == null) " 타이어 공기압은 블루투스로 연결하면 나와요." else "") }
     }
 }
 

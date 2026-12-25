@@ -11,7 +11,7 @@ import kotlin.random.Random
  * 차는 묻지 않아도 정해진 간격으로 말하고, 표준 OBD 물음에는 답하지 않아요(실차와 같아요).
  * @param stn 여러 번호를 한꺼번에 듣는 STN 칩 진단기인지
  */
-class FakeTesla(val kind: Kind = Kind.Y2021, private val stn: Boolean = false, latencyMs: Long = 0, /** 빈 버퍼에 담을 수 있는 줄 수. 넘치면 BUFFER FULL */ private val bufferLines: Int = 160, /** 검사에서 차를 몇 배로 빨리 말하게 할지 */ private val pace: Int = 1) : ElmTransport, DemoCar {
+class FakeTesla(val kind: Kind = Kind.Y2021, private val stn: Boolean = false, latencyMs: Long = 0, /** 빈 버퍼에 담을 수 있는 줄 수. 넘치면 BUFFER FULL */ private val bufferLines: Int = 160, /** 검사에서 차를 몇 배로 빨리 말하게 할지 */ private val pace: Int = 1, /** 섀시 통신선까지 이어진 드문 케이블. 보통은 차량 통신선만 들려요 */ private val chassis: Boolean = false) : ElmTransport, DemoCar {
     enum class Kind(val label: String, val body: TeslaCan.Body, val cells: Int, val vin: String) {
         Y2021("모델 Y 롱레인지 2021", TeslaCan.Body.M3, 96, "LRWYGCEK5MC123456"),
         M3LFP("모델 3 스탠다드 2022(인산철)", TeslaCan.Body.M3, 106, "LRW3F7EK6NC123456"),
@@ -108,7 +108,8 @@ class FakeTesla(val kind: Kind = Kind.Y2021, private val stn: Boolean = false, l
         Say(0x508, 500) { val p = turn(0x508, 3); val s = listOf(kind.vin.take(7), kind.vin.substring(7, 14), kind.vin.substring(14))[p]; Bits(8).put(0, 8, p.toLong()).also { b -> s.forEachIndexed { i, ch -> b.put(8 + 8 * i, 8, ch.code.toLong()) } }.d },
         Say(0x155, 10) { Bits(8).put(0, 32, rnd.nextLong() and 0xFFFFFFFFL).d },
     )
-    private val says get() = if (kind.body == TeslaCan.Body.M3) m3 else sx
+    private val says by lazy { if (kind.body == TeslaCan.Body.M3) m3.filter { chassis || it.id !in CHASSIS } else sx }
+    private val CHASSIS get() = setOf(0x219, 0x31F, 0x3D5, 0x35D, 0x391)
 
     // ── 진단기 ───────────────────────────────────────────────────
     @Volatile private var monitoring = false; private var lines = 0; private var stm = false

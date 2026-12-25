@@ -174,7 +174,7 @@ object Collector {
     /** 테슬라: 들은 값과 경고 번호로. 표준 진단처럼 묻지 않으니 이미 들은 것만 정리해요 */
     fun tesla(s: dev.semanti.scan.core.tesla.TeslaSnap, vehicle: String, mileageKm: Int? = null, symptom: String? = null, note: String = "", seconds: Double = 0.0): Facts {
         val c = dev.semanti.scan.core.tesla.TeslaCheck
-        return Facts(vehicle.ifBlank { "테슬라" }, EngineGuess(EngineKind.EV, "테슬라는 모두 전기차예요"), mileageKm = s.v("odo")?.toInt() ?: mileageKm, codes = c.codes(s), answered = s.heard, symptom = symptom, note = note, seconds = seconds, look = c.families(s), tesla = s)
+        return Facts(vehicle.ifBlank { "테슬라" }, EngineGuess(EngineKind.EV, "테슬라는 모두 전기차예요"), mileageKm = s.v("odo")?.toInt() ?: mileageKm, codes = c.codes(s), answered = s.heard, symptom = symptom, note = note, seconds = seconds, look = c.families(s), tesla = s, missed = c.unheard(s).map { dev.semanti.scan.core.tesla.TeslaAlerts.UNITS.getValue(it) })
     }
 
     /** 증상만으로 시작할 때(차와 연결 안 됨) */

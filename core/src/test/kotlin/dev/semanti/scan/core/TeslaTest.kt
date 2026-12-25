@@ -143,8 +143,8 @@ object TeslaTest {
 
     /** 차가 5배로 빨리 말하니 기다리는 시간도 줄여요 */
     private val quick = { System.currentTimeMillis() * 4 }
-    private fun listen(k: FakeTesla.Kind, faults: Set<String>, stn: Boolean = true, block: (TeslaBus, FakeTesla, TeslaSnap) -> Unit) {
-        val t = FakeTesla(k, stn, pace = 5); t.faults = faults; val e = ElmConnection(t); AdapterCalibrator(e).run("검사", findCar = false)
+    private fun listen(k: FakeTesla.Kind, faults: Set<String>, stn: Boolean = true, chassis: Boolean = false, block: (TeslaBus, FakeTesla, TeslaSnap) -> Unit) {
+        val t = FakeTesla(k, stn, pace = 5, chassis = chassis); t.faults = faults; val e = ElmConnection(t); AdapterCalibrator(e).run("검사", findCar = false)
         val b = TeslaBus(e, clock = quick); b.open(); b.sweep(); b.alerts(); block(b, t, b.snap()); b.close()
     }
 
@@ -153,12 +153,13 @@ object TeslaTest {
             check("테슬라: 모델 Y 를 알아보고 셀 96개를 다 읽음", s.body == TeslaCan.Body.M3 && s.cells.size == 96 && s.v("cell_min_no") == 41.0 && s.v("cell_diff")!! in 58.0..66.0, listOf(s.body, s.cells.size, s.v("cell_diff")))
             check("테슬라: 용량·건강·차대번호", abs(s.v("soh")!! - 88.2) < 0.2 && s.s("vin") == t.kind.vin && s.v("fast_share")!! in 35.0..36.0, listOf(s.v("soh"), s.s("vin")))
             check("테슬라: 떠 있는 경고만 나옴", s.alerts.map { it.code }.toSet() == setOf("BMS_a064", "BMS_a137", "VCFRONT_a183", "VCFRONT_a174", "VCSEC_a221", "DI_a166", "UI_a001"), s.alerts.map { it.code })
-            check("테슬라: 새 소프트웨어의 배터리 설정을 조향 경고로 읽지 않음", "EPAS3P" !in s.heard && "EPAS3S" in s.heard, s.heard)
+            check("테슬라: 다른 통신선의 제어기는 '못 들음'이 아니라 '안 들림'", TeslaCheck.unheard(s).isEmpty() && TeslaCheck.otherLine(s) == listOf("ESP", "IBST", "EPAS3S") && s.v("tp_rr") == null, listOf(TeslaCheck.unheard(s), TeslaCheck.otherLine(s)))
             check("테슬라: 듣기만 하고 차에 아무것도 안 보냄", t.sent == 0, t.sent)
             t.faults = emptySet(); b.alerts(); check("테슬라: 고친 뒤 다시 들으면 경고가 사라짐", b.snap().alerts.none { it.level > 0 }, b.snap().alerts.map { it.code })
             t.ignition = false; val at = b.alertsAt; val f = TeslaBus(ElmConnection(t).also { AdapterCalibrator(it).run("검사", findCar = false) }, clock = quick).open(); check("테슬라: 잠든 차는 조용하다고 말함", f == TeslaBus.Found.Silent && TeslaBus.say(f)!!.contains("깨우고") && at > 0, f)
         }
-        listen(FakeTesla.Kind.M3OLD, emptySet()) { _, _, s -> check("테슬라: 옛 소프트웨어(2019)의 자리도 읽음", abs(s.v("full_kwh")!! - 72.4) < 0.11 && s.v("dcdc_v")!! in 13.6..13.8 && s.v("tp_rr")!! > 2.8 && s.v("r_stator") == 52.0 && s.v("buffer_kwh") == 3.5, s.values.mapValues { it.value.v ?: it.value.s }) }
+        listen(FakeTesla.Kind.Y2021, setOf("tire"), chassis = true) { _, _, s -> check("테슬라: 섀시 통신선까지 이어진 케이블이면 공기압과 조향·브레이크 경고도 읽음", s.v("tp_rr") == 2.2 && s.heard.containsAll(TeslaAlerts.CHASSIS) && "EPAS3P" !in s.heard && TeslaCheck.otherLine(s).isEmpty(), s.heard) }
+        listen(FakeTesla.Kind.M3OLD, emptySet(), chassis = true) { _, _, s -> check("테슬라: 옛 소프트웨어(2019)의 자리도 읽음", abs(s.v("full_kwh")!! - 72.4) < 0.11 && s.v("dcdc_v")!! in 13.6..13.8 && s.v("tp_rr")!! > 2.8 && s.v("r_stator") == 52.0 && s.v("buffer_kwh") == 3.5, s.values.mapValues { it.value.v ?: it.value.s }) }
         listen(FakeTesla.Kind.M3LFP, setOf("cell")) { _, _, s -> check("테슬라: 인산철 106셀은 더 엄한 기준으로 봄", s.cells.size == 106 && TeslaCheck.lfp(s) == true && TeslaCheck.look(s).any { it.level == 3 && "셀 전압" in it.title }, listOf(s.cells.size, TeslaCheck.lfp(s))) }
         listen(FakeTesla.Kind.S2016, setOf("cell")) { _, t, s -> check("테슬라: 모델 S(2016)도 셀·용량·온도를 읽음", s.body == TeslaCan.Body.SX && s.cells.size == 96 && abs(s.v("full_kwh")!! - 72.6) < 0.01 && s.v("bat_max")!! in 22.0..23.0 && s.s("vin") == t.kind.vin && abs(s.v("pack_a")!! - 1.6) < 1, s.values.mapValues { it.value.v ?: it.value.s }) }
         // 느린 클론: 번호를 하나씩 골라 들어요
@@ -175,6 +176,7 @@ object TeslaTest {
             check("테슬라: 알림뿐인 번호는 문제로 세우지 않음", ses.all().flatMap { it.problem.codes }.none { it.code in setOf("DI_a166", "UI_a001", "VCFRONT_a174") }, null)
             check("테슬라: 시동·발전기·엔진 회전수 시험은 안 권함", ses.all().flatMap { it.tests }.none { it.test.rpm != null || it.test.id in setOf("crank_volt", "alt_out", "belt_look", "clear_back") }, ses.all().flatMap { it.tests }.map { it.test.id })
             val r = TeslaCheck.report(s, 0, 1.0); check("테슬라: 검색 결과 모양", r.faultCount == 3 && r.okCount >= 10 && r.vin == s.s("vin") && r.systems.first { it.tx == "BMS" }.dtcs.any { it.full == "BMS_a064" && it.state() == "현재" } && !r.silent, r.toMap())
+            check("테슬라: 안 들리는 곳과 못 들은 곳을 결과에서 빼지 않음", r.missed.isEmpty() && r.silentCount == 3 && r.systems.first { it.tx == "ESP" }.note == TeslaCheck.OTHER_LINE && s.copy(heard = s.heard - "BMS").let { q -> TeslaCheck.report(q, 0, 1.0).missed == listOf("배터리 제어기") && Collector.tesla(q, "").missed == listOf("배터리 제어기") }, r.systems.map { "${it.tx} ${it.state}" })
         }
         listen(FakeTesla.Kind.Y2021, setOf("iso", "weld", "hvil", "coolant", "pump", "dcdc")) { _, _, s ->
             val l = TeslaCheck.look(s); check("테슬라: 위험한 것이 맨 앞에", l.takeWhile { it.level == 3 }.size >= 4 && l.any { "절연" in it.title && it.level == 3 } && l.any { "릴레이가 붙음" in it.title }, l.map { "${it.level} ${it.title}" })
@@ -187,7 +189,7 @@ object TeslaTest {
         check("테슬라: 위험한 것이 떠 있으면 끝까지 충전해 보라고 하지 않음", "hv_balance" in got.getValue("cell").second && "hv_balance" !in got.getValue("weld").second, got.getValue("weld").second)
         // 표시는 까닭이 된 값에만: 바람 빠진 바퀴가 아닌 바퀴에 '이상'이 붙으면 안 돼요
         val marks = mapOf("tire" to setOf("tp_rr"), "cell" to setOf("cell_diff"), "iso" to setOf("iso"), "coolant" to setOf("cool_level"), "pump" to setOf("flow_bat"), "hvil" to setOf("hvil"), "weld" to setOf("contactor", "bms"))
-        val seen = marks.keys.associateWith { f -> var r = emptySet<String>(); listen(FakeTesla.Kind.Y2021, setOf(f)) { _, _, s -> r = TeslaCheck.byValue(TeslaCheck.look(s)).filterValues { it.level > 0 }.keys.filter { it in TeslaItems.BY }.toSet() }; r }
+        val seen = marks.keys.associateWith { f -> var r = emptySet<String>(); listen(FakeTesla.Kind.Y2021, setOf(f), chassis = true) { _, _, s -> r = TeslaCheck.byValue(TeslaCheck.look(s)).filterValues { it.level > 0 }.keys.filter { it in TeslaItems.BY }.toSet() }; r }
         check("테슬라: 이상 표시가 까닭이 된 값에만 붙음", seen == marks, seen)
         val flat = TeslaSnap(TeslaCan.Body.M3, mapOf("tp_fl" to TVal(2.5), "tp_fr" to TVal(2.9), "tp_rl" to TVal(1.4), "tp_rr" to TVal(1.9))).let { TeslaCheck.look(it) }
         check("테슬라: 여러 바퀴가 낮으면 정도마다 나눠 말함", flat.map { it.level to it.keys } == listOf(2 to listOf("tp_rl", "tp_rr"), 1 to listOf("tp_fl")) && "뒤 왼쪽 1.40" in flat[0].detail && "앞 왼쪽 2.50" in flat[1].detail, flat)
@@ -209,7 +211,7 @@ object TeslaTest {
     }
 
     private fun ask(check: (String, Boolean, Any?) -> Unit) {
-        listen(FakeTesla.Kind.Y2021, setOf("cell", "tire", "lv")) { _, _, s ->
+        listen(FakeTesla.Kind.Y2021, setOf("cell", "tire", "lv"), chassis = true) { _, _, s ->
             fun q(t: String) = TeslaAsk.read(t, Router.route(t)?.need, s)
             val html = ReportHtml.render(TeslaCheck.report(s, 0, 1.0).toMap() + mapOf("tesla" to TeslaCheck.brief(s)), "모델 Y"); check("테슬라: 리포트에 배터리 점검이 들어가고 표준 OBD 말은 안 나옴", "배터리 건강 88.2%" in html && "BMS_a064" in html && "고장 경고가 뜬 제어기 3" in html && "표준 OBD" !in html && "지금 실패" !in html, html.substringAfter("</style>").take(1500))
             check("테슬라에 묻기: 공기압만 골라 답함", q("타이어 공기압 얼마야?").let { r -> r != null && "뒤 오른쪽" in r.verdict && r.rows.size >= 4 && r.rows.none { "셀" in it.name } }, q("타이어 공기압 얼마야?"))
@@ -222,6 +224,8 @@ object TeslaTest {
         val ble = TeslaSnap().plus(mapOf("soc" to TVal(62.0, ble = true), "tp_fl" to TVal(2.9, ble = true)))
         check("테슬라에 묻기: 블루투스로 안 나오는 값은 케이블을 권함", "어댑터 케이블" in TeslaAsk.read("12V 전압 괜찮아?", Need.BATTERY, ble)!!.verdict && TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, TeslaSnap())!!.verdict == TeslaAsk.NONE, TeslaAsk.read("12V 전압 괜찮아?", Need.BATTERY, ble))
         // 못 본 것까지 괜찮다고 하지 않기
+        listen(FakeTesla.Kind.Y2021, emptySet()) { _, _, s -> val air = TeslaAsk.read("타이어 공기압 얼마야?", Need.SENSORS, s)!!.verdict; val on = TeslaAsk.read("경고 있어?", Need.CODES, s)!!.verdict
+            check("테슬라에 묻기: 보통 케이블로는 공기압과 조향·브레이크 경고를 못 본다고 말함", "블루투스로 연결" in air && "떠 있는 경고가 없어요" in on && "이 케이블로 안 들리는 제어기: 자세 제어·ABS, 브레이크 부스터, 조향 보조" in on && "못 들은" !in on, listOf(air, on)) }
         check("테슬라에 묻기: 블루투스로만 본 배터리는 못 본 것을 함께 말함", TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ble)!!.verdict.let { "셀 전압" in it && "어댑터 케이블" in it } && "경고 번호는" in TeslaAsk.read("뭐 이상한 거 있어?", Need.SENSORS, ble)!!.verdict, TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ble))
         val ok = TeslaSnap(TeslaCan.Body.M3, mapOf("lv_v" to TVal(13.6), "soc" to TVal(62.0), "cell_diff" to TVal(9.0)), alertsAt = 1L, heard = setOf("BMS"))
         check("테슬라에 묻기: 값이 멀쩡해도 자가 시험과 경고를 빠뜨리지 않음", "합선" in TeslaAsk.read("12V 배터리 괜찮아?", Need.BATTERY, ok.copy(flags = setOf("lv_short")))!!.verdict && TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ok.copy(alerts = listOf(TeslaCheck.alertOf("BMS_a151")!!)))!!.let { "BMS_a151" in it.verdict && it.rows.first().name == "BMS_a151" }, TeslaAsk.read("배터리 괜찮아?", Need.BATTERY, ok))

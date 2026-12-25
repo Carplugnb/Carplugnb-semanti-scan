@@ -27,6 +27,9 @@ object TeslaAlerts {
         "DI" to "뒤 모터 인버터", "DIS" to "앞 모터 인버터", "PM" to "가속 페달·모터 감시", "VCFRONT" to "앞 차체 제어기", "VCLEFT" to "왼쪽 차체 제어기", "VCRIGHT" to "오른쪽 차체 제어기", "VCSEC" to "열쇠·보안 제어기",
         "EPAS3P" to "조향 보조 1", "EPAS3S" to "조향 보조 2", "EPBL" to "왼쪽 주차 브레이크", "EPBR" to "오른쪽 주차 브레이크", "ESP" to "자세 제어·ABS", "IBST" to "브레이크 부스터", "SCCM" to "핸들 스위치", "RCM" to "에어백 제어기", "GTW" to "게이트웨이", "UI" to "화면")
 
+    /** 섀시 통신선에서만 말하는 제어기. 진단 어댑터 케이블은 보통 차량 통신선만 이어 줘서 안 들려요. 타이어 공기압도 그 선에 있어요 */
+    val CHASSIS = setOf("ESP", "IBST", "EPAS3S")
+
     /** 여러 쪽으로 나눠 보내는 제어기: 첫 4비트가 쪽 번호, 한 쪽에 60개 */
     private val PAGED = mapOf(0x320 to "BMS", 0x31E to "CP", 0x3A4 to "PCS", 0x340 to "VCFRONT", 0x360 to "VCLEFT", 0x3C0 to "VCRIGHT", 0x3F9 to "VCSEC", 0x392 to "EPAS3P", 0x391 to "EPAS3S", 0x3C8 to "EPBL", 0x3E8 to "EPBR", 0x3D5 to "ESP", 0x35D to "IBST", 0x54F to "SCCM", 0x3E to "GTW", 0x371 to "RCM")
     /** 한 줄에 64개를 그대로 보내는 제어기: 번호의 시작 */

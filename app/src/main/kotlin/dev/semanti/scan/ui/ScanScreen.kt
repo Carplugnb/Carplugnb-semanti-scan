@@ -88,8 +88,11 @@ private fun targetsHaveCodes(r: dev.semanti.scan.core.obd.ScanReport, focusHex: 
     if (focusHex == null) r.systems.any { it.dtcs.isNotEmpty() } || r.obdDtcs.isNotEmpty()
     else r.systems.any { it.tx.equals(focusHex, true) && it.dtcs.isNotEmpty() } || (AppGraph.isEngine(focusHex) && r.obdDtcs.isNotEmpty())
 
+/** 묻지 않고 들어서 안 것인지(테슬라) */
+internal fun heard(s: SystemResult) = s.protocol == dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL
+
 /** 시스템 상태를 스캐너에서 쓰는 말로(고장 n · 고장코드 없음 · 진단통신 실패 · 응답 없음) */
-fun systemStateText(s: SystemResult): String = when (s.state) {
+fun systemStateText(s: SystemResult): String = if (heard(s)) when (s.state) { SystemResult.State.FAULT -> "고장 ${s.dtcs.size}"; SystemResult.State.NO_RESPONSE -> "안 들림"; SystemResult.State.ERROR -> "못 들음"; else -> if (s.dtcs.isEmpty()) "정상" else "점검 ${s.dtcs.size}" } else when (s.state) {
     SystemResult.State.FAULT -> "고장 ${s.dtcs.size}"
     SystemResult.State.NO_RESPONSE -> "응답 없음"
     SystemResult.State.ERROR -> "진단통신 실패"
@@ -115,14 +118,14 @@ fun DtcStateChip(d: Dtc) = dev.semanti.scan.core.tesla.TeslaCheck.alertOf(d.code
 private fun emptyText(r: dev.semanti.scan.core.obd.ScanReport, focusHex: String?): Pair<String, String> {
     if (focusHex != null) {
         val s = r.systems.firstOrNull { it.tx.equals(focusHex, true) }
-        return when (s?.state) {
+        return if (s != null && heard(s)) when (s.state) { SystemResult.State.NO_RESPONSE -> "이 케이블로는 안 들려요"; SystemResult.State.ERROR -> "경고 신호를 못 들었어요"; else -> "떠 있는 경고가 없어요" } to (s.note ?: "") else when (s?.state) {
             SystemResult.State.OK, SystemResult.State.FAULT -> "고장코드가 없습니다" to (s.note ?: "")
             SystemResult.State.NO_RESPONSE -> "이 시스템이 응답하지 않았어요" to (s.note ?: "이 차에 없는 시스템이거나 전원·통신이 끊긴 거예요. IG ON 인지 확인하고 재검색하세요")
             SystemResult.State.ERROR -> "고장코드를 읽지 못했어요" to (s.note ?: "재검색해 보고, 계속 그러면 환경설정에서 어댑터 맞춤을 다시 해 주세요")
             else -> "아직 이 시스템을 검색하지 않았어요" to "아래 '재검색'을 눌러 주세요"
         }
     }
-    if (r.protocol == dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL) return "떠 있는 경고가 없어요" to "경고 신호를 들은 제어기 ${r.systems.size}개"
+    if (r.protocol == dev.semanti.scan.core.tesla.TeslaCheck.PROTOCOL) return "떠 있는 경고가 없어요" to listOfNotNull("경고 신호를 들은 제어기 ${r.systems.count { it.state.read }}개", if (r.missed.isEmpty()) null else "못 들은 제어기 ${r.missed.size}개", if (r.silentCount == 0) null else "다른 통신선이라 안 들리는 제어기 ${r.silentCount}개").joinToString(" · ")
     val err = r.missed.size; val skip = r.systems.count { it.state == SystemResult.State.SKIPPED }
     val answered = r.okCount + r.faultCount
     return if (answered == 0) "응답한 시스템이 없어요" to "IG ON 인지, 진단기가 제대로 꽂혔는지 확인하고 다시 검색하세요" + if (Volts.truck) "" else ". 24V 트럭·버스는 차종을 먼저 골라야 통신이 돼요"
@@ -224,7 +227,7 @@ fun ScanScreen(activity: MainActivity, focus: Pair<Int, String>?) {
             // 칸 표 안에 넣을 때는 표가 이미 여백을 주니까 따로 주지 않아요
             val chips: @Composable (Boolean) -> Unit = { codes ->
                 if (focusHex == null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = if (shortWindow && !codes) 0.dp else EDGE).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!codes) listOf("전체 ${cells.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "응답 없음 ${r.silentCount}").take(if (tesla) 3 else 4).forEachIndexed { i, l -> PickChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
+                    if (!codes) listOf("전체 ${cells.size}", "고장 ${r.faultCount}", "정상 ${r.okCount}", "${if (tesla) "안 들림" else "응답 없음"} ${r.silentCount}").forEachIndexed { i, l -> PickChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
                     SystemGroup.entries.forEach { g -> PickChip(selected = group == g, onClick = { group = if (group == g) null else g }, label = { Text(g.label) }) }
                 }
             }

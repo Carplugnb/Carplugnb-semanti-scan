@@ -122,7 +122,10 @@ object TeslaCheck {
             val on = by[m].orEmpty(); val bad = on.filter { it.level >= 1 }
             SystemResult(m, name, if (bad.any { it.level >= 2 }) SystemResult.State.FAULT else SystemResult.State.OK, PROTOCOL, bad.map { dtc(it) }, on.filter { it.level == 0 }.takeIf { it.isNotEmpty() }?.let { "알림 ${it.size}개: " + it.take(3).joinToString(", ") { a -> a.text } })
         }
-        return ScanReport(startedAt, seconds, s.s("vin"), PROTOCOL, emptyList(), emptyList(), systems, stopped)
+        // 못 들은 곳을 빼고 보여 주면 멀쩡한 것처럼 보여요
+        val quiet = if (stopped) emptyList() else unheard(s).map { SystemResult(it, TeslaAlerts.UNITS.getValue(it), SystemResult.State.ERROR, PROTOCOL, emptyList(), "경고 신호를 못 들었어요. 차를 깨우고 다시 들어 봐요") } +
+            otherLine(s).map { SystemResult(it, names(listOf(it)), SystemResult.State.NO_RESPONSE, PROTOCOL, emptyList(), OTHER_LINE) }
+        return ScanReport(startedAt, seconds, s.s("vin"), PROTOCOL, emptyList(), emptyList(), systems + quiet, stopped)
     }
     /** 진단 기록과 리포트에 같이 남길 점검 결과(배터리 건강, 셀 차이, 절연 …) */
     fun brief(s: TeslaSnap): List<Map<String, Any?>> = look(s).map { mapOf("level" to if (it.level == 0) "정상" else TeslaAlerts.LEVELS[it.level], "title" to it.title, "detail" to it.detail) }
@@ -138,8 +141,11 @@ object TeslaCheck {
         "values" to s.values.mapNotNull { (k, v) -> TeslaItems.BY[k]?.let { "${it.group} · ${it.name}" to it.text(v) } }.toMap(),
         "cells" to s.cells.takeIf { it.isNotEmpty() }?.let { c -> mapOf("count" to c.size, "lowest" to c.withIndex().sortedBy { it.value }.take(5).map { "${it.index + 1}번 %.3fV".format(it.value) }, "highest" to c.withIndex().sortedByDescending { it.value }.take(3).map { "${it.index + 1}번 %.3fV".format(it.value) }) },
         "findings" to look(s).map { "[${if (it.level == 0) "정상" else TeslaAlerts.LEVELS[it.level]}] ${it.title}: ${it.detail}" },
-        "alerts" to s.alerts.map { "[${TeslaAlerts.LEVELS[it.level]}] ${it.unit} · ${it.line}" }, "alertsNotHeard" to if (s.alertsAt == 0L) "경고는 아직 안 들었어요" else unheard(s))
-    /** 경고를 내보내야 하는데 아직 못 들은 제어기 */
-    fun unheard(s: TeslaSnap): List<String> = if (s.alertsAt == 0L) emptyList() else TeslaAlerts.UNITS.filterKeys { it !in s.heard && it in PAGED_UNITS }.values.toList()
-    private val PAGED_UNITS = setOf("BMS", "CP", "PCS", "VCFRONT", "DI", "ESP", "IBST", "EPAS3P")
+        "alerts" to s.alerts.map { "[${TeslaAlerts.LEVELS[it.level]}] ${it.unit} · ${it.line}" }, "alertsNotHeard" to if (s.alertsAt == 0L) "경고는 아직 안 들었어요" else unheard(s).map { TeslaAlerts.UNITS[it] }, "alertsOnAnotherBus" to otherLine(s).map { TeslaAlerts.UNITS[it] })
+    /** 이 통신선에서 들려야 하는데 아직 못 들은 제어기 */
+    fun unheard(s: TeslaSnap): List<String> = if (s.alertsAt == 0L || s.body == TeslaCan.Body.SX) emptyList() else listOf("BMS", "CP", "PCS", "VCFRONT", "DI").filter { it !in s.heard }
+    /** 다른 통신선에 있어서 이 케이블로는 안 들리는 제어기 */
+    fun otherLine(s: TeslaSnap): List<String> = if (s.alertsAt == 0L || s.body == TeslaCan.Body.SX) emptyList() else TeslaAlerts.CHASSIS.filter { it !in s.heard }
+    fun names(units: List<String>) = units.joinToString(", ") { TeslaAlerts.UNITS.getValue(it).removeSuffix(" 2") }
+    const val OTHER_LINE = "다른 통신선에 있는 제어기예요. 경고는 차 화면의 서비스 모드에서 봐요"
 }

@@ -90,7 +90,7 @@ object TeslaRunner {
     fun connectKey() {
         val vin = vin() ?: run { state.update { it.copy(keyError = "차대번호를 먼저 넣어 주세요") }; return }
         if (state.value.key != Key.NONE) return
-        state.update { it.copy(key = Key.LINKING, keyError = null) }; stopKey = false; val me = turn.incrementAndGet()
+        state.update { it.copy(key = Key.LINKING, keyError = null) }; stopKey = false; lookedAt = System.currentTimeMillis(); val me = turn.incrementAndGet()
         thread(name = "tesla-key", isDaemon = true) {
             try {
                 val p: TeslaPipe = if (demo) (demoCar?.takeIf { it.vin == vin } ?: FakeTeslaKey(vin, tapMs = 4500).also { demoCar = it }) else {
