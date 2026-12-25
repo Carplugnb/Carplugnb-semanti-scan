@@ -1,0 +1,28 @@
+1378	멈춤 469ms
+		12% RectList.resizeStorage < RectList.insert < RectManager.insertOrUpdate < RectManager.onLayoutPositionChanged < NodeCoordinator.placeSelf-MLgxB_4 < NodeCoordinator.placeAt-f8xVGno < LayoutModifierNodeCoordinator.placeAt-f8xVGno
+		12% TextFieldKt.TextField < DiagScreenKt.AskBar:592 < DiagScreenKt.StartPane:181 < DiagScreenKt.DiagScreen$lambda$2$0:129
+		12% MutableScatterSet.initializeMetadata < DiagScreenKt.StartPane:170 < DiagScreenKt.DiagScreen$lambda$2$0:129 < DiagScreenKt.$r8$lambda$HZ22ZYafDJ61EPuKuq-NKvW9SME:0
+		12% NodeCoordinator.setMeasureResult$ui_release < LayoutModifierNodeCoordinator.measure-BRTryo0 < MeasurePassDelegate$performMeasureBlock$1.invoke < MeasurePassDelegate$performMeasureBlock$1.invoke < Snapshot$Companion.observe < SnapshotStateObserver$ObservedScopeMap.observe < SnapshotStateObserver.observeReads
+		12% AbstractCoroutine.start < BuildersKt__Builders_commonKt.launch < BuildersKt.launch < BuildersKt__Builders_commonKt.launch$default < BuildersKt.launch$default < RippleNode.onAttach < Modifier$Node.runAttachLifecycle$ui_release
+		12% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+7941	멈춤 1943ms
+		27% Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614 < Ranker.view:263
+		17% Ranker.weightOf < Ranker.weightOf:309 < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614
+		6% Ranker.expected < Ranker.expected:342 < Ranker.nextTests:325 < Ranker.view:263
+		6% Ranker.weightOf < Ranker.weightOf:308 < Ranker.expected:342 < Ranker.nextTests:325
+		3% WeakCache.pop < AndroidComposeView.createLayer < Owner.createLayer$default < NodeCoordinator.updateLayerBlock < NodeCoordinator.updateLayerBlock$default < NodeCoordinator.placeSelf-MLgxB_4 < NodeCoordinator.placeAt-f8xVGno
+		3% PatternNative.compileImpl < Limits.<clinit>:20 < DiagScreenKt.Workshop:386 < DiagScreenKt.Why:371
+13152	멈춤 466ms
+		25% Ranker.weightOf < Ranker.weightOf:309 < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614
+		12% Linux.open < FilesKt.put:10 < DiagRunner.save:473 < DiagRunner.undo:199
+		12% Jargon.standard < Jargon.standard:69 < Jargon.hear:71 < Kb.heard:103
+		12% Json.quote < Json.quote:63 < Json.write:31 < Json.write:43
+		12% Ranker.nextTests < Ranker.nextTests:614 < Ranker.view:263 < DiagSession.view:51
+		12% Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614 < Ranker.view:263
+13663	멈춤 531ms
+		27% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		9% SemanticsModifierKt.generateSemanticsId < LayoutNode.<init> < LayoutNode$Companion$Constructor$1.invoke < LayoutNode$Companion$Constructor$1.invoke < Operation$InsertNodeFixup.execute < Operation.executeWithComposeStackTrace < Operations.executeAndFlushAllPendingOperations
+		9% Paint.setClassVariablesFrom < Paint.set < TextPaint.set < TextLine.handleRun < TextLine.drawRun < TextLine.draw < Layout.drawText
+		9% TextIndent.getFirstLine-XSAIIZE < SpannableExtensions_androidKt.setTextIndent < AndroidParagraphHelper_androidKt.createCharSequence < AndroidParagraphIntrinsics.<init> < AndroidParagraphIntrinsics_androidKt.ActualParagraphIntrinsics < ParagraphIntrinsicsKt.ParagraphIntrinsics < ParagraphLayoutCache.setLayoutDirection
+		9% Paint.nGetFontMetricsInt < Paint.getFontMetricsInt < MeasuredText$Builder.appendStyleRun < MeasuredParagraph.applyStyleRun < MeasuredParagraph.applyMetricsAffectingSpan < MeasuredParagraph.buildForStaticLayout < PrecomputedText.createMeasuredParagraphs
+		9% Paint.set < TextPaint.set < TextLine.handleRun < TextLine.drawRun < TextLine.draw < Layout.drawText < Layout.draw

@@ -1,0 +1,11 @@
+Total frames rendered: 112
+Janky frames: 112 (100.00%)
+Janky frames (legacy): 111 (99.11%)
+50th percentile: 109ms
+90th percentile: 350ms
+95th percentile: 650ms
+99th percentile: 700ms
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms

@@ -1,0 +1,34 @@
+1510	멈춤 1326ms
+		23% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		13% HardwareRenderer.nSetStopped < HardwareRenderer.setStopped < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run
+		10% HardwareRenderer.nPause < HardwareRenderer.pause < ViewRootImpl.relayoutWindow < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run
+		6% HardwareRenderer.nSetName < HardwareRenderer.setName < ThreadedRenderer.<init> < ThreadedRenderer.create < ViewRootImpl.enableHardwareAcceleration < ViewRootImpl.setView < WindowManagerGlobal.addView
+		3% BinderProxy.transactNative < BinderProxy.transact < IAccessibilityManager$Stub$Proxy.addAccessibilityInteractionConnection < AccessibilityManager.addAccessibilityInteractionConnection < ViewRootImpl$AccessibilityInteractionConnectionManager.ensureConnection < ViewRootImpl.setView < WindowManagerGlobal.addView
+		3% IntListKt.emptyIntList < LazyGridIntervalContent.getHeaderIndexes < LazyGridItemProviderImpl.getHeaderIndexes < LazyGridMeasuredItemProvider.getHeaderIndices < LazyGridMeasureKt.measureLazyGrid-t1x4au0 < LazyGridKt$rememberLazyGridMeasurePolicy$1$1.measure-0kLqBqw < LazyLayoutKt$LazyLayout$2.invoke$lambda$8$lambda$7
+2871	멈춤 509ms
+		90% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		10% EmojiCompat.getLoadState < EmojiCompat.isInitialized < EmojiCompat.process < AndroidParagraphHelper_androidKt.createCharSequence < AndroidParagraphIntrinsics.<init> < AndroidParagraphIntrinsics_androidKt.ActualParagraphIntrinsics < ParagraphIntrinsicsKt.ParagraphIntrinsics
+3411	멈춤 408ms
+		50% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		16% SlotWriter.moveAnchors < SlotWriter.moveGroup < Operation$MoveCurrentGroup.execute < Operation.executeWithComposeStackTrace < Operations.executeAndFlushAllPendingOperations < ChangeList.executeAndFlushAllPendingChanges < CompositionImpl.applyChangesInLocked
+		16% SpannableStringInternal.<init> < SpannableString.<init> < SpannableString.<init> < AndroidAccessibilitySpannableString_androidKt.toAccessibilitySpannableString < AndroidComposeViewAccessibilityDelegateCompat.toSpannableString < AndroidComposeViewAccessibilityDelegateCompat.setText < AndroidComposeViewAccessibilityDelegateCompat.populateAccessibilityNodeInfoProperties
+		16% CoreSemanticsModifierNode.getShouldMergeDescendantSemantics < SemanticsNode.findSemanticsModifierNodeToGetBounds < SemanticsNode.findCoordinatorToGetBounds$ui_release < SemanticsNode.findCoordinatorToGetBounds$ui_release < SemanticsNode.isTransparent$ui_release < SemanticsOwnerKt.isHidden < SemanticsOwnerKt.isImportantForAccessibility
+8932	멈춤 576ms
+		20% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		10% LayoutNodeDrawScope.draw-eZhPAX0$ui_release < NodeCoordinator.drawContainedDrawModifiers < NodeCoordinator.draw < LayoutModifierNodeCoordinator.performDraw < NodeCoordinator.drawContainedDrawModifiers < NodeCoordinator.draw < LayoutNode.draw$ui_release
+		10% BinderProxy.transactNative < SettingsScreenKt.LinkPane$lambda$10$0:152 < SettingsScreenKt.$r8$lambda$_AiP8hifIb_qznqZ78vjk94zOKA:0 < SettingsScreenKt$$ExternalSyntheticLambda74.invoke:0
+		10% SpanStyle.getPlatformStyle < TextKt.Text-gjtVTyw:74 < SettingsScreenKt.LinkPane$lambda$33$14$0:216 < SettingsScreenKt.$r8$lambda$H8Q4uQ08ay31bT8T4QpJBBOXNAQ:0
+		10% TextKt.put < TextKt.put:33 < TextKt.glue:37 < TextKt.Text-gjtVTyw:73
+		10% TextOverflow.equals-impl0 < AndroidParagraph.<init> < AndroidParagraph.<init> < AndroidParagraph_androidKt.ActualParagraph-4FmOz70 < ParagraphKt.Paragraph-czeN-Hc < ParagraphLayoutCache.layoutText-K40F9xA$foundation_release < ParagraphLayoutCache.layoutWithConstraints-K40F9xA
+10479	멈춤 338ms
+		40% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		20% LayoutNodeDrawScope.toPx-0680j_4 < DpCornerSize.toPx-TmRCtEA < CornerBasedShape.createOutline-Pq9zytI < BackgroundNode.getOutline$lambda$2 < BackgroundNode.$r8$lambda$PoAPxduRyc_O6lY_eAYqo9nqqIg < BackgroundNode$$ExternalSyntheticLambda0.invoke < Snapshot$Companion.observe
+		20% StaticLayout$Builder.-$$Nest$fgetmPaint < StaticLayout.generate < StaticLayout.<init> < StaticLayout.<init> < StaticLayout$Builder.build < StaticLayoutFactory23.create < StaticLayoutFactory.create
+		20% Constraints.getHasBoundedWidth-impl < LayoutUtilsKt.finalMaxWidth-tfFHcEY < LayoutUtilsKt.finalConstraints-tfFHcEY < ParagraphLayoutCache.layoutText-K40F9xA$foundation_release < ParagraphLayoutCache.intrinsicHeight < TextStringSimpleNode.maxIntrinsicHeight < LayoutModifierNodeCoordinator.maxIntrinsicHeight
+11040	멈춤 1440ms
+		56% Parcel.readSerializableInternal < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		16% Voice.<init> < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		6% Preconditions.checkFromIndexSize < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		3% Parcel.nativeReadString16 < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		3% Parcel$2.<init> < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		3% Parcel.createString16Array < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0

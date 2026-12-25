@@ -1,0 +1,24 @@
+1482	멈춤 408ms
+		28% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		14% Unsafe.getReferenceVolatile < LockFreeLinkedListNode.getNext < LockFreeLinkedListNode.isRemoved < LockFreeLinkedListNode.finishAdd < LockFreeLinkedListNode.addNext < LockFreeLinkedListNode.addLast < JobSupport.attachChild
+		14% TextUnit.equals-impl0 < SpannableExtensions_androidKt.setTextIndent < AndroidParagraphHelper_androidKt.createCharSequence < AndroidParagraphIntrinsics.<init> < AndroidParagraphIntrinsics_androidKt.ActualParagraphIntrinsics < ParagraphIntrinsicsKt.ParagraphIntrinsics < ParagraphLayoutCache.setLayoutDirection
+		14% StaticLayout.getLineCount < Layout.getHeight < TextLayout.getHeight < AndroidParagraph.getHeight < AndroidParagraph.<init> < AndroidParagraph.<init> < AndroidParagraph_androidKt.ActualParagraph-4FmOz70
+		14% DrawModifierNode.onMeasureResultChanged < NodeCoordinator.onMeasureResultChanged < NodeCoordinator.setMeasureResult$ui_release < InnerNodeCoordinator.measure-BRTryo0 < SimpleGraphicsLayerModifier.measure-3p2s80s < LayoutModifierNodeCoordinator.measure-BRTryo0 < MinimumInteractiveModifierNode.measure-3p2s80s
+		14% ComposerImpl.updateValue < ShellKt.IconTile-0vH8DBg:342 < ToolsScreenKt.ToolList$lambda$1$0$0$1:115 < ToolsScreenKt.$r8$lambda$gzxpvu6G3vZqrKWHNCoVHxbe4zg:0
+2053	멈춤 293ms
+		50% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		16% LayoutNodeSubcompositionsState$createMeasurePolicy$1.measure-3p2s80s < InnerNodeCoordinator.measure-BRTryo0 < FillNode.measure-3p2s80s < LayoutModifierNodeCoordinator.measure-BRTryo0 < MeasurePassDelegate$performMeasureBlock$1.invoke < MeasurePassDelegate$performMeasureBlock$1.invoke < Snapshot$Companion.observe
+		16% DepthSortedSet.add < DepthSortedSetsForDifferentPasses.add < MeasureAndLayoutDelegate.requestRemeasure < AndroidComposeView.onRequestMeasure < Owner.onRequestMeasure$default < LayoutNode.requestRemeasure$ui_release < LayoutNode.requestRemeasure$ui_release$default
+		16% ComposerKt.distanceFrom < ComposerKt.nearestCommonRootOf < ComposerKt.access$nearestCommonRootOf < ComposerImpl.recordUpsAndDowns < ComposerImpl.recomposeToGroupEnd < ComposerImpl.skipCurrentGroup < ComposerImpl.doCompose-aFTiNEg
+7272	멈춤 290ms
+		50% ThreadLocalWorkSource.getUid < Handler.enqueueMessage < Handler.sendMessageAtTime < Choreographer$FrameDisplayEventReceiver.onVsync < DisplayEventReceiver.dispatchVsync < MessageQueue.nativePollOnce < MessageQueue.next
+		50% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+11485	멈춤 316ms
+		25% AnimatedContentMeasurePolicy.getRootScope < AnimatedContentMeasurePolicy$measure$3.invoke < AnimatedContentMeasurePolicy$measure$3.invoke < LookaheadCapablePlaceable$layout$1.placeChildren < MeasurePassDelegate$layoutChildrenBlock$1.invoke < MeasurePassDelegate$layoutChildrenBlock$1.invoke < Snapshot$Companion.observe
+		25% BaseLocale.equals < LiveMiniTableKt.LiveMiniTable$f:61 < LiveMiniTableKt.LiveMiniTable$lambda$13$2$0$0$1:78 < LiveMiniTableKt.$r8$lambda$ylvB81os2siZtdvZGP6bsp-6UbU:0
+		25% AutoGrowArray$IntArray.clear < MeasuredParagraph.reset < MeasuredParagraph.resetAndAnalyzeBidi < MeasuredParagraph.buildForBidi < Layout.measurePara < Layout.getDesiredWidthWithLimit < Layout.getDesiredWidth
+		25% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+21428	멈춤 257ms
+		33% SpannableStringInternal.getSpans < SpannableString.getSpans < SpanSet.init < TextLine.handleRun < TextLine.drawRun < TextLine.draw < Layout.drawText
+		33% StaticLayout$Builder.-$$Nest$fgetmEllipsize < StaticLayout.<init> < StaticLayout.<init> < StaticLayout$Builder.build < StaticLayoutFactory23.create < StaticLayoutFactory.create < TextLayout.<init>
+		33% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
