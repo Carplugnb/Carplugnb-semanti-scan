@@ -3,6 +3,7 @@ package dev.semanti.scan.core
 import dev.semanti.scan.core.diag.DiagSession
 import dev.semanti.scan.core.diag.Facts
 import dev.semanti.scan.core.diag.Kb
+import dev.semanti.scan.core.diag.Measure
 import dev.semanti.scan.core.nvh.NvhAnalyzer
 import dev.semanti.scan.core.nvh.OrderTracking
 import dev.semanti.scan.core.nvh.SoundScan
@@ -68,6 +69,11 @@ object SoundTest {
         // ── 고르게 치는 부품(산이 셋인 고압 펌프)과 기통 수를 잘못 넣은 차 ──
         Noise(seed = 8, rpm = { 760.0 }).engine(4).tick(1.5).let { n -> val a = SoundVerdict.judge(n.out(0.05), n.sr, "idle", 4, read(n)); check("소리: 고압 펌프의 고른 딱딱은 고장이 아님", a.findings.none { it.id in setOf("tick", "knock") }, ids(a)) }
         Noise(seed = 9, rpm = { 880.0 }).engine(3).let { n -> val a = SoundVerdict.judge(n.out(0.05), n.sr, "idle", 4, read(n)); check("소리: 3기통을 4기통으로 넣어도 헛짚지 않기", a.findings.all { it.fine || !it.strong }, ids(a)) }
+        // ── 직분사 엔진: 인젝터가 기통마다, 고압 펌프가 한 사이클에 서너 번 딱딱거리는 것은 멀쩡한 소리예요 ──
+        for ((k, c) in listOf(listOf(4, 0, 60), listOf(4, 3, 160), listOf(4, 4, 90), listOf(3, 0, 100), listOf(3, 3, 60), listOf(6, 4, 120)).withIndex()) { val (cyl, lobes, lv) = c; val level = lv / 1000.0
+            val n = Noise(8.0, 50L + k, { 700.0 + 25 * k }).engine(cyl); for (i in 0 until cyl) n.tick(0.5, level * (0.85 + 0.3 * n.r.nextDouble()), 6_000.0 + 400 * n.r.nextDouble(), 0.05 + i / cyl.toDouble()); if (lobes > 0) n.tick(lobes / 2.0, level * 0.8, 3_800.0, 0.4)
+            val x = n.out(0.05); val a = SoundVerdict.judge(x, n.sr, "idle", cyl, read(n)); val b = SoundVerdict.judge(x, n.sr, "idle", cyl)
+            check("소리: 직분사 ${cyl}기통의 고른 딱딱은 고장이 아님(펌프 산 $lobes)", a.findings.all { it.fine } && b.findings.all { it.fine }, "${ids(a)} / ${ids(b)}") }
         // ── 끼익 · 쉭 ──
         Noise(seed = 10).engine(4, 0.02).tone(0.05, { 2_650.0 + 40 * sin(it / 9_000.0) }, { 0.6 + 0.4 * sin(2 * PI * 6.5 * it) }).tone(0.03, { 5_300.0 }).let { n -> val x = n.out(0.05); val a = SoundVerdict.judge(x, n.sr, "idle", 4, read(n)); check("소리: 벨트 끼익", a.findings.first().let { it.id == "squeal" && it.strong && "belt" in it.causes }, ids(a))
             check("소리: 제동할 때의 끼익은 패드", SoundVerdict.judge(x, n.sr, "brake").findings.first().let { it.id == "squeal" && it.causes.first() == "pad" }, null) }
@@ -102,6 +108,8 @@ object SoundTest {
         Noise(seed = 21).engine(4).let { n -> check("소리: 너무 작거나 찢어진 녹음은 알려 주기", SoundVerdict.judge(n.out(0.0004), n.sr).notes.any { "작게" in it } && SoundVerdict.judge(n.out(0.9), n.sr).notes.any { "찢어" in it }, null) }
         Noise(seed = 23).air(0.0002).let { n -> val a = SoundVerdict.judge(n.out(), n.sr, "idle", 4); check("소리: 조용한 방의 마이크 잡음을 새는 소리라고 하지 않기", a.findings.single().let { it.id == "none" && "작아서" in it.title }, ids(a)) }
         Noise(seed = 24).engine(4, 0.05).tick(0.5, 0.03).let { n -> val x = n.out(0.05); check("소리: 디젤은 더 뚜렷할 때만", SoundVerdict.judge(x, n.sr, "idle", 4, read(n), diesel = true).findings.none { it.id == "tick" && it.strong }, null) }
+        val kb = Kb.default; val engine = Measure.guide(kb.test("listen_engine")!!); val idle = Measure.guide(kb.test("listen_idle")!!)
+        check("소리: 소리만 찾는 확인에는 떨림 안내가 없음", !engine.vibration && "떨림" !in engine.title && engine.steps.none { "떨림" in it } && engine.steps.any { it.startsWith("보닛을 열고") } && idle.vibration && idle.steps.any { "떨림" in it }, engine.title + engine.steps)
         // ── 차수 표: 세기는 말이 되는 크기로, 이름은 고장 부품을 짚지 않기 ──
         Noise(6.0, 40).engine(4).tick(0.5).let { n -> val b = SoundVerdict.brief(NvhAnalyzer.analyze(listOf(n.out(0.05)), n.sr, rpm = 780.0, nfft = 16384, rpmTrack = List(40) { OrderTracking.Sample(it * 150.0, 780.0) })); check("소리: 현장 기록에는 판정과 숫자만", b.startsWith("tick(뚜렷함)") && "rpm=" in b && "momentDb=" in b && "wave" !in b && b.length < 400, b) }
         for (lv in listOf(0.3, 0.03, 0.003)) Noise(6.0, 22).engine(4).let { n ->

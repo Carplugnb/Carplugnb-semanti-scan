@@ -50,7 +50,9 @@ object GuidePresets {
             ), listOf(GuideCue(1.0, "핸들을 천천히 끝까지 돌리세요"), GuideCue(4.5, "반대로 돌리세요")), 9.0)
             else -> Quad("소리·떨림 녹음", listOf("증상이 나는 상황을 만든 뒤 '녹음 시작'을 누르세요"), emptyList(), 6.0)
         }
-        return GuideRequest(s, title, steps + extra.map { it.trim() }.filter { it.isNotBlank() }.take(4),
+        // 소리만 찾을 때는 떨림 이야기를 빼요
+        val earOnly = vibration == false; val say = if (earOnly) steps.filter { !it.startsWith("떨림을 찾을 때") }.map { it.removePrefix("소리를 찾을 때: ") } else steps
+        return GuideRequest(s, if (earOnly) title.replace("소리·떨림", "소리") else title, say + extra.map { it.trim() }.filter { it.isNotBlank() }.take(4),
             (cues ?: defCues).filter { it.text.isNotBlank() && it.atS >= 0 }.sortedBy { it.atS }.take(6),
             (seconds ?: sec).coerceIn(4.0, 12.0), sound, vibration ?: (s in setOf("start", "idle", "drive", "brake")), s in setOf("drive", "brake"),
             when (s) { "steering" -> "곧 녹음해요. 핸들을 끝까지 천천히 돌렸다가 반대로 돌려 주세요"; "brake" -> "곧 녹음해요. 1초 뒤부터 서서히 제동해 주세요"; "drive" -> "곧 녹음해요. 증상이 나는 속도로 그대로 달려 주세요"

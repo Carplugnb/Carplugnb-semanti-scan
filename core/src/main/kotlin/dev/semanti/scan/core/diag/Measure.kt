@@ -338,6 +338,11 @@ object Measure {
     private fun heard(t: DiagTest, r: Map<String, Any?>): List<Map<String, Any?>> =
         r["sound"].obj()["verdict"].obj()["findings"].arr().map { it.obj() }.filter { f -> f["fine"] != true && t.outcomes.any { it.key == f["id"] } }.sortedByDescending { it["strength"] == "뚜렷함" }
 
+    /** 소리만으로 답하는 시험인지. 떨림은 재지 않아요 */
+    private fun earOnly(t: DiagTest) = t.outcomes.none { it.key == "half" || it.key == "swing" }
+    /** 이 시험을 할 때의 녹음 안내 */
+    fun guide(t: DiagTest) = dev.semanti.scan.core.nvh.GuidePresets.build(t.special!!.substringAfter(':'), vibration = if (earOnly(t)) false else null)
+
     /** 안내 녹음 결과(guided capture) → 시험 결과. 소리를 찾는 시험은 소리로, 떨림을 찾는 시험은 떨림을 먼저 봐요 */
     fun capture(t: DiagTest, r: Map<String, Any?>): Result {
         if (r["cancelled"] == true) return Result(null, r["reason"]?.toString() ?: "취소했어요")
@@ -348,7 +353,7 @@ object Measure {
             ear.firstOrNull()?.let { return said(it) }
             if (s["error"] != null || s["muted"] == true || v.isEmpty()) return Result(null, s["error"]?.toString() ?: s["note"]?.toString() ?: "소리를 듣지 못했어요")
             return v["notes"].arr().map { it.toString() }.firstOrNull { "다시 녹음" in it || "녹음해 주세요" in it }?.let { Result(null, it) } ?: Result("ok", "튀는 소리가 없어요") }
-        if (t.outcomes.none { it.key == "half" || it.key == "swing" }) return byEar()   // 소리만 보는 시험
+        if (earOnly(t)) return byEar()
         val vib = r["vibration"].obj(); val g = (vib["rmsG"] as? Number)?.toDouble()
         val peaks = vib["peaks"].arr().map { it.obj() }
         fun num(x: Any?) = (x as? Number)?.toDouble()
