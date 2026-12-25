@@ -1,0 +1,890 @@
+--------- beginning of main
+12-25 23:09:40.583 E/libprocessgroup( 4263): set_timerslack_ns write failed: Operation not permitted
+12-25 23:09:40.831 E/HandwritingSuperpacksUtil( 1467): HandwritingSuperpacksUtil.getPackMappingPackName():40 No pack mapping pack found in []
+12-25 23:09:40.873 E/FeatureFlagsImplExport( 4260): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-25 23:09:41.054 E/aakf    ( 3013): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:41.054 E/aakf    ( 3013): aanc: Timed out: aalz@173fab9[status=PENDING, info=[delegate=[aajf@8dc4efe[status=PENDING, info=[inputFuture=[usq@c53365f[status=PENDING, info=[ubn@67948ac]]], exceptionType=[class tow], fallback=[wyp@6d08975]]]]]]
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.054 E/aakf    ( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:41.054 E/aakf    ( 3013): aanc: Timed out: aalz@62a5d0a[status=PENDING, info=[delegate=[aajf@81ed97b[status=PENDING, info=[inputFuture=[usq@b884398[status=PENDING, info=[ubn@d2d47f1]]], exceptionType=[class tow], fallback=[wyp@d993fd6]]]]]]
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.054 E/aakf    ( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:41.054 E/aakf    ( 3013): aanc: Timed out (timeout delayed by 12 ms after scheduled time): aalz@1379257[status=PENDING, info=[delegate=[aajf@98a0144[status=PENDING, info=[inputFuture=[usq@abd722d[status=PENDING, info=[ubn@7418362]]], exceptionType=[class tow], fallback=[wyp@cb8fcf3]]]]]]
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.054 E/aakf    ( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:41.054 E/aakf    ( 3013): aanc: Timed out: aalz@ec7edb0[status=PENDING, info=[delegate=[aajf@bac0429[status=PENDING, info=[inputFuture=[usq@23873ae[status=PENDING, info=[ubn@bdc754f]]], exceptionType=[class tow], fallback=[wyp@2b634dc]]]]]]
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.054 E/aakf    ( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.054 E/aakf    ( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to obtain initial snapshot
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): aanc: Timed out: aalz@f9bab14[status=PENDING, info=[delegate=[aajf@8e01fbd[status=PENDING, info=[inputFuture=[usq@a4749b2[status=PENDING, info=[ubn@a7acd03]]], exceptionType=[class tow], fallback=[wyp@4126480]]]]]]
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.066 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:41.234 E/ev.semanti.scan( 4287): Not starting debugger since process cannot load the jdwp agent.
+12-25 23:09:41.398 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:41.421 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:41.461 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+--------- beginning of kernel
+12-25 23:09:41.655 E/libprocessgroup(    0): Failed to write 1 to /sys/fs/cgroup/system/uid_1000/pid_3887/cgroup.kill: No such file or directory
+12-25 23:09:41.666 E/libprocessgroup(    0): Failed to open /sys/fs/cgroup/system/uid_1000/pid_3887/cgroup.procs: No such file or directory
+12-25 23:09:41.642 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:41.882 E/MendelPackageState( 3013): Failed to fetch after encountering old config
+12-25 23:09:41.882 E/MendelPackageState( 3013): aanc: Timed out: aalz@ba3d241[status=PENDING, info=[delegate=[aajf@e1683e6[status=PENDING, info=[inputFuture=[usq@5aa6d27[status=PENDING, info=[ubn@9fc8bd4]]], exceptionType=[class tow], fallback=[wyp@d1a517d]]]]]]
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:41.882 E/MendelPackageState( 3013): 	Suppressed: zcy: 
+12-25 23:09:41.882 E/MendelPackageState( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:42.395 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:42.414 E/system_server(  581): No package ID 7f found for resource ID 0x7f080489.
+12-25 23:09:42.414 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:09:42.414 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:09:42.414 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129c.
+12-25 23:09:42.427 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): Failed to fetch suggestions from AppSearch
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): java.util.NoSuchElementException: No value present
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at java.util.Optional.get(Optional.java:143)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at y2.x.onResult(go/retraceme 43e00d9cd0eb17b3d9dd30fc1741b1c71445c4c0f7c8c9b81300265c86c5b873:33)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.app.appsearch.SearchSessionUtil$1.lambda$onResult$0(go/retraceme 9d1b0eb8afe1d0bca7ff6f98d5e450578c137217f678797f24205462b21ce4f6:144)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.app.appsearch.SearchSessionUtil$1.$r8$lambda$CEk3q8sDAQVhU3rQwVueB8FAj_M(go/retraceme 9d1b0eb8afe1d0bca7ff6f98d5e450578c137217f678797f24205462b21ce4f6:1)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.app.appsearch.SearchSessionUtil$1$$ExternalSyntheticLambda0.run(go/retraceme 9d1b0eb8afe1d0bca7ff6f98d5e450578c137217f678797f24205462b21ce4f6:22)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.os.Handler.handleCallback(Handler.java:995)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.os.Looper.loopOnce(Looper.java:248)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.os.Looper.loop(Looper.java:338)
+12-25 23:09:42.446 E/ZeroStateWebSuggestDataLoader( 1300): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): Retrieving snapshot for com.google.android.partnersetup#com.google.android.partnersetup failed
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at my.g(PG:111)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at hb.f(PG:9)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at hb.e(PG:28)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at vi.run(PG:52)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:524)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at arm.a(PG:3)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at aqr.run(PG:19)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at arn.run(PG:5)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at ei.run(PG:403)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:42.586 E/PhenotypeFlagCommitter( 2788): 	at mp.run(PG:61)
+12-25 23:09:42.604 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+--------- beginning of system
+12-25 23:09:42.704 E/PermissionService(  581): Permission android.permission.ACCESS_FINE_LOCATION isn't requested by package dev.semanti.scan
+12-25 23:09:42.986 E/ashmem  ( 4287): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-25 23:09:43.215 E/iew:webview_apk( 4355): Not starting debugger since process cannot load the jdwp agent.
+12-25 23:09:43.305 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to register for com.google.android.dialershared.directboot#com.google.android.dialer
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): aanc: Timed out: aalz@5fdb296[status=PENDING, info=[delegate=[aajf@f72ee17[status=PENDING, info=[inputFuture=[usq@5449204[status=PENDING, info=[ubn@5c793ed]]], exceptionType=[class tow], fallback=[wyp@b5a6222]]]]]]
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:43.323 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to register for tiktok.device#com.google.android.dialer
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): aanc: Timed out (timeout delayed by 13 ms after scheduled time): aalz@49a137a[status=PENDING, info=[delegate=[aajf@1e5a72b[status=PENDING, info=[inputFuture=[usq@df97788[status=PENDING, info=[ubn@d38521]]], exceptionType=[class tow], fallback=[wyp@525ed46]]]]]]
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:43.338 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to register for com.google.android.dialer.directboot#com.google.android.dialer
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): aanc: Timed out: aalz@89681e9[status=PENDING, info=[delegate=[aajf@6e07e6e[status=PENDING, info=[inputFuture=[usq@b2f890f[status=PENDING, info=[ubn@f9a1d9c]]], exceptionType=[class tow], fallback=[wyp@c4c53a5]]]]]]
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:43.348 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to register for com.google.android.dialer
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): aanc: Timed out: aalz@3c2b11b[status=PENDING, info=[delegate=[aajf@1bdd2b8[status=PENDING, info=[inputFuture=[usq@656f891[status=PENDING, info=[ubn@3ea33f6]]], exceptionType=[class tow], fallback=[wyp@cd143f7]]]]]]
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:43.380 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:43.479 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): com.google.apps.tiktok.concurrent.AndroidFutures.logOnFailure:426 Failed to register for tiktok.directboot#com.google.android.dialer
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): aanc: Timed out: aalz@47d9982[status=PENDING, info=[delegate=[aajf@acc2893[status=PENDING, info=[inputFuture=[usq@1fc40d0[status=PENDING, info=[ubn@50728c9]]], exceptionType=[class tow], fallback=[wyp@6efcbce]]]]]]
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.DialerBaseApplication_onCreate(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 	Suppressed: zcy: 
+12-25 23:09:43.572 E/DialerAndroidFutures( 3013): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:43.683 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:43.933 E/SmsApplication( 3823): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (no permission to fix)
+12-25 23:09:43.987 E/id.ext.services( 4402): Not starting debugger since process cannot load the jdwp agent.
+12-25 23:09:44.459 E/ScreenResolutionController( 1284): No support
+12-25 23:09:45.019 E/AndroidFutures( 2550): Failed to register for com.google.android.libraries.search.device#com.google.android.tts
+12-25 23:09:45.019 E/AndroidFutures( 2550): htr: Timed out (timeout delayed by 26 ms after scheduled time): hsu@ce067b9[status=PENDING, info=[delegate=[hqh@d3cb7fe[status=PENDING, info=[inputFuture=[crb@f5deb5f[status=PENDING, info=[ckc@32e59ac]]], exceptionType=[class cbo], fallback=[bup@116c675]]]]]]
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:45.019 E/AndroidFutures( 2550): 	Suppressed: gtx: 
+12-25 23:09:45.019 E/AndroidFutures( 2550): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): Failed to register for com.google.android.libraries.search.audio.device#com.google.android.tts
+12-25 23:09:45.020 E/AndroidFutures( 2550): htr: Timed out (timeout delayed by 15 ms after scheduled time): hsu@d7e9667[status=PENDING, info=[delegate=[hqh@b639c14[status=PENDING, info=[inputFuture=[crb@e6fbcbd[status=PENDING, info=[ckc@84322b2]]], exceptionType=[class cbo], fallback=[bup@d43203]]]]]]
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:45.020 E/AndroidFutures( 2550): 	Suppressed: gtx: 
+12-25 23:09:45.020 E/AndroidFutures( 2550): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): (REDACTED) Failed to register for %s
+12-25 23:09:45.319 E/fbby    ( 1618): fmrw: Timed out (timeout delayed by 66 ms after scheduled time): fmqq@1c0f331[status=PENDING, info=[delegate=[fmnr@226aa16[status=PENDING, info=[inputFuture=[dmni@54d4f97[status=PENDING, info=[cynm@5f51584]]], exceptionType=[class cwlg], fallback=[dzre@e00916d]]]]]]
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:45.319 E/fbby    ( 1618): 	Suppressed: fcrk: 
+12-25 23:09:45.319 E/fbby    ( 1618): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): (REDACTED) Failed to register for %s
+12-25 23:09:45.343 E/fbby    ( 1618): fmrw: Timed out (timeout delayed by 18 ms after scheduled time): fmqq@a7005f0[status=PENDING, info=[delegate=[fmnr@b21d769[status=PENDING, info=[inputFuture=[dmni@140e5ee[status=PENDING, info=[cynm@2c49a8f]]], exceptionType=[class cwlg], fallback=[dzre@e67911c]]]]]]
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.Fetching experiments for account(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:45.343 E/fbby    ( 1618): 	Suppressed: fcrk: 
+12-25 23:09:45.343 E/fbby    ( 1618): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:45.864 E/chromium( 4355): [1225/230945.864402:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+12-25 23:09:45.932 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:46.391 E/GoogleApiManager( 3823): Failed to get service from broker. 
+12-25 23:09:46.391 E/GoogleApiManager( 3823): java.lang.SecurityException: Unknown calling package name 'com.google.android.gms'.
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3340)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Parcel.createException(Parcel.java:3324)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Parcel.readException(Parcel.java:3307)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Parcel.readException(Parcel.java:3249)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at aywi.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):36)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at ayup.z(:com.google.android.gms@252635038@25.26.35 (260800-783060121):143)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at aybo.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Handler.handleCallback(Handler.java:995)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at cirt.mw(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at cirt.dispatchMessage(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Looper.loopOnce(Looper.java:248)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.Looper.loop(Looper.java:338)
+12-25 23:09:46.391 E/GoogleApiManager( 3823): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-25 23:09:46.408 E/TaskPersister(  581): File error accessing recents directory (directory doesn't exist?).
+12-25 23:09:46.596 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:46.969 E/ashmem  ( 4257): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-25 23:09:47.012 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:47.382 E/humv    ( 2246): *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-25 23:09:47.382 E/humv    ( 2246):     Make sure to call shutdown()/shutdownNow()
+12-25 23:09:47.382 E/humv    ( 2246): java.lang.RuntimeException: ManagedChannel allocation site
+12-25 23:09:47.382 E/humv    ( 2246): 	at humu.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:09:47.382 E/humv    ( 2246): 	at humv.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):10)
+12-25 23:09:47.382 E/humv    ( 2246): 	at humt.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):250)
+12-25 23:09:47.382 E/humv    ( 2246): 	at htxu.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.382 E/humv    ( 2246): 	at azji.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):70)
+12-25 23:09:47.382 E/humv    ( 2246): 	at aziz.u(:com.google.android.gms@252635038@25.26.35 (260800-783060121):119)
+12-25 23:09:47.382 E/humv    ( 2246): 	at aziz.e(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.382 E/humv    ( 2246): 	at enei.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):45)
+12-25 23:09:47.382 E/humv    ( 2246): 	at endk.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):7)
+12-25 23:09:47.382 E/humv    ( 2246): 	at endk.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:47.382 E/humv    ( 2246): 	at augc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.382 E/humv    ( 2246): 	at azpj.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):50)
+12-25 23:09:47.382 E/humv    ( 2246): 	at azpj.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):70)
+12-25 23:09:47.382 E/humv    ( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:47.382 E/humv    ( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:47.382 E/humv    ( 2246): 	at azva.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:09:47.382 E/humv    ( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:47.383 E/humv    ( 2246): *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-25 23:09:47.383 E/humv    ( 2246):     Make sure to call shutdown()/shutdownNow()
+12-25 23:09:47.383 E/humv    ( 2246): java.lang.RuntimeException: ManagedChannel allocation site
+12-25 23:09:47.383 E/humv    ( 2246): 	at humu.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:09:47.383 E/humv    ( 2246): 	at humv.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):10)
+12-25 23:09:47.383 E/humv    ( 2246): 	at humt.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):250)
+12-25 23:09:47.383 E/humv    ( 2246): 	at htxu.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.383 E/humv    ( 2246): 	at azji.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):70)
+12-25 23:09:47.383 E/humv    ( 2246): 	at aziz.u(:com.google.android.gms@252635038@25.26.35 (260800-783060121):119)
+12-25 23:09:47.383 E/humv    ( 2246): 	at aziz.e(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.383 E/humv    ( 2246): 	at enei.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):45)
+12-25 23:09:47.383 E/humv    ( 2246): 	at endk.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):7)
+12-25 23:09:47.383 E/humv    ( 2246): 	at endk.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:47.383 E/humv    ( 2246): 	at augc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:47.383 E/humv    ( 2246): 	at azpj.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):50)
+12-25 23:09:47.383 E/humv    ( 2246): 	at azpj.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):70)
+12-25 23:09:47.383 E/humv    ( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:47.383 E/humv    ( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:47.383 E/humv    ( 2246): 	at azva.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:09:47.383 E/humv    ( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:47.551 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:47.620 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:47.640 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:47.790 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:48.512 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:48.551 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:49.038 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:49.114 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:49.213 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:49.217 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): Cannot write token, exception in Context lookup [CONTEXT service_id=130 ]
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): java.io.FileNotFoundException: /data/user/0/com.google.android.gsf/files/security_token: open failed: ENOENT (No such file or directory)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at java.io.FileOutputStream.<init>(FileOutputStream.java:259)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at android.app.ContextImpl.openFileOutput(ContextImpl.java:794)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at atym.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1738)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at atzw.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):834)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at com.google.android.gms.checkin.CheckinIntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):30)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at aumo.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at vzd.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):64)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at vzc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):132)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at fyac.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.Linux.open(Native Method)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8953)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-25 23:09:49.241 E/GoogleSettingsUtils( 2246): 	... 13 more
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): Retrieving snapshot for com.google.lighter.android#com.google.android.gms failed
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at eque.o(:com.google.android.gms@252635038@25.26.35 (260800-783060121):53)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at eeaf.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at eeaf.j(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at eeaf.h(:com.google.android.gms@252635038@25.26.35 (260800-783060121):4)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ffwn.apply(:com.google.android.gms@252635038@25.26.35 (260800-783060121):125)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggbl.d(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggbm.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):38)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggcy.execute(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggaz.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggaz.m(:com.google.android.gms@252635038@25.26.35 (260800-783060121):99)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggaz.q(:com.google.android.gms@252635038@25.26.35 (260800-783060121):13)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggfk.e(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggek.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):73)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ggfl.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ffws.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at ffxm.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):10)
+12-25 23:09:49.525 E/PhenotypeFlagCommitter( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:49.699 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:49.749 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:49.774 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:49.865 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:50.252 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): Signature check failed. The calling package is not google signed. [CONTEXT service_id=39 ]
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): java.lang.SecurityException: GoogleCertificatesRslt: callingPackage not found (go/gsrlt)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuq.b(:com.google.android.gms@252635038@25.26.35 (260800-783060121):34)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuv.d(:com.google.android.gms@252635038@25.26.35 (260800-783060121):14)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at aymh.b(:com.google.android.gms@252635038@25.26.35 (260800-783060121):12)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at aymh.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at bmre.apply(:com.google.android.gms@252635038@25.26.35 (260800-783060121):36)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at fyaa.apply(:com.google.android.gms@252635038@25.26.35 (260800-783060121):13)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggbl.d(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggbm.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):38)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcy.execute(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.m(:com.google.android.gms@252635038@25.26.35 (260800-783060121):99)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.q(:com.google.android.gms@252635038@25.26.35 (260800-783060121):13)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggbl.e(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggbm.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):44)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcy.execute(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.m(:com.google.android.gms@252635038@25.26.35 (260800-783060121):99)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.t(:com.google.android.gms@252635038@25.26.35 (260800-783060121):26)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggdv.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcy.execute(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.m(:com.google.android.gms@252635038@25.26.35 (260800-783060121):99)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.t(:com.google.android.gms@252635038@25.26.35 (260800-783060121):26)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggdv.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcy.execute(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.m(:com.google.android.gms@252635038@25.26.35 (260800-783060121):99)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggaz.q(:com.google.android.gms@252635038@25.26.35 (260800-783060121):13)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcv.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggcw.e(:com.google.android.gms@252635038@25.26.35 (260800-783060121):6)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at ggek.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):73)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at azpj.c(:com.google.android.gms@252635038@25.26.35 (260800-783060121):50)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at azpj.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):70)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at azva.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): Caused by: android.content.pm.PackageManager$NameNotFoundException
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axui.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):92)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuv.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):79)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuv.l(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuv.k(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	at axuv.d(:com.google.android.gms@252635038@25.26.35 (260800-783060121):10)
+12-25 23:09:50.503 E/FirstPartyBroadcaster( 2246): 	... 35 more
+12-25 23:09:50.704 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:50.796 E/ChimeraRcvrProxy( 2246): com.google.android.gms.backup.GmsBackupStatusChangeReceiver dropping broadcast com.google.gservices.intent.action.GSERVICES_CHANGED
+12-25 23:09:50.841 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:50.846 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:50.949 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:51.500 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:51.527 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:51.621 E/WifiScanner( 1284): listener does not exist
+12-25 23:09:51.948 E/WifiService(  581): Attempt to retrieve passpoint with invalid scanResult List
+12-25 23:09:52.083 E/system_server(  581): No package ID 7f found for resource ID 0x7f080489.
+12-25 23:09:52.083 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:09:52.083 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:09:52.083 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129c.
+12-25 23:09:52.736 E/AndroidFutures( 1520): Failed to register for com.google.android.apps.wellbeing.device#com.google.android.apps.wellbeing
+12-25 23:09:52.736 E/AndroidFutures( 1520): ltn: Timed out: lsm@662806e[status=PENDING, info=[delegate=[lpz@e26630f[status=PENDING, info=[inputFuture=[ihr@520ef9c[status=PENDING, info=[htc@6afbda5]]], exceptionType=[class hdc], fallback=[iic@73a357a]]]]]]
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:52.736 E/AndroidFutures( 1520): 	Suppressed: kxs: 
+12-25 23:09:52.736 E/AndroidFutures( 1520): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): Failed to get service from broker. 
+12-25 23:09:52.828 E/GoogleApiManager( 2573): java.lang.SecurityException: Unknown calling package name 'com.google.android.gms'.
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3340)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Parcel.createException(Parcel.java:3324)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Parcel.readException(Parcel.java:3307)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Parcel.readException(Parcel.java:3249)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at aywi.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):36)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at ayup.z(:com.google.android.gms@252635038@25.26.35 (260800-783060121):143)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at aybo.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Handler.handleCallback(Handler.java:995)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at cirt.mw(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at cirt.dispatchMessage(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Looper.loopOnce(Looper.java:248)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.Looper.loop(Looper.java:338)
+12-25 23:09:52.828 E/GoogleApiManager( 2573): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-25 23:09:54.123 E/.gms.persistent( 2158): hiddenapi: Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkSupported(I)Z (runtime_flags=0, domain=platform, api=max-target-p) from Laztk; (domain=app) using reflection: denied
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): Cannot write token, exception in Context lookup [CONTEXT service_id=130 ]
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): java.io.FileNotFoundException: /data/user/0/com.google.android.gsf/files/security_token: open failed: ENOENT (No such file or directory)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at java.io.FileOutputStream.<init>(FileOutputStream.java:259)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at android.app.ContextImpl.openFileOutput(ContextImpl.java:794)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at atym.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1738)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at atzw.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):834)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at com.google.android.gms.checkin.CheckinIntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):30)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at aumo.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at vzd.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):64)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at vzc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):132)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at fyac.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.Linux.open(Native Method)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8953)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-25 23:09:54.737 E/GoogleSettingsUtils( 2246): 	... 13 more
+12-25 23:09:55.154 E/Bugle   ( 3823): MobileConfigurationRetriever: The mobileConfigurationDataId cannot be removed as it is not present in the configurationCache
+12-25 23:09:55.154 E/Bugle   ( 3823): MobileConfigurationRetriever: The mobileConfigurationDataId cannot be removed as it is not present in the configurationCache
+12-25 23:09:55.156 E/Bugle   ( 3823): MobileConfigurationRetriever: The mobileConfigurationDataId cannot be removed as it is not present in the configurationCache
+12-25 23:09:55.157 E/Bugle   ( 3823): MobileConfigurationRetriever: The mobileConfigurationDataId cannot be removed as it is not present in the configurationCache
+12-25 23:09:56.107 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:56.128 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:09:56.265 E/FrameTracker( 1019): force finish cuj, time out: J<SPLASHSCREEN_EXIT_ANIM>
+12-25 23:09:56.336 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:56.370 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:56.402 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:09:56.752 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:09:57.044 E/rdv     ( 1618): onError
+12-25 23:09:57.044 E/rdv     ( 1618): afvv: errorCode: 65561, engine: 2
+12-25 23:09:57.044 E/rdv     ( 1618): 	at auki.a(PG:23)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at abhl.hv(PG:13)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at fyqd.e(PG:9)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at ahbi.d(PG:154)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at ahbi.iW(PG:26)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at abhm.c(PG:102)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at abhn.run(PG:1)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:524)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at java.util.concurrent.FutureTask.run(FutureTask.java:317)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at aggv.run(PG:20)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at aght.run(PG:3)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at aght.run(PG:3)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at aggj.run(PG:42)
+12-25 23:09:57.044 E/rdv     ( 1618): Caused by: afvx: errorCode: 65586, engine: 2
+12-25 23:09:57.044 E/rdv     ( 1618): 	at abhl.hv(PG:6)
+12-25 23:09:57.044 E/rdv     ( 1618): 	... 14 more
+12-25 23:09:57.044 E/rdv     ( 1618): Caused by: afvt: errorCode: 401, engine: 2
+12-25 23:09:57.044 E/rdv     ( 1618): 	at rds.b(PG:30)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at abii.hJ(PG:11)
+12-25 23:09:57.044 E/rdv     ( 1618): 	at ahbi.d(PG:129)
+12-25 23:09:57.044 E/rdv     ( 1618): 	... 12 more
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVvmCarrierService.getMsisdn:420 Retrieved phone number in an unexpected format: +15551234567 [CONTEXT disable_client_error_logging=true ]
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): zxo: MEDIUM
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at a.cN(PG:15)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at pxq.apply(PG:489)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at zcp.apply(PG:13)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at aaka.d(PG:3)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at aakb.run(PG:38)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at umz.run(PG:7)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at aadu.run(PG:44)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at tdt.run(PG:78)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at cp.run(PG:143)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:57.692 E/DialerRestVvmCarrierService( 3013): 	at uoe.run(PG:61)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVvmCarrierService.getMsisdn:420 Retrieved phone number in an unexpected format: +15551234567 [CONTEXT disable_client_error_logging=true ]
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): zxo: MEDIUM
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at a.cN(PG:15)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at pxq.apply(PG:489)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at zcp.apply(PG:13)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at aaka.d(PG:3)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at aakb.run(PG:38)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at umz.run(PG:7)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at aadu.run(PG:44)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at tdt.run(PG:78)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at cp.run(PG:143)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:09:57.887 E/DialerRestVvmCarrierService( 3013): 	at uoe.run(PG:61)
+12-25 23:09:58.268 E/MDM     ( 2246): [198] cnxk.a: No Google accounts; deferring server state update.
+12-25 23:09:58.333 E/ashmem  ( 4402): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-25 23:09:58.690 E/android.hardware.audio@7.1-impl.ranchu(  471): checkFormat:87 failure: false
+12-25 23:09:58.690 E/android.hardware.audio@7.1-impl.ranchu(  471): getInputBufferSize:97 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:58.690 E/android.hardware.audio@7.1-impl.ranchu(  471): checkFormat:87 failure: false
+12-25 23:09:58.690 E/android.hardware.audio@7.1-impl.ranchu(  471): getInputBufferSize:97 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:58.749 E/android.hardware.audio@7.1-impl.ranchu(  471): updateSinkMetadata:387 failure: Result::NOT_SUPPORTED
+12-25 23:09:58.838 E/HidlUtils(  517): Unknown audio device ""
+12-25 23:09:59.101 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.205 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.309 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.413 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.517 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.621 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.725 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.829 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.933 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:09:59.986 E/MendelPackageState( 3823): Failed to fetch after encountering old config
+12-25 23:09:59.986 E/MendelPackageState( 3823): esfb: Timed out: esdm@683c87f[status=PENDING, info=[delegate=[esah@e6d404c[status=PENDING, info=[inputFuture=[duxi@4e3b895[status=PENDING, info=[didd@f712daa]]], exceptionType=[class dgdi], fallback=[edmp@a966d9b]]]]]]
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.DefaultTracingConfig(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.986 E/MendelPackageState( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.986 E/MendelPackageState( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:59.986 E/esav    ( 3823): esfb: Timed out: esdm@33dc802[status=PENDING, info=[delegate=[esah@7caf513[status=PENDING, info=[inputFuture=[duxi@7c85350[status=PENDING, info=[didd@98e0949]]], exceptionType=[class dgdi], fallback=[edmp@fc4624e]]]]]]
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.986 E/esav    ( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): Got more than one input Future failure. Logging failures after the first
+12-25 23:09:59.986 E/esav    ( 3823): esfb: Timed out: esdm@2e5cf6f[status=PENDING, info=[delegate=[esah@fe7547c[status=PENDING, info=[inputFuture=[duxi@524f105[status=PENDING, info=[didd@108555a]]], exceptionType=[class dgdi], fallback=[edmp@829f38b]]]]]]
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.986 E/esav    ( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.986 E/esav    ( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): Failed to obtain initial snapshot
+12-25 23:09:59.995 E/AndroidFutures( 3823): esfb: Timed out: esdm@b944911[status=PENDING, info=[delegate=[esah@8c7a76[status=PENDING, info=[inputFuture=[duxi@6644877[status=PENDING, info=[didd@9d14ce4]]], exceptionType=[class dgdi], fallback=[edmp@fe3654d]]]]]]
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.995 E/AndroidFutures( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.995 E/AndroidFutures( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): Failed to fetch after encountering old config
+12-25 23:09:59.996 E/MendelPackageState( 3823): esfb: Timed out: esdm@a933c68[status=PENDING, info=[delegate=[esah@d889881[status=PENDING, info=[inputFuture=[duxi@6666d26[status=PENDING, info=[didd@423d67]]], exceptionType=[class dgdi], fallback=[edmp@f93b714]]]]]]
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.996 E/MendelPackageState( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.996 E/MendelPackageState( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): Failed to register for tiktok.device#com.google.android.apps.messaging
+12-25 23:09:59.996 E/AndroidFutures( 3823): esfb: Timed out: esdm@1253bbd[status=PENDING, info=[delegate=[esah@63c35b2[status=PENDING, info=[inputFuture=[duxi@9ab4903[status=PENDING, info=[didd@97f3080]]], exceptionType=[class dgdi], fallback=[edmp@eeed6b9]]]]]]
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:09:59.996 E/AndroidFutures( 3823): 	Suppressed: eltf: 
+12-25 23:09:59.996 E/AndroidFutures( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): Failed to register for tiktok.directboot#com.google.android.apps.messaging
+12-25 23:10:00.003 E/AndroidFutures( 3823): esfb: Timed out: esdm@d33fafe[status=PENDING, info=[delegate=[esah@40f725f[status=PENDING, info=[inputFuture=[duxi@3e6d4ac[status=PENDING, info=[didd@71d2575]]], exceptionType=[class dgdi], fallback=[edmp@650c90a]]]]]]
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	at tk_trace.BuglePhoneApplicationBaseattatchBaseContext(Unknown Source:0)
+12-25 23:10:00.003 E/AndroidFutures( 3823): 	Suppressed: eltf: 
+12-25 23:10:00.003 E/AndroidFutures( 3823): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.027 E/MendelPackageState( 3825): Failed to fetch after encountering old config
+12-25 23:10:00.027 E/MendelPackageState( 3825): osq: Timed out: orq@108168f[status=PENDING, info=[delegate=[opd@8eb5d1c[status=PENDING, info=[inputFuture=[ixm@23d5d25[status=PENDING, info=[inn@6201efa]]], exceptionType=[class htv], fallback=[jcz@4798cab]]]]]]
+12-25 23:10:00.027 E/MendelPackageState( 3825): 	at tk_trace.<missing root>:PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.027 E/MendelPackageState( 3825): 	at tk_trace.<missing root>:Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.027 E/MendelPackageState( 3825): 	at tk_trace.<missing root>(Unknown Source:0)
+12-25 23:10:00.027 E/MendelPackageState( 3825): 	at tk_trace.Missing root trace(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): Got more than one input Future failure. Logging failures after the first
+12-25 23:10:00.027 E/oqb     ( 3825): osq: Timed out: orq@60f9352[status=PENDING, info=[delegate=[opd@6f0e623[status=PENDING, info=[inputFuture=[ixm@cc2d720[status=PENDING, info=[inn@f4188d9]]], exceptionType=[class htv], fallback=[jcz@76f929e]]]]]]
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	Suppressed: ngy: 
+12-25 23:10:00.027 E/oqb     ( 3825): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): Got more than one input Future failure. Logging failures after the first
+12-25 23:10:00.027 E/oqb     ( 3825): osq: Timed out (timeout delayed by 16 ms after scheduled time): orq@d61c17f[status=PENDING, info=[delegate=[opd@2ce454c[status=PENDING, info=[inputFuture=[ixm@fb8d995[status=PENDING, info=[inn@23e3aaa]]], exceptionType=[class htv], fallback=[jcz@3daf69b]]]]]]
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.027 E/oqb     ( 3825): 	Suppressed: ngy: 
+12-25 23:10:00.027 E/oqb     ( 3825): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): Failed to obtain initial snapshot
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): osq: Timed out: orq@7df2f08[status=PENDING, info=[delegate=[opd@28ba6a1[status=PENDING, info=[inputFuture=[ixm@3c130c6[status=PENDING, info=[inn@5424887]]], exceptionType=[class htv], fallback=[jcz@ebc33b4]]]]]]
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	Suppressed: ngy: 
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): Failed to register for tiktok.directboot#com.google.android.apps.safetyhub
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): osq: Timed out: orq@2406a38[status=PENDING, info=[delegate=[opd@51a7a11[status=PENDING, info=[inputFuture=[ixm@79d5776[status=PENDING, info=[inn@9e86177]]], exceptionType=[class htv], fallback=[jcz@eadf1e4]]]]]]
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	Suppressed: ngy: 
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): Failed to register for tiktok.device#com.google.android.apps.safetyhub
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): osq: Timed out: orq@a1ba64d[status=PENDING, info=[delegate=[opd@6ff7502[status=PENDING, info=[inputFuture=[ixm@1f79e13[status=PENDING, info=[inn@e4a4850]]], exceptionType=[class htv], fallback=[jcz@5895a49]]]]]]
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Registering packages with phenotype(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.StartupAfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.AfterPackageReplaced(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Startup Listeners(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 	Suppressed: ngy: 
+12-25 23:10:00.028 E/Safetyhub.AndroidFutures( 3825): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.037 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.141 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.245 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.349 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.352 E/MendelPackageState( 3902): Failed to fetch after encountering old config
+12-25 23:10:00.352 E/MendelPackageState( 3902): fmrw: Timed out: fmqq@5f9b956[status=PENDING, info=[delegate=[fmnr@504dd7[status=PENDING, info=[inputFuture=[dmni@532d6c4[status=PENDING, info=[cynm@3ad59ad]]], exceptionType=[class cwlg], fallback=[dzre@af014e2]]]]]]
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.<missing root>:PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.<missing root>:Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.<missing root>(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.Missing root trace(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): Failed to fetch after encountering old config
+12-25 23:10:00.352 E/MendelPackageState( 3902): fmrw: Timed out: fmqq@27bfa39[status=PENDING, info=[delegate=[fmnr@61d187e[status=PENDING, info=[inputFuture=[dmni@74e01df[status=PENDING, info=[cynm@242ee2c]]], exceptionType=[class cwlg], fallback=[dzre@d1900f5]]]]]]
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.PhenotypeApi.getConfigurationSnapshot(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.Fetching experiments for device(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.AndroidLoggerConfig(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.Application.onCreate(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	at tk_trace.Application creation(Unknown Source:0)
+12-25 23:10:00.352 E/MendelPackageState( 3902): 	Suppressed: fcrk: 
+12-25 23:10:00.352 E/MendelPackageState( 3902): 		at tk_trace.PhenotypeApi.getConfigurationSnapshot(unfinished)(Unknown Source:0)
+12-25 23:10:00.453 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.557 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.627 E/IntentFilterAcledReceiv( 2550): Receiver future timed out. Cancelling and returning due to HasReceiverTimeout.
+12-25 23:10:00.627 E/IntentFilterAcledReceiv( 2550): htr: Timed out: hqi@58db129[status=PENDING, info=[inputFuture=[hrb@8051cae[status=PENDING, info=[inputFuture=[hrz@57e6a4f[status=PENDING, info=[futures=[hqi@35185dc[status=SUCCESS, result=[null]], hra@4a736e5[status=PENDING, info=[inputFuture=[hqh@80a55ba[status=PENDING, info=[inputFuture=[crb@a615c6b[status=PENDING, info=[ckc@b5f23c8]]], exceptionType=[class cbo], fallback=[bup@9195c61]]]], function=[propagating=[dgm@df81386]]]]]]]], function=[propagating=[fok@8375447]]]]], exceptionType=[class java.lang.Exception], fallback=[propagating=[fok@126b474]]]]
+12-25 23:10:00.661 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.765 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.832 E/ConfigUpdater( 3556): Content URL or Metadata URL from flag is empty, ignoring flag change.
+12-25 23:10:00.860 E/ConfigUpdater( 3556): Content URL or Metadata URL from flag is empty, ignoring flag change.
+12-25 23:10:00.862 E/ConfigUpdater( 3556): Content URL or Metadata URL from flag is empty, ignoring flag change.
+12-25 23:10:00.869 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:00.973 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.077 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.182 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.285 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.390 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.493 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.597 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.701 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.805 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.909 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:01.937 E/PhenotypeModule( 1467): PhenotypeModule.handlePhenotypeConfigurationUpdates():440 Get empty configurations.
+12-25 23:10:01.937 E/PhenotypeModule( 1467): PhenotypeModule.commitConfigurationInternal():519 Failed to update configurations.
+12-25 23:10:01.937 E/PhenotypeModule( 1467): java.lang.IllegalStateException: Get empty configurations.
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at lkv.a(PG:401)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at hjg.run(PG:114)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at jab.run(PG:51)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at izq.run(PG:8)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): PhenotypeModule.fetchAndUpdate():268 
+12-25 23:10:01.937 E/PhenotypeModule( 1467): java.lang.IllegalStateException: Get empty configurations.
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at lkv.a(PG:401)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at hjg.run(PG:114)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at jab.run(PG:51)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:10:01.937 E/PhenotypeModule( 1467): 	at izq.run(PG:8)
+12-25 23:10:02.014 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.117 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.221 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.325 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.397 E/CastAuth( 2246): [CastAuthModuleInitIntent] Feature is not available, reason = CastAuth feature is disabled on this 1p device.. [CONTEXT service_id=360 ]
+12-25 23:10:02.429 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.514 E/IPCThreadState( 2246): Binder transaction failure. id: 266751, BR_*: 29201, error: -28 (No space left on device)
+12-25 23:10:02.522 E/JavaBinder( 2246): !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+12-25 23:10:02.539 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.641 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.707 E/WifiPickerTracker( 1284): Scan loop called even though app isn't visible anymore! mIsWifiEnabled=true mIsStartedState=true PowerManager.isInteractive()=true
+12-25 23:10:02.745 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.849 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:02.953 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.028 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:03.057 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.137 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:10:03.162 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.219 E/SatelliteController( 1199): registerForSatelliteCommunicationAccessStateChanged: SatelliteManager is null
+12-25 23:10:03.240 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:03.265 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.369 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.413 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:03.473 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.565 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:03.577 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.661 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:10:03.676 E/system_server(  581): No package ID 7f found for resource ID 0x7f080489.
+12-25 23:10:03.676 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:10:03.676 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129d.
+12-25 23:10:03.677 E/system_server(  581): No package ID 7f found for resource ID 0x7f15129c.
+12-25 23:10:03.681 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.785 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.887 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:10:03.889 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:03.993 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:04.035 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:04.069 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:04.097 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:04.149 E/android.hardware.audio@7.1-impl.ranchu(  471): updateSinkMetadata:387 failure: Result::NOT_SUPPORTED
+12-25 23:10:04.176 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:10:04.204 E/android.hardware.audio@7.1-impl.ranchu(  471): pcmRead:222 failure: -1
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): Retrieving snapshot for com.google.android.gms.playlog.uploader failed
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at eque.o(:com.google.android.gms@252635038@25.26.35 (260800-783060121):53)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at eeaf.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at eeaf.j(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at eeaf.h(:com.google.android.gms@252635038@25.26.35 (260800-783060121):4)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at com.google.android.gms.clearcut.init.ClearcutInitChimeraIntentService.b(:com.google.android.gms@252635038@25.26.35 (260800-783060121):60)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at augs.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):58)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at com.google.android.gms.clearcut.init.DefaultPriorityClearcutInitChimeraIntentService.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at aumo.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at vzd.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):64)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at vzc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):132)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at fyac.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:10:04.557 E/PhenotypeFlagCommitter( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:10:04.997 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:10:05.372 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:10:05.433 E/Binder  (  581): Outgoing transactions from this process must be FLAG_ONEWAY
+12-25 23:10:05.433 E/Binder  (  581): java.lang.Throwable
+12-25 23:10:05.433 E/Binder  (  581): 	at android.os.BinderProxy.transact(BinderProxy.java:549)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:812)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:2045)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentResolver.openAssetFileDescriptor(ContentResolver.java:1860)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentResolver.openInputStream(ContentResolver.java:1530)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.openRingtone(SettingsProvider.java:880)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.lambda$mutateSystemSetting$1(SettingsProvider.java:2083)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.$r8$lambda$GoSUyNcBSpTkjjY_Ryr8POnmkTA(SettingsProvider.java:0)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider$$ExternalSyntheticLambda0.runOrThrow(R8$$SyntheticClass:0)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.os.Binder.withCleanCallingIdentity(Binder.java:475)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.mutateSystemSetting(SettingsProvider.java:2082)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.insertSystemSetting(SettingsProvider.java:1955)
+12-25 23:10:05.433 E/Binder  (  581): 	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:488)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentProvider.call(ContentProvider.java:2709)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentProvider$Transport.call(ContentProvider.java:638)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:307)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.os.Binder.execTransactInternal(Binder.java:1421)
+12-25 23:10:05.433 E/Binder  (  581): 	at android.os.Binder.execTransact(Binder.java:1365)
+12-25 23:10:05.691 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:05.889 E/SmsApplication( 1199): com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-25 23:10:05.909 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-25 23:10:06.002 E/StorageManager( 2079): Failed to set extended attributes for /storage/emulated/0/Android to set project id.: Operation not permitted
+12-25 23:10:06.028 E/StorageManager( 2079): Failed to set extended attributes for /storage/emulated/0/Android/media to set project id.: Operation not permitted
+12-25 23:10:06.174 E/RoleControllerServiceImpl(  581): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): Retrieving snapshot for com.google.android.gms.lockbox failed
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eque.o(:com.google.android.gms@252635038@25.26.35 (260800-783060121):53)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eeaf.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eeaf.j(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eeaf.k(:com.google.android.gms@252635038@25.26.35 (260800-783060121):20)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eeaf.j(:com.google.android.gms@252635038@25.26.35 (260800-783060121):121)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at eeaf.h(:com.google.android.gms@252635038@25.26.35 (260800-783060121):4)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at com.google.android.gms.lockbox.LockboxIntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):57)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at aumo.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at vzd.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):64)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at vzc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):132)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at fyac.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:10:06.200 E/PhenotypeFlagCommitter( 2158): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:10:06.830 E/ActivityManager(  581): Unable to freeze binder for 4287: -11
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): Cannot write token, exception in Context lookup [CONTEXT service_id=130 ]
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): java.io.FileNotFoundException: /data/user/0/com.google.android.gsf/files/security_token: open failed: ENOENT (No such file or directory)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at java.io.FileOutputStream.<init>(FileOutputStream.java:259)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at android.app.ContextImpl.openFileOutput(ContextImpl.java:794)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at atym.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1738)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at atzw.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):834)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at com.google.android.gms.checkin.CheckinIntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):30)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at aumo.onHandleIntent(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at vzd.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):64)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at vzc.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):132)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at fyac.run(:com.google.android.gms@252635038@25.26.35 (260800-783060121):21)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at java.lang.Thread.run(Thread.java:1119)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.Linux.open(Native Method)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8953)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-25 23:10:06.945 E/GoogleSettingsUtils( 2246): 	... 13 more
