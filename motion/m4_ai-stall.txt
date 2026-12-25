@@ -1,0 +1,14 @@
+9153	멈춤 1348ms
+		11% Ranker.weightOf < Ranker.weightOf:309 < Ranker.expected:342 < Ranker.nextTests:325
+		11% Ranker.weightOf < Ranker.weightOf:309 < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614
+		7% Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614 < Ranker.view:263
+		7% BaseRecordingCanvas.nDrawTextRun < BaseRecordingCanvas.drawTextRun < CanvasCompatM.drawTextRun < TextAndroidCanvas.drawTextRun < TextLine.drawTextRun < TextLine.handleText < TextLine.handleRun
+		3% ColorScheme.getOutlineVariant-0d7_KjU < SkinKt.Choice:80 < DiagScreenKt.TestCard:465 < DiagScreenKt.Check$lambda$11$1:426
+		3% SpannableStringInternal.getSpans < SpannableString.getSpans < SpanSet.init < TextLine.handleRun < TextLine.drawRun < TextLine.draw < Layout.drawText
+14432	멈춤 912ms
+		11% Ranker.weightOf < Ranker.weightOf:309 < Ranker$nextTests$lambda$16$$inlined$sortedByDescending$1.compare:326 < Ranker.nextTests:614
+		11% Ranker.expected < Ranker.expected:347 < Ranker.nextTests:325 < Ranker.view:263
+		11% FilesKt.put < FilesKt.put:10 < DiagRunner.save:473 < DiagRunner.undo:199
+		5% Trace.isTagEnabled < Trace.beginSection < TextLayout.<init> < TextLayout.<init> < AndroidParagraph.constructTextLayout < AndroidParagraph.constructTextLayout$default < AndroidParagraph.<init>
+		5% ReusableGraphicsLayerScope.setGraphicsDensity$ui_release < NodeCoordinator.updateLayerParameters < NodeCoordinator.updateLayerParameters$default < NodeCoordinator.updateLayerBlock < NodeCoordinator.updateLayerBlock$default < NodeCoordinator.placeSelf-MLgxB_4 < NodeCoordinator.placeAt-f8xVGno
+		5% TextLayout.<init> < MotionKt.slideToPlace$lambda$5$0:90 < MotionKt.$r8$lambda$uDJOxnQ-hK1-yBVolgO6ruYNyQE:0 < MotionKt$$ExternalSyntheticLambda7.invoke:0

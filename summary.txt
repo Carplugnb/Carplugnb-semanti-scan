@@ -1,0 +1,9 @@
+== motion/run.txt
+  ok m1_scanSheet
+  ok m2_live
+  ok m3_tools
+  ok m4_ai
+  ok m5_pickCar
+  ok m6_rotate
+  결과: 6개 됨, 0개 안 됨
+ALL OK

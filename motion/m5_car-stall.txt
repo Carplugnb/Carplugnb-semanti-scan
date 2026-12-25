@@ -1,0 +1,20 @@
+1438	멈춤 881ms
+		16% HardwareRenderer.nSetStopped < HardwareRenderer.setStopped < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run
+		11% BinderProxy.transactNative < BinderProxy.transact < IWindowSession$Stub$Proxy.addToDisplayAsUser < ViewRootImpl.setView < WindowManagerGlobal.addView < WindowManagerImpl.addView < Dialog.show
+		5% BackgroundElement.<init> < MakerPickerKt.PickRow:110 < MakerPickerKt$MakerList$lambda$6$0$4$$inlined$items$default$5.invoke:542 < MakerPickerKt$MakerList$lambda$6$0$4$$inlined$items$default$5.invoke:539
+		5% VMRuntime.getRuntime < NativeAllocationRegistry.registerNativeAllocation < NativeAllocationRegistry.registerNativeAllocation < Paint.<init> < Paint.<init> < TextPaint.<init> < Layout.<init>
+		5% TextUtils.couldAffectRtl < BoringLayout.hasAnyInterestingChars < BoringLayout.isBoring < BoringLayoutFactory33.isBoring < BoringLayoutFactory.measure < LayoutIntrinsics.getBoringMetrics < LayoutIntrinsics.computeMaxIntrinsicWidth
+		5% FocusTargetNode.getFocusState < FocusTargetNode.getFocusState < FocusableNode.applySemantics < AbstractClickableNode.applySemantics < LayoutNode$calculateSemanticsConfiguration$1.invoke < LayoutNode$calculateSemanticsConfiguration$1.invoke < Snapshot$Companion.observe
+2353	멈춤 635ms
+		55% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		22% ComposerImpl.startReusableNode < AnimatedContentKt.AnimatedContent < AnimatedContentKt$AnimatedContent$9.invoke < AnimatedContentKt$AnimatedContent$9.invoke < RecomposeScopeImpl.compose < ComposerImpl.recomposeToGroupEnd < ComposerImpl.skipCurrentGroup
+		11% View$ListenerInfo.-$$Nest$fgetmOnLayoutChangeListeners < View.layout < ViewGroup.layout < DialogLayout.internalOnLayout$ui_release < AbstractComposeView.onLayout < View.layout < ViewGroup.layout
+		11% SnapshotStateKt__SnapshotFlowKt$snapshotFlow$1$$ExternalSyntheticLambda1.invoke < SnapshotKt.advanceGlobalSnapshot < SnapshotKt.advanceGlobalSnapshot < SnapshotKt.access$advanceGlobalSnapshot < GlobalSnapshot.notifyObjectsInitialized$runtime < Snapshot$Companion.notifyObjectsInitialized < AndroidComposeView.dispatchDraw
+7470	멈춤 316ms
+		50% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		16% Thread_jvmKt.currentThreadId < SnapshotStateObserver.observeReads < OwnerSnapshotObserver.observeReads$ui_release < OwnerSnapshotObserver.observeLayoutModifierSnapshotReads$ui_release < MeasurePassDelegate.placeOuterCoordinator-MLgxB_4 < MeasurePassDelegate.placeSelf-MLgxB_4 < MeasurePassDelegate.placeAt-f8xVGno
+		16% Paint.setStartHyphenEdit < TextLine.handleRun < TextLine.drawRun < TextLine.draw < Layout.drawText < Layout.draw < Layout.draw
+		16% ComposerImpl.updateComposerInvalidations-RY85e9Y < ComposerImpl.doCompose-aFTiNEg < ComposerImpl.recompose-aFTiNEg$runtime < CompositionImpl.recompose < Recomposer.performRecompose < Recomposer.access$performRecompose < Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22
+9182	멈춤 262ms
+		83% Parcel.readSerializableInternal < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0
+		16% Parcel.nativeCreateByteArray < Voice.make$lambda$0$0$0:35 < Voice.$r8$lambda$0dqgOOhLv1w_PegLsdUcpd_ECTE:0 < Voice$$ExternalSyntheticLambda10.run:0

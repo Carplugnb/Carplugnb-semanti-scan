@@ -1,0 +1,9 @@
+1702	멈춤 436ms
+		90% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		10% AndroidComposeView.getRectManager < AndroidComposeView.onDetach < LayoutNode.detach$ui_release < LayoutNode.detach$ui_release < LayoutNode.detach$ui_release < LayoutNode.detach$ui_release < LayoutNode.detach$ui_release
+4126	멈춤 293ms
+		50% StaticLayout.generate < StaticLayout.<init> < StaticLayout.<init> < StaticLayout$Builder.build < StaticLayoutFactory23.create < StaticLayoutFactory.create < TextLayout.<init>
+		50% GroupComponent.isTintable < VectorComponent.draw < VectorPainter.onDraw < Painter.draw-x_KDEd0 < PainterNode.draw < LayoutNodeDrawScope.drawDirect-eZhPAX0$ui_release < LayoutNodeDrawScope.draw-eZhPAX0$ui_release
+9533	멈춤 251ms
+		50% ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run < Choreographer$CallbackRecord.run < Choreographer.doCallbacks
+		50% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal

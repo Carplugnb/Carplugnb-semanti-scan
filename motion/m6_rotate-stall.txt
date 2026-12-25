@@ -1,0 +1,12 @@
+5257	멈춤 274ms
+		40% HardwareRenderer.nSetStopped < HardwareRenderer.setStopped < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run
+		20% Rect.equals < PrivacyIndicatorBounds.equals < InsetsState.equals < InsetsController.onStateChanged < ViewRootImpl$ViewRootHandler.handleMessageImpl < ViewRootImpl$ViewRootHandler.handleMessage < Handler.dispatchMessage
+		20% HardwareRenderer.nSyncAndDrawFrame < HardwareRenderer.syncAndDrawFrame < ThreadedRenderer.draw < ViewRootImpl.draw < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal
+		20% Bitmap.nativePrepareToDraw < Bitmap.prepareToDraw < AndroidImageBitmap.prepareToDraw < DrawCache.drawCachedImage-FqjB98A < VectorComponent.draw < VectorPainter.onDraw < Painter.draw-x_KDEd0
+8429	멈춤 284ms
+		16% HardwareRenderer.nSetStopped < HardwareRenderer.setStopped < ViewRootImpl.performDraw < ViewRootImpl.performTraversals < ViewRootImpl.doTraversal < ViewRootImpl$TraversalRunnable.run < Choreographer$CallbackRecord.run
+		16% Paint.setClassVariablesFrom < Paint.set < TextPaint.set < TextLine.handleRun < TextLine.measureRun < TextLine.measure < TextLine.metrics
+		16% VMRuntime.newUnpaddedArray < PanesKt$ListDetail$1$4$1.measure-3p2s80s:94
+		16% BaseRecordingCanvas.nDrawTextRun < BaseRecordingCanvas.drawTextRun < CanvasCompatM.drawTextRun < TextAndroidCanvas.drawTextRun < TextLine.drawTextRun < TextLine.handleText < TextLine.handleRun
+		16% MeasuredText$Builder.nBuildMeasuredText < PanesKt$ListDetail$1$4$1.measure-3p2s80s:94
+		16% SizeElement.<init> < ShellKt.TableRow_TN_CM5M$lambda$0$0:326 < ShellKt.$r8$lambda$GwrpiG5XoVMkKRsDuMU__lEKLfU:0 < ShellKt$$ExternalSyntheticLambda61.invoke:0
