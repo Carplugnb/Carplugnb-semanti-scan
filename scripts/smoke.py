@@ -65,10 +65,12 @@ def install(apk):
     sh(f"pm uninstall {PKG}"); r = subprocess.run(["adb", "install", "-g", apk], capture_output=True, text=True)
     if "Success" not in r.stdout: raise SystemExit("설치 실패: " + r.stdout + r.stderr)
 
-def open_app(): sh(f"am force-stop {PKG}"); time.sleep(1.5); sh(f"am start -W -n {PKG}/.ui.MainActivity"); see("고장코드 검색", 60)
+def start(): sh(f"am force-stop {PKG}"); time.sleep(1.5); sh(f"am start -W -n {PKG}/.ui.MainActivity")
+def open_app(): start(); see("고장코드 검색", 60)
 def easy():
-    """일반인용으로 바꿔 첫 화면까지 가요"""
-    open_app(); tap("환경설정"); tap("쓰는 방식"); tap("일반인용", lowest=False); see("증상으로 찾기")
+    """일반인용으로 바꿔 첫 화면까지 가요. 마구 누르다가 벌써 일반인용이 돼 있을 수도 있어요"""
+    start(); see("환경설정", 60)
+    if not find("증상으로 찾기"): tap("환경설정"); tap("쓰는 방식"); tap("일반인용", lowest=False); see("증상으로 찾기")
 def records():
     """진단 기록의 두 탭에 적힌 글(위쪽 차량 줄의 전압처럼 늘 바뀌는 것은 빼요)"""
     open_app(); tap("진단 기록"); out = []
