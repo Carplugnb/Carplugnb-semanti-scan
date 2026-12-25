@@ -1,0 +1,4 @@
+== walk/phone.txt
+  ok d03_soundAndVibration
+  결과: 1개 됨, 0개 안 됨
+ALL OK

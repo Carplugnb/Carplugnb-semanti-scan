@@ -1,0 +1,184 @@
+--------- beginning of system
+12-25 23:09:42.433 E/WindowManager(  486): setOnBackInvokedCallback(): No window state for package:com.google.android.googlequicksearchbox
+12-25 23:09:42.572 E/AppOps  (  486): Bad call made by uid 10119. Package "com.google.android.gms" does not belong to uid 10119.
+12-25 23:09:42.600 E/AppOps  (  486): Bad call made by uid 10119. Package "com.google.android.gms" does not belong to uid 10119.
+12-25 23:09:42.605 E/AppOps  (  486): Bad call made by uid 10119. Package "com.google.android.gms" does not belong to uid 10119.
+--------- beginning of main
+12-25 23:09:42.829 E/OpenGLRenderer( 1024): Unable to match the desired swap behavior.
+12-25 23:09:42.834 E/FrameEvents( 1024): updateAcquireFence: Did not find frame.
+12-25 23:09:42.868 E/WindowManager(  486): setOnBackInvokedCallback(): No window state for package:com.android.systemui
+12-25 23:09:43.271 E/OpenGLRenderer( 1024): Unable to match the desired swap behavior.
+12-25 23:09:43.279 E/FrameEvents( 1024): updateAcquireFence: Did not find frame.
+12-25 23:09:43.284 E/OpenGLRenderer(  763): Unable to match the desired swap behavior.
+12-25 23:09:45.678 E/RoleControllerManager(  486): Error calling grantDefaultRoles()
+12-25 23:09:45.678 E/RoleControllerManager(  486): java.util.concurrent.TimeoutException
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.permission.jarjar.com.android.internal.infra.AndroidFuture.triggerTimeout(AndroidFuture.java:289)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.permission.jarjar.com.android.internal.infra.AndroidFuture$$ExternalSyntheticLambda2.run(Unknown Source:2)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at android.os.Handler.handleCallback(Handler.java:942)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at android.os.Looper.loop(Looper.java:288)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.server.SystemServer.run(SystemServer.java:962)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.server.SystemServer.main(SystemServer.java:647)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at java.lang.reflect.Method.invoke(Native Method)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+12-25 23:09:45.678 E/RoleControllerManager(  486): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:914)
+12-25 23:09:45.896 E/A       ( 1806): onError
+12-25 23:09:45.896 E/A       ( 1806): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.cd.g.a.f.e(PG:2)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-25 23:09:45.896 E/A       ( 1806): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:463)
+12-25 23:09:45.896 E/A       ( 1806): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-25 23:09:45.896 E/A       ( 1806): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:45.896 E/A       ( 1806): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:45.896 E/A       ( 1806): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-25 23:09:45.896 E/A       ( 1806): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-25 23:09:45.896 E/A       ( 1806): 	... 15 more
+12-25 23:09:45.896 E/A       ( 1806): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-25 23:09:45.896 E/A       ( 1806): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-25 23:09:45.896 E/A       ( 1806): 	... 12 more
+12-25 23:09:47.351 E/bwfc    ( 4701): Phenotype API error. Event # edax@270f8e6b, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:47.351 E/bwfc    ( 4701): bwdx: 29501: Stale snapshot for com.google.android.gms.dtdi#com.google.android.gms(change count changed - expected 3  but was 1)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:47.351 E/bwfc    ( 4701): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:09:47.376 E/bwfc    ( 4701): Phenotype API error. Event # edax@487a8da0, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:47.376 E/bwfc    ( 4701): bwdx: 29501: Stale snapshot for com.google.android.gms.personalsafety(change count changed - expected 1  but was 0)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:47.376 E/bwfc    ( 4701): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:09:47.761 E/WorkSourceUtil( 4779): Could not find package: com.google.android.gms.westworld
+12-25 23:09:51.925 E/OverlaySController( 1806): Failed to send status update
+12-25 23:09:51.925 E/OverlaySController( 1806): android.os.DeadObjectException
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.os.BinderProxy.transactNative(Native Method)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.google.android.a.a.hA(PG:1)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.google.android.libraries.ab.d.c(PG:3)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.google.android.libraries.gsa.d.b.t.b(PG:4)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.google.android.libraries.gsa.d.b.r.handleMessage(PG:24)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.google.android.libraries.gsa.d.b.s.handleMessage(PG:1)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.os.Looper.loopOnce(Looper.java:201)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.os.Looper.loop(Looper.java:288)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at java.lang.reflect.Method.invoke(Native Method)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+12-25 23:09:51.925 E/OverlaySController( 1806): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+12-25 23:09:52.080 E/OpenGLRenderer( 6232): Unable to match the desired swap behavior.
+12-25 23:09:52.292 E/FrameEvents( 6232): updateAcquireFence: Did not find frame.
+12-25 23:09:52.299 E/OpenGLRenderer( 6232): Unable to match the desired swap behavior.
+12-25 23:09:52.301 E/FrameEvents( 6232): updateAcquireFence: Did not find frame.
+12-25 23:09:52.652 E/OpenGLRenderer( 6232): Unable to match the desired swap behavior.
+12-25 23:09:53.369 E/bwfc    ( 4701): Phenotype API error. Event # edax@913eb4bf, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:53.369 E/bwfc    ( 4701): bwdx: 29501: Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 6  but was 5)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:53.369 E/bwfc    ( 4701): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:09:53.409 E/FrameEvents( 6232): updateAcquireFence: Did not find frame.
+12-25 23:09:54.374 E/NanoAppLogging( 4701): Failed to begin contexthub communication
+12-25 23:09:56.697 E/PhenotypeModule( 1500): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-25 23:09:56.799 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/util.cpp:checkFormat:87 failure: false
+12-25 23:09:56.801 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/primary_device.cpp:getInputBufferSize:94 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:56.801 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/util.cpp:checkFormat:87 failure: false
+12-25 23:09:56.801 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/primary_device.cpp:getInputBufferSize:94 failure: Result::INVALID_ARGUMENTS
+12-25 23:09:56.934 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/stream_in.cpp:updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-25 23:09:56.948 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/stream_in.cpp:setMicrophoneDirection:428 failure: Result::NOT_SUPPORTED
+12-25 23:09:56.948 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/stream_in.cpp:setMicrophoneFieldDimension:433 failure: Result::NOT_SUPPORTED
+12-25 23:09:57.024 E/HidlUtils(  351): Unknown audio device ""
+12-25 23:09:59.607 E/constellation( 4779): [api_verify_phone_operation] Failed to generate Client Signature
+12-25 23:09:59.607 E/constellation( 4779): acwp: Stored private key deleted
+12-25 23:09:59.607 E/constellation( 4779): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:09:59.607 E/constellation( 4779): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:59.607 E/constellation( 4779): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-25 23:09:59.607 E/constellation( 4779): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-25 23:09:59.607 E/constellation( 4779): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:59.607 E/constellation( 4779): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:09:59.607 E/constellation( 4779): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:59.607 E/constellation( 4779): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:09:59.607 E/constellation( 4779): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-25 23:09:59.607 E/constellation( 4779): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:59.607 E/constellation( 4779): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:59.607 E/constellation( 4779): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:59.607 E/constellation( 4779): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:09:59.641 E/bwfc    ( 4701): Phenotype API error. Event # edax@654bf673, EventCode: 5 [CONTEXT service_id=51 ]
+12-25 23:09:59.641 E/bwfc    ( 4701): bwdx: 29501: Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.dialer(change count changed - expected 3  but was 2)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:09:59.641 E/bwfc    ( 4701): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:10:00.358 E/JavaBinder( 4701): !!! FAILED BINDER TRANSACTION !!!  (parcel size = 302396)
+12-25 23:10:00.358 E/GetConfigurationSnapsho( 4701): Configuration snapshot too large com.google.android.apps.messaging#com.google.android.apps.messaging [CONTEXT service_id=51 ]
+12-25 23:10:00.360 E/bwfc    ( 4701): Phenotype API error. Event # edax@f3ad8519, EventCode: 4 [CONTEXT service_id=51 ]
+12-25 23:10:00.360 E/bwfc    ( 4701): bwdw: 29513: Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at bwfq.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):11)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1137)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:637)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-25 23:10:00.360 E/bwfc    ( 4701): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 23:10:00.369 E/PhenotypeFlagCommitter( 2302): Retrieving snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging failed
+12-25 23:10:00.484 E/system_server(  486): No package ID 7f found for ID 0x7f0805a7.
+12-25 23:10:00.501 E/system_server(  486): No package ID 7f found for ID 0x7f150421.
+12-25 23:10:01.460 E/NanoAppLogging( 4701): Failed to begin contexthub communication
+12-25 23:10:01.890 E/MDD     ( 4779): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-25 23:10:02.033 E/Pay     ( 4779): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-25 23:10:02.333 E/android.hardware.audio@7.1-impl.ranchu(  288): device/generic/goldfish/audio/stream_in.cpp:updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-25 23:10:02.594 E/Pay     ( 4779): [SeTosMigration] payCapabilities gating flag: enabled [CONTEXT service_id=198 ]
+12-25 23:10:02.594 E/Pay     ( 4779): [SeTosMigration] payCapabilities RoW use_wallet: true, use_wallet_jp: false [CONTEXT service_id=198 ]
+12-25 23:10:02.833 E/NanoAppLogging( 4701): Failed to begin contexthub communication
