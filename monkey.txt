@@ -1,0 +1,9 @@
+  처음 안내를 읽었어요
+  쓰는 방식: 전문가용
+  누름: 통신 연결
+씨앗 3: 누른 수 4802 · 꺼짐 없음
+  일찍 끝남: //[calendar_time:2026-12-25 23:12:33.083  system_uptime:331732] / //[calendar_time:2026-12-25 23:12:33.143  system_uptime:331793] / :Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0) / ** Monkey aborted due to error. / Events injected: 4802 / :Sending rotation degree=0, persist=false / :Dropped: keys=0 pointers=2 trackballs=0 flips=13 rotations=0 / ## Network stats: elapsed time=168587ms (0ms mobile, 0ms wifi, 168587ms not connected)
+  일반인용으로
+씨앗 11: 누른 수 1497 · 꺼짐 없음
+  일찍 끝남: :Sending Touch (ACTION_DOWN): 0:(605.0,2188.0) / :Sending Touch (ACTION_UP): 0:(663.92285,2224.128) / :Sending Touch (ACTION_DOWN): 0:(390.0,1712.0) / :Sending Touch (ACTION_UP): 0:(394.54297,1709.5234) / ** Monkey aborted due to error. / Events injected: 1497 / :Sending rotation degree=0, persist=false / :Dropped: keys=2 pointers=0 trackballs=0 flips=2 rotations=0 / ## Network stats: elapsed time=59745ms (0ms mobile, 0ms wifi, 59745ms not connected)
+마구 누르기 ALL OK
