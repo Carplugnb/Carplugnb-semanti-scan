@@ -38,6 +38,8 @@ class MotionTest {
     private fun tap(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.minByOrNull { it.y } }; act(text, wait) { d.click(p.x, p.y) } }
     private fun key(text: String, wait: Long = 1100) { val p = find { d.findObjects(By.pkg(pkg).text(text)).map { it.visibleCenter }.maxByOrNull { it.y } }; act("키 $text", wait) { d.click(p.x, p.y) } }
     private fun desc(text: String, wait: Long = 1100) { val p = find { d.findObject(By.pkg(pkg).desc(text))?.visibleCenter }; act(text, wait) { d.click(p.x, p.y) } }
+    /** 화면 아래에 숨어 있으면 보일 때까지 밀어 올려요 */
+    private fun reveal(text: String) { Thread.sleep(500); repeat(4) { inst.freshTree(); if (d.findObject(By.pkg(pkg).text(text)) != null) return; act("밀어 올리기", 700) { d.swipe(d.displayWidth / 2, d.displayHeight * 6 / 10, d.displayWidth / 2, d.displayHeight * 4 / 10, 25) } } }
     private fun back(wait: Long = 1100) = act("뒤로", wait) { d.pressBack() }
 
     private fun film(n: String, f: () -> Unit) {
@@ -85,7 +87,7 @@ class MotionTest {
 
     @Test fun m4_ai() { AppGraph.demoCar?.latencyMs = 15; if (AppGraph.lastReport.value?.stopped != false) { ScanRunner.start(ScanRunner.Request()); val end = SystemClock.uptimeMillis() + 60_000; while (AppGraph.lastReport.value?.stopped != false && SystemClock.uptimeMillis() < end) Thread.sleep(200) }
         ui { DiagRunner.reset() }
-        film("m4_ai") { tap("AI 진단"); tap("방금 검색한 결과로", 2500); key("건너뛰기", 3000); tap("공회전에서만 희박해요", 1500); key("되돌리기", 1500); act("다른 문제", 1200) { val p = find { d.findObject(By.pkg(pkg).textStartsWith("2. "))?.visibleCenter }; d.click(p.x, p.y) }; back() }
+        film("m4_ai") { tap("AI 진단"); tap("방금 검색한 결과로", 2500); key("건너뛰기", 3000); reveal("공회전에서만 희박해요"); tap("공회전에서만 희박해요", 1500); key("되돌리기", 1500); act("다른 문제", 1200) { val p = find { d.findObject(By.pkg(pkg).textStartsWith("2. "))?.visibleCenter }; d.click(p.x, p.y) }; back() }
     }
 
     @Test fun m5_pickCar() = film("m5_car") { key("차종 선택", 1500); tap("현대"); act("쏘나타") { val p = find { d.findObject(By.pkg(pkg).textStartsWith("쏘나타"))?.visibleCenter }; d.click(p.x, p.y) }; desc("닫기"); key("환경설정"); tap("화면 · 용어"); back(); back() }

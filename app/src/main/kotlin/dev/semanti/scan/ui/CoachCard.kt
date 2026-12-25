@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -104,6 +105,7 @@ private fun CoachBody(n: Guiding.Now, modifier: Modifier, title: String?) {
             IconButton(onClick = { Guiding.setVoice(!voice) }) { Icon(if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, if (voice) "말소리 끄기" else "말소리 켜기") }
         }
         Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 12.dp)) {
+            if (voice) unheard()?.let { Text(it, style = ty.bodyMedium) }
             Steps(g)
             // 떨어진 데서도 읽히게 자리가 되는 만큼 크게
             BoxWithConstraints { val big = if (short || narrowPane) ty.headlineSmall else if (maxWidth > 560.dp) ty.displayMedium else ty.displaySmall
@@ -120,6 +122,10 @@ private fun CoachBody(n: Guiding.Now, modifier: Modifier, title: String?) {
         }
     }
 }
+
+/** 말로 알려 주기로 했는데 안 들리는 까닭. 음량을 올리면 저절로 사라져요 */
+@Composable
+fun unheard(): String? = produceState<String?>(null) { while (true) { value = dev.semanti.scan.Voice.muted(); kotlinx.coroutines.delay(1_000) } }.value
 
 /** 할 일마다 한 칸. 끝난 칸은 차고, 하는 중인 칸은 진행만큼 차요 */
 @Composable

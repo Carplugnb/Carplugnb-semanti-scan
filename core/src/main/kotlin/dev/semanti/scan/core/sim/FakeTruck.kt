@@ -75,10 +75,10 @@ class FakeTruck(val kind: Kind = Kind.EURO6, private val adapter: Adapter = Adap
     private val pedal get() = road?.let { p -> if (p in 8.0..22.0) 75.0 else if (p in 22.0..36.0) 30.0 else 0.0 } ?: demoPedal
     private fun volts(): Double {
         val now = System.currentTimeMillis(); val t = now - crankAt
-        return if (!ignition || restAt != 0L && crankAt == 0L && now - restAt < 30_000) 25.2 + rnd.nextDouble() * 0.1 else if (crankAt != 0L && t < 900) 20.6 + rnd.nextDouble() * 0.4 else 27.5 + rnd.nextDouble() * 0.3
+        return if (demoEngine == DemoCar.Engine.CRANK) 20.6 + rnd.nextDouble() * 0.4 else if (!ignition || demoEngine == DemoCar.Engine.OFF || restAt != 0L && crankAt == 0L && now - restAt < 30_000) 25.2 + rnd.nextDouble() * 0.1 else if (crankAt != 0L && t < 900) 20.6 + rnd.nextDouble() * 0.4 else 27.5 + rnd.nextDouble() * 0.3
     }
-    private val rpm get() = 650 + (pedal * 15).toInt() + rnd.nextInt(-6, 7)
-    private val load get() = 18 + (pedal * (if (demoDrive) 0.85 else 0.22)).toInt() + rnd.nextInt(3)
+    private val rpm get() = when (demoEngine) { DemoCar.Engine.RUN -> 650 + (pedal * 15).toInt() + rnd.nextInt(-6, 7); DemoCar.Engine.CRANK -> 190 + rnd.nextInt(-15, 16); else -> 0 }
+    private val load get() = if (demoEngine != DemoCar.Engine.RUN) 0 else 18 + (pedal * (if (demoDrive) 0.85 else 0.22)).toInt() + rnd.nextInt(3)
     private val boost get() = (pedal * 0.9).toInt()
 
     private val can get() = kind != Kind.KLINE

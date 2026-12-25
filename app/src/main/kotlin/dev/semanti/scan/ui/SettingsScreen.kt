@@ -99,7 +99,7 @@ private val PANES = listOf(
     Pane("link", "통신 연결", "진단기 고르기 · 연결 · 어댑터 맞춤", Icons.Outlined.Bluetooth),
     Pane("car", "차량 정보", "차대번호 · 제조사 · 배기량", Icons.Outlined.DirectionsCar),
     Pane("ai", "AI", "쓸 AI 고르기 · 모델 받기 · Claude 앱 연결", Icons.Outlined.SmartToy),
-    Pane("view", "화면 · 용어", "밝기 · 현장용어", Icons.Outlined.TextFields),
+    Pane("view", "화면 · 용어", "밝기 · 말소리 · 현장용어", Icons.Outlined.TextFields),
     Pane("update", "업데이트", "새 버전 확인 · 받기 · 설치", Icons.Outlined.SystemUpdate),
     Pane("log", "현장 기록", "문제가 생겼을 때 기록 보내기", Icons.Outlined.History),
     Pane("about", "앱 정보", "버전 · 개인정보 · 데이터 출처", Icons.Outlined.Info),
@@ -249,8 +249,10 @@ private fun ViewPane() {
         TableHead { HeadCell("화면 밝기", Modifier.weight(1f)) }
         listOf("system" to "기기 설정 따라가기", "light" to "밝게", "dark" to "어둡게 (야간 작업)").forEachIndexed { i, (k, l) -> TableRow(i, selected = dark == k, onClick = { s.darkMode = k; Ui.dark.value = k }) { RadioButton(dark == k, null); Text(l, Modifier.padding(start = 8.dp)) } }
         val guide by dev.semanti.scan.Guiding.voice.collectAsStateWithLifecycle(); var trip by remember { mutableStateOf(s.tripVoice == "1") }; val tripOn = { on: Boolean -> trip = on; s.tripVoice = if (on) "1" else "0" }
+        androidx.compose.runtime.LaunchedEffect(Unit) { dev.semanti.scan.Voice.warm() }; val deaf = unheard(); val ctx = androidx.compose.ui.platform.LocalContext.current
         TableHead { HeadCell("말소리", Modifier.weight(1f)) }
-        TableRow(0, minHeight = 60.dp, onClick = { dev.semanti.scan.Guiding.setVoice(!guide) }) { Column(Modifier.weight(1f)) { Text("재는 동안 할 일을 말하기"); Text("'지금 시동을 거세요', '발을 떼세요'처럼 할 일이 바뀔 때마다 말해요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(guide, { dev.semanti.scan.Guiding.setVoice(it) }) }
+        TableRow(0, minHeight = 60.dp, onClick = { dev.semanti.scan.Guiding.setVoice(!guide) }) { Column(Modifier.weight(1f)) { Text("재는 동안 할 일을 말하기"); Text(deaf?.takeIf { guide } ?: "'지금 시동을 거세요', '발을 떼세요'처럼 할 일이 바뀔 때마다 말해요", style = MaterialTheme.typography.bodySmall, color = if (deaf != null && guide) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(guide, { dev.semanti.scan.Guiding.setVoice(it) }) }
+        if (guide && deaf != null && dev.semanti.scan.Voice.noKorean) TableRow(1, onClick = { openOut(ctx, android.content.Intent("com.android.settings.TTS_SETTINGS"), "이 기기의 설정 앱에서 '글자 읽어주기'를 찾아 주세요") }) { Text("기기의 목소리 설정 열기", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary) }
         TableRow(1, minHeight = 60.dp, onClick = { tripOn(!trip) }) { Column(Modifier.weight(1f)) { Text("시운전 중에 말하기"); Text("잡은 이상과 다음에 할 일을 말해요. 끄면 신호음만 내요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(trip, { tripOn(it) }) }
         TableHead { HeadCell("용어", Modifier.weight(1f)) }
         TableRow(0, minHeight = 60.dp, onClick = { setShopTerms(!shop) }) { Column(Modifier.weight(1f)) { Text("현장용어 덧붙이기"); Text("고장코드 설명과 AI 답에 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(shop, { setShopTerms(it) }) }

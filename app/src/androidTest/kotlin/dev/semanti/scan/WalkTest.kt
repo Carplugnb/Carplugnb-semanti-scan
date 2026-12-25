@@ -162,7 +162,7 @@ class WalkTest : Hand() {
         try {
             // 달리다 꺼진다는 차에는 시운전 감시를 권하고, 누르면 바로 열려요
             DiagRunner.start(symptom = "s_stall"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; ui { Ui.openAi() }; Thread.sleep(600); tapHas("시운전 감시로 잡기"); until("시운전 화면", 5000) { Ui.place.value.tool == "trip" }; ui { DiagRunner.reset() }
-            see("감시 시작"); key("말로 알림 끔"); see("말로 알림 켬"); key("말로 알림 켬"); see("말로 알림 끔")
+            see("감시 시작"); key("말로 알림 켬"); see("말로 알림 끔"); key("말로 알림 끔"); see("말로 알림 켬")
             key("감시 시작"); until("값 읽기", 25_000, { st() }) { st().running && st().rpm != null }; see("지켜보고 있어요"); see("끝내기")
             until("서 있을 때 희박한 걸 잡기", 60_000, { st().events.map { it.title } }) { st().events.any { it.kind == "lean_idle" } }; see("서 있을 때 희박해요")
             // 내비게이션을 켠 것처럼 다른 앱으로: 감시가 이어지고 알림이 떠 있어요
@@ -201,7 +201,8 @@ class WalkTest : Hand() {
 
     /** 할 일이 차례대로, 한 번씩, 제때 나오는지. 데모 차의 손은 안내에만 반응해서 하나라도 빠지면 끝나지 않아요 */
     @Test fun d02_battery() {
-        freshCar(); tool("battery"); see("진단 단자 전압"); Guiding.spoken.clear(); key("측정 시작"); see("시동을 꺼 주세요"); see("지금 시동을 거세요", 25_000); see("크랭킹 최저 전압", 40_000); see("판정")
+        freshCar(); tool("battery"); see("진단 단자 전압"); Guiding.spoken.clear(); Guiding.handDelay = 9_000   // 화면 읽기가 느린 에뮬레이터에서도 안내를 볼 수 있게 천천히 따라 해요
+        try { key("측정 시작"); see("시동을 꺼 주세요"); see("지금 시동을 거세요", 40_000); see("크랭킹 최저 전압", 60_000); see("판정") } finally { Guiding.handDelay = 1_200 }
         assertEquals(listOf("시동을 꺼 주세요", "그대로 두세요. 아직 걸지 않아요", "지금 시동을 거세요", "걸렸어요. 그대로 두세요", "다 쟀어요"), Guiding.spoken.toList())
         // 다른 화면으로 가도 안내가 따라오고, 거기서도 멈출 수 있어요
         try { Guiding.demoHands = false; key("측정 시작"); see("시동을 꺼 주세요"); ui { Ui.goHome() }; see("배터리 · 시동 시험"); see("시동을 꺼 주세요"); tap("멈추기"); until("멈추기", 8000) { !BatteryRunner.state.value.running && !Guiding.busy } } finally { Guiding.demoHands = true }
@@ -209,8 +210,9 @@ class WalkTest : Hand() {
 
     /** AI 가 시킨 시험: 어느 화면을 보고 있든 할 일이 떠요. 결과는 AI 에게 돌아가고 배터리 화면에도 남아요 */
     @Test fun d04_batteryByAi() {
-        freshCar(); home(); var r: dev.semanti.scan.core.tools.ToolResult? = null; val job = kotlin.concurrent.thread { r = AppGraph.tools.call("battery_test", emptyMap()) }
-        see("지금 시동을 거세요", 25_000); job.join(60_000); assertTrue("AI 에게 간 결과: $r", r != null && !r!!.isError && "크랭킹 최저 전압" in r!!.text); tool("battery"); see("크랭킹 최저 전압")
+        freshCar(); home(); Guiding.handDelay = 9_000; var r: dev.semanti.scan.core.tools.ToolResult? = null; val job = kotlin.concurrent.thread { r = AppGraph.tools.call("battery_test", emptyMap()) }
+        try { see("지금 시동을 거세요", 40_000); job.join(90_000) } finally { Guiding.handDelay = 1_200 }
+        assertTrue("AI 에게 간 결과: $r", r != null && !r!!.isError && "크랭킹 최저 전압" in r!!.text); tool("battery"); see("크랭킹 최저 전압")
     }
 
     @Test fun d03_soundAndVibration() {
@@ -371,7 +373,7 @@ class WalkTest : Hand() {
             hold("전체 소거"); until("전체 소거", 90_000) { !ScanRunner.state.value.busy && AppGraph.lastReport.value!!.faultCount == 0 }; see("고장코드가 없어요")
             ui { Ui.openLive() }; see("엔진 회전수", 40_000); tapHas(if (has("직접 고른 항목")) "직접 고른 항목" else "전체 항목"); tap("공기 브레이크"); see("공기"); until("공기압 값", 30_000) { has("848") }
             tool("truck"); see("통신 방식"); see("WWH-OBD"); key("다시 찾기"); Thread.sleep(1500); until("다시 찾기", 90_000) { AppGraph.conn.value.let { it.busy == null && it.truck != null } }; key("방송 듣기"); see("방송하는 장치", 60_000)
-            tool("battery"); see("진단 단자 전압"); key("측정 시작"); see("크랭킹", 25_000); see("판정")
+            tool("battery"); see("진단 단자 전압"); key("측정 시작"); see("크랭킹 최저 전압", 90_000); see("판정")
             listOf("obd", "trip", "nvh", "actuator", "special", "signals:0", "ecuinfo", "lookup", "history:0", "history:2", "vehicles").forEach { tool(it); assertTrue("$it 화면에서 앱이 사라졌어요", d.hasObject(By.pkg(pkg))) }
             // 시운전 감시: 달리면 떨어지는 브레이크 공기압을 잡아요
             tool("trip"); key("감시 시작"); until("트럭 시운전", 90_000, { TripRunner.state.value }) { TripRunner.state.value.events.any { it.kind == "air_low" } }; see("달리는데 브레이크 공기압이 낮아요"); key("끝내기"); until("끝내기", 20_000) { !TripRunner.state.value.running }; TripRunner.past.value.firstOrNull()?.let { TripRunner.delete(it.at) }

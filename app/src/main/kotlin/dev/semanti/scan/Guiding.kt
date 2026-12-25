@@ -26,6 +26,8 @@ object Guiding {
     val spoken: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     /** 데모 차량에서 안내를 듣고 움직이는 손. 자체 검사에서 '아무도 따라 하지 않을 때'를 볼 때만 꺼요 */
     @Volatile var demoHands = true
+    /** 데모 차량의 손이 안내를 듣고 움직일 때까지(ms). 느린 에뮬레이터에서 안내를 눈으로 확인할 때만 늘려요 */
+    @Volatile var handDelay = 1_200L
     @Volatile private var active: Session? = null
     val busy: Boolean get() = active != null
 
@@ -36,7 +38,7 @@ object Guiding {
     @Synchronized fun open(title: String, seat: String, stop: () -> Unit, skip: (() -> Unit)? = null): Session {
         if (active != null) error("'${active!!.title}'을 하는 중이에요. 끝내고 다시 해 주세요")
         Voice.warm()
-        return Session(title, seat, stop, skip, AppGraph.demoCar?.takeIf { demoHands }?.let { DemoHand(it) }).also { active = it }
+        return Session(title, seat, stop, skip, AppGraph.demoCar?.takeIf { demoHands }?.let { DemoHand(it, handDelay) }).also { active = it }
     }
 
     /** 연결을 끊거나 차를 바꿀 때: 하던 재기를 멈춰요 */

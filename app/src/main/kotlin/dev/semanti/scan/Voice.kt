@@ -38,11 +38,21 @@ object Voice {
                 override fun onDone(id: String?) { state.update { it.copy(speaking = false) } }
                 @Deprecated("Deprecated in Java") override fun onError(id: String?) { state.update { it.copy(speaking = false) } } })
             waiting?.let { w -> waiting = null; if (ok) speak(w, true) else if (soft) beep() else none() } } } }.getOrNull(); if (tts == null) ready = false }
+    val noKorean: Boolean get() = ready == false
+    /** 말로 알려 주기로 했는데 안 들리는 까닭. 들리면 null */
+    fun muted(): String? = when {
+        ready == false -> "한국어 목소리가 없어서 신호음만 내요"
+        runCatching { AppGraph.app.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) }.getOrNull() == 0 -> "음량이 0이라 말이 안 들려요"
+        else -> null
+    }
     private fun none() = state.update { it.copy(error = "이 기기에 한국어 목소리가 없어요. 설정의 '글자 읽어주기'에서 받을 수 있어요") }
     private fun beep() { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80).let { t -> t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 200); main.postDelayed({ t.release() }, 600) } } }
     private fun speak(text: String, flush: Boolean) { val t = clean(text)
         // 길면 문장마다 나눠 넣어요. 한 번에 넣을 수 있는 길이가 정해져 있어요
-        t.split(Regex("(?<=[.!?。])\\s+")).filter { it.isNotBlank() }.forEachIndexed { i, s -> tts?.speak(s.take(3500), if (flush && i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "s$i") } }
+        var ok = true; t.split(Regex("(?<=[.!?。])\\s+")).filter { it.isNotBlank() }.forEachIndexed { i, s -> if (tts?.speak(s.take(3500), if (flush && i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "s$i") != TextToSpeech.SUCCESS) ok = false }
+        // 말하는 앱이 업데이트되거나 메모리가 모자라 꺼지면 그 뒤로 조용해져요. 다시 켜서 한 번 더 말해요
+        if (!ok && System.currentTimeMillis() - revived > 10_000) { revived = System.currentTimeMillis(); runCatching { tts?.shutdown() }; tts = null; ready = null; waiting = text; soft = true; make() } }
+    private var revived = 0L
     fun hush() { main.post { tts?.stop(); waiting = null; state.update { it.copy(speaking = false) } } }
     /** 소리 내어 읽기 좋게: 기호를 말로, 코드는 한 글자씩 */
     fun clean(s: String): String = s.replace("**", "").replace(Regex("\\b([PCBU])([0-3])([0-9A-F])([0-9A-F])([0-9A-F])\\b")) { it.value.toList().joinToString(" ") }

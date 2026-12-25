@@ -451,7 +451,7 @@ private fun TestCard(activity: MainActivity, t: NextTest) {
         val block = Measure.blocked(t.test, conn.connected, dev.semanti.scan.core.obd.EngineKind.current)
         if (block != null) Text(block, color = cs.error, style = MaterialTheme.typography.bodyMedium)
         Button(enabled = block == null, onClick = { again(activity, t.test, t.title) }) { Text("측정 시작") }
-        if (block == null && t.test.special != "resample") Text("누르면 할 일을 하나씩 크게 보여 주고 말로도 알려 드려요. 늦게 해도 기다려요.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+        if (block == null && t.test.special != "resample") Text("할 일을 하나씩 말로 알려 드려요.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
         Text("직접 확인했다면 결과를 고르세요", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
     }
     t.test.outcomes.filter { !(t.test.auto && it.effects.isEmpty()) }.forEach { o ->

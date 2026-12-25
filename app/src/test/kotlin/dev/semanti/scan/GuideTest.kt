@@ -73,6 +73,23 @@ class GuideTest {
         val s = r[0]!!["startUp"].obj(); assertTrue("${r[0]} · ${Guiding.spoken}", s["ok"] == true && (s["crankTimeS"] as Number).toDouble() in 0.2..2.0); assertTrue("${Guiding.spoken}", Guiding.spoken.let { it.indexOf("시동을 꺼 주세요") < it.indexOf("지금 시동을 거세요") && "지금 시동을 거세요" in it })
     }
 
+    /** 24V 상용차: 전압이 두 배라도 같은 순서로, 너무 오래 걸리지 않게 */
+    @Test fun truckBattery() {
+        val car = dev.semanti.scan.core.vehicle.VehicleRecord("guideK", brand = dev.semanti.scan.core.vehicle.Brand.KIA, model = "K5", year = 2021)
+        try {
+            AppGraph.applyVehicle(dev.semanti.scan.core.vehicle.VehicleRecord("guideT", brand = dev.semanti.scan.core.vehicle.Brand.HYUNDAI, model = "엑시언트", year = 2021)); until("가상 트럭 연결", 90_000) { AppGraph.conn.value.let { it.connected && it.truck != null && it.busy == null } }
+            Guiding.spoken.clear(); val t0 = System.currentTimeMillis(); val s = BatteryRunner.run(); val ms = System.currentTimeMillis() - t0
+            assertTrue("$ms ms $s ${Guiding.spoken}", s.error == null && s.result!!.crankMin!! < 22 && s.result!!.running!! > 26 && ms < 60_000 && "지금 시동을 거세요" in Guiding.spoken)
+        } finally { AppGraph.applyVehicle(car); until("승용차로", 90_000) { AppGraph.conn.value.let { it.connected && it.truck == null && it.busy == null } } }
+    }
+
+    /** 말로 알려 주기로 했는데 음량이 0이거나 한국어 목소리가 없으면 화면에 까닭이 나와요 */
+    @Test fun saysWhyItIsSilent() {
+        val am = AppGraph.app.getSystemService(android.media.AudioManager::class.java)!!; val music = android.media.AudioManager.STREAM_MUSIC; val was = am.getStreamVolume(music)
+        am.setStreamVolume(music, 0, 0); assertTrue("${Voice.muted()}", Voice.muted() != null); am.setStreamVolume(music, was.coerceAtLeast(3), 0)
+        Voice.warm(); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertTrue("${Voice.muted()}", Voice.muted().let { it == null || "한국어 목소리" in it })
+    }
+
     /** AI 가 부른 오래 걸리는 일: 아직이면 그렇다고 답하고, 다시 부르면 처음부터 하지 않고 이어 받아요 */
     @Test fun longTask() {
         var n = 0; fun call() = LongTask.run("시험", 600) { n++; Thread.sleep(1_500); mapOf("n" to n) }
