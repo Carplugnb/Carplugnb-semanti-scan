@@ -11,9 +11,11 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import dev.semanti.scan.ui.LiveState
 import dev.semanti.scan.ui.MainActivity
+import dev.semanti.scan.ui.Mode
 import dev.semanti.scan.ui.Place
 import dev.semanti.scan.ui.Tab
 import dev.semanti.scan.ui.Ui
+import dev.semanti.scan.ui.easySymptoms
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -304,6 +306,79 @@ class WalkTest : Hand() {
         assertEquals("진단이 저절로 시작되면 안 돼요", DiagRunner.Phase.IDLE, DiagRunner.state.value.phase)
         // 답은 긴 화면 맨 끝에 붙어요. 밀지 않아도 보여야 해요
         assertTrue("답이 화면에 안 보여요", spot(By.pkg(pkg).textContains("로 진단하기"), 6000) != null); tapHas("로 진단하기"); until("증상 진단", 60_000) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }; assertTrue(DiagRunner.state.value.session?.facts?.symptom != null)
+    }
+
+    // ── 일반인용 ──
+
+    /** 일반인용으로 바꿔서 해 보고, 끝나면 전문가용으로 되돌려요 */
+    private fun easy(run: () -> Unit) { ui { Ui.selectVehicle.value = false; Ui.setMode(Mode.EASY); Ui.goHome() }; Thread.sleep(600); try { run() } finally { ui { Ui.setMode(Mode.PRO) } } }
+    /** 앱이 재는 동안 지금 할 일이 언제나 화면에 보이는지 보면서 끝나기를 기다려요 */
+    private fun instructed(what: String, ok: () -> Boolean) { var seen = 0; val lost = mutableListOf<String>(); fun say() = Guiding.now.value?.guide?.takeIf { it.act }?.say
+        until(what, 120_000, { DiagRunner.state.value.measuring?.fail }) { say()?.let { s -> Thread.sleep(900); if (say() == s) { val there = has(s); if (say() == s) { if (there) seen++ else lost += s } } }; ok() }
+        assertTrue("지금 할 일이 화면에 안 보였어요: $lost", lost.isEmpty()); assertTrue("할 일이 한 번도 안 나왔어요", seen > 0) }
+    private fun checked() = until("점검 결과", 120_000, { DiagRunner.state.value.phase }) { DiagRunner.state.value.phase == DiagRunner.Phase.RESULT }
+
+    /** 첫 화면의 큰 카드 하나로 끝까지: 읽기 → 지금 타도 되는지 → 의심되는 곳 → 앱이 재는 확인 → 정비소에 할 말 → 고친 뒤 지우기 */
+    @Test fun m01_easyCheck() {
+        freshCar(); ui { DiagRunner.reset() }
+        easy {
+            see("진단기를 먼저 골라 주세요"); tap("데모로 둘러보기"); see("차를 읽고 있어요"); checked()
+            see("빨리 고쳐야 해요"); see("데모 차량의 결과예요"); see("엔진이 고르게 돌지 않아요"); assertTrue("일반인용에 어려운 말이 나와요", listOf("연료 보정", "의심 정도", "부조").none { has(it) })
+            see("의심되는 곳"); see("점화코일"); see("확인하면 더 정확해져요"); tap("시작"); instructed("앱이 재는 확인") { DiagRunner.state.value.let { it.measuring == null && it.view!!.done.isNotEmpty() } }
+            see("확인한 것"); tap("마지막 답 되돌리기"); until("되돌리기") { DiagRunner.state.value.view!!.done.isEmpty() }
+            see("정비소에서 이렇게 말해 보세요"); see("P0300"); key("결과 보내기"); outside("결과 보내기")
+            val was = DiagRunner.state.value.id; tap("고친 다음에 기록 지우기"); see("고치지 않고 지우면"); see("길게 눌러 지우기"); hold("길게 눌러 지우기"); until("지우고 다시 점검", 120_000) { DiagRunner.state.value.let { it.id != was && it.phase == DiagRunner.Phase.RESULT } }
+            assertTrue("지운 뒤에도 실화 코드가 남았어요", AppGraph.lastReport.value!!.obdDtcs.none { it.code == "P0300" && it.kind == dev.semanti.scan.core.obd.Dtc.Kind.STORED }); ui { Ui.goHome() }; see("다시 점검")
+        }
+    }
+
+    /** 나머지 칸도 모두 쉬운 화면으로 열리고, 스캐너 화면으로 가는 길은 막혀 있어요 */
+    @Test fun m02_easyTools() {
+        freshCar(); ui { BatteryRunner.reset() }
+        easy {
+            tap("배터리 점검"); see("운전석으로 가세요"); key("점검 시작"); see("시동 거는 힘", 90_000); see("배터리와 충전이 모두 좋아요"); assertTrue(!has("크랭킹")); home()
+            tap("지금 상태"); see("엔진 온도", 30_000); see("지금 이상한 값은 없어요"); see("배터리 충전"); home()
+            tap("정기검사 미리 보기"); see("지금 가면 떨어질 수 있어요", 30_000); see("켜진 채로는 통과하지 못해요"); assertTrue("다른 탭이 보여요", !has("온보드 시험")); home()
+            tap("리콜 확인"); see("제조사가 공짜로"); assertTrue(!has("NHTSA")); home()
+            tap("달리며 지켜보기"); see("평소처럼 달리세요"); home()
+            tap("증상으로 찾기"); see("어떤 점이 이상한가요?"); see("시동 버튼을 눌러도"); home()
+            ui { Ui.openTool("signals") }; see("전문가용에만 있는 화면이에요"); ui { Ui.openScan() }; see("전문가용에만 있는 화면이에요"); key("내 차 점검"); see("내 차 점검")
+        }
+    }
+
+    /** 묻는 말에 쉬운 말로 답하고, AI 가 시켜도 부품을 움직이지 않아요 */
+    @Test fun m03_easyAsk() {
+        scanned()
+        easy {
+            ui { DiagRunner.reset(); DiagRunner.start(); Ui.openAi() }; checked(); Thread.sleep(600)
+            fun ask(q: String, want: String) { type(q); desc("보내기"); until("'$q' 답", 30_000) { DiagRunner.state.value.let { it.aiBusy == null && it.chat.lastOrNull()?.mine == false && it.chat.getOrNull(it.chat.size - 2)?.text == q } }; val a = DiagRunner.state.value.chat.last().text; assertTrue("'$q' 의 답: $a", want in a); until("'$q' 의 답이 밀지 않아도 보이기", 5_000) { has(want) } }
+            ask("이대로 타도 돼?", "빨리 고쳐야 해요"); ask("지금 고장 뭐 있어?", "찾은 문제"); ask("점화코일이 뭐야?", "의심되는 곳"); ask("브레이크가 안 들어요", "타지 마세요"); ask("P0420 뭐야?", "급한 고장은 아니에요"); ask("정비소 가서 뭐라고 말해?", "P0300"); ask("강제구동 해 줘", "정비소에 맡기는 게"); ask("정기검사 통과할까?", "미리 볼 수 있어요"); see("정기검사 미리 보기")
+            val r = AppGraph.tools.call("actuator_run", mapOf("mode08_tid" to "01")); assertTrue(r.text, r.isError && "전문가용" in r.text); assertTrue("ordinary car owner" in AppGraph.tools.call("diagnose", mapOf("action" to "state")).text)
+        }
+    }
+
+    /** 연결이 끊긴 채 다시 점검하면 까닭을 말하고 보던 결과는 남겨요. 전에 읽은 것을 지금 읽은 것처럼 보여 주지 않아요 */
+    @Test fun m05_easyNoCar() {
+        freshCar(); ui { DiagRunner.reset() }; val s = AppGraph.settings
+        easy {
+            try {
+                ui { DiagRunner.start(); Ui.openAi() }; checked(); see("데모 차량의 결과예요"); AppGraph.disconnect(); s.adapterType = AdapterType.WIFI; s.wifiHost = "127.0.0.1"; s.wifiPort = "9"
+                key("다시 점검"); until("연결 안 됨", 40_000) { DiagRunner.state.value.let { it.phase == DiagRunner.Phase.RESULT && it.error != null } }; see("연결하지 못했어요"); see("진단기 연결"); see("엔진이 고르게 돌지 않아요")
+                ui { easySymptoms() }; tap("엔진 온도가 올라가요"); until("증상으로 이어 보기", 40_000) { DiagRunner.state.value.let { it.phase == DiagRunner.Phase.RESULT && it.offline != null } }; see("고른 증상만으로 봤어요"); see("지금 타지 마세요")
+            } finally { s.adapterType = AdapterType.DEMO; AppGraph.connect(false) }
+        }
+    }
+
+    /** 두 방식은 같은 결과를 봐요. 바꿔도 다시 읽지 않고, 고른 것이 남아요 */
+    @Test fun m04_switchMode() {
+        scanned(); ui { DiagRunner.reset(); DiagRunner.start() }; checked(); val id = DiagRunner.state.value.id
+        easy {
+            see("결과 보기"); key("전문가용"); see("고장코드 검색"); assertEquals("pro", AppGraph.settings.mode); tap("AI 진단"); see("의심 원인"); assertEquals(id, DiagRunner.state.value.id)
+            ui { Ui.goHome(); Ui.openSettings("mode") }; tapHas("쉬운 말로 알려"); see("결과 보기"); assertEquals("easy", AppGraph.settings.mode); tap("결과 보기"); see("정비소에서 이렇게 말해 보세요"); assertEquals(id, DiagRunner.state.value.id)
+            ui { Ui.goHome() }; tap("지난 점검"); tapHas("엔진이 고르게 돌지 않아요"); see("고장코드 P0")
+        }
+        // 전에 쓰던 사람에게도 한 번 물어봐요. 고르기 전에는 뒤로 가기로 닫히지 않아요
+        ui { AppGraph.settings.mode = ""; Ui.goHome(); Ui.mode.value = null }; see("어떻게 쓰실 거예요?"); d.pressBack(); Thread.sleep(700); see("어떻게 쓰실 거예요?"); tap("일반인용"); see("증상으로 찾기"); ui { Ui.setMode(Mode.PRO) }
     }
 
     // ── 환경설정 ──

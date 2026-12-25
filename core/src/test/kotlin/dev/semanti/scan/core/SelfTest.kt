@@ -1000,6 +1000,7 @@ object SelfTest {
 
         SmartTest.run(::check)
         CoachTest.run(::check)
+        PlainTest.run(::check)
         LegalTest.run(::check)
         TeslaTest.run(::check)
         println("== 글자를 흘리는 진단기"); noiseTests(::check)

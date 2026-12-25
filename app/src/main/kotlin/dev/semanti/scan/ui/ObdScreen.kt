@@ -73,12 +73,12 @@ fun ObdScreen(start: Int? = null) {
             }
         }) { r -> busy = null; r.onSuccess { s.of(AppGraph.carKey.value); it(); if (again) Ui.snack("다시 읽었어요") }.onFailure { err = it.message } }
     }
-    OpenTab(start) { s.tab = it }
+    val easy = Ui.easy; OpenTab(if (easy) 0 else start) { s.tab = it }
     // 처음 여는 칸은 바로 읽어요
     LaunchedEffect(s.tab, car) { val none = when (s.tab) { 0, 1 -> s.ready == null; 2 -> s.freeze == null; 3 -> s.tests == null; else -> s.info == null }; if (none && AppGraph.elm != null) read() }
 
-    Tabbed(OTABS, s.tab, { s.tab = it; err = null }) { t -> ToolPage(
-        keys = listOf(
+    val page: @Composable (Int) -> Unit = { t -> ToolPage(
+        keys = if (easy) listOf(FKey(if (AppGraph.elm == null) "연결하고 보기" else "다시 보기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(again = true) }) else listOf(
             FKey(if (AppGraph.elm == null) "연결하고 읽기" else "다시 읽기", Icons.Outlined.Refresh, enabled = busy == null, main = true) { read(again = true) },
             FKey("고장코드 화면", Icons.Outlined.Search) { Ui.openScan(ScanRunner.Request(quick = true), null) },
             FKey("OBD 소거", Icons.Outlined.DeleteOutline, enabled = busy == null && !run.busy && s.dtcs.isNotEmpty(), hold = true, danger = true) {
@@ -96,6 +96,8 @@ fun ObdScreen(start: Int? = null) {
             else -> Info(s.info)
         }
     } }
+    // 일반인용은 정기검사 하나만 봐요
+    if (easy) page(0) else Tabbed(OTABS, s.tab, { s.tab = it; err = null }, page)
 }
 
 @Composable
@@ -105,8 +107,9 @@ private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>, unread: List<St
     val (bg, fg) = when (v.level) { "pass" -> cs.okContainer to cs.onOkContainer; "warn", "unknown" -> cs.tertiaryContainer to cs.onTertiaryContainer; else -> cs.errorContainer to cs.onErrorContainer }
     Callout(bg, fg) {
         Text(when (v.level) { "pass" -> "통과할 가능성이 높아요"; "warn" -> "조금 더 타고 가세요"; "unknown" -> "확인하지 못했어요"; else -> "지금 가면 떨어질 수 있어요" }, style = MaterialTheme.typography.headlineSmall)
-        v.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        (if (Ui.easy) dev.semanti.scan.core.diag.Plain.default.inspection(v, ready, dtcs) else v.reasons).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
+    if (Ui.easy) { EasyInspection(dtcs, unread); return }
     CodeHead(false, "내용", "종류")
     val list = dtcs.tidy()
     if (list.isEmpty() && ready.isNotEmpty()) TableRow(0) { Text(if (unread.isEmpty()) "고장코드 없음" else "고장코드를 끝까지 못 읽었어요", style = MaterialTheme.typography.bodyLarge) }
@@ -114,6 +117,16 @@ private fun Inspection(ready: List<Readiness>?, dtcs: List<Dtc>, unread: List<St
     if (dtcs.any { it.kind == Dtc.Kind.PENDING }) Note("대기 코드는 아직 확정 전이에요. 문제가 계속되면 곧 경고등이 켜질 수 있어요")
     if (dtcs.any { it.kind == Dtc.Kind.PERMANENT }) Note("영구 코드는 소거해도 안 지워져요. 고친 뒤 차가 스스로 정상이라고 확인하면 없어져요")
     Note("검사 기준은 나라·연식·연료마다 달라요. 이건 미리 보기예요.")
+}
+
+/** 일반인용: 남은 고장 기록을 쉬운 말로 */
+@Composable
+private fun EasyInspection(dtcs: List<Dtc>, unread: List<String>) {
+    val p = dev.semanti.scan.core.diag.Plain.default; val list = dtcs.filter { it.kind != Dtc.Kind.PENDING }.distinctBy { it.code }
+    if (list.isNotEmpty()) TableHead { HeadCell("검사에 걸리는 고장 기록", Modifier.weight(1f)) }
+    list.forEachIndexed { i, d -> TableRow(i, minHeight = 64.dp) { Column(Modifier.weight(1f)) { Text(p.code(d.code).title, style = MaterialTheme.typography.bodyLarge); Text(d.code + (if (d.kind == Dtc.Kind.PERMANENT) " · 고친 뒤 며칠 타면 저절로 없어져요" else ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+    if (list.isEmpty()) Note(if (unread.isEmpty()) "검사에 걸리는 고장 기록은 없어요." else "고장 기록을 끝까지 못 읽었어요. 다시 봐 주세요.")
+    Note("검사장은 이것 말고도 등, 타이어, 브레이크, 매연을 함께 봐요. 기준은 연식과 연료마다 달라서, 이건 미리 보기예요.")
 }
 
 @Composable

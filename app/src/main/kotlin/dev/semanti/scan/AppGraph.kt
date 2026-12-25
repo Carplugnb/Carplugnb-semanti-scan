@@ -132,7 +132,8 @@ object AppGraph {
         override fun scan(quick: Boolean, deep: Boolean) = ScanRunner.run(ScanRunner.Request(quick = quick, deep = deep))
         override fun tesla(fresh: Boolean) = TeslaRunner.forAi(fresh)
         override fun customPids() = AppGraph.customPids.value
-        override val shopTerms: Boolean get() = settings.termStyle == "shop"
+        override val shopTerms: Boolean get() = settings.termStyle == "shop" && !settings.easy
+        override val owner: Boolean get() = settings.easy
         override val httpGet get() = dev.semanti.scan.core.data.Nhtsa.Get { Http.get(it) }
         override fun manualPage(): Map<String, Any?>? = AppGraph.manualPage.value
         override fun manualBrowser(): dev.semanti.scan.core.tools.ManualBrowser = dev.semanti.scan.ui.ManualController

@@ -51,6 +51,8 @@ interface VehicleHost {
     val httpGet: dev.semanti.scan.core.data.Nhtsa.Get? get() = null
     /** 말투: true 면 정비소 현장용어 */
     val shopTerms: Boolean get() = false
+    /** 일반인용으로 쓰는 중인지. true 면 부품을 움직이거나 학습값을 바꾸는 도구를 거절하고, 진단 결과에 누구에게 말하는지를 붙여요 */
+    val owner: Boolean get() = false
     /** AI 진단 기록 저장(정비 기록에서 채점해요). 저장소가 없으면 false */
     fun recordDiagnosis(d: dev.semanti.scan.core.community.AiDiagnosis): Boolean = false
     /** 제조사 고장코드 한 줄 설명을 이 기기에 저장(다음부터 화면에 그대로 나와요) */
@@ -175,6 +177,7 @@ object DiagnosticTools {
             "Run one actuator test from actuator_list (by id, or mode08 tid). Needs on-device press-and-hold approval within 60 s, vehicle stopped, correct engine state; output is auto-released after at most the defined seconds. Explain to the user what will move/turn on before asking.",
             Schema.obj("id" to Schema.str("Test id from actuator_list"), "mode08_tid" to Schema.str("Hex TID for a mode 08 test, e.g. 01"),
                 "seconds" to Schema.int("Run time (≤ test maximum)", 1, 30), "reason" to Schema.str("Why (shown on the approval card)")), risky = true) { a ->
+            if (host.owner) throw SecurityException(dev.semanti.scan.core.diag.Plain.PRO_ONLY)
             val runner = dev.semanti.scan.core.actuator.ActuatorRunner(elm())
             val tid = a.str("mode08_tid")?.toIntOrNull(16)
             if (tid != null) {
@@ -279,6 +282,7 @@ object DiagnosticTools {
         reg.add(ToolSpec("special_run", "부가기능 실행",
             "Run one loaded special function by id. Needs on-device press-and-hold approval, vehicle stopped, correct engine state and battery voltage; any step that needs a human action (e.g. turn the wheel) asks for another on-device approval. Explain what will happen and what the user must do before calling.",
             Schema.obj("id" to Schema.str("Definition id from special_list"), "reason" to Schema.str("Why (shown on the approval card)"), required = listOf("id")), risky = true) { a ->
+            if (host.owner) throw SecurityException(dev.semanti.scan.core.diag.Plain.PRO_ONLY)
             val f = host.specials().firstOrNull { it.id == a.str("id") } ?: throw ElmException("없는 부가기능 id: ${a.str("id")}")
             val v = dev.semanti.scan.core.special.Special.check(f); if (!v.ok) throw SecurityException(v.reason)
             if (!gate.request("부가기능: ${f.name}", a.str("reason") ?: "AI 요청", listOf("${f.ecu} · ${f.steps.size}단계", if (f.engine == "on") "시동 켠 상태" else "시동 끈 상태(IG ON)", "정차") + f.steps.mapNotNull { it.prompt }, 60_000))
@@ -386,7 +390,7 @@ object DiagnosticTools {
             Schema.obj("action" to Schema.str("start | state | answer | measure | undo"), "symptom" to Schema.str("증상(말로)"), "note" to Schema.str("손님 말"),
                 "problem" to Schema.str("problem id"), "test" to Schema.str("test id"), "outcome" to Schema.str("outcome key"), required = listOf("action"))) { a ->
             val act = (a["action"] as? String ?: "start").trim().lowercase()
-            host.diagnose(act, a) ?: run {
+            val out = host.diagnose(act, a) ?: run {
                 val kb = dev.semanti.scan.core.diag.Kb.default
                 fun need() = desk ?: throw IllegalArgumentException("먼저 action=start 로 진단을 시작해 주세요")
                 when (act) {
@@ -405,7 +409,8 @@ object DiagnosticTools {
                     else -> need()
                 }
                 desk!!.toMap()
-            } })
+            }
+            if (host.owner) out + mapOf("audience" to dev.semanti.scan.core.diag.Plain.AUDIENCE) else out })
 
         reg.add(ToolSpec("record_diagnosis", "AI 진단 남기기",
             "Call this ONCE after you give the user a diagnosis, so it can be reviewed later against the real repair. " +

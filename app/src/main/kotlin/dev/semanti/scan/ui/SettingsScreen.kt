@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TextFields
@@ -96,6 +97,7 @@ import kotlinx.coroutines.withContext
 private class Pane(val id: String, val title: String, val note: String, val icon: ImageVector)
 
 private val PANES = listOf(
+    Pane("mode", "쓰는 방식", "일반인용 · 전문가용", Icons.Outlined.Person),
     Pane("link", "통신 연결", "진단기 고르기 · 연결 · 어댑터 맞춤", Icons.Outlined.Bluetooth),
     Pane("car", "차량 정보", "차대번호 · 제조사 · 배기량", Icons.Outlined.DirectionsCar),
     Pane("ai", "AI", "쓸 AI 고르기 · 모델 받기 · Claude 앱 연결", Icons.Outlined.SmartToy),
@@ -114,7 +116,7 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
         val wide = Ui.wide
         val id = pane ?: if (wide) "link" else null
         val pick: @Composable (String) -> Unit = { p -> when (p) {
-            "link" -> LinkPane(activity); "car" -> CarPane(); "ai" -> AiPane(activity); "view" -> ViewPane(); "update" -> UpdatePane(activity); "log" -> LogPane(activity); else -> AboutPane(activity)
+            "mode" -> ModePane(); "link" -> LinkPane(activity); "car" -> CarPane(); "ai" -> AiPane(activity); "view" -> ViewPane(); "update" -> UpdatePane(activity); "log" -> LogPane(activity); else -> AboutPane(activity)
         } }
         if (id == null) PaneList() else if (wide) Tabbed(PANES.map { it.title }, PANES.indexOfFirst { it.id == id }.coerceAtLeast(0), { Ui.setPane(PANES[it].id) }) { pick(PANES[it].id) } else pick(id)
     }
@@ -124,7 +126,8 @@ fun SettingsScreen(activity: MainActivity, pane: String?) {
 private fun PaneList() = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     PANES.forEachIndexed { i, p -> TableRow(i, minHeight = 72.dp, onClick = { Ui.openSettings(p.id) }) {
         Icon(p.icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(p.title, style = MaterialTheme.typography.bodyLarge); Text(p.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val words = Ui.easy && p.id == "view"   // 일반인용에는 현장용어가 없어요
+        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(if (words) "화면 · 말소리" else p.title, style = MaterialTheme.typography.bodyLarge); Text(if (words) "밝기 · 말로 알려 주기" else p.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     } }
 }
@@ -175,6 +178,7 @@ private fun LinkPane(activity: MainActivity) {
         FKey("통신 끊기", Icons.Outlined.BluetoothDisabled, enabled = c.connected) { scope.launch(Dispatchers.IO) { AppGraph.disconnect() } },
     )) {
         Block { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AdapterType.entries.forEach { t -> PickChip(selected = type == t, onClick = { type = t; s.adapterType = t }, label = { Text(t.label) }) } } }
+        if (Ui.easy && (type == AdapterType.DEMO || !c.connected)) EasyLinkHelp()
         StatusLine(c.busy, c.error)
         if (!allowed && type in setOf(AdapterType.BT_CLASSIC, AdapterType.BLE)) Block {
             Text("블루투스 권한이 없어서 진단기를 볼 수 없어요", color = MaterialTheme.colorScheme.error)
@@ -254,6 +258,7 @@ private fun ViewPane() {
         TableRow(0, minHeight = 60.dp, onClick = { dev.semanti.scan.Guiding.setVoice(!guide) }) { Column(Modifier.weight(1f)) { Text("재는 동안 할 일을 말하기"); Text(deaf?.takeIf { guide } ?: "'지금 시동을 거세요', '발을 떼세요'처럼 할 일이 바뀔 때마다 말해요", style = MaterialTheme.typography.bodySmall, color = if (deaf != null && guide) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(guide, { dev.semanti.scan.Guiding.setVoice(it) }) }
         if (guide && deaf != null && dev.semanti.scan.Voice.noKorean) TableRow(1, onClick = { openOut(ctx, android.content.Intent("com.android.settings.TTS_SETTINGS"), "이 기기의 설정 앱에서 '글자 읽어주기'를 찾아 주세요") }) { Text("기기의 목소리 설정 열기", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary) }
         TableRow(1, minHeight = 60.dp, onClick = { tripOn(!trip) }) { Column(Modifier.weight(1f)) { Text("시운전 중에 말하기"); Text("잡은 이상과 다음에 할 일을 말해요. 끄면 신호음만 내요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(trip, { tripOn(it) }) }
+        if (Ui.easy) return@ToolPage   // 일반인용은 늘 쉬운 말로 보여 줘요
         TableHead { HeadCell("용어", Modifier.weight(1f)) }
         TableRow(0, minHeight = 60.dp, onClick = { setShopTerms(!shop) }) { Column(Modifier.weight(1f)) { Text("현장용어 덧붙이기"); Text("고장코드 설명과 AI 답에 괄호로 붙여요. 예: 변속기(현장: 미션). 고객용 리포트에는 안 붙여요", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; Switch(shop, { setShopTerms(it) }) }
     }

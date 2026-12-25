@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
  * 누를 곳 대신 film:x,y:장수:간격ms 를 쓰면 누른 뒤의 움직임을 프레임으로 찍어요(파일이름-01.png …).
  * tap:글자 는 그 글이 적힌 곳을 누르고(빈칸은 _), type:몇째:글자 는 그 입력칸에 글을 넣고, wait:ms 는 한 번 그린 뒤 그만큼 더 기다려요.
  * 첫 줄에 #font=경로앞부분 을 적으면 그 글꼴(경로앞부분-Regular.otf · Medium · Bold)로 그려요. 중국판 태블릿은 가운뎃점이 한 글자 폭이라 이것으로 봐요.
+ * live:ms 는 그동안 16ms 마다 그리며 기다려요(답이 오면 저절로 밀려 올라가는 것처럼, 자리를 잡아 가며 움직이는 화면을 볼 때).
  * ime:높이dp 는 그만큼 키보드를 올려요(ime:0 이면 내려요). 첫 줄 무리에 #bars=상태표시줄dp,아래줄dp 를 적으면 진짜 기기처럼 그 자리를 비우고, 크기 y·Y 는 기기 전체 크기가 돼요.
  * turn:번수:간격ms 는 그 화면을 연 채 눕혔다 세우기를 되풀이해요. 돌리는 순간 앱이 꺼지면 어느 화면인지 audit.txt 에 남아요.
  */
@@ -45,6 +46,8 @@ class LookTest {
         "y" to "w692dp-h1041dp-port-notnight-440dpi", "Y" to "w1105dp-h628dp-land-notnight-440dpi", "v" to "w692dp-h500dp-land-notnight-440dpi", "V" to "w548dp-h628dp-port-notnight-440dpi",
         "T" to "w692dp-h3000dp-port-notnight-xhdpi", "N" to "w360dp-h3600dp-port-notnight-xhdpi")   // 아주 긴 화면: 스크롤해야 보이는 데까지 한 장에
 
+    /** 진짜 기기처럼 16ms 마다 그려 자리를 잡으면서 기다려요. 자리를 재서 저절로 밀리는 화면은 이렇게 해야 움직여요 */
+    private fun live(v: View, ms: Long) { val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); val cv = Canvas(b); repeat((ms / 16).toInt()) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); v.draw(cv); Thread.sleep(4) }; b.recycle() }
     private fun spin(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); Thread.sleep(3) }; repeat(40) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }   // 마지막 40장은 움직임이 끝까지 가게
 
     /** 화면의 한 곳을 눌렀다 떼기(창이 떠 있으면 그 창 안) */
@@ -99,8 +102,9 @@ class LookTest {
                 spin(300); draw(); spin((a.getOrElse(3) { "2.5" }.toDouble() * 1000).toLong()); draw(); spin(300); draw(); nap.recycle(); spin(100); if (bars.first > 0) dialog()?.let { insets(it); spin(600) }
                 a.drop(5).filter { !it.startsWith("roll:") && !it.startsWith("turn:") }.forEach { p -> if (p.startsWith("film:")) { val q = p.split(":"); val (x, y) = q[1].split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y)
                         repeat(q[2].toInt()) { i -> save(v, File(out, "%s-%02d.png".format(name, i))); repeat(q[3].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }; spin(600) }
-                    else if (p.startsWith("tap:")) { if (!Audit.tap(dialog() ?: v, p.removePrefix("tap:").replace('_', ' '))) { println("못 누름 $name $p"); audit.append("$name\t$sz\t못 누름\t$p\n") }; spin(600); if (bars.first > 0) dialog()?.let { insets(it) }; dialog()?.let { d -> d.draw(Canvas(Bitmap.createBitmap(d.width, d.height, Bitmap.Config.ARGB_8888))) }; spin(300) }
+                    else if (p.startsWith("tap:")) { if (!Audit.tap(dialog() ?: v, p.removePrefix("tap:").replace('_', ' '))) { println("못 누름 $name $p"); audit.append("$name\t$sz\t못 누름\t$p\n") }; live(v, 600); spin(600); if (bars.first > 0) dialog()?.let { insets(it) }; dialog()?.let { d -> d.draw(Canvas(Bitmap.createBitmap(d.width, d.height, Bitmap.Config.ARGB_8888))) }; spin(300) }
                     else if (p.startsWith("wait:")) { val w = dialog() ?: v; val b = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888); w.draw(Canvas(b)); spin(p.removePrefix("wait:").toLong()); w.draw(Canvas(b)); b.recycle(); spin(200) }   // 자리 잡기는 그릴 때 하니까 한 번 그리고 기다려요
+                    else if (p.startsWith("live:")) live(dialog() ?: v, p.removePrefix("live:").toLong())
                     else if (p.startsWith("ime:")) { insets(dialog() ?: v, p.removePrefix("ime:").toInt()); spin(900) }
                     else if (p.startsWith("type:")) { val q = p.split(":", limit = 3); Audit.type(dialog() ?: v, q[1].toInt(), q[2].replace('_', ' ')); spin(900) }
                     else { val (x, y) = p.split(",").map { it.toFloat() }; touch(dialog() ?: v, x, y); spin(900) } }

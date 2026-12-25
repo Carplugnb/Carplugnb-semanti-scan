@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()   // 상태 표시줄 글자색은 ScanTheme 이 앱 밝기에 맞춰요
         Ui.dark.value = AppGraph.settings.darkMode
         Ui.shopTerms.value = AppGraph.settings.termStyle == "shop"
+        Ui.mode.value = Mode.entries.firstOrNull { it.id == AppGraph.settings.mode }
         // 화면 상태를 담아 두는 곳은 첫 화면을 그리기 전에 만들어 둬요. 그리는 도중에 다른 스레드가 처음 건드리면 앱이 꺼져요
         LiveState.paused
         FirstNotice.load(); handle(intent)
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
             ScanTheme(conn.brand, dark) { Root(this) }
         }
         window.decorView.postDelayed({ dev.semanti.scan.DiagRunner.warm() }, 1200)
-        if (FirstNotice.seen.value) askPermissions()   // 처음에는 안내를 읽은 다음에 물어봐요
+        if (FirstNotice.seen.value && Ui.mode.value != null) askPermissions()   // 처음에는 안내를 읽고 쓰는 방식을 고른 다음에 물어봐요
     }
 
     /** 시스템의 기기 고르기 창(테슬라 찾기). 답은 창을 연 쪽으로 돌려줘요 */
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
         val shot = i?.getStringExtra("shot") ?: return
         if (!dev.semanti.scan.BuildConfig.SHOTS) return   // 배포 APK 에선 다른 앱이 이걸로 설정을 바꾸지 못하게
         if (shot.endsWith("#first")) FirstNotice.seen.value = false else FirstNotice.done()
+        shotMode(shot)
         dev.semanti.scan.Driving.reset(); if (shot.endsWith("#drive")) repeat(2) { dev.semanti.scan.Driving.heard(60.0) }
         lifecycleScope.launch(Dispatchers.IO) {
             // "truck:화면" 은 데모 24V 상용차로
@@ -97,7 +99,7 @@ class MainActivity : ComponentActivity() {
             }
             withContext(Dispatchers.Main) {
                 Ui.dark.value = when { shot.startsWith("dark:") -> "dark"; else -> "light" }
-                val s = shot.removePrefix("dark:").removePrefix("truck:").removePrefix("tesla:").substringBefore('#')
+                val s = shot.removePrefix("dark:").removePrefix("easy:").removePrefix("truck:").removePrefix("tesla:").substringBefore('#')
                 val opt = shot.substringAfter('#', ""); Ui.shotOpt.value = opt
                 shotGuide?.close(); shotGuide = null; if (opt != "measure") dev.semanti.scan.Guiding.halt(); dev.semanti.scan.GuidedCapture.phase.value = null; if (opt.startsWith("coach-")) shotCoach(s, opt.substringAfter('-'))
                 Ui.selectVehicle.value = opt == "select"; AppGraph.truckNotice.value = if (opt == "notice") AppGraph.currentVehicle.value else null
@@ -116,6 +118,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** 화면 촬영: "easy:화면" 은 일반인용으로, "#mode" 는 쓰는 방식을 묻는 창으로. 나머지는 전문가용 */
+    private fun shotMode(shot: String) { val m = if (shot.endsWith("#mode")) null else if ("easy:" in shot) Mode.EASY else Mode.PRO; AppGraph.settings.mode = m?.id ?: ""; Ui.mode.value = m }
 
     private fun shotTesla(opt: String) {
         val t = dev.semanti.scan.TeslaRunner; val id = if (opt == "sx") "shotS" else "shotT"
@@ -156,6 +161,9 @@ class MainActivity : ComponentActivity() {
         val d = dev.semanti.scan.DiagRunner
         when (opt) {
             "start" -> d.reset()
+            // 차와 연결하지 못한 채 본 결과("offline"), 다시 점검하다 연결이 안 된 때("failed")
+            "offline", "failed" -> lifecycleScope.launch(Dispatchers.IO) { d.reset(); d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200)
+                d.state.value = d.state.value.let { if (opt == "offline") it.copy(offline = "차와 연결하지 못해서 3분 전에 읽은 고장코드로 봤어요. 지금은 다를 수 있어요") else it.copy(error = "와이파이 진단기(192.168.0.10:35000)에 연결하지 못했어요. 이 기기가 진단기의 와이파이에 붙어 있는지, 주소와 포트가 맞는지 확인해 주세요") } }
             "howto" -> { d.reset(); d.ask("촉매 코드 떴는데 촉매 갈면 돼?") }
             "symptom" -> d.start(symptom = "s_startshake", note = "아침 첫 시동 때 덜덜 떨려요")
             "odd" -> lifecycleScope.launch(Dispatchers.IO) { runCatching { AppGraph.link().command("04") }; AppGraph.lastReport.value = AppGraph.lastReport.value?.let { r -> r.copy(systems = r.systems.map { it.copy(dtcs = emptyList()) }, obdDtcs = emptyList()) }; d.reset(); d.start() }
@@ -201,7 +209,7 @@ class MainActivity : ComponentActivity() {
 private var shotGuide: dev.semanti.scan.Guiding.Session? = null
 
 /** 앱 바에 쓰는 제목. 설정 안쪽은 넓은 화면에선 탭이, 폰에선 이름만으로 어디인지 알 수 있어서 짧게 써요 */
-private fun barTitle(p: Place): String = if (p.tab == Tab.SETTINGS && Ui.wide) "환경설정" else titleOf(p).removePrefix("환경설정 · ")
+private fun barTitle(p: Place): String = if (Ui.easy && p.tab != Tab.SETTINGS) easyTitle(p) else if (p.tab == Tab.SETTINGS && Ui.wide) "환경설정" else titleOf(p).removePrefix("환경설정 · ")
 
 /** 지금 화면 제목 */
 private fun titleOf(p: Place): String = when (p.tab) {
@@ -230,12 +238,13 @@ private fun KeepAwake() {
 fun Root(activity: MainActivity) {
     KeepAwake()
     val place by Ui.place.collectAsStateWithLifecycle(); val car by AppGraph.currentVehicle.collectAsStateWithLifecycle()
-    val picking by Ui.selectVehicle.collectAsStateWithLifecycle()
+    val picking by Ui.selectVehicle.collectAsStateWithLifecycle(); val mode by Ui.mode.collectAsStateWithLifecycle(); val easy = mode == Mode.EASY
     GuideOverlay()      // AI 안내 녹음 창(어느 화면에서든)
     TruckNotice()       // 24V 상용차를 골랐을 때 진단기 전압 안내
     ApprovalOverlay()   // Claude 승인 창(어느 화면에서든)
     FirstNoticeDialog(activity)   // 처음 켰을 때 한 번
-    androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", titleOf(place) + (place.system?.let { " · ${it.second}" } ?: "")) }
+    val noticed by FirstNotice.seen.collectAsStateWithLifecycle(); if (noticed) ModeDialog { activity.askPermissions() }   // 일반인용인지 전문가용인지
+    androidx.compose.runtime.LaunchedEffect(place) { dev.semanti.scan.FieldLog.event("화면", (if (Ui.easy) "일반인용 · ${easyTitle(place)}" else titleOf(place)) + (place.system?.let { " · ${it.second}" } ?: "")) }
     // 다른 차로 바뀌면 화면이 들고 있던 앞 차의 결과를 버리고, 제조사까지 다르면 앞 차의 시스템에서도 나와요
     val swap by AppGraph.swaps.collectAsStateWithLifecycle(); val brand = car?.brand?.takeIf { it != dev.semanti.scan.core.vehicle.Brand.OTHER }; val lastBrand = remember { arrayOf(brand) }
     androidx.compose.runtime.LaunchedEffect(brand) { if (brand != null) { if (lastBrand[0] != null && lastBrand[0] != brand) Ui.leaveSystem(); lastBrand[0] = brand } }
@@ -252,12 +261,12 @@ fun Root(activity: MainActivity) {
         if (shown[0] != place.screen) { if (Ui.forward) holder.removeState(place.screen); shown[0] = place.screen }
         AnimatedContent(place, contentKey = { it.screen }, transitionSpec = { Motion.screen(Ui.forward, shift) }, label = "screen") { p ->
             CompositionLocalProvider(LocalKeySlot provides slot, LocalScreen provides ScreenRef(p.screen, p.screen == place.screen)) { holder.SaveableStateProvider(p.screen) { androidx.compose.runtime.key(swap) {
-                when (p.tab) {
+                if (easy && p.proOnly) ProGate() else when (p.tab) {
                     // 첫 화면 → 시스템 선택 → 기능 선택 → 고장코드 화면 순서로 깊어져요
-                    Tab.HOME -> when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); Step.SYSTEMS -> SystemSelectScreen(); Step.MENU -> HomeScreen(activity) }
-                    Tab.LIVE -> if (dev.semanti.scan.core.tesla.TeslaCars.isTesla(car)) TeslaScreen(activity, 2) else LiveScreen(activity)   // 센서 화면을 켜 둔 채 테슬라를 고른 경우
-                    Tab.TOOLS -> ToolsScreen(activity, p.tool)
-                    Tab.AI -> DiagScreen(activity)
+                    Tab.HOME -> if (p.step == Step.MENU) Swap(mode ?: Mode.PRO, mode == Mode.EASY, Modifier.fillMaxSize(), Motion.fade()) { m -> if (m == Mode.EASY) EasyHome(activity) else HomeScreen(activity) } else when (p.step) { Step.SCAN -> ScanScreen(activity, p.system); Step.SYSTEM -> SystemMenuScreen(p.system); else -> SystemSelectScreen() }
+                    Tab.LIVE -> if (dev.semanti.scan.core.tesla.TeslaCars.isTesla(car)) TeslaScreen(activity, 2) else if (easy) EasyLive() else LiveScreen(activity)   // 센서 화면을 켜 둔 채 테슬라를 고른 경우
+                    Tab.TOOLS -> if (easy && p.tool?.startsWith("history") == true) EasyHistory() else ToolsScreen(activity, p.tool)
+                    Tab.AI -> if (easy) EasyCheck(activity) else DiagScreen(activity)
                     Tab.SETTINGS -> SettingsScreen(activity, p.tool)
                 }
             } } }

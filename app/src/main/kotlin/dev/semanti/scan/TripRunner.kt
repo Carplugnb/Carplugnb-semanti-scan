@@ -103,7 +103,7 @@ object TripRunner {
     private fun alert(e: TripEvent) {
         FieldLog.event("시운전", "잡음: ${e.title} ${e.value} (${e.cond})")
         runCatching { AppGraph.app.getSystemService(android.os.Vibrator::class.java)?.vibrate(android.os.VibrationEffect.createOneShot(if (e.severe) 500 else 200, 200)) }
-        if (AppGraph.settings.tripVoice == "1") Voice.tell(e.title + (if (e.severe) ". 안전한 곳에서 확인하세요" else ""))
+        if (AppGraph.settings.tripVoice == "1") Voice.tell((if (AppGraph.settings.easy) dev.semanti.scan.core.diag.Plain.default.trip(e.kind, e.title) else e.title) + (if (e.severe) ". 안전한 곳에서 확인하세요" else ""))
         else runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 90).let { t -> t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300); Thread { Thread.sleep(600); t.release() }.start() } }
     }
 }

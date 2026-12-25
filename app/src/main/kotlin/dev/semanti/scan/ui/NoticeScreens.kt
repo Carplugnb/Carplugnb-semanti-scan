@@ -47,7 +47,7 @@ fun FirstNoticeDialog(activity: MainActivity) {
         text = { val more = rememberScrollState(); Column { Column(Modifier.weight(1f, fill = false).verticalScroll(more), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             FirstNotice.lines.forEach { (t, d) -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface); Text(d, style = MaterialTheme.typography.bodyMedium) } }
         }; if (more.canScrollForward) HorizontalDivider() } },   // 아래에 더 있으면 선으로 알려요
-        confirmButton = { Button(onClick = { FirstNotice.done(); activity.askPermissions() }) { Text("확인했어요") } })
+        confirmButton = { Button(onClick = { FirstNotice.done(); if (Ui.mode.value != null) activity.askPermissions() }) { Text("확인했어요") } })
 }
 
 /** 정비지침서 사이트를 AI 에게 처음 보여 주기 전에 한 번: 누구의 글이고 어디로 가는지 */

@@ -13,6 +13,7 @@ import dev.semanti.scan.core.sim.FakeElm327
 import dev.semanti.scan.core.tools.ToolResult
 import dev.semanti.scan.ui.LiveState
 import dev.semanti.scan.ui.Tab
+import dev.semanti.scan.ui.Mode
 import dev.semanti.scan.ui.Ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -314,5 +315,11 @@ class KeysTest : Hand() {
         "센서데이터" to { Ui.openLive() }, "AI 처음" to { DiagRunner.reset(); Ui.openAi() }, "전체 도구" to { Ui.openTools() }, t("obd:0"), t("obd:2"), t("obd:3"), t("obd:4")))
     @Test fun k31_everyKeyTools() = everyKey("keys-2.txt", listOf("trip", "battery", "nvh:0", "nvh:1", "nvh:2", "actuator", "special", "signals:0", "signals:1", "signals:2", "ecuinfo", "truck", "lookup", "manualweb:0", "manualweb:1", "manualweb:2", "recall", "utility:0", "utility:1").map { t(it) })
     @Test fun k32_everyKeyRecords() = everyKey("keys-3.txt", listOf("history:0", "history:1", "history:2", "repair", "vehicles").map { t(it) } + listOf(p("link") { AppGraph.settings.adapterType = AdapterType.DEMO }, p("car"), p("ai") { AppGraph.settings.aiMode = "" }, p("view"), p("log"), p("about")))
+    /** 일반인용 화면의 기능키도 모두. '전문가용' 키가 방식을 바꾸니 들어갈 때마다 일반인용으로 되돌려요 */
+    @Test fun k34_everyKeyEasy() {
+        fun e(name: String, go: () -> Unit): Pair<String, () -> Unit> = "쉬운 $name" to { Ui.setMode(Mode.EASY); go() }
+        try { everyKey("keys-5.txt", listOf(e("첫 화면") {}, e("증상 고르기") { DiagRunner.reset(); Ui.openAi() }, e("지금 상태") { Ui.openLive() }, e("배터리") { Ui.openTool("battery") }, e("정기검사") { Ui.openTool("obd:0") }, e("시운전") { Ui.openTool("trip") }, e("리콜") { Ui.openTool("recall") }, e("지난 점검") { Ui.openTool("history") }, e("막힌 화면") { Ui.openTool("signals") })) }
+        finally { ui { Ui.setMode(Mode.PRO) } }
+    }
     @Test fun k33_everyKeyVehicle() = everyKey("keys-4.txt", listOf("차종 선택" to { Ui.selectVehicle.value = true }), "vehicle")
 }

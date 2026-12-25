@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
@@ -25,6 +26,14 @@ enum class Tab(val label: String, val icon: ImageVector) {
 /** 진단 탭 안의 단계: 첫 화면 → 시스템 선택 → 진단 기능 선택 → 고장코드 */
 enum class Step { MENU, SYSTEMS, SYSTEM, SCAN }
 
+/** 누가 쓰는 화면인지. 일반인용은 쉬운 말과 차 주인이 할 수 있는 일만, 전문가용은 스캐너 화면 그대로. 같은 차와 같은 기록을 써서 바꿔도 다시 읽지 않아요 */
+enum class Mode(val id: String, val title: String, val text: String, val icon: ImageVector) {
+    EASY("easy", "일반인용", "지금 타도 되는지, 무엇이 문제인지, 정비소에서 뭐라고 말할지 쉬운 말로 알려 드려요", Icons.Outlined.DirectionsCar),
+    PRO("pro", "전문가용", "고장코드와 센서 값, 원인 순위, 확인 시험까지 스캐너 화면 그대로 써요", Icons.Outlined.Build)
+}
+/** 일반인용에서도 여는 도구. 나머지는 정비 지식이 있어야 읽을 수 있거나 차에 명령을 보내는 화면이에요 */
+private val EASY_TOOLS = setOf("battery", "trip", "recall", "obd", "history", "vehicles", "tesla", "truck")
+
 /** 화면 위치 하나. 지나온 위치를 쌓아 두면 '뒤로'가 늘 바로 앞 화면으로 가요 */
 data class Place(
     val tab: Tab = Tab.HOME, val step: Step = Step.MENU,
@@ -33,8 +42,10 @@ data class Place(
     /** 도구 탭에서 연 화면(null 이면 전체 도구), 환경설정에서 연 칸 */
     val tool: String? = null, val multi: Boolean = false,
 ) {
+    /** 전문가용에서만 여는 화면인지 */
+    val proOnly get() = when (tab) { Tab.HOME -> step != Step.MENU; Tab.TOOLS -> tool?.substringBefore(':') !in EASY_TOOLS; else -> false }
     /** 같은 화면으로 볼 열쇠: 이게 바뀔 때만 화면이 넘어가고, 화면마다 스크롤·고른 줄을 따로 기억해요 */
-    val screen get() = when (tab) {
+    val screen get() = (if (Ui.easy) "easy " else "") + when (tab) {
         Tab.HOME -> "home:$step" + (if (step == Step.SYSTEM || step == Step.SCAN) ":${system?.first ?: ""}" else "")
         Tab.TOOLS -> "tool:" + (tool?.substringBefore(':') ?: "")
         // 넓은 화면은 위쪽 탭으로 칸만 바뀌고, 폰은 목록에서 들어가요
@@ -89,6 +100,10 @@ object Ui {
     @Volatile var touchedAt = System.currentTimeMillis()
 
     val selectVehicle = MutableStateFlow(false)      // 차종 선택 화면
+    /** 일반인용인지 전문가용인지. null 이면 아직 안 골랐어요(첫 화면 위에 묻는 창이 떠요) */
+    val mode = MutableStateFlow<Mode?>(null)
+    val easy get() = mode.value == Mode.EASY
+    fun setMode(m: Mode) { dev.semanti.scan.AppGraph.settings.mode = m.id; if (mode.value == m) return; mode.value = m; goHome() }
     val dark = MutableStateFlow("system")
     val shopTerms = MutableStateFlow(false)          // 현장용어 부가설명 붙이기
     val shotOpt = MutableStateFlow("")               // 화면 촬영(CI)용 보기 옵션
@@ -105,7 +120,7 @@ object Ui {
 }
 
 /** 정비사 화면 글: 켜져 있으면 표준어 옆에 현장용어를 괄호로 붙여요(고객 리포트에는 안 붙여요) */
-fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop) dev.semanti.scan.core.obd.Jargon.annotate(text) else text
+fun term(text: String, shop: Boolean = Ui.shopTerms.value) = if (shop && !Ui.easy) dev.semanti.scan.core.obd.Jargon.annotate(text) else text
 
 /** 앱 안 AI 를 쓰도록 골랐는지(아니면 Claude 앱) */
 fun inAppAi() = AppGraph.settings.aiMode == "in_app"

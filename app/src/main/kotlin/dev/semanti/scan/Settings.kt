@@ -49,6 +49,8 @@ class Settings(ctx: Context) {
     var voiceOut by str("voiceOut")                      // "1" 이면 말소리를 기기 밖의 음성 서비스로 보내도 돼요
     var tripVoice by str("tripVoice", "1")             // 시운전에서 잡은 이상과 다음에 할 일을 말로 알리기
     var guideVoice by str("guideVoice", "1")           // 재는 동안 할 일("지금 시동을 거세요")을 말로 알리기
+    var mode by str("mode")                            // easy(일반인용) | pro(전문가용). 비어 있으면 아직 안 고름
+    val easy get() = mode == "easy"
     var darkMode by str("darkMode", "system")
     var termStyle by str("termStyle", "standard")
     var manualSites by str("manualSites", "")         // 정비지침서 사이트 목록(JSON) — 비어 있으면 기본값     // standard | shop (정비소 현장용어)         // system | light | dark

@@ -64,6 +64,14 @@ class AiTest : Hand() {
         note("\n[손님 설명] ${(System.currentTimeMillis() - t) / 1000}초\n${st.customer}"); assertEquals(null, st.aiError); assertTrue(st.customer!!.length > 40); if (st.customerBy.isNotBlank()) see("생성형 AI 가 초안을 쓴 글이에요"); ui { DiagRunner.closeCustomer() }
     }
 
+    /** 일반인용: 같은 모델이 차 주인에게 하는 말로 답하는지. 화면에 이미 답이 있는 말은 모델을 부르지 않고 바로 답해요 */
+    @Test fun a06_easy() {
+        use(); scanned(); try { ui { Ui.setMode(dev.semanti.scan.ui.Mode.EASY); DiagRunner.reset(); DiagRunner.start(); Ui.openAi() }; until("점검", 120_000) { st.phase == DiagRunner.Phase.RESULT }; Thread.sleep(600)
+            val t = System.currentTimeMillis(); send("이대로 타도 돼?"); until("바로 답", 15_000) { st.aiBusy == null && st.chat.last().let { !it.mine } }; assertTrue(st.chat.last().text, "빨리 고쳐야 해요" in st.chat.last().text); note("\n[일반인용: 이대로 타도 돼?] ${System.currentTimeMillis() - t}ms\n${st.chat.last().text}")
+            listOf("점화코일이 고장 나면 왜 차가 떨려요?", "엔진오일은 언제 갈아요?", "정비소에서 코일이랑 플러그를 다 갈자는데 그래야 해요?").forEach { q -> val a = ask(q); assertTrue("차 주인에게 배선을 만지라고 해요: $a", listOf("커넥터를 빼", "멀티미터", "차 밑").none { it in a }) }
+        } finally { ui { Ui.setMode(dev.semanti.scan.ui.Mode.PRO) } }
+    }
+
     /** 답이 길어지면 멈출 수 있고, 멈춘 뒤에도 다시 물을 수 있어요 */
     @Test fun a04_stop() {
         use(); ui { DiagRunner.reset(); Ui.openAi() }; Thread.sleep(500); send("겨울철 차량 관리 방법을 하나하나 자세히 설명해 줘")

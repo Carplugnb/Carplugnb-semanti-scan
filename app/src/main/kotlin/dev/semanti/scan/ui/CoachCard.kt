@@ -112,8 +112,8 @@ private fun CoachBody(n: Guiding.Now, modifier: Modifier, title: String?) {
                 Swap(g.say, g.say) { t -> Text(t, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive }, style = big) } }
             // 낮은 창에서는 방법보다 눈금이 먼저 보여야 해요
             if (g.more.isNotBlank() && !(short && g.band != null)) Text(g.more, style = if (short) ty.bodyMedium else ty.bodyLarge, color = soft)
-            g.rpm?.let { r -> if (g.band != null) Gauge(r, g.band!!) else Figure("%,d".format(r), "rpm", g.value) } ?: g.value.takeIf { it.isNotBlank() }?.let { Figure(it, "", "") }
-            if (g.rpm != null && g.band != null && g.value.isNotBlank()) Text(g.value, style = ty.titleMedium)
+            g.rpm?.let { r -> if (g.band != null) Gauge(r, g.band!!) else Figure("%,d".format(r), "rpm", if (Ui.easy) "" else g.value) } ?: g.value.takeIf { it.isNotBlank() }?.let { Figure(it, "", "") }
+            if (g.rpm != null && g.band != null && g.value.isNotBlank() && !Ui.easy) Text(g.value, style = ty.titleMedium)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = n.session.stop, colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current)) { Text("멈추기") }
                 g.skip?.let { s -> TextButton(onClick = { n.session.skip?.invoke() }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) { Text(s) } }

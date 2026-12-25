@@ -117,7 +117,7 @@ abstract class Hand {
     protected open fun ready() {
         Configurator.getInstance().waitForIdleTimeout = 0; Configurator.getInstance().waitForSelectorTimeout = 0
         listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION").forEach { allow("android.permission.$it") }
-        FirstNotice.done()   // 처음 안내는 FirstRunTest 가 봐요
+        FirstNotice.done(); AppGraph.settings.mode = "pro"   // 처음 안내와 쓰는 방식 고르기는 FirstRunTest 가 봐요. 일반인용은 m 검사들이
         inst.targetContext.startActivity(Intent(inst.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         // 느린 에뮬레이터에서 런처가 '응답 없음' 창을 띄우면 닫아요
         until("앱 켜기", 40_000) { d.findObject(By.res("android", "aerr_wait"))?.click(); if (d.hasObject(By.res("android", "aerr_restart"))) d.pressBack(); d.currentPackageName == pkg }; home()

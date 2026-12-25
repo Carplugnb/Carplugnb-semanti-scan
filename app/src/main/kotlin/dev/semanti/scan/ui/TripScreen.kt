@@ -53,9 +53,9 @@ fun TripScreen() {
         if (st.running) FKey("끝내기", Icons.Outlined.Stop, danger = true) { TripRunner.finish() } else FKey(if (st.ended) "다시 감시" else "감시 시작", Icons.Outlined.PlayArrow, main = shown.isEmpty()) { TripRunner.start() },
         FKey(if (voice) "말로 알림 켬" else "말로 알림 끔", if (voice) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff, selected = voice) { voice = !voice; AppGraph.settings.tripVoice = if (voice) "1" else "0"; if (voice) Voice.say("이상이 생기거나 다음에 할 일이 있으면 이렇게 말해 줄게요") else Voice.hush() },
         // 이상을 잡고 끝났으면 다음 할 일은 원인 찾기예요
-        FKey("AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
+        FKey(if (Ui.easy) "원인 찾기" else "AI 진단", Icons.Outlined.SmartToy, main = !st.running && shown.isNotEmpty(), enabled = !st.running) { DiagRunner.start(); Ui.openAi() },
     )) {
-        if (!st.running && !st.ended && st.error == null) EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 가리고, 멈추면 다시 보여요.")
+        if (!st.running && !st.ended && st.error == null) if (Ui.easy) EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "달리는 동안 앱이 차를 지켜보다가 이상한 순간을 잡아 둬요. 화면은 볼 필요가 없어요. 이상이 생기면 말로 알려 드려요. 값을 읽기만 하고 차를 바꾸지 않아요") else EmptyBody("'감시 시작'을 누르고 평소처럼 달리세요", "신호가 순간 끊기거나, 힘을 쓸 때 연료·과급이 모자라거나, 실화·과열·충전 이상이 생기면 앱이 그 순간을 잡아 둬요. 달리는 동안에는 화면을 가리고, 멈추면 다시 보여요.")
         if (st.running || st.ended) Now(st)
         StatusLine(st.waiting, st.error)
         if (shown.isNotEmpty()) Events("잡은 이상 ${shown.size}", shown)
@@ -64,6 +64,10 @@ fun TripScreen() {
             if (old.isNotEmpty()) { PaneTitle("지난 시운전"); old.forEach { Old(it) } } }
     }
 }
+
+/** 잡은 이상의 이름. 일반인용은 쉬운 말로 */
+private fun easyTrip(e: TripEvent) = if (Ui.easy) dev.semanti.scan.core.diag.Plain.default.trip(e.kind, e.title) else e.title
+private fun easyWhen(cond: String) = Regex("(\\d+)km/h").find(cond)?.groupValues?.get(1)?.toIntOrNull()?.let { if (it < 3) "서 있을 때" else "시속 ${it}km로 달릴 때" } ?: "달리는 동안"
 
 /** 지금 상태와 해 본 상황, 다음에 할 것 */
 @OptIn(ExperimentalLayoutApi::class)
@@ -93,8 +97,8 @@ private fun Events(title: String, list: List<TripEvent>) {
     list.forEachIndexed { i, e -> androidx.compose.runtime.key(e.kind) { Column {
         TableRow(i, minHeight = 64.dp, onClick = { open = if (open == e.kind) null else e.kind }) {
             Column(Modifier.weight(1f).padding(end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-                Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (e.severe) FontWeight.Medium else null, color = if (e.severe) cs.error else cs.onSurface)
-                Text(listOf(e.value, e.cond).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                Text(easyTrip(e), style = MaterialTheme.typography.bodyLarge, fontWeight = if (e.severe) FontWeight.Medium else null, color = if (e.severe) cs.error else cs.onSurface)
+                Text(if (Ui.easy) easyWhen(e.cond) else listOf(e.value, e.cond).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             }
             Column(Modifier.width(col(64)), horizontalAlignment = Alignment.End) { Text(clock(e.at), style = MaterialTheme.typography.labelLarge); if (e.times > 1) Text("${e.times}번", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant) }
         }

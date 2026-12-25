@@ -22,6 +22,7 @@ import dev.semanti.scan.DiagRunner
 /** 배터리 · 시동 · 충전 시험: 시동 끄기 → 쉬는 전압 → 시동 걸기 → 충전 전압. 언제 무엇을 할지는 안내 카드가 하나씩 알려 줘요 */
 @Composable
 fun BatteryScreen() {
+    if (Ui.easy) { EasyBattery(); return }
     val conn by AppGraph.conn.collectAsStateWithLifecycle(); val st by BatteryRunner.state.collectAsStateWithLifecycle(); val cs = MaterialTheme.colorScheme
     ToolPage(keys = listOf(
         if (st.running) FKey("멈추기", Icons.Outlined.Stop, danger = true) { BatteryRunner.stop() } else FKey("측정 시작", Icons.Outlined.PlayArrow, main = true) { BatteryRunner.start() },

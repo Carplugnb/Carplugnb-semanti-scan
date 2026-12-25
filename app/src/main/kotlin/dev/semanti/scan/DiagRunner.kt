@@ -16,6 +16,7 @@ import dev.semanti.scan.core.diag.Kb
 import dev.semanti.scan.core.diag.Measure
 import dev.semanti.scan.core.diag.Need
 import dev.semanti.scan.core.diag.Opinion
+import dev.semanti.scan.core.diag.Plain
 import dev.semanti.scan.core.diag.ProblemView
 import dev.semanti.scan.core.diag.ReadOut
 import dev.semanti.scan.core.diag.Reads
@@ -60,6 +61,7 @@ object DiagRunner {
         val opinions: Map<String, Opinion> = emptyMap(), val aiBusy: String? = null, val aiPartial: String = "", val aiSince: Long = 0L, val aiError: String? = null,
         val chat: List<Line> = emptyList(), val error: String? = null, val id: Long = 0L, val customer: String? = null, /** 손님 글을 쓴 AI. 비어 있으면 앱 규칙이 쓴 글 */ val customerBy: String = "",
         /** 어느 차를 읽은 진단인지(차대번호) */ val vin: String? = null,
+        /** 차와 연결하지 못한 채 본 결과면, 무엇을 보고 낸 결과인지 */ val offline: String? = null,
     ) {
         val view: ProblemView? get() = session?.let { s -> (problem?.takeIf { p -> s.problems.any { it.id == p } } ?: s.problems.firstOrNull()?.id)?.let { s.view(it) } }
     }
@@ -107,11 +109,16 @@ object DiagRunner {
     private class Ask { private var ses: Guiding.Session? = null
         fun show(g: dev.semanti.scan.core.diag.Guide?) { if (g == null) { ses?.close(); ses = null } else (ses ?: Guiding.open("AI 진단", "diag", stop = { skip() }, skip = { cold = true }).also { ses = it }).show(g) } }
 
+    /** 일반인용으로 쓰는 중인지: 답을 쉬운 말로 하고, 스캐너 화면 대신 쉬운 화면으로 보내요 */
+    private val easy get() = AppGraph.settings.easy
+    /** 처음 펼쳐 보일 문제. 일반인용은 고른 증상, 없으면 제일 급한 것 */
+    private fun first(s: DiagSession): String? = (if (easy) Plain.default.report(s).cards.let { l -> l.firstOrNull { s.facts.symptom != null && s.facts.symptom in it.id.split('+') } ?: l.firstOrNull() }?.id else null) ?: s.problems.firstOrNull()?.id
+
     @Synchronized
     private fun startNow(symptom: String?, note: String, report: ScanReport?): DiagSession? {
         stop = false; cold = false
         val sym = symptom ?: note.takeIf { it.isNotBlank() }?.let { Router.symptomOf(it, kind = kindOf(AppGraph.currentVehicle.value))?.id }
-        val id = System.currentTimeMillis()
+        val id = System.currentTimeMillis(); val was = state.value; val swap = AppGraph.swaps.value
         state.update { State(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }, chat = it.chat, id = id) }
         FieldLog.event("AI 진단", "시작: ${sym?.let { Kb.default.byId[it]?.title } ?: "고장코드로"}")
         agent = null
@@ -124,9 +131,10 @@ object DiagRunner {
             // 키를 끈 채 붙어 있으면 다시 찾아봐요. 그래도 답이 없으면 증상을 고른 때만 증상으로 이어 가요
             if (e != null) runCatching { AppGraph.wakeCar(e, "AI 진단", if (sym in dev.semanti.scan.core.diag.Coach.NO_START) "키를 켜 주세요" else "키를 켜고 시동을 걸어 주세요", "diag", skip = "차 없이 보기".takeIf { sym != null || report != null }, stopped = { stop }) }.onFailure { if (sym == null && report == null) throw it }
             if (e == null) {
-                // 차 없이도 증상·지난 코드로는 볼 수 있어요
+                // 차 없이도 증상·지난 코드로는 볼 수 있어요. 지난 코드는 언제 읽은 것인지 같이 말해요. 일반인용은 지난 기록을 지금 상태로 알기 쉬워서 증상을 고른 때만 이어 가요
                 val codes = (report ?: AppGraph.lastReport.value)
-                if (sym == null && codes == null) error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요. 연결하거나 증상을 골라 주세요")
+                if (sym == null && (codes == null || easy && report == null)) error(AppGraph.conn.value.error ?: "진단기가 연결되지 않았어요. 연결하거나 증상을 골라 주세요")
+                state.update { it.copy(offline = "차와 연결하지 못해서 " + (if (codes == null) "고른 증상만으로 봤어요" else "${ago(codes.startedAt)}에 읽은 고장코드로 봤어요. 지금은 다를 수 있어요")) }
                 val f = Collector.offline(sym, note, car, EngineGuess.of(v?.fuel).kind).copy(codes = codes?.let { Collector.codesOf(it) }.orEmpty(), mileageKm = km)
                 state.update { it.copy(steps = listOf(Collector.Step("codes", "차와 연결 안 됨", Collector.State.FAIL, "읽은 값 없이 증상만으로 봐요"))) }
                 f
@@ -135,10 +143,13 @@ object DiagRunner {
                 state.update { s -> s.copy(steps = s.steps.map { if (it.id == st.id) st else it }) }
             }
         }
-        val f = out.getOrElse { ex -> state.update { it.copy(phase = Phase.IDLE, error = ex.message ?: "읽지 못했어요") }; FieldLog.event("오류", "AI 진단: ${ex.message}"); return null }
+        // 다시 점검하다 연결이 안 되면 보고 있던 결과를 지우지 않고 까닭만 알려요
+        val f = out.getOrElse { ex -> val say = ex.message ?: "읽지 못했어요"; state.update { if (was.phase == Phase.RESULT && was.session != null && swap == AppGraph.swaps.value) was.copy(error = say, chat = it.chat, measuring = null, aiBusy = null, aiPartial = "") else it.copy(phase = Phase.IDLE, error = say) }; FieldLog.event("오류", "AI 진단: ${ex.message}"); return null }
         val s = DiagSession(known(f, v?.model ?: AppGraph.settings.vehicleModel))
-        state.update { it.copy(phase = Phase.RESULT, session = s, problem = s.problems.firstOrNull()?.id, error = null, vin = AppGraph.conn.value.vin) }
+        state.update { it.copy(phase = Phase.RESULT, session = s, problem = first(s), error = null, vin = AppGraph.conn.value.vin) }
         FieldLog.event("AI 진단", "문제 ${s.problems.size}개: " + s.all().joinToString(" / ") { "${it.problem.title} → ${it.top.name} ${it.top.pct}%" })
+        // 일반인용은 화면을 안 보고 있어도 끝난 줄 알게 결과 한 줄을 말해 줘요
+        if (easy && Guiding.voice.value) Voice.tell("점검이 끝났어요. " + Plain.default.report(s).title)
         save(); autoOpinion()
         return s
     }
@@ -213,11 +224,12 @@ object DiagRunner {
         scope.launch {
             stop = false; cold = false; state.update { it.copy(phase = Phase.READING, steps = Collector.PLAN.map { (k, t) -> Collector.Step(k, t, Collector.State.SKIP) }) }
             val f = runCatching { AppGraph.wakeCar(e, "AI 진단", "키를 켜고 시동을 걸어 주세요", "diag", stopped = { stop }); Collector.collect(e, AppGraph.lastReport.value ?: error("고장코드 결과가 없어요"), s.facts.vehicle, s.facts.displacementL, s.facts.mileageKm, s.facts.symptom, s.facts.note, stop = { stop }, waitS = WAIT, skip = { cold }, onGuide = Ask()::show) { st -> state.update { x -> x.copy(steps = x.steps.map { if (it.id == st.id) st else it }) } } }
-            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel).copy(look = s.facts.look)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap()) }
+            state.update { x -> x.copy(phase = Phase.RESULT, session = f.getOrNull()?.let { s.copy(facts = known(it, AppGraph.currentVehicle.value?.model ?: AppGraph.settings.vehicleModel).copy(look = s.facts.look)) } ?: s, error = f.exceptionOrNull()?.message, opinions = emptyMap(), offline = x.offline.takeIf { f.isFailure }) }
             save()
         }
     }
     private fun say(t: String) = state.update { it.copy(error = t) }
+    private fun ago(at: Long) = ((System.currentTimeMillis() - at) / 60_000).let { m -> if (m < 1) "방금 전" else if (m < 60) "${m}분 전" else if (m < 24 * 60) "${m / 60}시간 전" else "${m / 60 / 24}일 전" }
 
     // ── AI 소견 ──
 
@@ -234,7 +246,7 @@ object DiagRunner {
         withAi("소견 정리") {
             if (me != turn || state.value.id != id) return@withAi   // 기다리는 사이에 진단을 새로 시작했어요
             val t0 = System.currentTimeMillis()
-            val text = ai.complete(Advisor.opinion(s, v, ai.smart)) { p -> state.update { it.copy(aiPartial = p) } }
+            val text = ai.complete(Advisor.opinion(s, v, ai.smart, easy)) { p -> state.update { it.copy(aiPartial = p) } }
             val op = Advisor.parse(text, v)?.copy(model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0) ?: error("AI 답을 읽지 못했어요")
             state.update { x -> if (me != turn || x.id != id) x else x.copy(opinions = x.opinions + (v.problem.id to op), session = x.session?.let { d -> if (op.picks.isEmpty()) d else d.vote(v.problem.id, op.picks.map { it.first }, if (ai.smart >= 4) 1.6 else 0.8) }) }
             save()
@@ -288,16 +300,19 @@ object DiagRunner {
         state.value.view?.let { v -> Replaced.from(q, v.candidates.map { it.key }).filter { id -> v.done.none { it.first.id == Replaced.ID + id } }.take(2).forEach { id -> val name = Replaced.part(v.candidates.first { it.key == id }.name)
             reply(Line(false, "${Advisor.josa(name, "은", "는")} 이미 바꿔 봤는데 그대로인 거죠? 적어 두면 순위를 다시 계산해요.", pick = Triple(Replaced.ID + id, Replaced.SAME, "네, 바꿔도 그대로예요"))) } }
         dev.semanti.scan.core.diag.Limits.stop(q)?.let { reply(Line(false, it.say)); return }   // 법으로 막힌 일은 어느 AI 에게도 넘기지 않아요
-        Router.fixed(q)?.let { reply(Line(false, it)); return }
+        // 일반인용: 불이나 브레이크처럼 급한 말은 AI 를 기다리지 않고 바로 답하고, 자주 묻는 말도 작은 모델에게 맡기지 않아요
+        val faq = if (easy) Plain.default.faq(q, state.value.session != null) else null
+        if (faq != null && (faq.urgent || (AiEngine.current(AppGraph.app)?.smart ?: 0) <= 2)) { reply(Line(false, faq.answer + ".", go = faq.go)); return }
+        Router.fixed(q)?.let { f -> reply(Line(false, (if (easy) Plain.default.reply(q, state.value.session, state.value.view, general = false) else null) ?: f)); return }
         // "손님한테 뭐라고 해?" 는 손님 설명 쓰기로
-        if (state.value.view != null && Regex("손님.*(뭐라|설명|말하|말해|전해|얘기|이야기)").containsMatchIn(q)) { reply(Line(false, "손님에게 보낼 글을 써서 띄울게요. 다시 보려면 아래 '손님 설명'을 누르세요.")); customerNote(); return }
+        if (!easy && state.value.view != null && Regex("손님.*(뭐라|설명|말하|말해|전해|얘기|이야기)").containsMatchIn(q)) { reply(Line(false, "손님에게 보낼 글을 써서 띄울게요. 다시 보려면 아래 '손님 설명'을 누르세요.")); customerNote(); return }
         withAi("질문 살펴보는 중") {
             val t0 = System.currentTimeMillis(); val ai = AiEngine.current(AppGraph.app); val st = state.value
             var route = Router.route(q)
             // 방법을 묻는 말이면 진단을 새로 시작하거나 화면만 열어 주지 않고 수첩으로 답한 뒤, 그 일은 단추로 붙여요
-            val next = Router.next(route)?.takeIf { Router.how(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty() }
+            val next = Router.next(route)?.takeIf { Router.how(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty() && (!easy || it.second.startsWith("diag:") || it.second == "tool:recall") }
             if (next != null || Router.care(q) && Advisor.notesFor(q, null, null, 1).isNotEmpty()) route = null
-            val going = go(route, q)
+            val going = if (easy) easyGo(route, q) else go(route, q)
             if (going != null) { reply(going); return@withAi }
             // 테슬라: 이미 들은 값에서 골라요. 아직 없으면 연결 화면으로
             val tesla = if (TeslaRunner.active) TeslaAsk.read(q, route?.need, TeslaRunner.state.value.snap).takeIf { next == null && !Router.how(q) } else null
@@ -316,16 +331,18 @@ object DiagRunner {
                 runCatching { Reads.run(AppGraph.elm.takeIf { !TeslaRunner.active }, x, freshReport(), AppGraph.settings.displacementL.toDoubleOrNull(), AppGraph.currentVehicle.value?.title ?: "") }.getOrElse { e -> ReadOut(x.need.label, "읽지 못했어요: ${e.message}", emptyList()) }
             }
             if (r != null && r.need != Need.DIAGNOSE && read == null && !TeslaRunner.active) { reply(Line(false, "차와 연결해야 읽을 수 있어요. 아래 '통신 연결'을 눌러 주세요.", go = "통신 연결" to "connect")); return@withAi }
+            // 일반인용: 타도 되는지, 정비소에 뭐라고 할지처럼 화면에 이미 답이 있는 말은 작은 모델에게 다시 쓰게 하지 않아요
+            if (easy && (read == null || r?.need == Need.CODE) && (ai == null || ai.smart <= 2)) Plain.default.reply(q, st.session, st.view, kind = st.session?.facts?.kind ?: EngineKind.current, general = false)?.let { reply(Line(false, it)); return@withAi }
             // 규칙이 이미 답을 아는 질문은 작은 모델에게 다시 쓰게 하지 않아요(값을 틀리게 옮길 수 있어서)
             if (ai == null || (read != null && ai.smart < 2) || read == null && Advisor.verbatim(q, ai.smart) && Advisor.notesFor(q, st.view, null, 1, st.session).isNotEmpty()) {
-                reply(if (read != null) ruleRead(q, read, st) else ruleAnswer(q, st).copy(go = next)); return@withAi
+                reply(if (read != null) ruleRead(q, read, st) else ruleAnswer(q, st).let { if (next != null) it.copy(go = next) else it }); return@withAi
             }
             val before = state.value.chat.dropLast(1).zipWithNext().filter { (a, b) -> a.mine && !b.mine }.map { (a, b) -> a.text to b.text }
             val man = if (read == null || r?.need == Need.CODE) AppGraph.manual.passages(q).map { "${it.doc} ${it.page}쪽" to it.text } else emptyList()
             val ses = st.session.takeIf { read == null || r?.need == Need.CODE }; val vw = st.view.takeIf { read == null || r?.need == Need.CODE }
             state.update { it.copy(aiBusy = "정비 수첩 찾는 중") }
             val notes = Advisor.notesFor(q, vw, read, ai.smart, ses, before = before.lastOrNull()?.first)
-            val ask = Advisor.question(ses, vw, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man, notes = notes)
+            val ask = Advisor.question(ses, vw, q, read, AppGraph.currentVehicle.value?.title ?: "", ai.smart, before, manual = man, notes = notes, owner = easy)
             val txt = Advisor.fill(Advisor.tidy(ai.complete(if (Ui.shop) ask.copy(system = ask.system + " " + Jargon.AI_STYLE) else ask) { p -> state.update { it.copy(aiPartial = p) } }, 900), notes, ai.smart)
             reply(Line(false, txt.ifBlank { read?.verdict ?: "답을 만들지 못했어요. 조금 다르게 물어봐 주세요." }, read, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0, notes = notes.map { it.title }, go = next))
         }
@@ -340,8 +357,8 @@ object DiagRunner {
         withAi("사진 보는 중") {
             val t0 = System.currentTimeMillis()
             if (!ai.sees) { reply(Line(false, "지금 고른 ${ai.label} 는 사진을 못 봐요. Gemma 4 나 Claude 로 바꾸면 볼 수 있어요.", go = "AI 바꾸기" to "settings:ai")); return@withAi }
-            val st = state.value; val test = st.view?.tests?.firstOrNull()?.takeIf { st.measuring == null && !it.test.auto && st.view?.settled != true }
-            val ask = Advisor.photo(st.session, st.view, q, test, ai.smart, jpeg)
+            val st = state.value; val test = st.view?.tests?.firstOrNull()?.takeIf { st.measuring == null && !it.test.auto && st.view?.settled != true && (!easy || Plain.default.check(it.test) != null) }
+            val ask = Advisor.photo(st.session, st.view, q, test, ai.smart, jpeg, easy)
             val r = Advisor.parsePhoto(ai.complete(ask) { p -> state.update { it.copy(aiPartial = p) } }, test)
             reply(Line(false, r.text, model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0, odd = Advisor.strangeNumbers(r.text, ask.user), pick = r.outcome?.let { o -> test?.let { Triple(it.test.id, o.key, o.label) } }))
         }
@@ -354,7 +371,7 @@ object DiagRunner {
     fun canPick(p: Triple<String, String, String>, v: ProblemView?) = v != null && if (p.first.startsWith(Replaced.ID)) v.done.none { it.first.id == p.first } && v.candidates.any { Replaced.ID + it.key == p.first } else v.tests.any { it.test.id == p.first }
 
     /** AI 없이 읽은 값으로 답하기. 방법까지 물었으면 수첩의 헛교환 주의를 덧붙여요 */
-    private fun ruleRead(q: String, read: ReadOut, st: State): Line { val n = Advisor.notesFor(q, st.view, read, 1, st.session).firstOrNull()
+    private fun ruleRead(q: String, read: ReadOut, st: State): Line { if (easy) return Line(false, Plain.default.reply(q, null, null).takeIf { read.title.matches(Regex("[PCBU][0-9A-F]{4}.*")) } ?: read.verdict, read.takeIf { r -> r.rows.size <= 4 }); val n = Advisor.notesFor(q, st.view, read, 1, st.session).firstOrNull()
         return Line(false, read.verdict + (n?.let { "\n\n**${it.key}** ${it.shop}\n\n**헛교환·주의** ${it.trap}" } ?: ""), read, notes = listOfNotNull(n?.title)) }
     /** 정비지침서 화면(사용자가 '보여 주기'를 누른 것)을 앱 안 AI 로 정리해요 */
     fun readPage() {
@@ -369,7 +386,30 @@ object DiagRunner {
             state.update { it.copy(chat = (it.chat + Line(false, txt.ifBlank { "이 화면에서 정리할 내용을 찾지 못했어요." }, model = ai.label, odd = Advisor.strangeNumbers(txt, ask.user), seconds = (System.currentTimeMillis() - t0) / 1000.0)).takeLast(60)) }
         }
     }
-    private object Ui { val shop get() = AppGraph.settings.termStyle == "shop" }
+    private object Ui { val shop get() = AppGraph.settings.termStyle == "shop" && !AppGraph.settings.easy }
+
+    /** 일반인용: 스캐너 화면 대신 쉬운 화면으로 보내거나 지금 결과로 답해요. null 이면 하던 대로 값을 읽거나 AI 에게 물어요 */
+    private fun easyGo(r: Route?, q: String): Line? { val st = state.value; val p = Plain.default
+        if (TeslaRunner.active) return go(r, q)
+        // 낱말로 못 갈랐어도 "어디가 고장이야?"는 점검 결과를 묻는 말이에요
+        val need = r?.need ?: if (Plain.asksAll(q)) Need.CODES else if (st.session == null && Plain.asksResult(q)) return Line(false, "아직 점검한 결과가 없어서 알 수 없어요. 차를 먼저 점검해 주세요.", go = "차 전체 점검" to "diag:") else null
+        return when (need) {
+            Need.CLEAR -> Line(false, "고장 기록은 고친 다음에 지우는 게 좋아요. 고치지 않고 지우면 경고등이 곧 다시 켜지고, 정비사가 볼 기록도 없어져요. 점검 결과 아래쪽 '고친 다음에 기록 지우기'에서 길게 누르면 지워져요.")
+            Need.ACTUATOR, Need.SPECIAL -> Line(false, "부품을 움직이거나 설정을 바꾸는 일은 전문가용에만 있어요. 잘못하면 차가 움직이거나 설정이 틀어질 수 있어서 정비소에 맡기는 게 안전해요.", go = "쓰는 방식" to "settings:mode")
+            Need.EMISSION -> Line(false, "정기검사에 붙을 수 있을지 미리 볼 수 있어요.", go = "정기검사 미리 보기" to "tool:obd:0")
+            Need.SOUND -> Line(false, "어떤 소리인지 골라 주시면 거기서부터 찾아 볼게요.", go = "증상 고르기" to "symptoms")
+            Need.CODES, Need.SENSORS, Need.MISFIRE, Need.FREEZE -> st.session?.let { Line(false, p.summary(it)) }
+                ?: Line(false, "차를 점검해서 알려 드릴게요.").also { scope.launch { startNow(null, "", null) } }
+            Need.DIAGNOSE -> { val sym = r?.symptom; val stop = sym?.let { p.danger(it.id) }
+                if (st.session != null && sym == null) Line(false, p.summary(st.session))
+                else if (st.session != null && sym?.id == st.session.facts.symptom) stop?.let { Line(false, it) }
+                // 타면 안 되는 증상은 그 말부터 해요. 읽는 화면으로 넘어가면 못 보니 점검은 단추로
+                else if (stop != null) Line(false, "$stop 세운 다음에 점검하면 왜 그런지 찾아 볼 수 있어요.", go = "이 증상으로 점검" to "diag:${sym.id}")
+                else { scope.launch { startNow(sym?.id, q, null) }; Line(false, (sym?.let { "'${p.symptom(it.id)?.title ?: it.title}' 증상부터 볼게요. " } ?: "") + "차를 점검해서 알려 드릴게요.") } }
+            Need.RECALL -> goMore(r, q)
+            else -> null
+        }
+    }
 
     /** 다른 화면에서 해야 하는 일은 말로 답하지 않고 그 화면을 열어 줘요 */
     private fun go(r: Route?, q: String): Line? = when (r?.need) {
@@ -395,6 +435,8 @@ object DiagRunner {
     /** AI 가 없을 때: 진단 결과와 정비 지식에서 바로 답해요 */
     private fun ruleAnswer(q: String, st: State): Line {
         val v = st.view; val s = st.session
+        if (easy) return Plain.default.reply(q, s, v, kind = s?.facts?.kind ?: EngineKind.current)?.let { Line(false, it) }
+            ?: Line(false, "이 질문은 AI 가 있어야 답할 수 있어요. 환경설정 › AI 에서 하나 골라 두면 자유롭게 물어볼 수 있어요. 증상, 고장코드, '이대로 타도 돼요?' 같은 말은 AI 없이도 답해 드려요.", go = "AI 고르기" to "settings:ai")
         val t = q.replace(" ", "")
         if (v != null && s != null) {
             if (Advisor.asksRepair(q) && Kb.default.search(q, 1, s.facts.kind).none { k -> v.shown.none { it.id == k.id } })
@@ -411,8 +453,8 @@ object DiagRunner {
 
     /** API·집 컴퓨터의 큰 모델: 도구를 직접 쓰게 하고, 지금 진단을 함께 넘겨요 */
     private fun cloud(ai: AiEngine, q: String, t0: Long): Line {
-        val ctx = listOf(if (Ui.shop) Jargon.AI_STYLE else "", AppGraph.vehicleContext(), state.value.session?.let { "The tablet is showing this diagnosis right now (same object as the diagnose tool, action=state). Build on it:\n" + Json.stringify(it.toMap()).take(14000) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
-        val key = "${ai.modelId}|${state.value.id}|${state.value.session?.answers?.size}"
+        val ctx = listOf(if (easy) Plain.AUDIENCE else if (Ui.shop) Jargon.AI_STYLE else "", AppGraph.vehicleContext(), state.value.session?.let { "The tablet is showing this diagnosis right now (same object as the diagnose tool, action=state). Build on it:\n" + Json.stringify(it.toMap()).take(14000) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
+        val key = "${ai.modelId}|$easy|${state.value.id}|${state.value.session?.answers?.size}"
         if (agent == null || agentKey != key) { agent = AgentLoop(ai.backend!!, AppGraph.tools, extraSystem = ctx).also { n -> n.halted = { halt }; agent?.history?.takeLast(8)?.dropWhile { it !is dev.semanti.scan.core.agent.Turn.User }?.let { h -> n.history += h } }; agentKey = key }
         val txt = agent!!.ask(q) { ev -> state.update { it.copy(aiBusy = if (ev.startsWith("도구: ")) ev.replace("도구: ", "확인 중 · ") else "답 쓰는 중", aiPartial = if (ev.startsWith("도구: ")) it.aiPartial else ev) } }
         return Line(false, txt, model = ai.label, seconds = (System.currentTimeMillis() - t0) / 1000.0)

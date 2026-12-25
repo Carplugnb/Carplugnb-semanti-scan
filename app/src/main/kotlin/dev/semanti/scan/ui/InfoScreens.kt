@@ -170,15 +170,16 @@ fun RecallScreen(activity: MainActivity) {
             busy = null
         }
     }
-    ToolPage(keys = listOf(
+    ToolPage(keys = listOfNotNull(
         FKey("국내 리콜", Icons.Outlined.ContentCopy, main = true) {
             vin?.let { v -> activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("VIN", v)) }
             openWeb(activity, KoreaRecall.URL)
         },
-        FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() },
+        FKey("미국 조회", Icons.Outlined.Search, enabled = busy == null && model.isNotBlank() && year.length == 4) { search() }.takeIf { !Ui.easy },
     )) {
         PaneTitle("국내 리콜 · 무상수리")
         Note("아래 '국내 리콜'을 누르면 자동차리콜센터(국토교통부)가 열려요." + if (vin != null) " 차대번호를 복사해 드리니 거기에 붙여 넣으세요." else " 차대번호로 조회해요.")
+        if (Ui.easy) { Note("리콜은 제조사가 공짜로 고쳐 주는 거예요. 대상이면 그 회사 서비스센터에 전화해서 예약하세요."); return@ToolPage }
         PaneTitle("미국 리콜 · 소비자 결함 신고 (NHTSA)")
         Block {
             var picking by remember { mutableStateOf(false) }

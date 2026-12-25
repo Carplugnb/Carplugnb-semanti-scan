@@ -911,17 +911,17 @@ soon | fdoser,pmsens | 놔두면 DPF 재생이 안 되고 힘이 줄 수 있어�
 ok | amb,oiltemp,oillvl,coldstart,gshutter,evpump,secair,yaw,ftemp,egrtemp,egrcool,pedalboth,ecomp,lampckt | 당장 달리는 데는 지장이 적어요. 시간 날 때 확인하세요
 
 [증상]
-@s_nocrank | 스타터가 안 돌아요 | 시동 안 걸,스타터,딸깍,시동 버튼,무반응,안 돌아,시동+딸깍,버튼+안 돌 | 모두 | 버튼을 눌러도 엔진이 돌지 않아요
+@s_nocrank | 스타터가 안 돌아요 | 시동 안 걸,시동+안 걸,키+반응,버튼+반응,시동+반응,스타터,딸깍,시동 버튼,무반응,안 돌아,시동+딸깍,버튼+안 돌 | 모두 | 버튼을 눌러도 엔진이 돌지 않아요
 batt 3 ground 1.6 starter 1.8 startckt 1.6 immo 0.9 bsw 0.7 inhib 0.7 ecupow 0.5 ecm 0.2
 @s_nostart | 스타터는 도는데 시동이 안 걸려요 | 크랭킹,도는데 안 걸,돌기만,끼릭끼릭,시동+안 걸+도는 | 모두 | 엔진은 도는데 폭발이 안 돼요
 lpump 2 fprelay 1.6 cranksens 1.8 immo 1.2 plug 1 coil 0.6 camsens 0.6 comp 0.6 chain 0.7 fquality 0.8 ffilter 0.8 railreg 0.7 hpump 0.6 fair 0.7 glow 0.6 ecupow 0.9 ecm 0.25
-@s_hardstart | 시동이 늦게 걸려요 | 시동 지연,늦게 걸,오래 걸,한참,여러 번,시동+늦,시동+오래,시동+한참,시동+힘들 | 모두 | 두세 번 돌려야 걸리거나 한참 돌아야 걸려요
+@s_hardstart | 시동이 늦게 걸려요 | 시동+잘 안 걸,잘 안 걸,시동 지연,늦게 걸,오래 걸,한참,여러 번,시동+늦,시동+오래,시동+한참,시동+힘들 | 모두 | 두세 번 돌려야 걸리거나 한참 돌아야 걸려요
 batt 1.8 lpump 1.4 injleak 1.2 plug 1.1 ect 0.8 glow 1.4 fair 0.9 ffilter 0.9 camsens 0.8 cranksens 0.6 purge 0.7 ground 0.7
 @s_startshake | 시동 걸 때 떨려요 | 시동 걸 때 떨,시동걸때,시동 직후 떨,걸 때 떨,시동 걸면 떨,시동+떨,시동+덜덜,시동+진동,시동+덜덜+떨,시동+한참+떨 | 모두 | 걸리는 순간이나 직후 몇 초 동안 심하게 떨려요
 mount 2.6 injleak 1.4 plug 1.4 coil 1 glow 1.2 inj 1 batt 0.7 comp 0.7 lifter 0.5 thr 0.6 hgasket 0.4 ivcarbon 1
 @s_idleshake | 공회전 때 떨려요 | 공회전 떨,신호 대기,정차 중 떨,부르르,부조,찐빠,아이들,공회전+떨,정차+떨,신호+떨,서 있+떨,덜덜,떨려,진동 | 모두 | 서 있을 때 떨리고 달리면 덜해요
 coil 1.8 plug 1.8 mount 2 thr 1.4 vleak 1.2 inj 1.2 pcv 0.6 egro 0.7 comp 0.6 purge 0.5 ivcarbon 0.6
-@s_lowpower | 힘이 없어요 | 출력,힘이 없,안 나가,가속이 안,가속 불량,답답,멍,림프,힘+없,출력+부족,안+나가 | 모두 | 밟아도 안 나가거나 속도가 안 올라요
+@s_lowpower | 힘이 없어요 | 못 올라,속도+안 올,속도+안 나,언덕+못,출력,힘이 없,안 나가,가속이 안,가속 불량,답답,멍,림프,힘+없,출력+부족,안+나가 | 모두 | 밟아도 안 나가거나 속도가 안 올라요
 boostleak 1.4 vgt 1 afilter 0.7 lpump 1 ffilter 1.2 maf 1.1 coil 0.9 plug 0.9 catclog 0.9 etc 0.8 dpfclog 0.9 tclutch 0.6 egro 0.6 railreg 0.6 wgate 0.6 caliper 0.4
 @s_stall | 달리다 시동이 꺼져요 | 시동 꺼,꺼져,꺼짐,멈춤,시동+꺼,달리다+꺼 | 모두 | 주행 중이나 정차할 때 꺼져요
 cranksens 2.2 thr 1.4 lpump 1.4 fprelay 1.2 alt 1 etc 0.8 purge 0.6 ground 0.8 egro 0.6 immo 0.3 ecupow 0.5 ecm 0.15 evhose 0.2
@@ -931,29 +931,29 @@ coolow 2.6 fan 1.8 thermc 1.6 wpump 1.2 radclog 1 hgasket 1
 batt 2.4 alt 1.8 parasit 1.8 ground 1 belt 0.7 aftm 1 hvsupply 0.6
 @s_fuel | 연비가 나빠졌어요 | 연비,기름 많이,연료 소모,기름+많이,연비+나빠 | 모두 | 예전보다 확실히 많이 먹어요
 tire 1.4 thermo 1.2 o2f 1.2 maf 0.8 caliper 1 plug 0.8 injleak 0.7 afilter 0.5 tcc 0.5 dpfclog 0.8 align 0.4
-@s_black | 검은 연기가 나요 | 검은 연기,매연,시커먼,검은+연기,검정+연기,시커먼+연기 | 모두 | 가속할 때 검은 연기가 나와요
+@s_black | 검은 연기가 나요 | 까만 연기,까만+연기,검은 연기,매연,시커먼,검은+연기,검정+연기,시커먼+연기 | 모두 | 가속할 때 검은 연기가 나와요
 boostleak 2 egro 1.8 inj 1.6 maf 1.2 afilter 0.9 vgt 1 injleak 0.8 railsens 0.4
 @s_white | 흰 연기가 나요 | 흰 연기,하얀 연기,흰+연기,하얀+연기 | 모두 | 데워진 뒤에도 흰 연기가 계속 나와요
 hgasket 2.2 glow 1.4 inj 1.2 comp 1 coolow 0.8 turbo 0.5
 @s_blue | 파란 연기가 나고 오일이 줄어요 | 파란 연기,푸른 연기,오일 소모,오일 먹,오일이 줄,파란+연기,오일+줄 | 모두 | 오일을 태우고 있어요
 oilburn 2.8 turbo 1.4 pcv 1.4 plugoil 0.3
-@s_shift | 변속할 때 울컥거리거나 미끄러져요 | 변속 충격,미션,울컥,슬립,미끄러,단이 안,변속이,변속+충격,변속+울컥,기어+울컥,미션+소리 | 모두 | 단이 바뀔 때 충격이 있거나 회전수만 올라요
+@s_shift | 변속할 때 울컥거리거나 미끄러져요 | 기어+안 바뀌,기어+안 들,변속+덜컹,변속 충격,미션,울컥,슬립,미끄러,단이 안,변속이,변속+충격,변속+울컥,기어+울컥,미션+소리 | 모두 | 단이 바뀔 때 충격이 있거나 회전수만 올라요
 atf 2 tsol 1.8 tadapt 1.6 mount 1 tclutch 1.2 dctcl 0.9 tcc 0.7 tspd 0.5 tharn 0.5
 @s_brakeshake | 브레이크 밟을 때 떨려요 | 브레이크 떨,제동 떨,밟으면 떨,저더,브레이크+떨,브레이크+흔들,제동+떨 | 모두 | 속도를 줄일 때 핸들이나 페달이 떨려요
 rotor 3 caliper 1.2 hub 0.8 link 0.7 tire 0.5 pad 0.6
 @s_brakenoise | 브레이크에서 소리가 나요 | 브레이크 소리,끼익,제동 소음,긁는 소리,브레이크+소리,브레이크+끼,제동+소리 | 모두 | 밟을 때나 뗐을 때 소리가 나요
 pad 3 caliper 1.4 rotor 1.2 hub 0.4
-@s_brakesoft | 브레이크가 밀려요 | 밀려,스펀지,페달이 깊,제동력,브레이크+밀,브레이크+깊,브레이크+푹 | 모두 | 페달이 깊거나 잘 안 서요
+@s_brakesoft | 브레이크가 밀려요 | 브레이크가 안 들,브레이크 안 들,브레이크가 잘 안,브레이크 잘 안,브레이크가 안 잡,브레이크 안 잡,브레이크가 안 먹,브레이크 안 먹,밀려,스펀지,페달이 깊,제동력,브레이크+밀,브레이크+깊,브레이크+푹 | 모두 | 페달이 깊거나 잘 안 서요
 bfluid 2.6 pad 1.8 caliper 1.2 mbc 1 booster 0.8 absecu 0.4
 @s_highshake | 고속에서 떨려요 | 고속 떨,달릴 때 떨,핸들 떨,주행 중 떨,100km,고속+떨,달릴+떨,주행+떨,핸들+떨,시속+떨 | 모두 | 일정 속도에서 핸들이나 차체가 떨려요
 balance 3 tire 2 hub 1 cvj 1 rotor 0.5 prop 0.8 link 0.5
 @s_drivenoise | 달릴 때 소리가 나요 | 주행 소음,웅웅,우웅,바퀴 소리,하체 소리,로드 노이즈,달릴+소리,주행+소리,바퀴+소리,속도+소리 | 모두 | 속도에 따라 소리가 커져요
 hub 2.4 tire 2.2 cvj 1 rotor 0.4 prop 0.7 exhang 0.4
-@s_bump | 요철에서 소리가 나요 | 방지턱,요철,덜그럭,찌그덕,삐걱,뚜둑,턱+소리,핸들+소리,요철+소리,방지턱+소리 | 모두 | 턱을 넘거나 핸들을 돌릴 때 소리가 나요
+@s_bump | 요철에서 소리가 나요 | 덜컹,방지턱,요철,덜그럭,찌그덕,삐걱,뚜둑,턱+소리,핸들+소리,요철+소리,방지턱+소리 | 모두 | 턱을 넘거나 핸들을 돌릴 때 소리가 나요
 link 2.8 strut 1.8 mdpsm 0.9 cvj 0.7 exhang 0.6 mount 0.6
 @s_enginenoise | 엔진룸에서 소리가 나요 | 엔진 소리,엔진 소음,딱딱,따다다,벨트 소리,찌르르,드르륵,끼이익,엔진+소리,엔진룸+소리,벨트+소리,보닛+소리 | 모두 | 회전수에 따라 소리가 변해요
 pulley 2 belt 1.8 lifter 1.4 chain 1.2 oil 1.2 bearing 0.8 exleak 1 wpump 0.6 mount 0.4
-@s_pull | 한쪽으로 쏠려요 | 쏠림,쏠려,한쪽으로,직진,한쪽+쏠,핸들+쏠 | 모두 | 손을 살짝 놓으면 한쪽으로 가요
+@s_pull | 한쪽으로 쏠려요 | 놓으면+오른쪽,놓으면+왼쪽,쏠림,쏠려,한쪽으로,직진,한쪽+쏠,핸들+쏠 | 모두 | 손을 살짝 놓으면 한쪽으로 가요
 tire 2.2 align 2.2 caliper 1.4 hub 0.4 link 0.6 sas 0.3
 @s_ac | 에어컨이 안 시원해요 | 에어컨,안 시원,찬바람,미지근,에어컨+안,에어컨+미지근,에어컨+약 | 모두 | 켜도 시원한 바람이 안 나와요
 acgas 2.8 accomp 1.4 fan 0.9 acdoor 0.9 cabf 0.8 acpsen 0.6 acckt 0.8 evapt 0.4
@@ -963,7 +963,7 @@ batt 3 hvsupply 1 immo 0.9 hvcont 0.7 ground 0.7 bsw 0.5 hvil 0.5 hviso 0.4
 evse 2.8 obc 1.4 hvcool 0.9 hvcell 0.5 batt 0.4 hviso 0.4
 @s_evrange | 주행가능거리가 줄었어요 | 주행가능거리,주행거리 줄,주행거리가 줄,거리가 줄,전비,배터리 빨리 닳,배터리가 빨리,거리+줄,배터리+빨리,거리+짧 | 전기 | 가득 채워도 예전만큼 못 가요
 evcold 2 hvcell 1.6 tire 1.4 caliper 0.8 align 0.4
-@s_evpower | 힘이 없거나 출력이 제한돼요 | 출력 제한,출력이 제한,거북이,힘이 없,안 나가,가속이 안,답답,힘+없,출력+부족,속도+안+올,안+나가 | 전기 | 밟아도 안 나가거나 출력 제한 표시가 떠요
+@s_evpower | 힘이 없거나 출력이 제한돼요 | 출력 제한,출력이 제한,거북이,힘이 없,안 나가,가속이 안,답답,힘+없,출력+부족,속도+안+올,속도+안 나,안+나가 | 전기 | 밟아도 안 나가거나 출력 제한 표시가 떠요
 hvcool 1.8 hvcell 1.8 inverter 1 drvmotor 0.6 caliper 0.4
 
 [말]

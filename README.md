@@ -15,6 +15,15 @@
 
 Screens, order and wording follow a workshop scan tool: pick the car → pick a system → read codes → watch live data → run a test → clear. The UI is Korean.
 
+### For everyday drivers and for technicians
+
+You choose once at the first start and can switch any time in the settings. Both modes share the same diagnosis and records, so switching does not read the car again.
+
+- **일반인용 (everyday)** — one button, *내 차 점검*, reads the whole car and first answers "can I drive it now?". Then, in everyday Korean: what is wrong, what the suspected part does and how big the repair is, what you can try without tools, and a sentence to say at the workshop. It also has live status, a battery check, drive-and-watch, an inspection preview, recalls and past checks. Functions that send commands to the car are hidden, and refused when an AI asks for them; the AI answers in plain words too. Common questions ("can I keep driving?", "a yellow light came on", "my battery is flat") are answered without an AI, and dangerous ones (smoke, a burning smell, brakes that do not hold) are answered first, before any model runs.
+- **전문가용 (technician)** — the scan-tool screens with everything described below.
+
+The plain wording is one file, [`plain_kb.txt`](core/src/main/resources/plain_kb.txt): names and meanings for 128 faults, 27 symptoms and 162 causes, and the answers to common questions. Better words are welcome.
+
 ### Diagnosis that reads the car before it talks
 
 *AI 진단* is not a chat box. The app itself reads codes, freeze frame, Mode 06, monitors and live values, groups the codes into problems, and ranks likely causes with the evidence for and against each one. Then it proposes the next check that best splits the remaining causes — a swap test, a visual check, or a test it measures itself (fuel trims at 2,500 rpm, rail pressure, DPF back pressure…) — and re-ranks on the answer. Answers can be undone. Values the app measures only narrow the list; a cause counts as confirmed after a hands-on check, and then the screen shows the repair, what to replace with it and how to verify it. It starts from the codes or from the customer's words ("shakes on cold start", Korean shop slang included), and every step works without any AI.
