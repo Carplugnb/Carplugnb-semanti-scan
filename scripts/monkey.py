@@ -12,7 +12,9 @@ def main():
     for p in ("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "POST_NOTIFICATIONS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION"): sh(f"pm grant {PKG} android.permission.{p}")
     adb("logcat", "-b", "crash", "-c"); smoke.open_app(); smoke.tap("통신 연결"); time.sleep(8)
     sh("svc wifi disable"); sh("svc data disable")
-    for s in seeds:
+    for i, s in enumerate(seeds):
+        # 둘째부터는 일반인용 화면에서
+        if i: smoke.easy(); print("  일반인용으로", flush=True)
         sh(f"am start -n {PKG}/.ui.MainActivity"); time.sleep(2)
         o = adb("shell", "monkey", "-p", PKG, "-s", str(s), "--throttle", "60", "--pct-syskeys", "0", "--pct-anyevent", "0", "--pct-majornav", "4", "--pct-rotation", "2", "-v", str(n), t=2400)
         with open(f"walk/monkey-{name}-{s}.txt", "w") as f: f.write(o[-300000:])

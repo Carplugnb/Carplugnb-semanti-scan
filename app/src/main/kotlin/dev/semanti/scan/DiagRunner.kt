@@ -301,7 +301,7 @@ object DiagRunner {
             reply(Line(false, "${Advisor.josa(name, "은", "는")} 이미 바꿔 봤는데 그대로인 거죠? 적어 두면 순위를 다시 계산해요.", pick = Triple(Replaced.ID + id, Replaced.SAME, "네, 바꿔도 그대로예요"))) } }
         dev.semanti.scan.core.diag.Limits.stop(q)?.let { reply(Line(false, it.say)); return }   // 법으로 막힌 일은 어느 AI 에게도 넘기지 않아요
         // 일반인용: 불이나 브레이크처럼 급한 말은 AI 를 기다리지 않고 바로 답하고, 자주 묻는 말도 작은 모델에게 맡기지 않아요
-        val faq = if (easy) Plain.default.faq(q, state.value.session != null) else null
+        val faq = if (easy) Plain.default.faq(q, state.value.session != null, kindOf(AppGraph.currentVehicle.value) == EngineKind.EV) else null
         if (faq != null && (faq.urgent || (AiEngine.current(AppGraph.app)?.smart ?: 0) <= 2)) { reply(Line(false, faq.answer + ".", go = faq.go)); return }
         Router.fixed(q)?.let { f -> reply(Line(false, (if (easy) Plain.default.reply(q, state.value.session, state.value.view, general = false) else null) ?: f)); return }
         // "손님한테 뭐라고 해?" 는 손님 설명 쓰기로

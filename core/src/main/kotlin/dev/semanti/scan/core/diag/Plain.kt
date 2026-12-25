@@ -25,8 +25,8 @@ class Plain private constructor(private val says: Map<String, Say>, private val 
     class Check(val title: String, val how: String, val answers: List<String>)
     /** 낱말 뜻. [keys] 붙여 쓴 이름들 */
     private class Word(val name: String, val keys: List<String>, val text: String)
-    /** 차 주인이 자주 묻는 말과 답. [urgent] 사람이 다칠 수 있는 일이라 AI 를 기다리지 않고 답해요 · [before] 점검한 결과가 없을 때만 · [go] 단추 글과 갈 곳 */
-    class Faq(val urgent: Boolean, val before: Boolean, private val all: List<List<String>>, private val none: List<String>, val answer: String, val go: Pair<String, String>?) {
+    /** 차 주인이 자주 묻는 말과 답. [urgent] 사람이 다칠 수 있는 일이라 AI 를 기다리지 않고 답해요 · [before] 점검한 결과가 없을 때만 · [ev] 전기차에만(true) 또는 엔진 차에만(false) 맞는 답 · [go] 단추 글과 갈 곳 */
+    class Faq(val urgent: Boolean, val before: Boolean, val ev: Boolean?, private val all: List<List<String>>, private val none: List<String>, val answer: String, val go: Pair<String, String>?) {
         internal fun hits(t: String) = all.all { g -> g.any { w -> if (w.startsWith("=")) t.trimEnd('.', '!', '?', '~', '^', 'ㅎ', 'ㅋ') == w.drop(1) else w in t } } && none.none { it in t } }
 
     /** 얼마나 급한지. 앞에 있을수록 급해요 */
@@ -240,8 +240,8 @@ class Plain private constructor(private val says: Map<String, Say>, private val 
     }
     private fun rideOfCode(c: String, kb: Kb, kind: EngineKind): String = kb.familiesOf(c, kind).minByOrNull { urgencyOf(kb, it.id).ordinal }?.let { "${urgencyOf(kb, it.id).title}. ${rideOf(it.id)}" } ?: rideOf("")
 
-    /** 자주 묻는 말이면 미리 써 둔 답 @param checked 점검한 결과가 있는지 */
-    fun faq(q: String, checked: Boolean): Faq? { val t = q.lowercase().filterNot { it.isWhitespace() }; return faqs.firstOrNull { (!it.before || !checked) && it.hits(t) } }
+    /** 자주 묻는 말이면 미리 써 둔 답 @param checked 점검한 결과가 있는지 · @param ev 전기차인지 */
+    fun faq(q: String, checked: Boolean, ev: Boolean = EngineKind.current == EngineKind.EV): Faq? { val t = q.lowercase().filterNot { it.isWhitespace() }; return faqs.firstOrNull { (!it.before || !checked) && (it.ev == null || it.ev == ev) && it.hits(t) } }
 
     /** 점검 결과를 두세 문장으로 */
     fun summary(s: DiagSession): String { val r = report(s); return "${r.title}. ${r.text.trimEnd('.')}." + (if (r.cards.size > 1) " 찾은 문제는 ${r.cards.size}가지예요: ${r.cards.joinToString(", ") { it.title }}." else r.cards.singleOrNull()?.let { " 찾은 문제: ${it.title}." } ?: "") }
@@ -265,7 +265,7 @@ class Plain private constructor(private val says: Map<String, Say>, private val 
             return when {
                 has("타도", "운행", "몰아도", "달려도", "위험", "괜찮", "급한", "급해", "심각", "큰일") -> "${c.urgency.title}. ${c.ride}."
                 has("얼마", "비용", "가격", "수리비", "비싸", "비싼", "견적") -> "수리비는 차와 정비소마다 달라서 앱이 알 수 없어요." + (if (names.isBlank()) "" else " 지금 의심되는 곳은 $names 예요.") + " 두 곳 넘게 견적을 받아 보고, 무엇을 보고 그 부품이라고 했는지 물어보세요."
-                has("뭐라고", "어떻게말", "뭐라말", "정비소") -> "이렇게 말해 보세요.\n\n" + ask(v, c)
+                has("뭐라고", "뭐라해", "뭐라말", "어떻게말", "어떻게설명", "어떻게얘기", "할말") -> "이렇게 말해 보세요.\n\n" + ask(v, c)
                 has("직접", "내가", "혼자", "해볼", "고칠수", "셀프") -> "이 고장은 정비소에 맡기는 게 안전해요." + if (c.tries.isEmpty()) "" else " 가기 전에 해 볼 수 있는 일은 이거예요.\n\n" + c.tries.joinToString("\n\n") { it.text + "." }
                 has("뭐갈", "뭘갈", "뭐바꿔", "뭘바꿔", "어떤부품", "무슨부품", "부품뭐", "부품을갈", "부품갈") && names.isNotBlank() -> if (c.settled) "$names 때문인 것으로 확인됐어요. 정비소에서 그렇게 말하고 견적을 받아 보세요." else "아직 정하면 안 돼요. 의심되는 곳은 $names 예요. 부품부터 바꾸지 말고 정비소에서 확인한 다음에 바꾸세요."
                 has("뭐부터", "먼저", "다음", "확인") -> next(v, 1).firstOrNull()?.let { (_, k) -> "'${k.title}'부터 해 보세요. ${k.how}." } ?: "여기서부터는 장비가 있어야 확인할 수 있어요. 정비소에서 이렇게 말해 보세요.\n\n" + ask(v, c)
@@ -348,8 +348,8 @@ class Plain private constructor(private val says: Map<String, Say>, private val 
                     "원인" -> { require(c.size == 4 && c[0] !in parts) { "원인 줄이 이상해요: $l" }; parts[c[0]] = Part(c[1], c[2], c[3].toInt()) }
                     "달리는 중" -> trips[c[0]] = c[1]
                     "낱말" -> { require(c.size == 2) { "낱말 줄이 이상해요: $l" }; val n = c[0].split(',').map { it.trim() }; words += Word(n[0], n.map { it.replace(" ", "").lowercase() }.distinct(), c[1]) }
-                    "묻는 말" -> { require(c.size in 3..4 && c[0] in setOf("급함", "점검 전", "늘")) { "묻는 말 줄이 이상해요: $l" }; val w = c[1].split(' ').filter { it.isNotBlank() }
-                        faqs += Faq(c[0] == "급함", c[0] == "점검 전", w.filter { !it.startsWith("!") }.map { it.split('/') }, w.filter { it.startsWith("!") }.flatMap { it.drop(1).split('/') }, c[2], c.getOrNull(3)?.split(" > ")?.let { it[0].trim() to it[1].trim() }) }
+                    "묻는 말" -> { val at = c[0].substringBefore('('); val who = c[0].substringAfter('(', "").trimEnd(')'); require(c.size in 3..4 && at in setOf("급함", "점검 전", "늘") && who in setOf("", "전기차", "엔진")) { "묻는 말 줄이 이상해요: $l" }; val w = c[1].split(' ').filter { it.isNotBlank() }
+                        faqs += Faq(at == "급함", at == "점검 전", if (who.isEmpty()) null else who == "전기차", w.filter { !it.startsWith("!") }.map { it.split('/') }, w.filter { it.startsWith("!") }.flatMap { it.drop(1).split('/') }, c[2], c.getOrNull(3)?.split(" > ")?.let { it[0].trim() to it[1].trim() }) }
                     "확인" -> checks[c[0]] = Check(c[1], c[2], c.getOrNull(3)?.takeIf { it.isNotBlank() }?.split(" / ")?.map { it.trim() } ?: emptyList())
                 }
             }

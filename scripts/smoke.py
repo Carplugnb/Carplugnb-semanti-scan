@@ -31,6 +31,11 @@ def see(word, secs=40):
         if [n for n in nodes() if n[4] == "android" and (n[0] in ("Wait", "대기", "Open app again") or "has stopped" in n[0])]: sh("input keyevent 4"); time.sleep(1)
         ok = [n for n in nodes() if n[0] == "확인했어요"]     # 처음 안내. 옛 판에서 올라온 사람에게도 한 번 나와요
         if ok: sh(f"input tap {ok[0][2]} {ok[0][3]}"); print("  처음 안내를 읽었어요"); time.sleep(1.5); continue
+        # 쓰는 방식도 처음에 한 번 물어요. 이 검사는 스캐너 화면으로 하니까 전문가용으로 들어가요(일반인용은 easy() 로 바꿔 봐요)
+        if [n for n in nodes() if n[0] == "어떻게 쓰실 거예요?"]:
+            q = [n for n in nodes() if n[0] == "전문가용"]
+            if q: n = min(q, key=lambda n: n[3]); sh(f"input tap {n[2]} {n[3]}"); print("  쓰는 방식: 전문가용"); time.sleep(1.5)
+            continue
         f = find(word)
         if f: return f
         dead(); time.sleep(0.6)
@@ -61,6 +66,9 @@ def install(apk):
     if "Success" not in r.stdout: raise SystemExit("설치 실패: " + r.stdout + r.stderr)
 
 def open_app(): sh(f"am force-stop {PKG}"); time.sleep(1.5); sh(f"am start -W -n {PKG}/.ui.MainActivity"); see("고장코드 검색", 60)
+def easy():
+    """일반인용으로 바꿔 첫 화면까지 가요"""
+    open_app(); tap("환경설정"); tap("쓰는 방식"); tap("일반인용", lowest=False); see("증상으로 찾기")
 def records():
     """진단 기록의 두 탭에 적힌 글(위쪽 차량 줄의 전압처럼 늘 바뀌는 것은 빼요)"""
     open_app(); tap("진단 기록"); out = []
@@ -93,6 +101,9 @@ def main():
     see("고장코드 검색", 60); tap("통신 연결"); time.sleep(6); see("고장코드 검색"); shot("home")
     tap("고장코드 검색"); see("엔진 ECM", 60); see("동안 검색했어요", 90); tap("고장코드", lowest=False); see("P0300"); shot("scan")   # 어댑터 맞춤 → 전체 검색 → 코드 설명 자료
     sh("input keyevent 4"); time.sleep(1.5); tap("AI 진단"); tap("방금 검색한 결과로", exact=False); see("원인", 90); time.sleep(4); shot("ai")   # 진단 지식과 정비 수첩
-    dead(); print("ALL OK")
+    # 일반인용: 줄인 판에도 쉬운 말 자료와 화면이 다 들어 있는지
+    easy(); sh(f"am force-stop {PKG}"); time.sleep(1.5); sh(f"am start -W -n {PKG}/.ui.MainActivity"); tap("데모로 둘러보기"); see("빨리 고쳐야 해요", 120); see("엔진이 고르게 돌지 않아요"); shot("easy")
+    for _ in range(2): sh("input swipe 690 1500 690 700 400"); time.sleep(1)
+    see("정비소에서 이렇게 말해 보세요"); shot("easy2"); dead(); print("ALL OK")
 
 if __name__ == "__main__": main()
