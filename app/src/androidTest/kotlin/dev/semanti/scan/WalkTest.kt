@@ -204,8 +204,8 @@ class WalkTest : Hand() {
         freshCar(); tool("battery"); see("진단 단자 전압"); Guiding.spoken.clear(); Guiding.handDelay = 9_000   // 화면 읽기가 느린 에뮬레이터에서도 안내를 볼 수 있게 천천히 따라 해요
         try { key("측정 시작"); see("시동을 꺼 주세요"); see("지금 시동을 거세요", 40_000); see("크랭킹 최저 전압", 60_000); see("판정") } finally { Guiding.handDelay = 1_200 }
         assertEquals(listOf("시동을 꺼 주세요", "그대로 두세요. 아직 걸지 않아요", "지금 시동을 거세요", "걸렸어요. 그대로 두세요", "다 쟀어요"), Guiding.spoken.toList())
-        // 다른 화면으로 가도 안내가 따라오고, 거기서도 멈출 수 있어요
-        try { Guiding.demoHands = false; key("측정 시작"); see("시동을 꺼 주세요"); ui { Ui.goHome() }; see("배터리 · 시동 시험"); see("시동을 꺼 주세요"); tap("멈추기"); until("멈추기", 8000) { !BatteryRunner.state.value.running && !Guiding.busy } } finally { Guiding.demoHands = true }
+        // 다른 화면으로 가도 안내가 따라오고, 거기서도 멈출 수 있어요. '멈추기'가 '측정 시작'으로 막 바뀐 순간의 누름은 앱이 일부러 흘려서 잠깐 기다려요
+        Thread.sleep(900); try { Guiding.demoHands = false; key("측정 시작"); see("시동을 꺼 주세요"); ui { Ui.goHome() }; see("배터리 · 시동 시험"); see("시동을 꺼 주세요"); tap("멈추기"); until("멈추기", 8000) { !BatteryRunner.state.value.running && !Guiding.busy } } finally { Guiding.demoHands = true }
     }
 
     /** AI 가 시킨 시험: 어느 화면을 보고 있든 할 일이 떠요. 결과는 AI 에게 돌아가고 배터리 화면에도 남아요 */

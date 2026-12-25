@@ -257,7 +257,8 @@ object Ranker {
             val target = if ('@' in k) p.families.first { it.id == k.substringAfter('@') }.target else ""
             var name = c.name.replace("{t}", target)
             if (c.perCyl && cyls.isNotEmpty() && !hasSymOnly(p)) name = cyls.take(3).joinToString("·") + "번 " + name
-            Candidate(k, id, name, c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0, c.fix, c.after)
+            val g = safe(k)   // 고전압과 에어백은 흔들거나 재 보라는 말 대신 안전한 순서부터
+            Candidate(k, id, name, g?.how ?: c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0, g?.fix ?: c.fix, g?.after ?: c.after)
         }
         return ProblemView(p, cands, ev, nextTests(s, p, score, answered.map { it.first.id }.toSet(), cyls, hasSym), answered.map { it.first to it.second }, answered.map { it.third.detail }, follow)
     }
@@ -271,6 +272,14 @@ object Ranker {
     val HV_ONLY = setOf("hvsupply", "hvcell", "hviso", "hvcool", "hvil", "hvcont", "inverter", "drvmotor", "obc", "evse", "evcold")
     /** 고전압 부품의 묶음. 배선을 흔들거나 커넥터를 재 보라고 하면 안 돼요. 자격이 있는 사람이 하는 시험(hv_conn 등)이 따로 있어요 */
     private val HV_LINES = setOf("hvbat", "hviso", "hvrelay", "hvtemp", "motorinv", "resolver", "charge", "ecomp")
+    /** 배선을 흔들거나 재는 것만으로 사람이 다칠 수 있는 묶음: 고전압과 에어백 */
+    internal val HANDS_OFF = HV_LINES + "srs"
+    private class Safe(val how: String, val fix: String, val after: String)
+    private val SRS_SAFE = Safe("배터리 (-) 를 떼고 3분 넘게 기다린 뒤에만 만져요. 시트 밑과 핸들 아래 노란 커넥터를 끝까지 다시 꽂아 봐요. 에어백 쪽 단자에 저항계를 직접 대면 터질 수 있어요",
+        "에어백 작업 자격이 있는 사람이 고쳐요. 배선은 잇지 말고 통째로 바꿔요", "차 안에 사람이 없을 때 배터리를 다시 연결하고, 지운 뒤 경고등이 꺼지는지 봐요")
+    private val HV_SAFE = Safe("고전압 작업 자격이 있는 사람만 해요. 전원을 완전히 끊고 기다린 뒤 신호 커넥터의 물기 · 녹 · 핀을 봐요. 주황색 배선은 만지지 마세요",
+        "고전압을 다루는 정비소에서 고쳐요. 주황색 배선은 잇지 말고 통째로 바꿔요", "다시 켰을 때 절연과 인터록 고장이 안 뜨는지 봐요")
+    private fun safe(key: String): Safe? = key.substringAfter('@', "").let { if (it == "srs") SRS_SAFE else if (it in HV_LINES) HV_SAFE else null }.takeIf { !key.startsWith("_ecu") && !key.startsWith("_soft") }
     private val TOUCH = setOf("wiggle", "supply", "ecu_pin", "wire_ohm", "sensor_swap")
     /** 일반 차에서도 뜨는 묶음(고전압 원인이 같이 적혀 있을 뿐) */
     private val LOOSE_HV = setOf("s_battery", "volt", "ldc")
@@ -311,7 +320,7 @@ object Ranker {
         // 배선·센서처럼 묶음마다 따로 있는 부품은 시험도 묶음마다 따로 해요(의심이 큰 묶음 둘까지)
         val scopedFams = prob.filterKeys { '@' in it }.entries.groupBy { it.key.substringAfter('@') }.mapValues { e -> e.value.sumOf { it.value } }.filterValues { it >= 0.10 }.entries.sortedByDescending { it.value }.take(2).map { it.key }
         return s.kb.tests.filter { t -> t.special != "resample" /* 다시 재기는 화면의 버튼으로 늘 할 수 있어요 */ && f.tesla?.let { dev.semanti.scan.core.tesla.TeslaCheck.known(t.id, it) } != true && t.outcomes.size >= 2 && t.id !in done && Measure.possible(t, f) && (t.fuel.ok(f.kind) || f.kind == EngineKind.UNKNOWN) }.flatMap { t ->
-            if (t.anyScoped && scopedFams.isNotEmpty()) scopedFams.filter { it !in HV_LINES || t.id !in TOUCH }.map { t.scoped(it) to it } else if (fits(t)) listOf(t to null) else emptyList()
+            if (t.anyScoped && scopedFams.isNotEmpty()) scopedFams.filter { it !in HANDS_OFF || t.id !in TOUCH }.map { t.scoped(it) to it } else if (fits(t)) listOf(t to null) else emptyList()
         }.filter { (t, _) -> t.id !in done }.mapNotNull { (t, fam) ->
             val post = expected(t, score, prob)
             val gain = (h - post) / ln(prob.size.toDouble().coerceAtLeast(2.0))
