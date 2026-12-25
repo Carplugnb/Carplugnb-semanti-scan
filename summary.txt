@@ -1,0 +1,8 @@
+== walk/bt.txt
+  ok b01_classic
+  ok b02_ble
+  ok b03_offAndAway
+  ok b04_noInternet
+  ok b05_tesla
+  결과: 5개 됨, 0개 안 됨
+ALL OK

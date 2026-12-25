@@ -1,0 +1,31 @@
+OBDII 준비 02:00:00:00:00:00/P
+OBDBLE 준비
+테슬라 준비 S876a1ef0d5ac3d4cC
+READY
+OBDII 에 붙었어요: 01:00:00:BB:BB:BB/P
+PIN 을 물어 와서 1234 로 답했어요
+OBDII 직렬 통로가 열렸어요
+OBDII 가상 차가 끊어서 블루투스도 끊어요
+OBDII 가 떨어졌어요 22
+OBDII 에 붙었어요: 01:00:00:BB:BB:BB/P
+OBDII 직렬 통로가 열렸어요
+OBDII 직렬 통로가 열렸어요
+OBDII 가상 차가 끊어서 블루투스도 끊어요
+OBDII 가 떨어졌어요 22
+received packet completion event for unknown handle 0x0001
+OBDBLE 에 붙었어요: 7F:D3:2A:07:B3:14
+OBDBLE 가상 차가 끊어서 블루투스도 끊어요
+OBDBLE 이 떨어졌어요 22
+OBDBLE 에 붙었어요: 7F:D3:2A:07:B3:14
+OBDBLE 가상 차가 끊어서 블루투스도 끊어요
+OBDBLE 이 떨어졌어요 22
+OBDII 에 붙었어요: 01:00:00:BB:BB:BB/P
+OBDII 직렬 통로가 열렸어요
+OBDII 가상 차가 끊어서 블루투스도 끊어요
+OBDII 가 떨어졌어요 22
+테슬라에 붙었어요: 7C:C4:A8:3A:A8:73
+테슬라 가상 차가 끊어서 블루투스도 끊어요
+테슬라가 떨어졌어요 22
+테슬라에 붙었어요: 7C:C4:A8:3A:A8:73
+테슬라 가상 차가 끊어서 블루투스도 끊어요
+테슬라가 떨어졌어요 22
