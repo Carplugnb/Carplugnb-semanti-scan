@@ -324,7 +324,7 @@ class WalkTest : Hand() {
         easy {
             see("진단기를 먼저 골라 주세요"); tap("데모로 둘러보기"); see("차를 읽고 있어요"); checked()
             see("빨리 고쳐야 해요"); see("데모 차량의 결과예요"); see("엔진이 고르게 돌지 않아요"); assertTrue("일반인용에 어려운 말이 나와요", listOf("연료 보정", "의심 정도", "부조").none { has(it) })
-            see("의심되는 곳"); see("점화코일"); see("확인하면 더 정확해져요"); tap("시작"); Thread.sleep(1500); if (DiagRunner.state.value.let { it.measuring == null && it.view!!.done.isEmpty() }) tap("시작")   // 화면이 밀리는 중에 눌러 빗나갔으면 한 번 더
+            see("의심되는 곳"); see("점화코일"); see("확인하면 더 정확해져요"); see("건너뛰기"); tap("시작"); Thread.sleep(1500); if (DiagRunner.state.value.let { it.measuring == null && it.view!!.done.isEmpty() }) tap("시작")   // 화면이 밀리는 중에 눌러 빗나갔으면 한 번 더
             instructed("앱이 재는 확인") { DiagRunner.state.value.let { it.measuring == null && it.view!!.done.isNotEmpty() } }
             see("확인한 것"); tap("마지막 답 되돌리기"); until("되돌리기") { DiagRunner.state.value.view!!.done.isEmpty() }
             see("정비소에서 이렇게 말해 보세요"); see("P0300"); key("결과 보내기"); outside("결과 보내기")
