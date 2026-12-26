@@ -1,0 +1,1231 @@
+--------- beginning of main
+12-26 00:50:27.878 E/IPCThreadState( 2214): Binder transaction failure: 419809/29202/0
+12-26 00:50:27.878 E/JavaBinder( 2214): !!! FAILED BINDER TRANSACTION !!!  (parcel size = 332)
+12-26 00:50:27.914 E/IPCThreadState(  524): Binder transaction failure: 419858/29202/0
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 00:50:28.025 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 00:50:28.089 E/libprocessgroup(  524): No such cgroup attribute: /sys/fs/cgroup/uid_10192/cgroup.freeze
+12-26 00:50:28.089 E/libprocessgroup(  524): No such cgroup attribute: /sys/fs/cgroup/uid_10192/cgroup.freeze
+12-26 00:50:28.166 E/ev.semanti.scan( 5195): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:50:28.171 E/externalstorage( 5196): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:50:28.604 E/OpenGLRenderer(  837): Unable to match the desired swap behavior.
+12-26 00:50:29.406 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:50:29.406 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:50:29.945 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+--------- beginning of system
+12-26 00:50:29.968 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:50:30.129 E/bwfc    ( 1409): Phenotype API error. Event # edax@33c8823a, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:50:30.129 E/bwfc    ( 1409): bwdx: 29501: Stale snapshot for com.google.android.gms.settings.platform(change count changed - expected 3  but was 2)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:50:30.129 E/bwfc    ( 1409): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:30.133 E/bwfc    ( 1409): Phenotype API error. Event # edax@e692ad1b, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:50:30.133 E/bwfc    ( 1409): bwdx: 29501: Stale snapshot for com.google.android.dialershared.directboot#com.google.android.dialer(change count changed - expected 5  but was 4)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:50:30.133 E/bwfc    ( 1409): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:30.201 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:50:30.712 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:50:32.393 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:50:32.936 E/PhenotypeModule( 1505): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-26 00:50:33.636 E/DeviceConfig(  524): Parsing int failed for location_mode
+12-26 00:50:37.378 E/Widget.RecentlyPlayed( 1729): Filling bundle but recently played items are EMPTY.
+12-26 00:50:37.891 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:50:37.891 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:50:37.995 E/A       ( 1732): onError
+12-26 00:50:37.995 E/A       ( 1732): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 00:50:37.995 E/A       ( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 00:50:37.995 E/A       ( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:50:37.995 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:37.995 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:37.995 E/A       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 00:50:37.995 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-26 00:50:37.995 E/A       ( 1732): 	... 15 more
+12-26 00:50:37.995 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-26 00:50:37.995 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-26 00:50:37.995 E/A       ( 1732): 	... 12 more
+12-26 00:50:38.047 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{ce84ff6 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t9} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:50:40.832 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:50:41.675 E/NanoAppLogging( 1409): Failed to begin contexthub communication
+12-26 00:50:42.955 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:50:42.956 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:50:44.313 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:50:44.315 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:50:44.705 E/PhenotypeModule( 1505): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-26 00:50:44.847 E/MDD     ( 1441): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-26 00:50:45.399 E/Pay     ( 1441): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:50:46.375 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:50:46.382 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:50:46.419 E/TipSharedPrefManager( 1732): invalid tip 40070019: tip does not need conditions checked only once
+12-26 00:50:46.420 E/TipSharedPrefManager( 1732): invalid tip 40070055: tip does not need conditions checked only once
+12-26 00:50:46.422 E/TipSharedPrefManager( 1732): invalid tip 40070197: tip does not need conditions checked only once
+12-26 00:50:46.439 E/TipSharedPrefManager( 1732): invalid tip 40070251: tip does not need conditions checked only once
+12-26 00:50:46.702 E/SingleDataFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:46.702 E/SingleDataFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:46.820 E/A       ( 1732): unrecognized content type: text/html; charset=UTF-8
+12-26 00:50:46.842 E/SingleDataFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:46.863 E/PCP.BackgroundTask( 1732): Missing PCP TNG entry point binding, or zero state response to PCP is not enabled.
+12-26 00:50:46.985 E/DowngradeHelper( 1441): isModuleDowngradeRequired false
+12-26 00:50:47.069 E/IPCThreadState(  524): Binder transaction failure: 503846/29189/-3
+12-26 00:50:47.113 E/.gms.persistent( 5442): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.464 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.465 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.466 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.466 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.467 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.467 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.467 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.468 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.471 E/d       ( 1732): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@9e18f22} with executor MoreExecutors.directExecutor()
+12-26 00:50:47.471 E/d       ( 1732): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.g(PG:4)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.apps.gsa.staticplugins.bw.a.a(PG:1)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.gsa.k.a.i.apply(PG:2)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:50:47.471 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:47.471 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:50:47.471 E/d       ( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:50:47.471 E/d       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:47.471 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.471 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.471 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.477 E/d       ( 1732): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@c3552e9} with executor MoreExecutors.directExecutor()
+12-26 00:50:47.477 E/d       ( 1732): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.s(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.g(PG:3)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.apps.gsa.staticplugins.bw.a.a(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.gsa.k.a.i.apply(PG:2)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:50:47.477 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:47.477 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:50:47.477 E/d       ( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:50:47.477 E/d       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:47.478 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.478 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.478 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.524 E/d       ( 1732): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@c65f02b} with executor MoreExecutors.directExecutor()
+12-26 00:50:47.524 E/d       ( 1732): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.s(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.g(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.apps.gsa.staticplugins.bw.a.a(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.gsa.k.a.i.apply(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:50:47.524 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:50:47.524 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:50:47.524 E/d       ( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:50:47.524 E/d       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:50:47.524 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.524 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.525 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:50:47.571 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:50:47.575 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:50:48.059 E/NanoAppLogging( 5442): Failed to begin contexthub communication
+12-26 00:50:48.154 E/gle.android.gms( 5506): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:50:48.267 E/GCM     ( 5442): Compat called without init
+12-26 00:50:49.162 E/PeriodStatsTracker( 5442): Reference counting corrupted in usage statistics.
+12-26 00:50:49.337 E/BpfHandler(  337): Unsupported protocol: 1
+12-26 00:50:49.692 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.games [CONTEXT service_id=231 ]
+12-26 00:50:49.693 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.maps#com.google.android.gms [CONTEXT service_id=231 ]
+12-26 00:50:49.694 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.cast [CONTEXT service_id=231 ]
+12-26 00:50:49.694 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.mobile_data_plan [CONTEXT service_id=231 ]
+12-26 00:50:49.707 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.udc [CONTEXT service_id=231 ]
+12-26 00:50:50.221 E/JavaBinder( 5442): *** Uncaught remote exception! Exceptions are not yet supported across processes. Client PID 4231 UID 10131.
+12-26 00:50:50.221 E/JavaBinder( 5442): android.database.StaleDataException: Attempted to access a cursor after it has been closed.
+12-26 00:50:50.221 E/JavaBinder( 5442): 	at android.database.CursorToBulkCursorAdaptor.throwIfCursorIsClosed(CursorToBulkCursorAdaptor.java:137)
+12-26 00:50:50.221 E/JavaBinder( 5442): 	at android.database.CursorToBulkCursorAdaptor.getBulkCursorDescriptor(CursorToBulkCursorAdaptor.java:155)
+12-26 00:50:50.221 E/JavaBinder( 5442): 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:117)
+12-26 00:50:50.221 E/JavaBinder( 5442): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-26 00:50:50.221 E/JavaBinder( 5442): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-26 00:50:50.887 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:50:50.890 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:50:51.038 E/.android.gms.ui( 5666): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:50:51.258 E/DowngradeHelper( 5506): isModuleDowngradeRequired false
+12-26 00:50:51.952 E/IPCThreadState( 5506): Binder transaction failure: 529114/29189/-22
+12-26 00:50:51.952 E/ChimeraUPLUtils( 5506): Failed to invoke updateComplete: android.os.DeadObjectException
+12-26 00:50:55.244 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:50:57.102 E/ModelDnldProcssHelpr( 1732): pending download info for pending_hotword_model_download_info is null
+12-26 00:50:57.103 E/ModelDnldProcssHelpr( 1732): pending download info for pending_xgoogle_hotword_model_download_info is null
+12-26 00:50:59.152 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:51:02.404 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{c18d06e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t11} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:51:02.537 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:51:05.800 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:51:06.201 E/bwfc    ( 5442): Phenotype API error. Event # edax@4185c514, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:06.201 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.tron.metrics(change count changed - expected 1  but was 0)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.201 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:06.237 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.games [CONTEXT service_id=231 ]
+12-26 00:51:06.238 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.maps#com.google.android.gms [CONTEXT service_id=231 ]
+12-26 00:51:06.238 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.cast [CONTEXT service_id=231 ]
+12-26 00:51:06.238 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.mobile_data_plan [CONTEXT service_id=231 ]
+12-26 00:51:06.239 E/PhenotypeRegOp( 5506): Attempting to overwrite config package for com.google.android.gms.udc [CONTEXT service_id=231 ]
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): Error reading snapshot for 10131 from disk
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10131.xml: open failed: ENOENT (No such file or directory)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at java.io.FileInputStream.<init>(FileInputStream.java:160)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at com.android.server.locksettings.recoverablekeystore.storage.RecoverySnapshotStorage.readFromDisk(RecoverySnapshotStorage.java:152)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at com.android.server.locksettings.recoverablekeystore.storage.RecoverySnapshotStorage.get(RecoverySnapshotStorage.java:104)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager.getKeyChainSnapshot(RecoverableKeyStoreManager.java:369)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at com.android.server.locksettings.LockSettingsService.getKeyChainSnapshot(LockSettingsService.java:2494)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at com.android.internal.widget.ILockSettings$Stub.onTransact(ILockSettings.java:838)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at libcore.io.Linux.open(Native Method)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-26 00:51:06.460 E/RecoverySnapshotStorage(  524): 	... 8 more
+12-26 00:51:06.463 E/keystore2(  156): system/security/keystore2/src/error.rs:180 - system/security/keystore2/src/security_level.rs:684
+12-26 00:51:06.463 E/keystore2(  156): 
+12-26 00:51:06.463 E/keystore2(  156): Caused by:
+12-26 00:51:06.463 E/keystore2(  156):     0: system/security/keystore2/src/security_level.rs:199
+12-26 00:51:06.463 E/keystore2(  156):     1: system/security/keystore2/src/security_level.rs:176: Failed to handle super encryption.
+12-26 00:51:06.463 E/keystore2(  156):     2: system/security/keystore2/src/super_key.rs:762: User ECDH key missing.
+12-26 00:51:06.463 E/keystore2(  156):     3: Error::Rc(r#SYSTEM_ERROR)
+12-26 00:51:06.511 E/dlpn    ( 5442): RuntimeException while executing runnable dlqc{qze@843ec95} with executor MoreExecutors.directExecutor()
+12-26 00:51:06.511 E/dlpn    ( 5442): java.lang.NullPointerException: Attempt to get length of null array
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at android.util.Base64.encode(Base64.java:496)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at android.util.Base64.encodeToString(Base64.java:458)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at com.google.android.gms.auth.proximity.RemoteDevice.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at qze.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at dlqc.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at dlpk.execute(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at dlpn.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at dlpn.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at acei.done(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:381)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.util.concurrent.FutureTask.set(FutureTask.java:232)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.util.concurrent.FutureTask.run(FutureTask.java:272)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:06.511 E/dlpn    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:06.672 E/IPCThreadState( 5506): Binder transaction failure: 568042/29201/-28
+12-26 00:51:06.672 E/JavaBinder( 5506): !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+12-26 00:51:07.012 E/Pay     ( 5506): [SeTosMigration] payCapabilities gating flag: enabled [CONTEXT service_id=198 ]
+12-26 00:51:07.012 E/Pay     ( 5506): [SeTosMigration] payCapabilities RoW use_wallet: true, use_wallet_jp: false [CONTEXT service_id=198 ]
+12-26 00:51:07.568 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:51:07.569 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:51:08.528 E/bwel    ( 5442): Phenotype registration failed [CONTEXT service_id=51 ]
+12-26 00:51:08.528 E/bwel    ( 5442): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-26 00:51:08.528 E/bwel    ( 5442): 	at cfsz.o(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at bwel.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at com.google.android.gms.phenotype.sync.HeterodyneSyncTaskChimeraService.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at com.google.android.gms.phenotype.sync.HeterodyneSyncTaskChimeraService.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at avzs.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:08.528 E/bwel    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): Retrieving snapshot for com.google.android.gms.playlog.uploader failed
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at cfsz.o(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at bwch.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at bwch.j(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at bwch.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at com.google.android.gms.clearcut.init.ClearcutInitChimeraIntentService.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):5)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at zdm.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at com.google.android.gms.clearcut.init.DefaultPriorityClearcutInitChimeraIntentService.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at zhv.onHandleIntent(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at hjm.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at hjl.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):11)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:08.678 E/PhenotypeFlagCommitter( 5506): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:08.758 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:08.895 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:51:08.896 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:51:09.953 E/Pay     ( 5506): [SeTosMigration] payCapabilities gating flag: enabled [CONTEXT service_id=198 ]
+12-26 00:51:09.953 E/Pay     ( 5506): [SeTosMigration] payCapabilities RoW use_wallet: true, use_wallet_jp: false [CONTEXT service_id=198 ]
+12-26 00:51:11.067 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:51:11.067 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:51:12.526 E/bwfc    ( 5442): Phenotype API error. Event # edax@6e30d58, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.526 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.526 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.549 E/bwfc    ( 5442): Phenotype API error. Event # edax@91224a51, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.549 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.dtdi#com.google.android.gms(change count changed - expected 1  but was 0)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.549 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.555 E/bwfc    ( 5442): Phenotype API error. Event # edax@28cf510e, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.555 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.555 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.566 E/bwfc    ( 5442): Phenotype API error. Event # edax@ad28af2a, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.566 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.maps#com.google.android.gms(change count changed - expected 2  but was 0)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.566 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.576 E/bwfc    ( 5442): Phenotype API error. Event # edax@be78197, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.576 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.personalsafety(change count changed - expected 1  but was 0)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.576 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.579 E/bwfc    ( 5442): Phenotype API error. Event # edax@28503fb2, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.579 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.phonesky_recovery(change count changed - expected 1  but was 0)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.579 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.596 E/bwfc    ( 5442): Phenotype API error. Event # edax@452c1cf9, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:12.596 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.gms.vision(change count changed - expected 1  but was 0)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:12.596 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:12.699 E/WorkSourceUtil( 5506): Could not find package: com.google.android.gms.westworld
+12-26 00:51:13.346 E/bwfc    ( 5442): Phenotype API error. Event # edax@f9962670, EventCode: 5 [CONTEXT service_id=51 ]
+12-26 00:51:13.346 E/bwfc    ( 5442): bwdx: 29501: Stale snapshot for com.google.android.platform.adservices(change count changed - expected 3  but was 2)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at bwfg.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):16)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at bwff.g(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at bwfc.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at bwfc.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:13.346 E/bwfc    ( 5442): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:13.979 E/constellation( 5506): [api_verify_phone_operation] Failed to generate Client Signature
+12-26 00:51:13.979 E/constellation( 5506): acwp: Stored private key deleted
+12-26 00:51:13.979 E/constellation( 5506): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:51:13.979 E/constellation( 5506): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:13.979 E/constellation( 5506): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-26 00:51:13.979 E/constellation( 5506): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-26 00:51:13.979 E/constellation( 5506): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:51:13.979 E/constellation( 5506): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:51:13.979 E/constellation( 5506): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:51:13.979 E/constellation( 5506): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:51:13.979 E/constellation( 5506): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:51:13.979 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:13.979 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:13.979 E/constellation( 5506): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:51:13.979 E/constellation( 5506): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:14.371 E/PhenotypeModule( 1505): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-26 00:51:14.439 E/NanoAppLogging( 5442): Failed to begin contexthub communication
+12-26 00:51:14.498 E/PhenotypeModule( 1505): PhenotypeModule.handlePhenotypeConfigurationUpdates():268 Get empty configurations.
+12-26 00:51:17.540 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:51:17.540 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:51:18.586 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{6263de8 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t12} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:51:19.776 E/MDD     ( 5506): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-26 00:51:19.969 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:21.884 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:51:25.107 E/NanoAppLogging( 5442): Failed to begin contexthub communication
+12-26 00:51:25.830 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:25.835 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:51:27.614 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:51:27.614 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:51:28.541 E/SingleDataFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.547 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194680
+12-26 00:51:28.548 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194679
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.593 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.595 E/d       ( 1732): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@73db098} with executor MoreExecutors.directExecutor()
+12-26 00:51:28.595 E/d       ( 1732): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gf.apply(Unknown Source:4)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.eo.apply(PG:2)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.common.util.concurrent.do.run(PG:4)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:51:28.595 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:28.595 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:51:28.595 E/d       ( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:51:28.595 E/d       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:28.595 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.595 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.595 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.647 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194681_1d48ae4b292cd15bc945ae5ddedb9565d268f7e2
+12-26 00:51:28.754 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194682_a64a3f98d26fa7e7180cd6d29bf44fced216fc32
+12-26 00:51:28.824 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194683_5e9da2701f510020f2592c1e5b468922569445d7
+12-26 00:51:28.857 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194684_b56351a773b9354cf1ebcacf86f309b6489173ac
+12-26 00:51:28.906 E/SingleDataFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.906 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.907 E/d       ( 1732): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@b9e5e40} with executor MoreExecutors.directExecutor()
+12-26 00:51:28.907 E/d       ( 1732): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bq.gH(PG:2)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.ej.gH(PG:2)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:7)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.d.iq(PG:5)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.ci.t(PG:1)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.h.bu.b(PG:26)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gs.p(PG:3)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.mdi.download.gf.apply(Unknown Source:4)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.apps.tiktok.tracing.eo.apply(PG:2)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.h.e(PG:2)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.j.run(PG:9)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.common.util.concurrent.do.run(PG:4)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:51:28.907 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:28.907 E/d       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:51:28.907 E/d       ( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:51:28.907 E/d       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:28.907 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.907 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:28.907 E/PhFileGroupPop( 1732): Failed to add file group 
+12-26 00:51:29.633 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:51:30.407 E/NanoAppLogging( 5442): Failed to begin contexthub communication
+12-26 00:51:30.475 E/MDD     ( 5506): FileGroupManager: Trying to add expired group enpromo-state-config.
+12-26 00:51:30.625 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:31.474 E/NanoAppLogging( 5442): Failed to begin contexthub communication
+12-26 00:51:31.605 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:38.521 E/A       ( 1732): onError
+12-26 00:51:38.521 E/A       ( 1732): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 00:51:38.521 E/A       ( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 00:51:38.521 E/A       ( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:51:38.521 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:38.521 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:38.521 E/A       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 00:51:38.521 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-26 00:51:38.521 E/A       ( 1732): 	... 15 more
+12-26 00:51:38.521 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-26 00:51:38.521 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-26 00:51:38.521 E/A       ( 1732): 	... 12 more
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): Exception in upload method
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): com.google.android.apps.gsa.shared.r.d: Error code: 262182
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.ab.bk.d(PG:5)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.libraries.gsa.c.a.ar.d(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.libraries.gsa.c.a.bo.b(PG:5)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.libraries.gsa.c.a.e.a(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.libraries.gsa.c.a.a.run(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:12)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.j.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.j.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.j.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.j.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.c.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.bu.cancel(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:17)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.staticplugins.bk.b.h.run(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.bf.execute(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:12)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.j.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.util.c.aj.a(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.m(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.c.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.l(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.common.util.concurrent.d.cancel(PG:8)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.s3.o.c(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.s3.r.a(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.c.e(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.c.c(PG:3)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:5)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:38.522 E/cr_CronetUrlRequestContext( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 00:51:46.653 E/A       ( 1732): Task 255 failed or timed out. Client 7619214803404492 disconnecting from SearchService!
+12-26 00:51:46.653 E/A       ( 1732): java.util.concurrent.CancellationException: Task was cancelled.
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.ba.run(PG:1)
+12-26 00:51:46.653 E/A       ( 1732): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 00:51:46.653 E/A       ( 1732): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 00:51:46.653 E/A       ( 1732): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 00:51:46.653 E/A       ( 1732): 	at android.os.Looper.loop(Looper.java:294)
+12-26 00:51:46.653 E/A       ( 1732): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-26 00:51:46.653 E/A       ( 1732): 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-26 00:51:46.653 E/A       ( 1732): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): PERIODIC background task MDD_WIFI_CHARGING_TASK was cancelled.
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): java.util.concurrent.CancellationException: Task was cancelled.
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:51:46.655 E/BgTaskExecutorImpl( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:46.840 E/A       ( 1732): Task 255 failed or timed out. Client 7619214803404514 disconnecting from SearchService!
+12-26 00:51:46.840 E/A       ( 1732): java.util.concurrent.CancellationException: Task was cancelled.
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.ba.run(PG:1)
+12-26 00:51:46.840 E/A       ( 1732): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 00:51:46.840 E/A       ( 1732): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 00:51:46.840 E/A       ( 1732): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 00:51:46.840 E/A       ( 1732): 	at android.os.Looper.loop(Looper.java:294)
+12-26 00:51:46.840 E/A       ( 1732): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-26 00:51:46.840 E/A       ( 1732): 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-26 00:51:46.840 E/A       ( 1732): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): PERIODIC background task MDD_CELLULAR_CHARGING_TASK was cancelled.
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): java.util.concurrent.CancellationException: Task was cancelled.
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.d.s(PG:3)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.d.get(PG:4)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.eb.a(PG:1)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.ci.r(PG:2)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.common.util.concurrent.cb.run(PG:4)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.cf.b(PG:1)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.ci.run(PG:1)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.ae.run(PG:1)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.i.run(PG:2)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at com.google.android.libraries.i.p.run(PG:4)
+12-26 00:51:46.844 E/BgTaskExecutorImpl( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:51:47.687 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194685
+12-26 00:51:47.721 E/MDD     ( 1732): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/datadownload/shared/public/datadownloadfile_1798246194686
+12-26 00:51:50.079 E/BpfHandler(  337): Unsupported protocol: 1
+12-26 00:51:50.413 E/Pay     ( 5506): [Migration operation] Active tapandpay account not found! [CONTEXT service_id=198 ]
+12-26 00:51:50.979 E/WorkSourceUtil( 5506): Could not find package: com.google.android.gms.westworld
+12-26 00:51:51.113 E/WakeLock( 5506): DG:service ** IS FORCE-RELEASED ON TIMEOUT **
+12-26 00:51:51.187 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-26 00:51:51.188 E/RoleControllerServiceImpl(  851): Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+12-26 00:51:53.493 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:51:53.494 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:52:03.539 E/system_server(  524): No package ID 7f found for resource ID 0x7f080107.
+12-26 00:52:03.539 E/system_server(  524): No package ID 7f found for resource ID 0x7f150560.
+12-26 00:52:04.816 E/OggPlayer( 3081): callback.audioAvailable() failed
+12-26 00:52:04.817 E/OggPlayer( 3081): callback.audioAvailable() failed
+12-26 00:52:08.718 E/tflite  ( 3081): third_party/tensorflow/lite/core/subgraph.cc:903 tensor.data.raw != nullptr was not true.
+12-26 00:52:17.888 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{8259361 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t14} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:52:21.432 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:52:48.177 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{a77fdd5 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t15} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:52:51.752 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:52:51.844 E/WakeLock( 5506): DG:service ** IS FORCE-RELEASED ON TIMEOUT **
+12-26 00:53:14.116 E/constellation( 5506): [api_verify_phone_operation] Failed to generate Client Signature
+12-26 00:53:14.116 E/constellation( 5506): acwp: Stored private key deleted
+12-26 00:53:14.116 E/constellation( 5506): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:53:14.116 E/constellation( 5506): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:53:14.116 E/constellation( 5506): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-26 00:53:14.116 E/constellation( 5506): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-26 00:53:14.116 E/constellation( 5506): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:53:14.116 E/constellation( 5506): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:53:14.116 E/constellation( 5506): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:53:14.116 E/constellation( 5506): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:53:14.116 E/constellation( 5506): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:53:14.116 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:53:14.116 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:53:14.116 E/constellation( 5506): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:53:14.116 E/constellation( 5506): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:53:46.628 E/A       ( 1732): onError
+12-26 00:53:46.628 E/A       ( 1732): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 00:53:46.628 E/A       ( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 00:53:46.628 E/A       ( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:53:46.628 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:53:46.628 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:53:46.628 E/A       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 00:53:46.628 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-26 00:53:46.628 E/A       ( 1732): 	... 15 more
+12-26 00:53:46.628 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-26 00:53:46.628 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-26 00:53:46.628 E/A       ( 1732): 	... 12 more
+12-26 00:53:47.060 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:53:47.136 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{344796b u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t16} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:53:47.322 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:53:50.508 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:53:53.014 E/SettingsToPropertiesMapper(  524): key=persist.device_config.storage_native_boot.transcode_compat_manifest value=com.yelp.android,0,com.yy.biu,0,com.groupme.android,0,air.tv.douyu.android,0,com.baidu.mbaby,0,com.vlocker.locker,0,com.znxh.hyhuo,0,com.yixia.xiaokaxiu,0 exceeds system property max length.
+12-26 00:53:53.772 E/DeviceConfig(  524): Parsing int failed for location_mode
+12-26 00:54:08.136 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{3b52674 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t17} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:54:11.640 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:54:15.203 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:15.205 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:15.247 E/SodaSpeechRecognizer( 1653): Failed to get language pack of required locale: error 12
+12-26 00:54:15.338 E/native  ( 1653): E0000 00:00:1798246455.333163    1711 mmap.cc:233] Error during Unmap / munmap: Invalid argument
+12-26 00:54:15.357 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:16.601 E/SodaSpeechRecognizer( 1653): Failed to get language pack of required locale: error 12
+12-26 00:54:16.603 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:16.627 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:17.322 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:17.330 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:17.381 E/SodaSpeechRecognizer( 3081): Failed to get language pack of required locale: error 12
+12-26 00:54:17.396 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 00:54:18.697 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{58ff1d4 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t18} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:54:22.215 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:54:28.338 E/GnssPsdsDownloader(  524): No Long-Term PSDS servers were specified in the GnssConfiguration
+12-26 00:55:05.962 E/LocalSynthesizer( 3081): synthesizeWithoutLoadingVoice() failed
+12-26 00:55:41.106 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:55:44.830 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{e8f2877 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t20} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:55:45.937 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:56:23.698 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:56:26.706 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:56:34.915 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{b102c75 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t21} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:56:38.561 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:57:23.395 E/constellation( 5506): [api_verify_phone_operation] Failed to generate Client Signature
+12-26 00:57:23.395 E/constellation( 5506): acwp: Stored private key deleted
+12-26 00:57:23.395 E/constellation( 5506): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 00:57:23.395 E/constellation( 5506): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:57:23.395 E/constellation( 5506): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-26 00:57:23.395 E/constellation( 5506): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-26 00:57:23.395 E/constellation( 5506): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 00:57:23.395 E/constellation( 5506): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 00:57:23.395 E/constellation( 5506): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 00:57:23.395 E/constellation( 5506): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 00:57:23.395 E/constellation( 5506): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 00:57:23.395 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:57:23.395 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:57:23.395 E/constellation( 5506): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 00:57:23.395 E/constellation( 5506): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:57:24.130 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{2f51065 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t22} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:57:27.640 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:57:28.044 E/WifiStaIfaceAidlImpl(  524): installApfPacketFilter failed with service-specific exception: android.os.ServiceSpecificException:  (code 4)
+12-26 00:57:48.619 E/A       ( 1732): onError
+12-26 00:57:48.619 E/A       ( 1732): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 00:57:48.619 E/A       ( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 00:57:48.619 E/A       ( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 00:57:48.619 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 00:57:48.619 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 00:57:48.619 E/A       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 00:57:48.619 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-26 00:57:48.619 E/A       ( 1732): 	... 15 more
+12-26 00:57:48.619 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-26 00:57:48.619 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-26 00:57:48.619 E/A       ( 1732): 	... 12 more
+12-26 00:57:49.213 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:57:49.286 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{c1c96cd u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t23} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:57:52.899 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:58:14.811 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{f09ca9b u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t24} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:58:14.929 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:58:18.542 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:58:23.417 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:58:23.523 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{4a983e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t25} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:58:23.681 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:58:27.158 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:58:29.754 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 00:58:29.911 E/.intentresolver( 6704): Not starting debugger since process cannot load the jdwp agent.
+12-26 00:58:42.702 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{4404cbb u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t26} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:58:46.251 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:59:27.963 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 00:59:30.277 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 00:59:30.398 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{67b4ce0 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t28} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 00:59:33.388 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:00:00.075 E/ndroid.settings( 6815): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:00:06.545 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:00:06.626 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:00:10.137 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:00:15.854 E/android.hardware.audio@7.1-impl.ranchu(  343): checkFormat:87 failure: false
+12-26 01:00:15.854 E/android.hardware.audio@7.1-impl.ranchu(  343): getInputBufferSize:97 failure: Result::INVALID_ARGUMENTS
+12-26 01:00:15.854 E/android.hardware.audio@7.1-impl.ranchu(  343): checkFormat:87 failure: false
+12-26 01:00:15.854 E/android.hardware.audio@7.1-impl.ranchu(  343): getInputBufferSize:97 failure: Result::INVALID_ARGUMENTS
+12-26 01:00:15.880 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 01:00:15.963 E/HidlUtils(  400): Unknown audio device ""
+12-26 01:00:21.273 E/android.hardware.audio@7.1-impl.ranchu(  343): updateSinkMetadata:364 failure: Result::NOT_SUPPORTED
+12-26 01:00:23.292 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{74a3c32 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t30} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:00:26.710 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:00:56.224 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:01:00.024 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:18.465 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:01:18.654 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:01:19.927 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:35.547 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{f52f7d u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t34} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:01:39.129 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:40.706 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:01:40.796 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{a7cd2fd u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t35} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:01:44.387 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:44.955 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:01:45.118 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:01:45.381 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:01:48.825 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:50.231 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{61c4745 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t37} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:01:51.256 E/webview_service( 6983): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:01:51.257 E/ocessService0:0( 6987): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:01:51.427 E/iew:webview_apk( 7043): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:01:53.779 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:01:54.894 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:01:54.979 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:01:58.115 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:02:37.542 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:02:42.504 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:02:42.582 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{fae5671 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t39} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:02:46.155 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:02:50.362 E/native  ( 1505): E0000 00:00:1798246970.362412    2552 scoped-file.cc:106] open() failed for /data/user/0/com.google.android.inputmethod.latin/files/personal/adapt_state.en.dat: No such file or directory [2]
+12-26 01:02:50.364 E/native  ( 1505): E0000 00:00:1798246970.363880    2552 scoped-file.cc:106] open() failed for /data/user/0/com.google.android.inputmethod.latin/files/personal/blacklist.en_us.list: No such file or directory [2]
+12-26 01:02:50.365 E/native  ( 1505): E0000 00:00:1798246970.365012    2552 android-decoder-jni.cc:476] Failed to load dynamic LM from /data/user/0/com.google.android.inputmethod.latin/files/personal/blacklist.en_us.list
+12-26 01:02:52.003 E/native  ( 1505): E0000 00:00:1798246972.003479    1505 key-correction-manager.cc:322] User feature cache is not ready for key correction!
+12-26 01:02:53.642 E/native  ( 1505): E0000 00:00:1798246973.568164    2552 scoped-file.cc:106] open() failed for /data/user/0/com.google.android.inputmethod.latin/files/personal/adapt_state.en.dat: No such file or directory [2]
+12-26 01:02:54.960 E/native  ( 1505): E0000 00:00:1798246974.960928    1505 key-correction-manager.cc:322] User feature cache is not ready for key correction!
+12-26 01:02:58.797 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{e657605 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t40} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:03:01.934 E/FrameTracker( 5195): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@dev.semanti.scan>
+12-26 01:03:02.073 E/FrameTracker( 5195): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@dev.semanti.scan>
+12-26 01:03:02.374 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:03:05.436 E/FrameTracker( 5195): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@dev.semanti.scan>
+12-26 01:03:11.129 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:03:11.302 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:03:12.326 E/ocessService0:1( 7206): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:03:14.922 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:03:23.940 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:03:23.942 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:03:24.006 E/ocessService0:2( 7256): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:03:24.214 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:03:25.258 E/ocessService0:3( 7281): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:03:27.490 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:04:04.016 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{7b1bf63 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t43} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:04:07.678 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:04:17.993 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:04:28.340 E/GnssPsdsDownloader(  524): No Long-Term PSDS servers were specified in the GnssConfiguration
+12-26 01:04:58.182 E/d.configupdater( 7337): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:05:00.994 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{4699cb5 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t44} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:05:04.432 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:05:22.165 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{55bfcf6 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t45} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:05:25.348 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:05:25.703 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:05:28.068 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:05:30.007 E/constellation( 5506): [api_verify_phone_operation] Failed to generate Client Signature
+12-26 01:05:30.007 E/constellation( 5506): acwp: Stored private key deleted
+12-26 01:05:30.007 E/constellation( 5506): 	at acos.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-26 01:05:30.007 E/constellation( 5506): 	at acos.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 01:05:30.007 E/constellation( 5506): 	at acoa.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):22)
+12-26 01:05:30.007 E/constellation( 5506): 	at acoa.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):12)
+12-26 01:05:30.007 E/constellation( 5506): 	at avsy.eo(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-26 01:05:30.007 E/constellation( 5506): 	at avtf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-26 01:05:30.007 E/constellation( 5506): 	at dfhf.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-26 01:05:30.007 E/constellation( 5506): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-26 01:05:30.007 E/constellation( 5506): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-26 01:05:30.007 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 01:05:30.007 E/constellation( 5506): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 01:05:30.007 E/constellation( 5506): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-26 01:05:30.007 E/constellation( 5506): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 01:05:30.043 E/OpenGLRenderer(  837): Unable to match the desired swap behavior.
+12-26 01:05:30.584 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{8f07c6a u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t46} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:05:34.072 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:05:42.279 E/ocessService0:4( 7408): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:06:02.052 E/A       ( 1732): onError
+12-26 01:06:02.052 E/A       ( 1732): com.google.android.apps.gsa.shared.speech.a.m: errorCode: 65561, engine: 2
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.staticplugins.dc.a.e.a(PG:3)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.n.hh(PG:1)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.cd.g.a.f.e(PG:2)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:22)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.ks(PG:6)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.o.e(PG:14)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.p.run(PG:1)
+12-26 01:06:02.052 E/A       ( 1732): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-26 01:06:02.052 E/A       ( 1732): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:2)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.bi.run(PG:1)
+12-26 01:06:02.052 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 01:06:02.052 E/A       ( 1732): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 01:06:02.052 E/A       ( 1732): 	at java.lang.Thread.run(Thread.java:1012)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:5)
+12-26 01:06:02.052 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-26 01:06:02.052 E/A       ( 1732): 	... 15 more
+12-26 01:06:02.052 E/A       ( 1732): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.assistant.shared.n.h.a(PG:5)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.s3.producers.j.hE(PG:2)
+12-26 01:06:02.052 E/A       ( 1732): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:16)
+12-26 01:06:02.052 E/A       ( 1732): 	... 12 more
+12-26 01:06:02.209 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:06:02.291 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:06:05.945 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:12.172 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:13.001 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:14.875 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:19.384 E/OpenGLRenderer(  837): Unable to match the desired swap behavior.
+12-26 01:06:19.850 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{2aa242d u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t49} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:22.252 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:23.240 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:24.968 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:26.635 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:32.470 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): No service published for: ethernet
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$139.createService(SystemServiceRegistry.java:1872)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1971)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1645)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2212)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:934)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1582)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2550)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2524)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:546)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:06:35.087 E/SystemServiceRegistry(  984): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 01:06:37.106 E/OpenGLRenderer(  837): Unable to match the desired swap behavior.
+12-26 01:06:37.703 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{5e13228 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t50} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:06:41.283 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:06:45.274 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{d91c7cb u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t51} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:06:45.594 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:06:48.487 E/native  ( 1505): E0000 00:00:1798247208.487232    2552 scoped-file.cc:106] open() failed for /data/user/0/com.google.android.inputmethod.latin/files/personal/adapt_state.en.dat: No such file or directory [2]
+12-26 01:06:49.118 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:06:50.852 E/native  ( 1505): E0000 00:00:1798247210.852638    1505 key-correction-manager.cc:322] User feature cache is not ready for key correction!
+12-26 01:06:51.442 E/WifiStaIfaceAidlImpl(  524): installApfPacketFilter failed with service-specific exception: android.os.ServiceSpecificException:  (code 4)
+12-26 01:06:58.960 E/FrameTracker( 5195): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@dev.semanti.scan>
+12-26 01:07:01.294 E/FrameTracker( 5195): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@dev.semanti.scan>
+12-26 01:07:01.491 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{78b8bce u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t52} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:07:04.510 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:07:51.231 E/LocalSynthesizer( 3081): synthesizeWithoutLoadingVoice() failed
+12-26 01:08:03.942 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:08:47.688 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{53f2fa3 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t53} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:08:51.125 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:09:19.827 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{d21ba5e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t54} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:09:23.473 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:09:42.415 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:09:46.217 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:10:51.324 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:10:52.983 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{32de220 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t56} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:10:56.392 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:11:13.281 E/Transition(  524): Trying to add a ready-group twice: Display{#0 state=ON size=1080x2400 ROTATION_0}
+12-26 01:11:16.961 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:13:00.518 E/system_server(  524): updateValue is called with a value {0, 0, 0, 0}, which is lower than the previous value {17, 0, 75, 0}
+12-26 01:13:00.519 E/system_server(  524): updateValue is called with a value {0, 0, 0, 0}, which is lower than the previous value {13, 0, 23, 0}
+12-26 01:13:00.519 E/system_server(  524): updateValue is called with a value {0, 0, 0, 0}, which is lower than the previous value {49, 0, 34, 0}
+12-26 01:13:00.519 E/system_server(  524): updateValue is called with a value {0, 0, 0, 0}, which is lower than the previous value {292, 0, 238, 0}
+12-26 01:13:00.520 E/system_server(  524): updateValue is called with a value {0, 0, 0, 0}, which is lower than the previous value {33, 0, 24, 0}
+12-26 01:13:01.474 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{5da17fd u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t58} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:13:04.927 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:13:18.420 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:13:29.335 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{539aa9b u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t60} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:13:32.856 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:13:36.171 E/WifiStaIfaceAidlImpl(  524): installApfPacketFilter failed with service-specific exception: android.os.ServiceSpecificException:  (code 4)
+12-26 01:14:37.728 E/ocessService0:5( 7783): Not starting debugger since process cannot load the jdwp agent.
+12-26 01:14:46.808 E/ActivityTaskManager(  524): setVisibility=true while transition is not collecting or finishing ActivityRecord{2c3be65 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t61} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6042 com.android.server.wm.EnsureActivitiesVisibleHelper.setActivityVisibilityState:214 com.android.server.wm.EnsureActivitiesVisibleHelper.process:144 com.android.server.wm.TaskFragment.updateActivityVisibilities:1157 com.android.server.wm.Task.lambda$ensureActivitiesVisible$20:4878 com.android.server.wm.Task.$r8$lambda$glAS06h6u0gde7lZWW7SuxTbP1w:0 com.android.server.wm.Task$$ExternalSyntheticLambda16.accept:0 
+12-26 01:14:46.995 E/QueryController( 5195): Got null root node from accessibility - Retrying...
+12-26 01:14:50.580 E/TaskPersister(  524): File error accessing recents directory (directory doesn't exist?).
+12-26 01:14:55.468 E/ActivityManager(  524): Unable to freeze binder for 5195: -11
