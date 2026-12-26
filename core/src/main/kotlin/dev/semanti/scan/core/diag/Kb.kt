@@ -100,7 +100,10 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     }
 
     /** 손님이 적은 말에서 단서를 찾아요("비 오는 날 심해요" → 점화·배선 습기) */
-    fun heard(note: String): List<Say> { val t = Jargon.hear(note).lowercase(); return if (t.isBlank()) emptyList() else says.filter { s -> s.words.any { it in t } } }
+    fun heard(note: String): List<Say> {
+        val t = Jargon.hear(note).lowercase(); val sound = note.startsWith(SOUND)   // 앱이 쓴 소리 판정은 손님 말로 읽지 않아요("부딪는 소리"를 사고로 듣는 것처럼)
+        return if (t.isBlank()) emptyList() else says.filter { s -> (!sound || s.text.startsWith(SOUND)) && s.words.any { it in t } }
+    }
 
     /** 질문과 가까운 원인·부품 지식(이름 낱말이 질문에 들어 있는 것) */
     fun search(question: String, n: Int = 3, kind: EngineKind = EngineKind.UNKNOWN): List<Cause> {
@@ -149,6 +152,8 @@ class Kb private constructor(private val carCauses: Map<String, Cause>, val fami
     }
 
     companion object {
+        /** 소리 화면에서 넘어온 진단의 설명이 시작하는 말 */
+        const val SOUND = "소리 분석"
         /** 같은 고장인데 연료에 따라 따로 있는 묶음 */
         private val TWIN = mapOf("misfire" to "misfired", "raillow" to "raillowd")
         private val JOSA = Regex("(으로|이랑|부터|은|는|이|가|을|를|의|에|도|만|로|랑|과|와)$")

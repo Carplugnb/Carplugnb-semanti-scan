@@ -20,6 +20,8 @@ object GuidedCapture {
         data class Analyzing(val req: GuideRequest) : Phase
     }
     val phase = MutableStateFlow<Phase?>(null)
+    /** 상황마다 마지막 결과. 다른 화면에 다녀와도 다시 보여 줘요. 차를 바꾸면 비워요 */
+    val past = MutableStateFlow<Map<String, Map<String, Any?>>>(emptyMap())
     @Volatile private var latch: CountDownLatch? = null
     @Volatile private var started = false
     @Volatile private var halt = false
@@ -65,10 +67,11 @@ object GuidedCapture {
             // 스타터가 돌기 시작한 때는 회전수가 먼저, 회전수를 놓쳤으면 소리로 안 때
             if (req.situation == "start") out["startUp"] = StartAnalysis.analyze(track, coach.loudAt?.let { it - coach.from })
             else if (track.isNotEmpty()) out["rpm"] = mapOf("min" to track.minOf { it.v }.toInt(), "max" to track.maxOf { it.v }.toInt(), "avg" to track.map { it.v }.average().toInt())
-            if (req.sound) out["sound"] = take?.let { t -> runCatching { AppGraph.audio.analyzeCut(t, maxOf(from, to - 10_000_000_000L), to, poll.track.toList(), poll.rtts.toList(), poll.speed) }.getOrElse { mapOf("error" to (it.message ?: "분석하지 못했어요")) } } ?: mapOf("error" to (soundErr ?: "녹음하지 못했어요"))
+            if (req.sound) out["sound"] = take?.let { t -> runCatching { AppGraph.audio.analyzeCut(t, maxOf(from, to - 12_000_000_000L), to, poll, req.situation) }.getOrElse { mapOf("error" to (it.message ?: "분석하지 못했어요")) } } ?: mapOf("error" to (soundErr ?: "녹음하지 못했어요"))
             tape?.let { v -> runCatching { v.stop(from, to, track.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), poll.speed) }.fold({ out["vibration"] = it }, { out["vibrationError"] = it.message }) }
             if (AppGraph.elm == null) out["note"] = "진단기가 연결 안 돼서 회전수 없이 소리·진동만 분석했어요. 연결하고 다시 하면 엔진 차수까지 맞춰 볼 수 있어요"
             FieldLog.event("안내 녹음", "끝: ${req.situation} ${"%.1f".format((to - from) / 1e9)}초 회전수 ${track.size}개")
+            past.value += req.situation to out
             return out
         } finally {
             phase.value = null; latch = null; ses.close(last)
@@ -81,6 +84,8 @@ internal class RpmPoll(elm: dev.semanti.scan.core.elm.ElmConnection?) {
     /** (System.nanoTime, 회전수) */
     val track: MutableList<Pair<Long, Double>> = java.util.Collections.synchronizedList(mutableListOf())
     val rtts: MutableList<Double> = java.util.Collections.synchronizedList(mutableListOf())
+    /** (System.nanoTime, 차속). 달리며 녹음할 때 바퀴 박자와 맞춰 봐요 */
+    val speeds: MutableList<Pair<Long, Double>> = java.util.Collections.synchronizedList(mutableListOf())
     @Volatile var speed: Double? = null; private set
     private val last = java.util.concurrent.atomic.AtomicReference<Double?>(null); private val on = java.util.concurrent.atomic.AtomicBoolean(true)
     private val job = elm?.let { e -> kotlin.concurrent.thread(name = "nvh-rpm") {
@@ -88,7 +93,7 @@ internal class RpmPoll(elm: dev.semanti.scan.core.elm.ElmConnection?) {
         while (on.get()) {
             val t0 = System.nanoTime(); val v = runCatching { dev.semanti.scan.core.obd.ObdService.engineOnly(o.readPids(defs)) }.getOrNull(); val t1 = System.nanoTime()
             v?.firstOrNull { it.def.key == "rpm" }?.let { track += ((t0 + t1) / 2) to it.value; rtts += (t1 - t0) / 1e6; last.set(it.value) }
-            v?.firstOrNull { it.def.key == "speed" }?.let { speed = it.value }
+            v?.firstOrNull { it.def.key == "speed" }?.let { speed = it.value; speeds += ((t0 + t1) / 2) to it.value }
             if (v.isNullOrEmpty()) Thread.sleep(100)
         }
     } }

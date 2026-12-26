@@ -28,10 +28,12 @@ object GuidePresets {
             ), listOf(GuideCue(1.5, "지금 시동을 거세요"), GuideCue(4.5, "그대로 두세요 · 액셀 밟지 마세요")), 9.0)
             "idle" -> Quad("공회전 소리·떨림 녹음", listOf(
                 "시동이 걸린 상태로 기어는 P(수동은 중립), 에어컨·히터는 꺼 주세요",
-                "떨림은 시트나 대시보드 위에 평평하게, 소리는 증상이 나는 쪽 가까이 두세요",
-            ), listOf(GuideCue(0.5, "그대로 두세요")), 6.0)
+                "소리를 찾을 때: 보닛을 열고 소리 나는 쪽 가까이 두세요. 도는 부품과 뜨거운 곳에서 30cm 넘게 떨어뜨려요",
+                "떨림을 찾을 때: 시트나 센터 콘솔 위에 평평하게 두세요",
+            ), listOf(GuideCue(0.5, "그대로 두세요")), 10.0)
             "rev" -> Quad("회전수 올릴 때 녹음", listOf(
                 "P(중립)에서 시동이 걸린 상태로 시작해요",
+                "기기는 그 소리가 잘 들리는 곳에 두세요. 엔진룸에 둘 때는 도는 부품과 뜨거운 곳에서 30cm 넘게 떨어뜨려요",
                 "말하는 대로 액셀을 천천히 밟아 약 2,500rpm 까지 올렸다가, 발을 떼라고 하면 떼 주세요",
             ), listOf(GuideCue(1.0, "천천히 밟으세요 (2,500rpm 까지)"), GuideCue(5.0, "놓으세요")), 9.0)
             "drive" -> Quad("주행 중 녹음 (동승자 필요)", listOf(
@@ -48,9 +50,11 @@ object GuidePresets {
             ), listOf(GuideCue(1.0, "핸들을 천천히 끝까지 돌리세요"), GuideCue(4.5, "반대로 돌리세요")), 9.0)
             else -> Quad("소리·떨림 녹음", listOf("증상이 나는 상황을 만든 뒤 '녹음 시작'을 누르세요"), emptyList(), 6.0)
         }
-        return GuideRequest(s, title, steps + extra.map { it.trim() }.filter { it.isNotBlank() }.take(4),
+        // 소리만 찾을 때는 떨림 이야기를 빼요
+        val earOnly = vibration == false; val say = if (earOnly) steps.filter { !it.startsWith("떨림을 찾을 때") }.map { it.removePrefix("소리를 찾을 때: ") } else steps
+        return GuideRequest(s, if (earOnly) title.replace("소리·떨림", "소리") else title, say + extra.map { it.trim() }.filter { it.isNotBlank() }.take(4),
             (cues ?: defCues).filter { it.text.isNotBlank() && it.atS >= 0 }.sortedBy { it.atS }.take(6),
-            (seconds ?: sec).coerceIn(2.0, 10.0), sound, vibration ?: (s in setOf("start", "idle", "drive", "brake")), s in setOf("drive", "brake"),
+            (seconds ?: sec).coerceIn(4.0, 12.0), sound, vibration ?: (s in setOf("start", "idle", "drive", "brake")), s in setOf("drive", "brake"),
             when (s) { "steering" -> "곧 녹음해요. 핸들을 끝까지 천천히 돌렸다가 반대로 돌려 주세요"; "brake" -> "곧 녹음해요. 1초 뒤부터 서서히 제동해 주세요"; "drive" -> "곧 녹음해요. 증상이 나는 속도로 그대로 달려 주세요"
                 "rev" -> "곧 녹음해요. 가속 페달을 천천히 밟아 2,500rpm 까지 올렸다가 놓아 주세요"; else -> cues?.firstOrNull()?.text?.let { "곧 녹음해요. $it" } ?: "곧 녹음해요. 그대로 두세요" })
     }

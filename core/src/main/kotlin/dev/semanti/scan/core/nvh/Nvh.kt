@@ -116,10 +116,20 @@ data class MicInfo(val id: Int, val name: String, val location: String, val x: D
 data class OrderMatch(val label: String, val order: Double, val expectedHz: Double)
 
 /**
- * NVH 분석: 차수(order) 매칭 + 방향 추정.
+ * NVH 분석: 차수(order) 매칭 + 방향 추정 + 무슨 소리인지([SoundVerdict]).
  * 엔진 1차 = rpm/60 Hz, 점화 차수 = 실린더/2 (4행정), 바퀴 1차 = 차속 / 타이어 둘레.
  */
 object NvhAnalyzer {
+    /**
+     * 이 주파수가 엔진이나 바퀴의 몇 차인지. 엔진 소리에는 0.5차마다 배음이 줄줄이 있어서, 이름은 몇 차인지만 말하고 고장 부품을 짚지 않아요.
+     * 8차 위는 촘촘해서 우연히도 맞으니 이름을 붙이지 않아요. @param slackHz 주파수를 잰 정밀도
+     */
+    fun label(hz: Double, rpm: Double?, speedKmh: Double?, cylinders: Int, tireCircM: Double, slackHz: Double = 0.0): String? {
+        if (speedKmh != null && speedKmh > 5) { val w = speedKmh / 3.6 / tireCircM; val n = Math.round(hz / w).toInt(); if (n in 1..2 && abs(hz - n * w) <= maxOf(slackHz, hz * 0.04)) return if (n == 1) "바퀴 1차 (타이어·휠 편심)" else "바퀴 2차" }
+        if (rpm == null || rpm <= 300) return null
+        val f1 = rpm / 60; val o = Math.round(hz / f1 * 2) / 2.0; if (o !in 0.5..8.0 || abs(hz - o * f1) > maxOf(slackHz, hz * 0.02).coerceAtMost(f1 * 0.15)) return null
+        return when (o) { 0.5 -> "엔진 0.5차 (캠·실화 주기)"; 1.0 -> "엔진 1차 (크랭크·불균형)"; cylinders / 2.0 -> "엔진 점화 ${o}차"; cylinders.toDouble() -> "엔진 ${o}차 (점화의 2배)"; else -> "엔진 ${o}차" }
+    }
     fun orders(rpm: Double?, speedKmh: Double?, cylinders: Int, tireCircM: Double): List<OrderMatch> = buildList {
         if (rpm != null && rpm > 300) {
             val f1 = rpm / 60.0
@@ -127,7 +137,6 @@ object NvhAnalyzer {
             add(OrderMatch("엔진 1차 (크랭크·불균형)", 1.0, f1))
             add(OrderMatch("엔진 점화 ${cylinders / 2.0}차", cylinders / 2.0, f1 * cylinders / 2.0))
             add(OrderMatch("엔진 ${cylinders}차", cylinders.toDouble(), f1 * cylinders))
-            add(OrderMatch("발전기·벨트 (약 2.5~3배)", 2.75, f1 * 2.75))
         }
         if (speedKmh != null && speedKmh > 5) {
             val w1 = speedKmh / 3.6 / tireCircM
@@ -143,9 +152,11 @@ object NvhAnalyzer {
         rpmTrack: List<OrderTracking.Sample> = emptyList(),   // 녹음 중에 읽은 회전수(녹음 시작 = 0ms)
         rttMs: List<Double> = emptyList(),                    // 그때 어댑터 왕복 시간
         manualOffsetMs: Double = 0.0,                         // 설정에서 직접 더하는 보정
+        situation: String = "idle", speedTrack: List<OrderTracking.Sample> = emptyList(), engine: Boolean = true, diesel: Boolean = false,
     ): Map<String, Any?> {
         require(channels.isNotEmpty())
-        val mono = FloatArray(channels[0].size) { i -> channels.map { it.getOrElse(i) { 0f } }.average().toFloat() }
+        // 두 마이크를 섞으면 서로 지워지는 음이 생겨서, 하나로만 분석하고 방향을 볼 때만 둘을 견줘요
+        val mono = channels[0]
         // ── 시간 맞추기 ──
         var timing: Map<String, Any?>? = null
         var aligned = rpmTrack
@@ -170,7 +181,7 @@ object NvhAnalyzer {
         val rpmMean = aligned.takeIf { it.isNotEmpty() }?.map { it.v }?.average() ?: rpm
         val orderSpec = aligned.takeIf { it.size >= 2 }?.let { a -> OrderTracking.orderSpectrum(mono, sampleRate, { t -> OrderTracking.interp(a, t) }) }
         val orderPeaks = orderSpec?.let { OrderTracking.orderPeaks(it) }?.map { p ->
-            val near = listOf(1.0 to "엔진 1차(크랭크 회전)", cylinders / 2.0 to "점화 차수", cylinders.toDouble() to "점화 2배", 0.5 to "캠축(0.5차)", 1.5 to "1.5차")
+            val near = listOf(cylinders / 2.0 to "점화 차수", 1.0 to "엔진 1차(크랭크 회전)", cylinders.toDouble() to "점화 2배", 0.5 to "캠축(0.5차)")
                 .firstOrNull { abs(p.order - it.first) < 0.08 }?.second
             mapOf("order" to p.order, "db" to p.db, "prominenceDb" to p.prominence, "match" to near)
         }
@@ -178,12 +189,13 @@ object NvhAnalyzer {
         val peaks = Dsp.peaks(spec, sampleRate, nfft)
         val ords = orders(rpmMean, speedKmh, cylinders, tireCircM)
         val peakList = peaks.map { p ->
-            val m = ords.filter { abs(p.hz - it.expectedHz) / it.expectedHz < 0.04 }.minByOrNull { abs(p.hz - it.expectedHz) }
-                ?: ords.flatMap { o -> (2..4).map { h -> o to h } }.firstOrNull { (o, h) -> abs(p.hz - o.expectedHz * h) / (o.expectedHz * h) < 0.03 }?.let { (o, h) -> OrderMatch("${o.label} ×$h 배음", o.order * h, o.expectedHz * h) }
-            mapOf("hz" to round1(p.hz), "db" to round1(p.db), "prominenceDb" to round1(p.prominence), "match" to m?.label,
+            mapOf("hz" to round1(p.hz), "db" to round1(p.db), "prominenceDb" to round1(p.prominence), "match" to label(p.hz, rpmMean, speedKmh, cylinders, tireCircM, sampleRate.toDouble() / nfft / 3),
                 "band" to band(p.hz))
         }
-        val direction = if (channels.size >= 2) {
+        val heard = mono.any { abs(it) > 1e-6f }
+        val verdict = if (!heard || mono.size < sampleRate) null else SoundVerdict.judge(mono, sampleRate, situation, cylinders, aligned.takeIf { it.size >= 2 }?.let { a -> { t: Double -> OrderTracking.interp(a, t) } },
+            speedTrack.takeIf { it.size >= 2 }?.let { s -> { t: Double -> OrderTracking.interp(s, t) } }, tireCircM, engine, diesel)
+        val direction = if (channels.size >= 2 && mics.size >= 2) {
             val tau = Dsp.tdoa(channels[0], channels[1], sampleRate)
             val spacing = mics.takeIf { it.size >= 2 && it[0].x != null && it[1].x != null }?.let {
                 val dx = it[0].x!! - it[1].x!!; val dy = (it[0].y ?: 0.0) - (it[1].y ?: 0.0); val dz = (it[0].z ?: 0.0) - (it[1].z ?: 0.0)
@@ -198,14 +210,14 @@ object NvhAnalyzer {
             "seconds" to round1(mono.size.toDouble() / sampleRate), "sampleRate" to sampleRate, "channels" to channels.size,
             "levelDbfs" to round1(Dsp.rmsDbfs(mono)), "levelNote" to "보정 안 된 상대값(dBFS)",
             "rpm" to rpmMean?.let { round1(it) }, "speedKmh" to speedKmh, "timing" to timing, "orderPeaks" to orderPeaks, "expectedOrders" to ords.map { mapOf("label" to it.label, "hz" to round1(it.expectedHz)) },
-            "peaks" to peakList, "direction" to direction,
-        ) + if (mono.any { abs(it) > 1e-6f }) emptyMap() else mapOf("muted" to true, "note" to MUTED)
+            "peaks" to peakList, "direction" to direction, "verdict" to verdict?.toMap(),
+        ) + if (heard) emptyMap() else mapOf("muted" to true, "note" to MUTED)
     }
     /** 마이크 접근이 꺼져 있거나 다른 앱이 쓰는 중이면 안드로이드가 0 만 줘요. 조용한 것과 달라요 */
     const val MUTED = "마이크에서 소리가 하나도 안 들어왔어요. 휴대폰 설정에서 마이크 접근이 꺼져 있거나 다른 앱이 마이크를 쓰고 있는지 봐 주세요"
 
     private fun band(hz: Double) = when {
-        hz < 20 -> "초저역(진동에 가까움)"; hz < 200 -> "저역 웅웅·부밍"; hz < 1000 -> "중역 그르렁·덜덜"; hz < 4000 -> "고역 끽·휘잉(벨트·베어링)"; else -> "초고역 찍찍·쉭"
+        hz < 20 -> "아주 낮은 떨림"; hz < 200 -> "낮은 웅웅"; hz < 1000 -> "중간 그르렁"; hz < 4000 -> "높은 끽·휘잉"; else -> "아주 높은 찍·쉭"
     }
     private fun round1(v: Double) = Math.round(v * 10) / 10.0
     private fun round3(v: Double) = Math.round(v * 1000) / 1000.0

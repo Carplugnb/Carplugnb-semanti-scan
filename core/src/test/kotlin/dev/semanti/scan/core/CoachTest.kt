@@ -122,7 +122,7 @@ object CoachTest {
             ok("회전수 올리기 녹음: 늦게 밟아도 올라가는 동안만 녹음", k == listOf("idle", "rev", "hold", "release") && c.missed == null && c.to - c.from in 4_000..8_000, "$k ${c.from}~${c.to}") }
         cap("rev", rpm = { t, at -> val s = at["start"]; if (s == null || t < s + 3_000) 0.0 else at["rev"]?.let { (800 + (t - it) * 0.6).coerceAtMost(2500.0) }?.takeIf { at["release"] == null } ?: 800.0 }).let { (c, k, _) -> ok("시동이 꺼져 있으면 먼저 걸어 달라고 함", k.take(3).contains("start") && c.missed == null, "$k") }
         cap("rev", rpm = { _, _ -> null }).let { (c, k, _) -> ok("회전수가 안 오는 차는 말로 하나씩", "brief" in k && c.done && c.to - c.from in 8_900..9_200, "$k ${c.from}~${c.to}") }
-        cap("idle", rpm = { t, at -> if (at["start"] != null && t > at.getValue("start") + 5_000) 780.0 else 0.0 }).let { (c, k, _) -> ok("공회전 녹음: 꺼져 있으면 걸고 나서 녹음", k.first() == "start" && k.takeLast(2) == listOf("still", "hold") && c.to - c.from in 5_900..6_200 && c.missed == null, "$k ${c.from}~${c.to}") }
+        cap("idle", rpm = { t, at -> if (at["start"] != null && t > at.getValue("start") + 5_000) 780.0 else 0.0 }).let { (c, k, _) -> ok("공회전 녹음: 꺼져 있으면 걸고 나서 녹음", k.first() == "start" && k.takeLast(2) == listOf("still", "hold") && c.to - c.from in 9_900..10_200 && c.missed == null, "$k ${c.from}~${c.to}") }
         cap("steering", rpm = { _, _ -> 780.0 }).let { (c, k, _) -> ok("핸들 녹음: 할 일을 먼저 말하고 녹음", k == listOf("brief", "cue-1", "cue0", "cue1") && c.from in 3_400..3_700 && c.to - c.from in 8_900..9_200, "$k ${c.from}~${c.to}") }
 
         println("== 센서를 읽기 전에 시동 걸리기를 기다림")

@@ -143,9 +143,9 @@ object AppGraph {
         override fun saveDtcNote(code: String, text: String, source: String): Boolean = DtcNotes.save(code, text, source)
         override val communityEnabled get() = COMMUNITY_OPEN
         override val displacementL: Double? get() = settings.displacementL.toDoubleOrNull()
-        override fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? {
+        override fun nvhCapture(seconds: Double, withRpm: Boolean, situation: String): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 녹음할 수 있어요(분할 화면 OK)")
-            return audio.captureAndAnalyze(seconds, withRpm)
+            return audio.captureAndAnalyze(seconds, withRpm, situation).thin()
         }
         override fun vibrationCapture(seconds: Double): Map<String, Any?>? {
             if (vibration.info()["available"] != true) return null
@@ -153,8 +153,10 @@ object AppGraph {
         }
         override fun guidedCapture(req: dev.semanti.scan.core.nvh.GuideRequest): Map<String, Any?>? {
             if (foreground <= 0) throw IllegalStateException("앱을 화면에 띄워 둔 상태에서만 안내 녹음을 할 수 있어요")
-            return LongTask.run("capture ${req.situation}") { GuidedCapture.run(req) }
+            return LongTask.run("capture ${req.situation}") { GuidedCapture.run(req).let { r -> r["sound"].obj().takeIf { it.isNotEmpty() }?.let { s -> r + ("sound" to s.thin()) } ?: r } }
         }
+        /** 화면에 그림으로 그리는 한 사이클 모양은 AI 에게는 숫자 더미라 빼요 */
+        private fun Map<String, Any?>.thin(): Map<String, Any?> = this["verdict"].obj().takeIf { it.isNotEmpty() }?.let { v -> this + ("verdict" to v + ("rhythm" to v["rhythm"].obj().minus("wave"))) } ?: this
         override fun batteryTest(): Map<String, Any?>? = if (TeslaRunner.active) null else BatteryRunner.forAi()
         override fun soundCompare(baseLabel: String?): Map<String, Any?>? {
             val base = soundProfiles.value.let { l -> if (baseLabel.isNullOrBlank()) l.maxByOrNull { it.at } else l.firstOrNull { it.label == baseLabel } } ?: return null
@@ -724,7 +726,7 @@ object AppGraph {
         ensureSignalSet(r)
     }
     /** 앞 차에 딸린 값(차종 이름·배기량·기통 수·연료·타이어 둘레)을 비워요. 남겨 두면 다음 차의 공기량과 소리를 앞 차의 배기량·기통 수로 계산해요 */
-    private fun freshCar() { settings.vehicleModel = ""; settings.displacementL = ""; settings.cylinders = "4"; settings.tireCircM = "2.0"; settings.fuel = ""; dev.semanti.scan.core.obd.EngineKind.current = dev.semanti.scan.core.obd.EngineKind.UNKNOWN }
+    private fun freshCar() { audio.forget(); GuidedCapture.past.value = emptyMap(); settings.vehicleModel = ""; settings.displacementL = ""; settings.cylinders = "4"; settings.tireCircM = "2.0"; settings.fuel = ""; dev.semanti.scan.core.obd.EngineKind.current = dev.semanti.scan.core.obd.EngineKind.UNKNOWN }
     /** 정비 기록의 '수리 전'으로 붙일 검색: 이 차에서 가장 최근에 한 것. 다른 차의 검색을 붙이지 않아요 */
     fun beforeScan(): String? = (conn.value.vin ?: currentVehicle.value?.vin?.ifBlank { null })?.let { v -> history.list().firstOrNull { it.vin == v && !it.silent }?.id } ?: lastReport.value?.let { "scan_${it.startedAt}" }?.takeIf { history.load(it) != null }
     fun deleteVehicle(id: String) { UsualBook.forget(id, vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()); val vin = vehicles.value.firstOrNull { it.id == id }?.vin.orEmpty()

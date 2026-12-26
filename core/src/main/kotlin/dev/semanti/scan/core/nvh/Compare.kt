@@ -16,16 +16,20 @@ data class SoundProfile(
     val label: String, val at: Long, val input: String, val sampleRate: Int,
     val levelDb: Double, val bandsHz: List<Double>, val bandsDb: List<Double>,
     val rpm: Double? = null, val speedKmh: Double? = null,
+    /** 한 사이클에 한 번 튀는 딱딱 소리의 크기(dBFS). 그런 소리가 없으면 null · 끼익 같은 높은 소리의 크기 */
+    val tickDb: Double? = null, val highDb: Double? = null,
+    /** 녹음한 차(차량 기록의 아이디). 차를 안 고르고 녹음했으면 비어 있어요 */
+    val car: String = "",
 ) {
     fun toMap(): Map<String, Any?> = mapOf("label" to label, "at" to at, "input" to input, "sampleRate" to sampleRate, "levelDb" to levelDb,
-        "bandsHz" to bandsHz, "bandsDb" to bandsDb, "rpm" to rpm, "speedKmh" to speedKmh)
+        "bandsHz" to bandsHz, "bandsDb" to bandsDb, "rpm" to rpm, "speedKmh" to speedKmh, "tickDb" to tickDb, "highDb" to highDb, "car" to car)
 
     companion object {
         @Suppress("UNCHECKED_CAST")
         fun fromMap(m: Map<String, Any?>) = SoundProfile(m["label"] as? String ?: "", (m["at"] as? Number)?.toLong() ?: 0, m["input"] as? String ?: "",
             (m["sampleRate"] as? Number)?.toInt() ?: 48000, (m["levelDb"] as? Number)?.toDouble() ?: 0.0,
             (m["bandsHz"] as? List<Number>).orEmpty().map { it.toDouble() }, (m["bandsDb"] as? List<Number>).orEmpty().map { it.toDouble() },
-            (m["rpm"] as? Number)?.toDouble(), (m["speedKmh"] as? Number)?.toDouble())
+            (m["rpm"] as? Number)?.toDouble(), (m["speedKmh"] as? Number)?.toDouble(), (m["tickDb"] as? Number)?.toDouble(), (m["highDb"] as? Number)?.toDouble(), m["car"] as? String ?: "")
     }
 }
 
@@ -33,7 +37,7 @@ object SoundCompare {
     /** 1/3 옥타브 띠 중심(20 Hz ~ 16 kHz) */
     val CENTERS = (-17..12).map { 1000.0 * 2.0.pow(it / 3.0) }
 
-    fun profile(x: FloatArray, sampleRate: Int, label: String, input: String, rpm: Double? = null, speedKmh: Double? = null, nfft: Int = 8192): SoundProfile {
+    fun profile(x: FloatArray, sampleRate: Int, label: String, input: String, rpm: Double? = null, speedKmh: Double? = null, nfft: Int = 8192, cylinders: Int = 4, car: String = "", rpmAt: ((Double) -> Double?)? = null): SoundProfile {
         val spec = Dsp.spectrum(x, nfft)
         val bin = sampleRate.toDouble() / nfft
         val nyq = sampleRate / 2.0 * 0.9
@@ -44,7 +48,14 @@ object SoundCompare {
             10 * log10(p + 1e-20)
         }
         val total = 10 * log10(bands.sumOf { 10.0.pow(it / 10) } + 1e-20)
-        return SoundProfile(label, System.currentTimeMillis(), input, sampleRate, round1(Dsp.rmsDbfs(x)), centers.map { round1(it) }, bands.map { round1(it - total) }, rpm, speedKmh)
+        return SoundProfile(label, System.currentTimeMillis(), input, sampleRate, round1(Dsp.rmsDbfs(x)), centers.map { round1(it) }, bands.map { round1(it - total) }, rpm, speedKmh,
+            tickDb = tick(x, sampleRate, cylinders, rpmAt), highDb = round1(Dsp.rmsDbfs(x) + 10 * log10(bands.indices.filter { centers[it] in 1_200.0..11_000.0 }.sumOf { 10.0.pow((bands[it] - total) / 10) } + 1e-12)), car = car)
+    }
+
+    /** 딱딱 소리만의 크기: 그 대역의 평균 크기에 한 사이클로 겹쳤을 때 솟는 높이를 곱해요 */
+    private fun tick(x: FloatArray, sr: Int, cylinders: Int, rpmAt: ((Double) -> Double?)?): Double? {
+        val env = SoundScan.envelope(x, sr); val r = SoundScan.rhythm(env, cylinders, rpmAt = rpmAt)?.takeIf { it.score >= 6 && it.spike.high >= 1.5 && it.spike.next < it.spike.high * 0.6 } ?: return null
+        return round1(20 * log10(r.spike.high * (env.bands[3]?.average() ?: return null) + 1e-12))
     }
 
     /**
@@ -58,6 +69,7 @@ object SoundCompare {
         val up = diffs.filter { it.second >= 6 }.sortedByDescending { it.second }
         val down = diffs.filter { it.second <= -6 }.sortedBy { it.second }
         val warnings = buildList {
+            if (base.car.isNotEmpty() && now.car.isNotEmpty() && base.car != now.car) add("다른 차의 기준이에요. 이 차가 멀쩡할 때 녹음한 것과 견줘야 뜻이 있어요")
             if (base.input != now.input) add("다른 마이크로 녹음했어요 — 같은 마이크일 때만 정확해요")
             if (base.rpm != null && now.rpm != null && abs(base.rpm - now.rpm) > maxOf(150.0, base.rpm * 0.1)) add("회전수가 달라요(기준 ${base.rpm.roundToInt()} / 지금 ${now.rpm.roundToInt()} rpm) — 비슷한 회전수에서 다시 재면 더 정확해요")
             if (base.speedKmh != null && now.speedKmh != null && abs(base.speedKmh - now.speedKmh) > 10) add("차속이 달라요 — 하체 소리는 같은 속도에서 비교하세요")
@@ -73,20 +85,22 @@ object SoundCompare {
 
     /** 같은 마이크로 두 지점: 크기(dBFS)를 직접 비교해서 어디가 소리 나는 곳에 가까운지 */
     fun spots(a: SoundProfile, b: SoundProfile): Map<String, Any?> {
-        val d = round1(b.levelDb - a.levelDb)
+        // 엔진 전체 소리보다, 찾는 소리(딱딱 · 끼익)가 어디서 더 큰지를 먼저 봐요
+        val tick = a.tickDb != null || b.tickDb != null; fun level(p: SoundProfile) = if (tick) p.tickDb ?: ((if (p === a) b.tickDb else a.tickDb)!! - 6) else p.levelDb
+        val d = round1(level(b) - level(a))
         val focus = a.bandsHz.indices.filter { it < b.bandsDb.size }.maxByOrNull { abs((b.bandsDb[it] + b.levelDb) - (a.bandsDb[it] + a.levelDb)) }
         return mapOf("a" to a.label, "b" to b.label, "levelDeltaDb" to d,
             "closer" to when { d > 3 -> b.label; d < -3 -> a.label; else -> "비슷함" },
-            "biggestBandHz" to focus?.let { a.bandsHz[it] },
+            "biggestBandHz" to focus?.let { a.bandsHz[it] }, "what" to if (tick) "딱딱 소리" else "소리", "highDeltaDb" to if (a.highDb != null && b.highDb != null) round1(b.highDb - a.highDb) else null,
             "note" to if (a.input != b.input) "다른 마이크라 크기 비교는 믿기 어려워요" else "같은 마이크로 3 dB 넘게 차이 나면 큰 쪽이 소리 나는 곳에 더 가까워요")
     }
 
     fun bandName(hz: Double) = when {
-        hz < 60 -> "저음 울림(${hz.roundToInt()}Hz · 바퀴·구동축·엔진 1차)"
-        hz < 250 -> "웅웅(${hz.roundToInt()}Hz · 엔진 점화·배기·마운트)"
-        hz < 1000 -> "덜덜·윙(${hz.roundToInt()}Hz · 베어링·기어·벨트)"
-        hz < 4000 -> "끼익·윙(${hz.roundToInt()}Hz · 벨트·브레이크·풀리)"
-        else -> "쉬익·찌익(${hz.roundToInt()}Hz · 바람·누기·브레이크 마찰)"
+        hz < 60 -> "저음 울림(${hz.roundToInt()}Hz)"
+        hz < 250 -> "웅웅(${hz.roundToInt()}Hz)"
+        hz < 1000 -> "덜덜·윙(${hz.roundToInt()}Hz)"
+        hz < 4000 -> "끼익·윙(${hz.roundToInt()}Hz)"
+        else -> "쉬익·찌익(${hz.roundToInt()}Hz)"
     }
     private fun round1(v: Double) = Math.round(v * 10) / 10.0
 }
@@ -119,13 +133,12 @@ object Vibration {
         var nfft = 256; while (nfft * 2 <= n && nfft < 4096) nfft *= 2
         val spec = Dsp.spectrum(mag, nfft)
         val peaks = Dsp.peaks(spec, fs, nfft, count = 6, minHz = 3.0, maxHz = fs / 2.0 * 0.9)
-        val orders = NvhAnalyzer.orders(rpm, speedKmh, cylinders, tireCircM)
         val rmsG = kotlin.math.sqrt(mag.fold(0.0) { acc, v -> acc + v * v } / mag.size) / 9.80665
         return mapOf(
             "sensorRateHz" to fs, "maxHz" to fs / 2, "seconds" to Math.round(durS * 10) / 10.0, "rmsG" to Math.round(rmsG * 10000) / 10000.0,
             "rpm" to rpm?.roundToInt(), "speedKmh" to speedKmh?.roundToInt(),
             "peaks" to peaks.map { p -> mapOf("hz" to Math.round(p.hz * 10) / 10.0, "prominenceDb" to Math.round(p.prominence * 10) / 10.0,
-                "match" to orders.firstOrNull { o -> abs(o.expectedHz - p.hz) <= maxOf(0.8, o.expectedHz * 0.05) }?.label) },
+                "match" to NvhAnalyzer.label(p.hz, rpm, speedKmh, cylinders, tireCircM, 0.8)) },
             "note" to "센서가 초당 ${fs}번 재서 ${fs / 2}Hz 까지만 봐요. 엔진·바퀴 떨림(대략 5~200Hz) 확인용이에요. 기기를 단단히 붙여 두세요(손에 들면 손 떨림이 섞여요).")
     }
 }

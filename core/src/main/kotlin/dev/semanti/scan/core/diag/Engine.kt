@@ -233,7 +233,7 @@ object Ranker {
         val follow = Cluster.followNote(p, s.problems)
         if (follow != null) prior["follow"] = prior.values.sum() * 0.8
         // 이 문제의 후보와 상관있는 근거만 남겨요
-        val ev = (heard.map { Ev("손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + Usual.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
+        val ev = (heard.map { Ev(if (it.text.startsWith(Kb.SOUND)) it.text else "손님 말: ${it.text}", it.effects) } + listOfNotNull(Replaced.evidence(s.facts.note, prior.keys, kb)) + Rules.of(s.facts, p) + Trip.evidence(s.facts, p) + Usual.evidence(s.facts, p) + extra(p, s, cyls) + Learned.evidence(s.facts.past, p, prior)).filter { e -> prior.keys.any { abs(weightOf(e.w, it)) >= 0.15 } }
         val answered = s.answers.filter { it.problemId == p.id }.mapNotNull { a -> kb.test(a.testId)?.let { t -> t.outcomes.firstOrNull { it.key == a.outcome }?.let { o -> Triple(t, o, a) } } }
 
         val score = LinkedHashMap<String, Double>(); val why = HashMap<String, MutableList<Reason>>(); val confirm = HashSet<String>(); val out = HashSet<String>()
@@ -260,8 +260,11 @@ object Ranker {
             val g = safe(k)   // 고전압과 에어백은 흔들거나 재 보라는 말 대신 안전한 순서부터
             Candidate(k, id, name, g?.how ?: c.how, c.why, c.part.replace("{t}", target).ifBlank { p.families.first().title }, c.kind, v, why.getValue(k).sortedByDescending { abs(it.weight) }, k in confirm && v >= 0.3, k in out && v < 0.07, rank == 0, g?.fix ?: c.fix, g?.after ?: c.after)
         }
-        return ProblemView(p, cands, ev, nextTests(s, p, score, answered.map { it.first.id }.toSet(), cyls, hasSym), answered.map { it.first to it.second }, answered.map { it.third.detail }, follow)
+        return ProblemView(p, cands, ev, nextTests(s, p, score, answered.map { it.first.id }.toSet() + listened(s.facts.note), cyls, hasSym), answered.map { it.first to it.second }, answered.map { it.third.detail }, follow)
     }
+    /** 소리 화면에서 녹음하고 온 진단이면, 같은 소리를 다시 녹음하라거나 어떤 소리냐고 또 묻지 않아요 */
+    private fun listened(note: String): Set<String> = if (!note.startsWith(Kb.SOUND)) emptySet() else
+        setOf("listen_engine", "listen_idle", "listen_start", "listen_drive", "listen_brake", "listen_turn", "noise_kind", "click") + (if ("회전수를 따라" in note || "회전수와 상관없" in note) setOf("listen_rev", "rev_noise") else emptySet())
     private fun hasSymOnly(p: Problem) = p.codes.isEmpty() && p.families.all { it.symptom && it.id !in setOf("s_idleshake", "s_startshake", "s_lowpower") }
 
     val SPARK_ONLY = setOf("ckplearn", "plug", "coil", "coilw", "plugoil", "purge", "evhose", "ccv", "ftps", "cap", "cat", "o2f", "o2r", "knocks", "knockreal")

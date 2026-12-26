@@ -19,6 +19,10 @@ class AudioCapture(private val ctx: Context) {
     }
     /** 사용자가 고른 입력(없으면 내장 마이크) */
     @Volatile var selected: Int? = null
+    /** 소음 제거를 거치지 않은 소리를 주는 기기인지. 아닌 기기에 그걸 달라고 하면 통화처럼 소음을 지워서, 고르게 나는 엔진 소리가 사라져요 */
+    private val raw by lazy { ctx.getSystemService(AudioManager::class.java).getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true" }
+    /** 방금 녹음에서 두 채널이 각각 기기 어느 쪽 마이크였는지. 모르면 비어 있고, 그러면 방향을 말하지 않아요 */
+    @Volatile private var sides: List<MicInfo> = emptyList()
 
     fun inputs(): List<Input> {
         val am = ctx.getSystemService(AudioManager::class.java)
@@ -48,8 +52,17 @@ class AudioCapture(private val ctx: Context) {
         }.getOrElse { emptyList() }
     }
 
-    @SuppressLint("MissingPermission")
-    fun record(seconds: Double, stereo: Boolean = true, sampleRate: Int = 48_000): List<FloatArray> = recordInner(seconds, stereo, sampleRate) { _, _ -> }
+    /** 두 채널의 마이크 자리(Android 9+, 채널마다 마이크 하나를 그대로 줄 때만) */
+    private fun sidesOf(rec: AudioRecord, ch: Int): List<MicInfo> {
+        if (Build.VERSION.SDK_INT < 28 || ch < 2) return emptyList()
+        return runCatching {
+            val on = rec.activeMicrophones
+            val two = (0..1).map { c -> on.single { m -> m.channelMapping.any { it.first == c && it.second == android.media.MicrophoneInfo.CHANNEL_MAPPING_DIRECT } } }
+            val p = two.map { it.position }; if (two[0].id == two[1].id || p.any { it == android.media.MicrophoneInfo.POSITION_UNKNOWN }) return emptyList()
+            val dx = p[0].x - p[1].x; val dy = p[0].y - p[1].y
+            two.mapIndexed { i, m -> val s = if (i == 0) 1 else -1; MicInfo(m.id, m.description, if (Math.abs(dy) >= Math.abs(dx)) (if (dy * s > 0) "기기 위쪽" else "기기 아래쪽") else if (dx * s > 0) "기기 오른쪽" else "기기 왼쪽", p[i].x.toDouble(), p[i].y.toDouble(), p[i].z.toDouble()) }
+        }.getOrElse { emptyList() }
+    }
 
     /** 고른 입력이 블루투스면 통화 연결(SCO)을 열고 16 kHz 모노로 받아요. 닫는 함수와 실제 표본률을 돌려줘요 */
     private fun routeFor(): Triple<AudioDeviceInfo?, Int, () -> Unit> {
@@ -124,15 +137,15 @@ class AudioCapture(private val ctx: Context) {
         val min = AudioRecord.getMinBufferSize(sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT)
         if (min <= 0) { if (stereo) return stream(false, sampleRate, device, onChunk); throw IllegalStateException("녹음을 시작할 수 없어요") }
         val bt = device != null && (device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || device.type == 26)
-        // UNPROCESSED: 소음 제거·자동 음량을 끈 원래 소리(지원 안 하면 VOICE_RECOGNITION)
-        val rec = (if (bt) null else runCatching { AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4) }
+        // UNPROCESSED: 소음 제거·자동 음량을 끈 원래 소리. 지원 안 하는 기기는 둘 다 약한 VOICE_RECOGNITION
+        val rec = (if (bt || !raw) null else runCatching { AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4) }
             .getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED })
             ?: AudioRecord(if (bt) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate, chMask, AudioFormat.ENCODING_PCM_FLOAT, min * 4)
         if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); if (stereo) return stream(false, sampleRate, device, onChunk); throw IllegalStateException("마이크를 열 수 없어요(권한 확인)") }
         device?.let { rec.preferredDevice = it }
-        val buf = FloatArray(4096)
+        val buf = FloatArray(4096); sides = emptyList(); var first = true
         rec.startRecording()
-        try { while (true) { val n = rec.read(buf, 0, buf.size, AudioRecord.READ_BLOCKING); if (n <= 0 || !onChunk(rec, buf, n, ch)) break } } finally { rec.stop(); rec.release() }
+        try { while (true) { val n = rec.read(buf, 0, buf.size, AudioRecord.READ_BLOCKING); if (first && n > 0) { first = false; sides = sidesOf(rec, ch) }; if (n <= 0 || !onChunk(rec, buf, n, ch)) break } } finally { rec.stop(); rec.release() }
         return ch
     }
 
@@ -146,35 +159,46 @@ class AudioCapture(private val ctx: Context) {
         return chans to startNs
     }
 
-    fun captureAndAnalyze(seconds: Double, withRpm: Boolean): Map<String, Any?> {
+    /** 바로 녹음해서 분석해요. 엔진이 여러 번 도는 동안 들어야 박자가 보여서 4초는 녹음해요 */
+    fun captureAndAnalyze(seconds: Double, withRpm: Boolean, situation: String = "idle"): Map<String, Any?> {
         val poll = dev.semanti.scan.RpmPoll(if (withRpm) AppGraph.elm else null)
         var sr = 48_000; var inputName = "내장 마이크"
         val (chans, startNs) = try {
-            if (selected == null) recordTimed(seconds.coerceIn(1.0, 10.0))
-            else { val t0 = System.nanoTime(); val (c, rate, nm) = recordSelected(seconds.coerceIn(1.0, 10.0)); sr = rate; inputName = nm; c to t0 }
+            if (selected == null) recordTimed(seconds.coerceIn(4.0, 12.0) + SKIP)
+            else { val t0 = System.nanoTime(); val (c, rate, nm) = recordSelected(seconds.coerceIn(4.0, 12.0) + SKIP); sr = rate; inputName = nm; c to t0 }
         } finally { poll.stop() }
-        return analyze(chans, sr, inputName, startNs, poll.track.toList(), poll.rtts.toList(), poll.speed)
+        // 마이크가 켜지는 순간의 툭 소리와 커지는 구간은 빼요
+        val cut = (SKIP * sr).toInt().coerceAtMost(chans[0].size / 4)
+        return analyze(chans.map { it.copyOfRange(cut, it.size) }, sr, inputName, startNs + cut * 1_000_000_000L / sr, poll, situation).also { last.value = it }
     }
 
     /** 안내 녹음에서 하라는 일을 한 구간만 잘라 분석해요 */
-    internal fun analyzeCut(t: Take, fromNs: Long, toNs: Long, track: List<Pair<Long, Double>>, rtts: List<Double>, speed: Double?): Map<String, Any?> {
+    internal fun analyzeCut(t: Take, fromNs: Long, toNs: Long, poll: dev.semanti.scan.RpmPoll, situation: String): Map<String, Any?> {
         val n = t.chans[0].size; val a = ((fromNs - t.startNs) * t.sampleRate / 1_000_000_000L).toInt().coerceIn(0, maxOf(0, n - t.sampleRate)); val b = ((toNs - t.startNs) * t.sampleRate / 1_000_000_000L).toInt().coerceIn(minOf(n, a + t.sampleRate), n)
         if (b - a < t.sampleRate / 2) throw IllegalStateException("녹음이 너무 짧아요")
-        return analyze(t.chans.map { it.copyOfRange(a, b) }, t.sampleRate, t.input, t.startNs + a * 1_000_000_000L / t.sampleRate, track.filter { it.first in fromNs - 500_000_000L..toNs + 500_000_000L }, rtts, speed)
+        return analyze(t.chans.map { it.copyOfRange(a, b) }, t.sampleRate, t.input, t.startNs + a * 1_000_000_000L / t.sampleRate, poll, situation, fromNs - 500_000_000L..toNs + 500_000_000L)
     }
 
-    private fun analyze(chans: List<FloatArray>, sr: Int, inputName: String, startNs: Long, track: List<Pair<Long, Double>>, rtts: List<Double>, speed: Double?): Map<String, Any?> {
-        val tr = track.map { dev.semanti.scan.core.nvh.OrderTracking.Sample((it.first - startNs) / 1e6, it.second) }.sortedBy { it.tMs }
+    private fun analyze(chans: List<FloatArray>, sr: Int, inputName: String, startNs: Long, poll: dev.semanti.scan.RpmPoll, situation: String, span: LongRange? = null): Map<String, Any?> {
+        fun line(l: List<Pair<Long, Double>>) = l.toList().filter { span == null || it.first in span }.map { dev.semanti.scan.core.nvh.OrderTracking.Sample((it.first - startNs) / 1e6, it.second) }.sortedBy { it.tMs }
+        val tr = line(poll.track); val speeds = line(poll.speeds); val speed = poll.speed
         val cyl = AppGraph.settings.cylinders.toIntOrNull() ?: 4
         val tire = AppGraph.settings.tireCircM.toDoubleOrNull() ?: 2.0
         val usable = if (chans.size == 2 && chans[0].contentEquals(chans[1])) listOf(chans[0]) else chans   // 가짜 스테레오(같은 소리 둘) 걸러내기
         lastRpmTrack = tr
-        lastRecording = usable.first() to sr; lastInput = inputName; lastRpm = tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(); lastSpeed = speed
-        return NvhAnalyzer.analyze(usable, sr, if (selected == null) micInfo() else emptyList(), tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), speed, cyl, tire, nfft = 16384,
-            rpmTrack = tr, rttMs = rtts, manualOffsetMs = AppGraph.settings.nvhOffsetMs.toDoubleOrNull() ?: 0.0) +
+        lastRecording = usable.first() to sr; lastInput = inputName; lastSituation = situation; lastRpm = tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(); lastSpeed = speed
+        val res = NvhAnalyzer.analyze(usable, sr, if (selected == null) sides else emptyList(), tr.takeIf { it.isNotEmpty() }?.map { it.v }?.average(), speed, cyl, tire, nfft = 16384,
+            rpmTrack = tr, rttMs = poll.rtts.toList(), manualOffsetMs = AppGraph.settings.nvhOffsetMs.toDoubleOrNull() ?: 0.0, situation = situation, speedTrack = speeds,
+            engine = dev.semanti.scan.core.obd.EngineKind.current != dev.semanti.scan.core.obd.EngineKind.EV, diesel = dev.semanti.scan.core.obd.EngineKind.current == dev.semanti.scan.core.obd.EngineKind.DIESEL)
+        dev.semanti.scan.FieldLog.event("소리 판정", "$situation ${"%.1f".format(usable[0].size.toDouble() / sr)}초 $sr Hz ${if (raw) "원음" else "보통"} $inputName ${cyl}기통 · " + dev.semanti.scan.core.nvh.SoundVerdict.brief(res))
+        return res +
             mapOf("inputs" to inputs().map { it.label }, "input" to inputName, "sampleRate" to sr) +
             (if (sr < 48_000) mapOf("bluetoothNote" to "블루투스 통화 마이크라 ${sr / 2 / 1000}kHz 까지만 들어요. 지연은 회전수 변화로 맞춰요") else emptyMap())
     }
+
+    /** 방금 녹음의 결과. 다른 화면에 다녀와도 다시 보여 줘요. 차를 바꾸면 비워요 */
+    val last = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Any?>?>(null)
+    fun forget() { last.value = null; lastRecording = null; lastRpm = null; lastRpmTrack = emptyList(); lastSpeed = null }
 
     // 방금 녹음(기준 저장·비교용)
     @Volatile var lastRecording: Pair<FloatArray, Int>? = null
@@ -183,7 +207,12 @@ class AudioCapture(private val ctx: Context) {
     /** 방금 녹음 동안 읽은 회전수(녹음 시작 기준 ms) — 시동 분석용 */
     @Volatile var lastRpmTrack: List<dev.semanti.scan.core.nvh.OrderTracking.Sample> = emptyList()
     @Volatile var lastSpeed: Double? = null
+    @Volatile private var lastSituation = "idle"
 
     fun lastProfile(label: String): dev.semanti.scan.core.nvh.SoundProfile? = lastRecording?.let { (x, sr) ->
-        dev.semanti.scan.core.nvh.SoundCompare.profile(x, sr, label, lastInput, lastRpm, lastSpeed) }
+        val t = lastRpmTrack.takeIf { it.size >= 2 }
+        dev.semanti.scan.core.nvh.SoundCompare.profile(x, sr, label, lastInput, lastRpm, lastSpeed, cylinders = AppGraph.settings.cylinders.toIntOrNull() ?: 4, car = AppGraph.settings.currentVehicle,
+            rpmAt = t?.let { l -> { ms: Double -> dev.semanti.scan.core.nvh.OrderTracking.interp(l, ms) } }) }
+
+    private companion object { const val SKIP = 0.3 }
 }

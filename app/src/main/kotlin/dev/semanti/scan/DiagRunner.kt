@@ -28,7 +28,6 @@ import dev.semanti.scan.core.tesla.TeslaAsk
 import dev.semanti.scan.core.json.Json
 import dev.semanti.scan.core.json.arr
 import dev.semanti.scan.core.json.obj
-import dev.semanti.scan.core.nvh.GuidePresets
 import dev.semanti.scan.core.obd.EngineGuess
 import dev.semanti.scan.core.obd.EngineKind
 import dev.semanti.scan.core.obd.Jargon
@@ -208,7 +207,7 @@ object DiagRunner {
         val r = runCatching {
             if (Measure.needsCapture(test)) {
                 if (androidx.core.content.ContextCompat.checkSelfPermission(AppGraph.app, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) Measure.Result(null, "마이크 권한이 필요해요. '다시 재기'를 누르고 허용해 주세요")
-                else Measure.capture(test, GuidedCapture.run(GuidePresets.build(test.special!!.substringAfter(':'))))
+                else Measure.capture(test, GuidedCapture.run(Measure.guide(test)))
             } else { ses = Guiding.open(title, "diag", stop = ::stopMeasure); Measure.run(AppGraph.link(), test, s.facts, { stop }, { g -> ses?.show(g) }, relink = { BatteryRunner.relink { stop } }) }
         }.getOrElse { Measure.Result(null, it.message ?: "재지 못했어요") }
         ses?.close(if (stop) null else if (r.outcome == null) "못 쟀어요. 화면을 봐 주세요" else "다 쟀어요. " + test.outcomes.firstOrNull { it.key == r.outcome }?.label.orEmpty())

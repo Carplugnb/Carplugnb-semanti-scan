@@ -50,6 +50,20 @@ class LookTest {
     private fun live(v: View, ms: Long) { val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); val cv = Canvas(b); repeat((ms / 16).toInt()) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); v.draw(cv); Thread.sleep(4) }; b.recycle() }
     private fun spin(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS); Thread.sleep(3) }; repeat(40) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }   // 마지막 40장은 움직임이 끝까지 가게
 
+    /** 만든 소리를 방금 녹음한 것처럼 넣어요: tick 밸브 · squeal 벨트 · even 고른 엔진 · none 엔진 소리가 아님 · 그 밖에는 48kHz 한 채널 wav 파일의 자리(회전수를 모르는 3기통으로) */
+    private fun heard(kind: String) {
+        val file = File(kind).takeIf { it.isFile }?.readBytes()?.let { b -> val s = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN); FloatArray(minOf((b.size - 44) / 2, 480_000)) { s.getShort(44 + it * 2) / 32768f } }
+        val sr = 48_000; val n = file?.size ?: (sr * 8); val r = java.util.Random(3); val f = 780 / 120.0; val x = FloatArray(n); var low = 0.0
+        for (i in 0 until n) { val t = i.toDouble() / sr; val cyc = t * f; low += 0.12 * (r.nextGaussian() - low); val hit = Math.exp(-((cyc * 4) % 1.0) / 4 / f / 0.012)
+            var v = if (kind == "none") 0.004 * r.nextGaussian() else 0.04 * (0.25 + hit) * low * 4 + 0.001 * r.nextGaussian()
+            if (kind == "tick") { val d = ((cyc + 0.3) % 1.0) / f; v += 0.09 * Math.exp(-d / 0.0016) * Math.sin(2 * Math.PI * 5_200 * d) }
+            if (kind == "squeal") v += 0.06 * (0.6 + 0.4 * Math.sin(2 * Math.PI * f * t)) * Math.sin(2 * Math.PI * 2_650 * t) + 0.03 * Math.sin(2 * Math.PI * 5_300 * t)
+            x[i] = v.toFloat() }
+        val track = List(50) { dev.semanti.scan.core.nvh.OrderTracking.Sample(it * 160.0, 780.0) }
+        val s = if (file != null) dev.semanti.scan.core.nvh.NvhAnalyzer.analyze(listOf(file), sr, cylinders = 3, nfft = 16384) else dev.semanti.scan.core.nvh.NvhAnalyzer.analyze(listOf(x), sr, rpm = 780.0, speedKmh = 0.0, nfft = 16384, rpmTrack = if (kind == "none") emptyList() else track, situation = "idle")
+        AppGraph.audio.last.value = s; GuidedCapture.past.value = mapOf("idle" to mapOf("situation" to "idle", "sound" to s), "start" to mapOf("situation" to "start", "sound" to s, "startUp" to mapOf("ok" to true, "crankRpm" to 231, "crankTimeS" to 0.8, "peakRpm" to 1310, "idleRpm" to 780, "idleSwingRpm" to 9, "notes" to listOf("회전수 흐름은 정상 범위예요."))))
+    }
+
     /** 화면의 한 곳을 눌렀다 떼기(창이 떠 있으면 그 창 안) */
     private fun touch(v: View, x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); val d = v.resources.displayMetrics.density
         listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).forEach { a -> android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), a, x * d, y * d, 0).let { v.dispatchTouchEvent(it); it.recycle() }; ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) } }
@@ -93,6 +107,7 @@ class LookTest {
             l.forEach { a -> val name = a[0]; val shot = a[2]; val b0 = a.getOrNull(4)?.let { dev.semanti.scan.core.vehicle.Brand.valueOf(it) }
                 if ("truck:" !in shot && "tesla:" !in shot) { AppGraph.conn.value = AppGraph.conn.value.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA); AppGraph.currentVehicle.value = AppGraph.currentVehicle.value?.copy(brand = b0 ?: dev.semanti.scan.core.vehicle.Brand.KIA, model = if (b0 == null) "" else "차종 이름") }   // "truck:화면" 은 데모 24V 상용차 그대로
                 if (shot.endsWith("#select")) { c.newIntent(Intent().putExtra("shot", "home")); spin(400) }   // 앞에서 고르던 창을 닫고 처음부터
+                if ("#heard-" in shot) heard(shot.substringAfter("#heard-"))
                 c.newIntent(Intent().putExtra("shot", shot)); val v = c.get().window.decorView
                 if (bars.first > 0) insets(v)
                 a.firstOrNull { it.startsWith("roll:") }?.split(":")?.let { q -> repeat(q[1].toInt()) { i -> val end = System.currentTimeMillis() + 60; while (System.currentTimeMillis() < end) Thread.sleep(5); repeat(q[2].toInt() / 16) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }; save(v, File(out, "%s-%02d.png".format(name, i))) } }   // 누르지 않고 화면을 연 순간부터 찍어요

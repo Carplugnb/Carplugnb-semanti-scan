@@ -334,9 +334,26 @@ object Measure {
         return when { span < 40 -> Result("none", d); sp > 0 -> Result("gap", "$d · 끊김 ${sp}번"); ts != null && ts < 8 -> Result(null, "$d — 페달 값은 매끄러워요. 그런데 이 차는 시동을 끈 상태에서 스로틀을 움직이지 않는 것 같아요. 시동을 건 채 센서데이터 화면에서 살짝 밟아 스로틀이 따라오는지 봐 주세요"); ts != null && ts < span * 0.35 -> Result("stuck", d); else -> Result("ok", d) }
     }
 
-    /** 안내 녹음 결과(guided capture) → 시험 결과 */
+    /** 녹음에서 들린 고장 소리. 이 시험의 결과에 있는 것만, 뚜렷한 것부터 */
+    private fun heard(t: DiagTest, r: Map<String, Any?>): List<Map<String, Any?>> =
+        r["sound"].obj()["verdict"].obj()["findings"].arr().map { it.obj() }.filter { f -> f["fine"] != true && t.outcomes.any { it.key == f["id"] } }.sortedByDescending { it["strength"] == "뚜렷함" }
+
+    /** 소리만으로 답하는 시험인지. 떨림은 재지 않아요 */
+    private fun earOnly(t: DiagTest) = t.outcomes.none { it.key == "half" || it.key == "swing" }
+    /** 이 시험을 할 때의 녹음 안내 */
+    fun guide(t: DiagTest) = dev.semanti.scan.core.nvh.GuidePresets.build(t.special!!.substringAfter(':'), vibration = if (earOnly(t)) false else null)
+
+    /** 안내 녹음 결과(guided capture) → 시험 결과. 소리를 찾는 시험은 소리로, 떨림을 찾는 시험은 떨림을 먼저 봐요 */
     fun capture(t: DiagTest, r: Map<String, Any?>): Result {
         if (r["cancelled"] == true) return Result(null, r["reason"]?.toString() ?: "취소했어요")
+        val ear = heard(t, r); fun said(f: Map<String, Any?>, more: String = "") = Result(f["id"].toString(), f["title"].toString() + (if (f["strength"] == "뚜렷함") "" else " · 뚜렷하지는 않아요") + more)
+        ear.firstOrNull { it["id"] == "chatter" }?.let { return said(it) }
+        // 소리로만 판정하기: 못 들었거나 엔진 박자를 못 찾은 녹음은 '소리가 없다'고 하지 않아요
+        fun byEar(): Result { val s = r["sound"].obj(); val v = s["verdict"].obj()
+            ear.firstOrNull()?.let { return said(it) }
+            if (s["error"] != null || s["muted"] == true || v.isEmpty()) return Result(null, s["error"]?.toString() ?: s["note"]?.toString() ?: "소리를 듣지 못했어요")
+            return v["notes"].arr().map { it.toString() }.firstOrNull { "다시 녹음" in it || "녹음해 주세요" in it }?.let { Result(null, it) } ?: Result("ok", "튀는 소리가 없어요") }
+        if (earOnly(t)) return byEar()
         val vib = r["vibration"].obj(); val g = (vib["rmsG"] as? Number)?.toDouble()
         val peaks = vib["peaks"].arr().map { it.obj() }
         fun num(x: Any?) = (x as? Number)?.toDouble()
@@ -349,6 +366,7 @@ object Measure {
         }
         val half = peaks.firstOrNull { p -> p["match"]?.toString()?.let { it.contains("0.5") || it.contains("실화") } == true && (num(p["prominenceDb"]) ?: 0.0) > 8 }
         val fire = peaks.firstOrNull { p -> p["match"]?.toString()?.let { it.contains("폭발") || it.contains("점화") } == true && (num(p["prominenceDb"]) ?: 0.0) > 8 }
+        ear.firstOrNull { it["strength"] == "뚜렷함" }?.takeIf { half == null && fire == null }?.let { f -> return said(f, g?.let { " · 떨림 %.3fg".format(it) } ?: "") }
         // 떨림을 못 쟀으면 '떨림이 없다'고 하지 않아요
         if (g == null) return Result(null, "떨림을 재지 못해서 판정할 수 없어요" + if (r["sound"].obj().let { it.isNotEmpty() && it["error"] == null && it["muted"] != true }) ". 소리는 '소리·진동'에서 볼 수 있어요" else "")
         val d = listOfNotNull(g?.let { "떨림 %.3fg".format(it) }, peaks.firstOrNull()?.let { "가장 큰 떨림 ${it["hz"]}Hz" + (it["match"]?.let { m -> "($m)" } ?: "") }).joinToString(" · ").ifBlank { "소리만 쟀어요" }

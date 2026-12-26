@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity() {
             // 앱이 재는 시험을 막 시작한 모습(아무도 페달을 밟지 않은 채)
             "measure" -> if (!seeding) lifecycleScope.launch(Dispatchers.IO) { seeding = true; dev.semanti.scan.Guiding.demoHands = false; d.reset(); d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(100); Thread.sleep(1_500); val t = dev.semanti.scan.core.diag.Kb.default.test("trim_2500")!!; d.measure(t, t.title); Thread.sleep(20_000); seeding = false }
             "stall" -> d.start(symptom = "s_stall", note = "달리다가 가끔 꺼져요")
+            "noise" -> d.start(symptom = "s_enginenoise")
+            "heard" -> d.start(symptom = "s_enginenoise", note = "소리 분석: 크랭크 두 바퀴에 한 번 딱딱거려요. 1초에 6.5번으로 캠축과 같은 박자예요")
             "answered" -> lifecycleScope.launch(Dispatchers.IO) { if (d.state.value.view == null) { d.start(); while (d.state.value.phase != dev.semanti.scan.DiagRunner.Phase.RESULT) Thread.sleep(200) }
                 d.state.value.view?.tests?.firstOrNull { it.test.id == "coil_swap" }?.let { d.answer(it.test, "o0") } }
             else -> { d.reset(); d.start() }

@@ -115,7 +115,7 @@ class KeysTest : Hand() {
         assertTrue("결과가 화면에 없어요", has("떨림") || has("소리") || has("못"))
         // 시동 걸 때: 걸라고 할 때까지, 그리고 걸 때까지 기다려요. 다른 상황을 고르면 앞 결과는 사라져요
         tap("시동 걸 때"); key("녹음 시작"); see("아래대로 준비하고"); tapTop("녹음 시작"); see("지금 시동을 거세요", 20_000); until("시동 녹음 끝", 90_000) { GuidedCapture.phase.value == null }; see("시동 흐름"); see("크랭킹 시간"); tap("공회전"); Thread.sleep(500)
-        key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom == "s_idleshake" }
+        key("AI 진단"); until("소리 증상으로 진단", 60_000) { Ui.place.value.tab == Tab.AI && DiagRunner.state.value.session?.facts?.symptom in setOf("s_idleshake", "s_enginenoise") }   // 마이크에 고장 소리로 볼 만한 것이 들어왔으면 소리 증상으로
     }
 
     @Test fun k07_soundCompare() {
@@ -123,7 +123,7 @@ class KeysTest : Hand() {
         fun can(k: String) = Ui.slots["main"]!!.shown?.keys?.any { it.label == k && it.enabled } == true
         key("녹음"); until("녹음", 30_000) { can("기준 저장") && can("녹음") }
         key("기준 저장"); see("기준으로 저장"); type("시험 기준"); tapTop("저장"); until("기준 저장") { AppGraph.soundProfiles.value.any { it.label == "시험 기준" } }; tapHas("시험 기준"); see("비교")
-        key("A 지점 저장"); see("A 지점을 저장했어요"); key("녹음"); until("B 녹음 시작", 5000) { !can("녹음") }; until("B 녹음", 30_000) { can("녹음") && can("B 와 비교") }; key("B 와 비교"); see("가까운 쪽"); tapHas("지우기"); until("기준 지우기") { AppGraph.soundProfiles.value.isEmpty() }
+        key("두 곳 비교"); see("A 지점을 저장했어요"); key("녹음"); until("B 녹음 시작", 5000) { !can("녹음") }; until("B 녹음", 30_000) { can("녹음") && can("B 와 비교") }; key("B 와 비교"); see("dB 차이"); tapHas("지우기"); until("기준 지우기") { AppGraph.soundProfiles.value.isEmpty() }
     }
 
     @Test fun k08_batteryStopAndDiagnose() {

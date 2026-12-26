@@ -24,7 +24,7 @@ interface VehicleHost {
     fun connect(): Map<String, Any?>
     fun status(): Map<String, Any?>
     /** NVH 녹음·분석. 마이크가 없거나 지원 안 하면 null */
-    fun nvhCapture(seconds: Double, withRpm: Boolean): Map<String, Any?>? = null
+    fun nvhCapture(seconds: Double, withRpm: Boolean, situation: String = "idle"): Map<String, Any?>? = null
     /** 가속도 센서 진동 분석. 센서가 없으면 null */
     fun vibrationCapture(seconds: Double): Map<String, Any?>? = null
     /** 방금 소리를 저장된 기준 녹음과 비교(label 비면 가장 최근 기준) */
@@ -565,9 +565,12 @@ object DiagnosticTools {
         })
 
         reg.add(ToolSpec("nvh_capture", "소리 분석 (NVH)",
-            "Record cabin/engine-bay sound with the device microphones and analyse it: dominant frequencies, loudness, and (if the car is connected) which engine or wheel order each peak matches, plus left/right direction when the device has 2+ mics. RPM is read continuously during the recording and time-aligned to the audio (Bluetooth adapters lag; the residual delay is estimated from RPM changes), then frequencies are mapped to engine orders (orderPeaks) so a changing RPM does not smear them; a short throttle blip during recording improves the alignment. Ask the user to hold the device where the noise is.",
-            Schema.obj("seconds" to Schema.int("Recording length 1-10 s", 1, 10), "with_rpm" to Schema.bool("Also read RPM/speed for order analysis (default true)"))) { a ->
-            host.nvhCapture((a.int("seconds") ?: 4).toDouble(), a.bool("with_rpm") ?: true) ?: throw ElmException("이 기기에서는 녹음을 쓸 수 없어요 (마이크 권한을 확인해 주세요)")
+            "Record engine-bay or cabin sound with the device microphone and say what it sounds like. Start from verdict.findings: each has a title, why, suspected causes and how to confirm, with strength 뚜렷함 (clear) or 약함 (weak). " +
+            "verdict.rhythm compares the beat with the crankshaft: oncePerCycle or a high spike with hitsPerCycle 1 = once per two crank turns (valve train or one cylinder), oncePerRev = crankshaft side, evenFiring = normal combustion. Belt squeal and air hiss come from the tone, not the beat. " +
+            "Misfires are often not audible: use misfire counts and vibration for those. A verdict of even/none only means nothing was heard in this recording. peaks and orderPeaks are the raw numbers; an engine order in 'match' is a normal harmonic, not a fault. RPM is read during the recording and time-aligned. Ask the user to hold the device near the noise with the engine idling.",
+            Schema.obj("seconds" to Schema.int("Recording length 4-12 s (default 8; the beat needs several engine cycles)", 4, 12), "with_rpm" to Schema.bool("Also read RPM/speed (default true)"),
+                "situation" to Schema.str("What the car is doing: idle (default) / rev / drive / brake / steering", listOf("idle", "rev", "drive", "brake", "steering")))) { a ->
+            host.nvhCapture((a.int("seconds") ?: 8).toDouble(), a.bool("with_rpm") ?: true, a.str("situation") ?: "idle") ?: throw ElmException("이 기기에서는 녹음을 쓸 수 없어요 (마이크 권한을 확인해 주세요)")
         })
 
         reg.add(ToolSpec("nvh_compare", "소리 기준 비교",
@@ -580,11 +583,11 @@ object DiagnosticTools {
         reg.add(ToolSpec("guided_capture", "안내 녹음 (시동·공회전·주행 소리/떨림)",
             "Use this for noise, shake or vibration complaints (e.g. 'shakes when starting'). It shows the user step-by-step instructions on the tablet " +
             "(where to place the device) and waits until they press start. Then the tablet says what to do and when ('start the engine now', 'raise it slowly to 2,500 rpm'), waits until it sees or hears them do it, and records sound, " +
-            "accelerometer vibration and live RPM together. Do not count seconds for them. Returns pending=true when the user is still getting ready: call it again with the same situation to get the result. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
+            "accelerometer vibration and live RPM together. sound.verdict.findings says what the noise is closest to (same fields as nvh_capture). Do not count seconds for them. Returns pending=true when the user is still getting ready: call it again with the same situation to get the result. situation=start also returns the start-up RPM profile (crank time, flare, idle settle/swing). " +
             "Add 'extra_steps' for car-specific advice (short Korean sentences). drive/brake need a passenger to hold the tablet. Returns cancelled=true if the user cancels.",
             Schema.obj("situation" to Schema.str("start / idle / rev / drive / brake / steering / custom", dev.semanti.scan.core.nvh.GuidePresets.SITUATIONS),
                 "extra_steps" to Schema.strList("Extra instructions to show (Korean, short)"),
-                "seconds" to Schema.int("Recording length 2-10 s (default per situation)", 2, 10),
+                "seconds" to Schema.int("Recording length 4-12 s (default per situation)", 4, 12),
                 "vibration" to Schema.bool("Also record vibration (default: start/idle/drive/brake)"),
                 required = listOf("situation"))) { a ->
             val extra = (a["extra_steps"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()

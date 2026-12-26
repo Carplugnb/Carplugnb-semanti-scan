@@ -81,38 +81,33 @@ object OrderTracking {
         return best?.copy(confident = range >= 150 && best.rmsRpm < range * 0.25)
     }
 
+    /** 차수 스펙트럼의 한 칸 */
+    const val ORDER_STEP = 1.0 / 32
     /**
-     * 차수 스펙트럼: 창마다 그 순간 회전수로 주파수 → 차수(= 주파수 / (rpm/60))로 바꿔 쌓아요.
-     * 돌려주는 배열의 i 번째 = 차수 i*res 의 평균 세기(dB).
+     * 차수 스펙트럼: 소리를 시간이 아니라 크랭크가 돈 각도에 맞춰 다시 뽑은 뒤(한 바퀴에 256칸) 16바퀴씩 겹쳐 봐요. 회전수가 변해도 차수가 흐려지지 않아요.
+     * 돌려주는 배열의 i 번째 = 차수 i * [ORDER_STEP] 의 평균 세기(dB).
      */
-    fun orderSpectrum(mono: FloatArray, sr: Int, rpmAt: (Double) -> Double?, maxOrder: Double = 12.0, res: Double = 0.05, winS: Double = 0.5): DoubleArray {
-        val n = (winS * sr).toInt(); val hop = n / 2; val nfft = Integer.highestOneBit(n * 2)
-        val bins = (maxOrder / res).toInt() + 1
-        val acc = DoubleArray(bins); val cnt = IntArray(bins)
-        var s = 0
-        while (s + n <= mono.size) {
-            val rpm = rpmAt((s + n / 2.0) / sr * 1000)
-            if (rpm != null && rpm > 300) {
-                val f1 = rpm / 60
-                val spec = windowSpectrum(mono, s, n, nfft)
-                for (k in 1 until spec.size) {
-                    val ord = k.toDouble() * sr / nfft / f1
-                    if (ord > maxOrder) break
-                    val b = (ord / res).toInt(); acc[b] += spec[k]; cnt[b]++
-                }
-            }
-            s += hop
+    fun orderSpectrum(mono: FloatArray, sr: Int, rpmAt: (Double) -> Double?, maxOrder: Double = 12.0): DoubleArray {
+        val per = 256; val turns = 16; val n = per * turns; val nfft = n * 2
+        // 각도마다의 소리 자리(표본 번호). 엔진이 멈춘 동안은 건너뛰어요
+        val pos = ArrayList<Double>(); var at = 0.0
+        while (at < mono.size - 1) { val rpm = rpmAt(at / sr * 1000) ?: 0.0; if (rpm < 300) { at += sr * 0.05; pos.clear(); continue }; pos += at; at += sr * 60.0 / rpm / per }
+        val bins = (maxOrder / ORDER_STEP).toInt() + 1; val acc = DoubleArray(bins); var cnt = 0; var s = 0; val w = Dsp.hann(n)
+        while (s + n <= pos.size) {
+            val re = DoubleArray(nfft); val im = DoubleArray(nfft)
+            for (i in 0 until n) { val p = pos[s + i]; val k = p.toInt(); re[i] = (mono[k] + (mono[k + 1] - mono[k]) * (p - k)) * w[i] }
+            Dsp.fft(re, im); for (k in 0 until bins) acc[k] += re[k] * re[k] + im[k] * im[k]; cnt++; s += n / 2
         }
-        return DoubleArray(bins) { if (cnt[it] == 0) -120.0 else 10 * log10(acc[it] / cnt[it] + 1e-20) }
+        return if (cnt == 0) DoubleArray(0) else DoubleArray(bins) { 10 * log10(acc[it] / cnt + 1e-20) }
     }
 
     data class OrderPeak(val order: Double, val db: Double, val prominence: Double)
 
-    fun orderPeaks(spec: DoubleArray, res: Double = 0.05, count: Int = 6): List<OrderPeak> {
-        val out = mutableListOf<OrderPeak>()
-        for (i in 2 until spec.size - 2) {
+    fun orderPeaks(spec: DoubleArray, res: Double = ORDER_STEP, count: Int = 6): List<OrderPeak> {
+        val out = mutableListOf<OrderPeak>(); val half = (1.0 / res).toInt()
+        for (i in 8 until spec.size - 2) {   // 0.25차 아래는 창 모양 때문에 늘 솟아요
             if (spec[i] < spec[i - 1] || spec[i] < spec[i + 1] || spec[i] < spec[i - 2] || spec[i] < spec[i + 2]) continue
-            val around = (maxOf(0, i - 20) until minOf(spec.size, i + 20)).map { spec[it] }.sorted()
+            val around = (maxOf(4, i - half) until minOf(spec.size, i + half)).map { spec[it] }.sorted()
             val floor = around[around.size / 2]
             if (spec[i] - floor > 6) out += OrderPeak(Math.round(i * res * 100) / 100.0, Math.round(spec[i] * 10) / 10.0, Math.round((spec[i] - floor) * 10) / 10.0)
         }
