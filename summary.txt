@@ -1,0 +1,30 @@
+== walk/y700.txt
+  ok denyThenAllow
+  ok k01_scanModes
+  ok k02_codeDetail
+  ok k03_aiApproval
+  ok k04_liveTools
+  ok k05_wiggle
+  ok k06_guidedRecording
+  ok k07_soundCompare
+  ok k08_batteryStopAndDiagnose
+  ok k09_specialDefinition
+  ok k10_actuatorDefinition
+  ok k11_makerItems
+  ok k12_vehicleVinAndRecord
+  ok k13_searchWithKeyboard
+  ok k14_manualFiles
+  ok k15_captureAndReport
+  ok k16_wifiAdapter
+  ok k17_homeAi
+  ok k18_claudeBridge
+  ok k19_updateDownload
+  ok k20_modelDownload
+  ok k30_everyKeyDiagnosis
+  ok k31_everyKeyTools
+  ok k32_everyKeyRecords
+  ok k33_everyKeyVehicle
+  ok k34_everyKeyEasy
+  ok k34_photoQuestion
+  결과: 27개 됨, 0개 안 됨
+ALL OK

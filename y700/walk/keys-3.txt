@@ -1,0 +1,25 @@
+history:0	(키 없음)
+history:1	새 진단	바뀜	1482ms
+history:2	보내기	다른 앱	1961ms
+history:2	열어 보기	다른 앱	1670ms
+repair	새 기록	바뀜	1444ms
+repair	AI 진단	바뀜	1463ms
+vehicles	이 차 진단	바뀜	1374ms
+vehicles	고치기	바뀜	1532ms
+vehicles	새 차 등록	바뀜	1462ms
+설정 link	다시 연결	바뀜	1385ms
+설정 link	어댑터 맞춤	바뀜	1431ms
+설정 link	통신 끊기	바뀜	1393ms
+설정 car	차종 선택	바뀜	1479ms
+설정 car	차량 기록	바뀜	1356ms
+설정 ai	AI 진단	바뀜	1469ms
+설정 view	(키 없음)
+설정 log	기록 보내기	다른 앱	1311ms
+설정 log	원본 전체	다른 앱	1759ms
+설정 log	지우기	바뀜	8047ms
+설정 about	개인정보	바뀜	1410ms
+설정 about	오픈소스	바뀜	1408ms
+설정 about	소스 코드	다른 앱	2067ms
+설정 about	문제 알리기	다른 앱	2053ms
+== 눌러도 그대로인 키: 0
+

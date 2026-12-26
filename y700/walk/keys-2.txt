@@ -1,0 +1,44 @@
+trip	감시 시작	바뀜	1391ms
+trip	말로 알림 끔	바뀜	1369ms
+trip	AI 진단	바뀜	1397ms
+battery	측정 시작	바뀜	2867ms
+battery	AI 진단	바뀜	1438ms
+nvh:0	녹음 시작	바뀜	1372ms
+nvh:0	AI 진단	바뀜	1873ms
+nvh:1	녹음	바뀜	1489ms
+nvh:1	8초	그대로	1673ms
+nvh:1	AI 진단	바뀜	1449ms
+nvh:1	기준 저장	바뀜	1376ms
+nvh:1	두 곳 비교	바뀜	1666ms
+nvh:2	진동 재기	바뀜	1382ms
+nvh:2	8초	그대로	1369ms
+actuator	센서데이터	바뀜	1411ms
+actuator	주의사항	바뀜	1394ms
+actuator	정의 넣기	바뀜	6312ms
+special	센서데이터	바뀜	1466ms
+special	정의 넣기	바뀜	1329ms
+special	강제구동	바뀜	1507ms
+signals:0	차종 선택	바뀜	1552ms
+signals:1	찾기 시작	바뀜	12586ms
+signals:2	새로 만들기	바뀜	1369ms
+ecuinfo	읽기	바뀜	1360ms
+ecuinfo	전체 읽기	바뀜	1366ms
+truck	차종 선택	바뀜	1557ms
+truck	통신 찾기	바뀜	1395ms
+truck	고장코드	바뀜	2538ms
+truck	센서데이터	바뀜	1404ms
+truck	방송 듣기	바뀜	1399ms
+lookup	정비지침서	바뀜	1362ms
+manualweb:0	AI 정리	바뀜	1421ms
+manualweb:0	고장코드 복사	바뀜	7452ms
+manualweb:0	새로 고침	바뀜	1643ms
+manualweb:0	사이트 추가	바뀜	6282ms
+manualweb:0	로그아웃(기록 지우기)	바뀜	6905ms
+manualweb:1	자료 넣기	다른 앱	2317ms
+manualweb:2	(키 없음)
+recall	국내 리콜	다른 앱	4395ms
+utility:0	(키 없음)
+utility:1	(키 없음)
+== 눌러도 그대로인 키: 2
+nvh:1 · 8초
+nvh:2 · 8초
